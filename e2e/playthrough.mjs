@@ -15,6 +15,7 @@ mkdirSync(SHOTS, { recursive: true });
 
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'silent' });
 const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
+const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' };
 
@@ -63,6 +64,34 @@ async function solveTask(page, task, label) {
       for (const [row, opt] of Object.entries(task.answer)) await sheet.locator(`select[data-row="${row}"]`).selectOption(opt);
       await shot(page, `${label}-llamadas`);
       await sheet.locator('[data-act="check"]').click();
+      break;
+    case 'body':
+      for (const z of task.answer) {
+        await sheet.locator(`.zone[data-zone="${z}"]`).first().click();
+        await sheet.locator('[data-act="mark"]').click();
+      }
+      await sheet.locator(`.zone[data-zone="${task.regions.find((r) => !task.answer.includes(r.id)).id}"]`).first().click();
+      await shot(page, `${label}-autopsia`);
+      await sheet.locator('[data-act="check"]').click();
+      break;
+    case 'prints':
+      await sheet.locator(`[data-opt="${task.answer}"]`).click();
+      await shot(page, `${label}-huellas`);
+      await sheet.locator('[data-act="check"]').click();
+      break;
+    case 'cipher':
+      for (let i = 0; i < Number(task.answer); i++) await sheet.locator('.dial-btn[aria-label="+"]').click();
+      await shot(page, `${label}-cifrado`);
+      await sheet.locator('[data-act="check"]').click();
+      break;
+    case 'frames':
+      for (let i = 0; i < 6; i++) await sheet.locator('.scrub .dial-btn[aria-label="▶"]').click();
+      await shot(page, `${label}-camara`);
+      await sheet.locator(`[data-opt="${task.answer}"]`).click();
+      break;
+    case 'interview':
+      for (const q of task.answer) await sheet.locator(`[data-q="${q}"]`).click();
+      await shot(page, `${label}-entrevista`);
       break;
   }
   await sheet.locator('.revealed, .lock.open, .speech.reply, .option.right, .scene.lit, .order-item:disabled, select:disabled').first().waitFor({ timeout: 5000 }).catch(() => {});
@@ -117,6 +146,31 @@ async function accuse(A, c) {
   await A.locator('.accuse .option', { hasText: pick(c.methods, c.solution.methodId).label }).click();
   await A.locator('.accuse .option', { hasText: pick(c.motives, c.solution.motiveId).label }).click();
   await A.getByRole('button', { name: /Presentar la acusación/ }).click();
+}
+
+/** A abre la sala desde la ficha del caso ya visible, B se une, A acusa. */
+async function playFromSheet(A, B, c, tag) {
+  await A.locator('.case-sheet').waitFor();
+  await A.getByRole('button', { name: /Abrir sala/ }).click();
+  await A.waitForURL(/\/room\/[A-Z]{4}$/);
+  const code = A.url().split('/').pop();
+  await B.goto(`${BASE}/join/${code}`);
+  await B.getByRole('button', { name: /Entrar en la sala/ }).click();
+  await A.locator('.players li', { hasText: 'Bea' }).waitFor();
+  await A.locator('.role-card', { hasText: 'Inspector/a jefe' }).click();
+  await A.locator('.role-card.mine', { hasText: 'Inspector/a jefe' }).waitFor();
+  await A.getByRole('button', { name: /Empezar la investigación/ }).click();
+  await B.locator('.play-head').waitFor();
+  await solveAll(A, B, c);
+  console.log(`${tag}: todas las tareas resueltas`);
+  await A.getByRole('button', { name: /Tablón/ }).click();
+  await A.locator('.board-seg button', { hasText: 'Cronología' }).click();
+  await A.locator('.timeline li.tod').waitFor();
+  await shot(A, `${tag}-cronologia`);
+  await accuse(A, c);
+  await A.locator('.result.win').waitFor();
+  await A.locator('.score').scrollIntoViewIfNeeded();
+  await shot(A, `${tag}-puntuacion`);
 }
 
 const browser = await chromium.launch();
@@ -222,40 +276,33 @@ try {
   const gen = buildCase(nextRef, 'es');
   console.log(`Generado: «${gen.title}» · ${gen.tasks.length} tareas · tipos: ${[...new Set(gen.tasks.map((t) => t.kind))].join(', ')}`);
   await A.getByRole('button', { name: /Abrir el nuevo caso/ }).click();
-  await A.locator('.case-sheet').waitFor();
-  await A.getByRole('button', { name: /Abrir sala/ }).click();
-  await A.waitForURL(/\/room\/[A-Z]{4}$/);
-  const code2 = A.url().split('/').pop();
-  await B.goto(`${BASE}/join/${code2}`);
-  await B.getByRole('button', { name: /Entrar en la sala/ }).click();
-  await A.locator('.players li', { hasText: 'Bea' }).waitFor();
-  await A.locator('.role-card', { hasText: 'Inspector/a jefe' }).click();
-  await A.locator('.role-card.mine', { hasText: 'Inspector/a jefe' }).waitFor();
-  await A.getByRole('button', { name: /Empezar la investigación/ }).click();
-  await B.locator('.play-head').waitFor();
-  await shot(A, 'generado-juego');
-  await solveAll(A, B, gen);
-  console.log('Generado: todas las tareas resueltas');
-  await A.getByRole('button', { name: /Tablón/ }).click();
-  await A.locator('.board-seg button', { hasText: 'Cronología' }).click();
-  await A.locator('.timeline li.tod').waitFor();
-  await shot(A, 'generado-cronologia');
-  await accuse(A, gen);
-  await A.locator('.result.win').waitFor();
-  await A.locator('.score').scrollIntoViewIfNeeded();
-  await shot(A, 'generado-puntuacion');
+  await playFromSheet(A, B, gen, 'generado');
 
   const after = await A.evaluate(() => JSON.parse(localStorage.getItem('expediente-nocturno:v1')));
   assert(after.badges.length === 2, 'dos chapas');
   assert(after.assigned.length === 2, 'otro caso nuevo asignado');
   console.log('Segundo caso nuevo', after.assigned[0].ref.id, JSON.stringify(after.assigned[0].ref.gen));
 
+  // ================= 3. Caso Leyenda (con todos los minijuegos) =================
+  const legParams = similarParams({ difficulty: 4, minutes: 90 }, 'e2e-leyenda-1');
+  const legRef = { id: `gen-${legParams.seed.toString(36)}`, gen: legParams };
+  const legend = buildCase(legRef, 'es');
+  console.log(`Leyenda: «${legend.title}» · ${legend.tasks.length} tareas · tipos: ${[...new Set(legend.tasks.map((t) => t.kind))].join(', ')}`);
+  await A.evaluate((ref) => {
+    const k = 'expediente-nocturno:v1';
+    const d = JSON.parse(localStorage.getItem(k));
+    d.assigned.unshift({ ref, from: ref, createdAt: Date.now() });
+    localStorage.setItem(k, JSON.stringify(d));
+  }, legRef);
+  await A.goto(`${BASE}/?open=${legRef.id}`);
+  await playFromSheet(A, B, legend, 'leyenda');
+
   await A.getByRole('button', { name: /Ver mis logros/ }).click();
-  await A.locator('.badge-btn').nth(1).waitFor();
+  await A.locator('.badge-btn').nth(2).waitFor();
   await shot(A, 'logros');
 
   assert(errors.length === 0, `errores de página: ${errors.join(' | ')}`);
-  console.log('OK: dos partidas completas.');
+  console.log('OK: tres partidas completas.');
 } finally {
   await browser.close();
   await vite.close();

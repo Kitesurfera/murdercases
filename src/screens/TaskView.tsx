@@ -7,6 +7,7 @@ import type { useRoom } from '../lib/api';
 import { Mugshot } from '../ui/Art';
 import { DocView } from '../ui/Doc';
 import { Sheet, buzz, toast } from '../ui/Kit';
+import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
 
 type Act = ReturnType<typeof useRoom>['act'];
 
@@ -29,7 +30,7 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
     if (r.correct) buzz([30, 40, 60]);
     else {
       buzz([120, 60, 120]);
-      if (task.kind !== 'search') toast(s.play.wrong, 'bad');
+      if (task.kind !== 'search' && task.kind !== 'interview') toast(s.play.wrong, 'bad');
     }
     return !!r.correct;
   };
@@ -51,6 +52,11 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
         {task.kind === 'confront' && <Confront task={task} c={c} state={state} solved={solved} onSubmit={solve} />}
         {task.kind === 'order' && <Order task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'match' && <Match task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'body' && <BodyExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'prints' && <PrintsCompare task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'cipher' && <CipherWheel task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'frames' && <FramesViewer task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'interview' && <Interview task={task} c={c} solved={solved} onSubmit={solve} />}
 
         {task.kind === 'read' && !solved && (
           <button className="btn btn-primary btn-block" data-act="read" onClick={() => solve()}>

@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **Fase 2 terminada** (cronología, ayudas progresivas, puntuación por rol y más tipos de tarea). Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **Fase 3 terminada** (minijuegos por rol: autopsia, huellas, cifrado, cámara fotograma a fotograma e interrogatorios). Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -14,17 +14,18 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 | Rol | Qué hace |
 |---|---|
 | 🎖️ Inspector/a jefe | Lee el parte, **reconstruye la noche** (ordena los hechos y desbloquea la cronología) y hace la **acusación final** (2 intentos) |
-| 🔬 Forense | Autopsia, hora de la muerte, mano del agresor, laboratorio |
+| 🔬 Forense | **Autopsia interactiva** (marcar lo relevante sobre el cuerpo), hora de la muerte, mano del agresor, laboratorio y **comparación de huellas** |
 | 🔦 Criminalista | Abre su maletín con un código y rastrea la escena **a oscuras con la linterna** |
-| 🎙️ Interrogador/a | Notas de los sospechosos y **careos**: presenta la prueba que desmonta una mentira |
-| 💻 Analista digital | Desbloquea el móvil de la víctima, revisa las cámaras y empareja el **registro de llamadas** con los teléfonos de las fichas |
+| 🎙️ Interrogador/a | **Entrevistas con preguntas** (si los nervios llegan a 100, piden un abogado) y **careos**: presenta la prueba que desmonta una mentira |
+| 💻 Analista digital | Desbloquea el móvil, revisa las cámaras **fotograma a fotograma** (y lee estaturas en el marco de la puerta), descifra **notas con la rueda de César** y empareja el **registro de llamadas** |
 | 🗂️ Archivista | Fichas de todos: datos que solo ve quien tiene este rol |
 
 5. Las pistas 📌 van al **tablón compartido**. Las pistas 🔒 solo las ve quien las encuentra y **hay que decirlas en voz alta**: el PIN de un móvil está en la ficha que tiene otra persona, el número de expediente lo tiene el inspector…
 6. **Tablón → Cronología**: cuando el inspector reconstruye la noche, todo el equipo ve una línea temporal con la hora de la muerte marcada en rojo, también en la pantalla compartida.
 7. **Ayudas progresivas**: cada tarea tiene dos pistas (de la más vaga a la más concreta) y, como último recurso, la solución. Cada nivel cuesta puntos.
 8. **Puntuación**: puntos por tareas (menos errores y ayudas), acusación, bonus de tiempo y multiplicador de dificultad, con desglose por rol y distinciones (🥇 Placa de oro, 💎 Impecable, 🦅 Ojo de halcón, ⚡ Relámpago, 🎯 A la primera).
-9. Al resolver un caso, cada móvil guarda una **chapa** en **Logros** y la central asigna **un caso nuevo de dificultad y duración parecidas**. Es un caso generado: el mismo para todo el equipo.
+9. **Minijuegos**: los casos generados incluyen siempre autopsia y entrevistas, y además uno de estos módulos por nivel de dificultad: huellas, nota cifrada, cámara y registro de llamadas (Leyenda los trae todos).
+10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros** y la central asigna **un caso nuevo de dificultad y duración parecidas**. Es un caso generado: el mismo para todo el equipo.
 
 Idiomas: español, inglés, francés y portugués (en **Ajustes**). La interfaz, el tutorial y los casos generados están traducidos.
 
@@ -48,7 +49,7 @@ npm test
 npm run e2e
 ```
 
-`npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial y, después, el caso nuevo que asigna la central. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
+`npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, el caso nuevo que asigna la central y un caso Leyenda con todos los minijuegos. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
 
 ## Despliegue en Vercel
 
@@ -79,6 +80,8 @@ src/game/gen/            Generador de casos con semilla
   render.ts              Esqueleto → caso jugable
   text/{es,en,fr,pt}.ts  Textos y gramática de cada idioma
 src/screens/             Inicio, sala, juego, tareas y pantalla compartida
+src/screens/Minigames.tsx  Autopsia, huellas, cifrado, cámara e interrogatorio
+src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
 src/ui/                  Chapas SVG, fichas policiales, documentos, modales
 src/i18n/strings.ts      Textos de la interfaz (4 idiomas)
 ```
@@ -91,7 +94,7 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 |---|---|---|
 | 1 | Base, multijugador, sala con QR, roles, tutorial, chapas y casos generados | ✅ |
 | 2 | Cronología en el tablón, ayudas progresivas, puntuación por rol, registro de llamadas en casos generados | ✅ |
-| 3 | Minijuegos por rol: autopsia, huellas, cifrados, interrogatorios ramificados, CCTV fotograma a fotograma | ⏳ |
+| 3 | Minijuegos por rol: autopsia, huellas, cifrados, interrogatorios con nervios, CCTV fotograma a fotograma | ✅ |
 | 4 | Realidad aumentada **mixta**: escena en la mesa con WebXR en Android; marcadores imprimibles y vista 3D con giroscopio en iPhone; linterna UV; kit de pruebas en PDF | ⏳ |
 | 5 | Casos escritos a mano: *El último brindis*, *El chef no sale de la cocina*, *La función debe continuar*, *La maldición de la sala 12*, *Carnaval*, *Faro de Punta Negra*, *Código Medianoche*, *Cinta VHS, 1987* | ⏳ |
 | 6 | Pulido: sonido ambiente, modo sin conexión, más idiomas | ⏳ |

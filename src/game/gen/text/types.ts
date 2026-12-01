@@ -1,4 +1,4 @@
-import type { RoleId } from '../../types.js';
+import type { BodyZone, PrintPattern, RoleId } from '../../types.js';
 import type { Hair, Hand, MethodId, MotiveId, SettingId } from '../data.js';
 
 export type G = 'f' | 'm';
@@ -197,6 +197,68 @@ export interface GenText {
     hint1: string;
     hint2: string;
     clue: (name: string, victim: string, time: string) => string;
+  };
+  body: {
+    title: string;
+    prompt: string;
+    zones: Record<BodyZone, string>;
+    main: Record<MethodId, string>;
+    normal: Record<BodyZone, string>;
+    decoys: { abdomen: string; arms: string };
+    nails: string;
+    hint1: string;
+    hint2: (n: number) => string;
+  };
+  interview: {
+    title: (name: string) => string;
+    qWhere: string;
+    qHeard: string;
+    qSaw: string;
+    qVictim: string;
+    qPress: string;
+    qConfirm: string;
+    heard: (spot: string, time: string) => string;
+    saw: (name: string, place: string, time: string) => string;
+    clueHeard: (name: string, spot: string, time: string) => string;
+    clueSaw: (name: string, other: string, place: string, time: string) => string;
+    victimReply: Record<MotiveId, (victim: string, g: G) => string>;
+    pressReply: string;
+    confirmYes: (place: string) => string;
+    confirmNo: (g: G) => string;
+    lawyer: string;
+    hint1: string;
+    hint2: string;
+  };
+  prints: {
+    title: string;
+    prompt: string;
+    names: Record<PrintPattern, string>;
+    describe: Record<PrintPattern, string>;
+    clue: (name: string) => string;
+    note: (name: string) => string;
+    hint1: string;
+  };
+  cipher: {
+    title: string;
+    prompt: string;
+    item: string;
+    keyClue: (n: number) => string;
+    plain: (time: string, spot: string) => string;
+    clue: (time: string, spot: string) => string;
+    event: (victim: string, spot: string) => string;
+    hint1: string;
+    hint2: string;
+  };
+  frames: {
+    title: string;
+    prompt: string;
+    cam: (spotCam: string) => string;
+    qHeight: string;
+    qTime: (spot: string) => string;
+    clueEnter: (time: string, spot: string) => string;
+    hint1: string;
+    hint2Height: string;
+    hint2Time: string;
   };
   press: { title: string; docTitle: string; body: (victim: string, vg: G, occ: string, setting: string) => string[]; clue: (victim: string) => string };
   /** dim recibe el valor en bruto: 'L'/'R', talla, grupo, id de pelo, altura formateada. */

@@ -45,14 +45,20 @@ describe('generator', () => {
     expect(generateCase(p, 'es')).toEqual(a);
   });
 
-  it('includes the call log in a good share of cases', () => {
-    let withCalls = 0;
-    for (let i = 0; i < 200; i++) {
-      const c = generateCase(similarParams({ difficulty: 1, minutes: 15 }, `calls-${i}`), 'es');
-      if (c.tasks.some((t) => t.kind === 'match')) withCalls++;
+  it('adds one minigame module per difficulty level, and every module shows up', () => {
+    const seen = new Set<string>();
+    for (const d of [1, 2, 3, 4] as const) {
+      for (let i = 0; i < 120; i++) {
+        const c = generateCase(similarParams({ difficulty: d, minutes: 30 }, `mods-${d}-${i}`), 'es');
+        const mods = c.tasks.filter((t) => ['match', 'cipher', 'prints', 'frames'].includes(t.kind)).map((t) => t.kind);
+        expect(mods.length).toBe(d);
+        mods.forEach((m) => seen.add(m));
+        // Siempre: autopsia interactiva y entrevistas con preguntas.
+        expect(c.tasks.some((t) => t.kind === 'body')).toBe(true);
+        expect(c.tasks.some((t) => t.kind === 'interview')).toBe(true);
+      }
     }
-    expect(withCalls).toBeGreaterThan(80);
-    expect(withCalls).toBeLessThan(170);
+    expect([...seen].sort()).toEqual(['cipher', 'frames', 'match', 'prints']);
   });
 
   it('keeps difficulty and similar minutes', () => {

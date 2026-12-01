@@ -4,6 +4,7 @@ import {
   type Case,
   type Clue,
   type GameResult,
+  type InterviewTask,
   type Player,
   type RoleId,
   type RoomState,
@@ -75,7 +76,70 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
       const a = answer as Record<string, unknown>;
       return task.rows.every((r) => a[r.id] === task.answer[r.id]);
     }
+    case 'body': {
+      if (!Array.isArray(answer)) return false;
+      const set = new Set(answer);
+      return set.size === task.answer.length && task.answer.every((z) => set.has(z));
+    }
+    case 'prints':
+    case 'frames':
+      return answer === task.answer;
+    case 'cipher':
+      return String(answer) === task.answer;
+    case 'interview':
+      return Array.isArray(answer) && simulateInterview(task, answer as string[]).ok;
   }
+}
+
+// ---------- Interrogatorio ----------
+
+export interface InterviewRun {
+  /** Nervios tras cada pregunta (el primero es el inicial). */
+  nerves: number[];
+  /** Preguntas aceptadas, en orden. */
+  asked: string[];
+  failed: boolean;
+  ok: boolean;
+}
+
+/** Simula una secuencia de preguntas. Se usa igual en el móvil (para pintar) y en el servidor (para validar). */
+export function simulateInterview(task: InterviewTask, seq: string[]): InterviewRun {
+  let n = task.start;
+  const nerves = [n];
+  const asked: string[] = [];
+  let failed = false;
+  for (const id of seq) {
+    const q = task.questions.find((x) => x.id === id);
+    if (!q || asked.includes(id) || (q.after && !asked.includes(q.after))) {
+      failed = true;
+      break;
+    }
+    asked.push(id);
+    n = Math.min(100, n + q.delta);
+    nerves.push(n);
+    if (n >= 100) {
+      failed = true;
+      break;
+    }
+  }
+  const keys = task.questions.filter((q) => q.key).map((q) => q.id);
+  const ok = !failed && keys.every((k) => asked.includes(k));
+  return { nerves, asked, failed, ok };
+}
+
+/** Desplaza las letras A–Z (César). */
+export function caesar(text: string, shift: number): string {
+  const k = ((shift % 26) + 26) % 26;
+  return text.replace(/[A-Z]/g, (ch) => String.fromCharCode(((ch.charCodeAt(0) - 65 + k) % 26) + 65));
+}
+
+/** Mayúsculas sin tildes ni signos raros (para cifrar en cualquier idioma). */
+export function plainLetters(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9 .,:]/g, '');
 }
 
 // ---------- Ayudas progresivas ----------
@@ -106,6 +170,15 @@ export function solutionText(c: Case, task: Task): string {
       return task.answer.map((id, i) => `${i + 1}. ${task.items.find((x) => x.id === id)?.label ?? id}`).join('  ');
     case 'match':
       return task.rows.map((r) => `${r.label} → ${task.options.find((o) => o.id === task.answer[r.id])?.label ?? '?'}`).join(' · ');
+    case 'body':
+      return task.answer.map((z) => task.regions.find((r) => r.id === z)?.label ?? z).join(', ');
+    case 'prints':
+    case 'frames':
+      return task.options.find((o) => o.id === task.answer)?.label ?? '';
+    case 'cipher':
+      return `+${task.answer}`;
+    case 'interview':
+      return task.answer.map((id, i) => `${i + 1}. ${task.questions.find((q) => q.id === id)?.text ?? id}`).join('  ');
   }
 }
 
@@ -207,6 +280,18 @@ export function validateCase(c: Case): string[] {
     }
     if (t.kind === 'match') {
       for (const r of t.rows) if (!t.options.some((o) => o.id === t.answer[r.id])) errors.push(`${t.id} bad match for ${r.id}`);
+    }
+    if (t.kind === 'body') {
+      if (!t.answer.length) errors.push(`${t.id} body without relevant zones`);
+      for (const z of t.answer) if (!t.regions.some((r) => r.id === z)) errors.push(`${t.id} unknown zone ${z}`);
+      if (t.answer.length === t.regions.length) errors.push(`${t.id} every zone relevant`);
+    }
+    if ((t.kind === 'prints' || t.kind === 'frames') && !t.options.some((o) => o.id === t.answer)) errors.push(`${t.id} answer not in options`);
+    if (t.kind === 'prints' && t.options.find((o) => o.id === t.answer)!.spec.pattern !== t.latent.pattern) errors.push(`${t.id} latent mismatch`);
+    if (t.kind === 'cipher' && caesar(t.cipher, Number(t.answer)) === t.cipher) errors.push(`${t.id} zero shift`);
+    if (t.kind === 'interview') {
+      if (!simulateInterview(t, t.answer).ok) errors.push(`${t.id} interview answer fails`);
+      if (simulateInterview(t, t.questions.map((q) => q.id)).ok) errors.push(`${t.id} interview has no risk`);
     }
   }
   // Simulación: resolver en orden de dependencias.

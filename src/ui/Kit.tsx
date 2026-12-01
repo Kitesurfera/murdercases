@@ -42,7 +42,8 @@ export function Toasts() {
   const [items, setItems] = useState<ToastItem[]>([]);
   useEffect(() => {
     const l = (t: ToastItem) => {
-      setItems((xs) => [...xs.slice(-2), t]);
+      // Un aviso idéntico al último lo sustituye en vez de apilarse.
+      setItems((xs) => [...xs.filter((x) => x.text !== t.text).slice(-2), t]);
       setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== t.id)), 3200);
     };
     toastListeners.add(l);

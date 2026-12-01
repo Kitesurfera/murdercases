@@ -24,7 +24,7 @@ export function ascensor7(lang: Lang): Case {
       pt: 'Torre Meridiana, 13.º andar',
     }),
     difficulty: 1,
-    minutes: 20,
+    minutes: 25,
     intro: [
       t({
         es: 'Martes, 23:40. Llueve sobre la ciudad. El ascensor 7 de la Torre Meridiana lleva dos horas detenido en la planta 13, con las puertas cerradas y la cámara apagada.',
@@ -357,6 +357,11 @@ export function ascensor7(lang: Lang): Case {
         id: 'c-chrono',
         text: t({ es: 'Cronología: cuando murió Víctor, Elena y Carla seguían en el edificio; Tomás no se movió de recepción.', en: 'Timeline: when Víctor died, Elena and Carla were still in the building; Tomás never left reception.', fr: 'Chronologie : quand Víctor est mort, Elena et Carla étaient encore dans l’immeuble ; Tomás n’a pas quitté l’accueil.', pt: 'Cronologia: quando Víctor morreu, Elena e Carla ainda estavam no edifício; Tomás não saiu da receção.' }),
       },
+      'c-watch': {
+        id: 'c-watch',
+        time: 21 * 60 + 52,
+        text: t({ es: 'El reloj de Víctor se rompió al caer y se paró a las 21:52.', en: 'Víctor’s watch broke when he fell and stopped at 21:52.', fr: 'La montre de Víctor s’est brisée dans sa chute et s’est arrêtée à 21 h 52.', pt: 'O relógio de Víctor partiu-se na queda e parou às 21h52.' }),
+      },
       'c-tomas-truth': {
         id: 'c-tomas-truth',
         text: t({
@@ -445,6 +450,30 @@ export function ascensor7(lang: Lang): Case {
       },
       // ---------------- FORENSE ----------------
       {
+        id: 't-f0',
+        role: 'forensic',
+        kind: 'body',
+        icon: '🫀',
+        title: t({ es: 'Autopsia', en: 'Autopsy', fr: 'Autopsie', pt: 'Autópsia' }),
+        prompt: t({ es: 'Examina el cuerpo zona por zona y marca solo los hallazgos relacionados con el crimen.', en: 'Examine the body area by area and mark only the findings linked to the crime.', fr: 'Examinez le corps zone par zone et marquez seulement les constatations liées au crime.', pt: 'Examina o corpo zona a zona e marca só as conclusões ligadas ao crime.' }),
+        regions: [
+          { id: 'head', label: t({ es: 'Cabeza', en: 'Head', fr: 'Tête', pt: 'Cabeça' }), finding: t({ es: 'Herida contusa en la sien derecha, producida de frente. Bordes rectos y restos metálicos en la piel.', en: 'Contusion wound on the right temple, inflicted from the front. Straight edges and metal traces in the skin.', fr: 'Plaie contuse à la tempe droite, portée de face. Bords droits et traces métalliques dans la peau.', pt: 'Ferida contusa na têmpora direita, produzida de frente. Arestas retas e vestígios metálicos na pele.' }) },
+          { id: 'neck', label: t({ es: 'Cuello', en: 'Neck', fr: 'Cou', pt: 'Pescoço' }), finding: t({ es: 'Sin marcas ni hematomas.', en: 'No marks or bruising.', fr: 'Ni marques ni hématomes.', pt: 'Sem marcas nem hematomas.' }) },
+          { id: 'chest', label: t({ es: 'Tórax', en: 'Chest', fr: 'Thorax', pt: 'Tórax' }), finding: t({ es: 'Sin lesiones. Labios de color normal: ningún signo de veneno.', en: 'No injuries. Normal lip colour: no sign of poison.', fr: 'Aucune lésion. Lèvres de couleur normale : aucun signe de poison.', pt: 'Sem lesões. Lábios de cor normal: nenhum sinal de veneno.' }) },
+          { id: 'abdomen', label: t({ es: 'Abdomen', en: 'Abdomen', fr: 'Abdomen', pt: 'Abdómen' }), finding: t({ es: 'Cicatriz antigua de una operación de apendicitis.', en: 'Old appendectomy scar.', fr: 'Vieille cicatrice d’appendicite.', pt: 'Cicatriz antiga de uma operação ao apêndice.' }) },
+          { id: 'arms', label: t({ es: 'Brazos', en: 'Arms', fr: 'Bras', pt: 'Braços' }), finding: t({ es: 'Reloj de pulsera roto por el golpe contra el suelo: se paró a las 21:52.', en: 'Wristwatch broken when he hit the floor: it stopped at 21:52.', fr: 'Montre-bracelet brisée par le choc au sol : arrêtée à 21 h 52.', pt: 'Relógio de pulso partido com a queda: parou às 21h52.' }) },
+          { id: 'hands', label: t({ es: 'Manos', en: 'Hands', fr: 'Mains', pt: 'Mãos' }), finding: t({ es: 'Uñas limpias y cortas. Nada bajo ellas.', en: 'Clean, short nails. Nothing underneath.', fr: 'Ongles propres et courts. Rien dessous.', pt: 'Unhas limpas e curtas. Nada por baixo.' }) },
+          { id: 'legs', label: t({ es: 'Piernas', en: 'Legs', fr: 'Jambes', pt: 'Pernas' }), finding: t({ es: 'Sin fracturas: no hubo caída desde altura.', en: 'No fractures: no fall from height.', fr: 'Aucune fracture : pas de chute de hauteur.', pt: 'Sem fraturas: não houve queda de altura.' }) },
+          { id: 'pocket', label: t({ es: 'Bolsillos', en: 'Pockets', fr: 'Poches', pt: 'Bolsos' }), finding: t({ es: 'Un pañuelo, unas monedas y las llaves de casa.', en: 'A handkerchief, some coins and his house keys.', fr: 'Un mouchoir, quelques pièces et les clés de chez lui.', pt: 'Um lenço, umas moedas e as chaves de casa.' }) },
+        ],
+        answer: ['head', 'arms'],
+        hints: [
+          t({ es: 'No todo lo raro tiene que ver con el crimen: una cicatriz antigua no cuenta.', en: 'Not everything odd is linked to the crime: an old scar doesn’t count.', fr: 'Tout ce qui est étrange n’est pas lié au crime : une vieille cicatrice ne compte pas.', pt: 'Nem tudo o que é estranho tem a ver com o crime: uma cicatriz antiga não conta.' }),
+          t({ es: 'Hay dos hallazgos relevantes: la herida y algo que marca la hora.', en: 'There are two relevant findings: the wound and something that marks the time.', fr: 'Il y a deux constatations pertinentes : la plaie et quelque chose qui indique l’heure.', pt: 'Há duas conclusões relevantes: a ferida e algo que marca a hora.' }),
+        ],
+        reveals: ['c-watch'],
+      },
+      {
         id: 't-f1',
         role: 'forensic',
         kind: 'read',
@@ -462,24 +491,6 @@ export function ascensor7(lang: Lang): Case {
                 [t({ es: 'Temperatura corporal', en: 'Body temperature', fr: 'Température corporelle', pt: 'Temperatura corporal' }), '35,0 °C'],
                 [t({ es: 'Temperatura del ascensor', en: 'Elevator temperature', fr: 'Température de l’ascenseur', pt: 'Temperatura do elevador' }), '21 °C'],
               ],
-            },
-            {
-              t: 'p',
-              text: t({
-                es: 'Herida contusa en la sien derecha, producida de frente. Bordes rectos y restos metálicos en la piel.',
-                en: 'Contusion wound on the right temple, inflicted from the front. Straight edges and metal traces in the skin.',
-                fr: 'Plaie contuse à la tempe droite, portée de face. Bords droits et traces métalliques dans la peau.',
-                pt: 'Ferida contusa na têmpora direita, produzida de frente. Arestas retas e vestígios metálicos na pele.',
-              }),
-            },
-            {
-              t: 'p',
-              text: t({
-                es: 'Sin marcas en el cuello. Sin signos de veneno. Sin fracturas propias de una caída.',
-                en: 'No marks on the neck. No signs of poison. No fractures consistent with a fall.',
-                fr: 'Aucune marque au cou. Aucun signe d’empoisonnement. Aucune fracture due à une chute.',
-                pt: 'Sem marcas no pescoço. Sem sinais de veneno. Sem fraturas próprias de uma queda.',
-              }),
             },
             {
               t: 'note',
@@ -524,7 +535,7 @@ export function ascensor7(lang: Lang): Case {
         role: 'forensic',
         kind: 'choice',
         icon: '✋',
-        requires: ['t-f1'],
+        requires: ['t-f0'],
         title: t({ es: 'La mano del agresor', en: 'The attacker’s hand', fr: 'La main de l’agresseur', pt: 'A mão do agressor' }),
         question: t({
           es: 'La herida está en la sien derecha y el golpe fue de frente. ¿Con qué mano golpeó el agresor?',
@@ -554,7 +565,7 @@ export function ascensor7(lang: Lang): Case {
         role: 'forensic',
         kind: 'choice',
         icon: '💀',
-        requires: ['t-f1'],
+        requires: ['t-f0'],
         title: t({ es: 'Causa de la muerte', en: 'Cause of death', fr: 'Cause du décès', pt: 'Causa da morte' }),
         question: t({
           es: 'Según tu informe, ¿cómo murió Víctor?',
@@ -870,34 +881,55 @@ export function ascensor7(lang: Lang): Case {
       {
         id: 't-n1',
         role: 'interrogator',
-        kind: 'read',
+        kind: 'interview',
         icon: '🗣️',
-        title: t({ es: 'Declaración de Elena Ríos', en: 'Elena Ríos’s statement', fr: 'Déposition d’Elena Ríos', pt: 'Depoimento de Elena Ríos' }),
+        suspectId: 's1',
+        title: t({ es: 'Interrogatorio: Elena Ríos', en: 'Interview: Elena Ríos', fr: 'Interrogatoire : Elena Ríos', pt: 'Interrogatório: Elena Ríos' }),
+        intro: t({ es: 'Se frota las manos sin parar. Está a punto de llorar.', en: 'She keeps rubbing her hands. She’s close to tears.', fr: 'Elle se frotte les mains sans arrêt. Elle est au bord des larmes.', pt: 'Esfrega as mãos sem parar. Está quase a chorar.' }),
+        start: 25,
+        questions: [
+          {
+            id: 'q-where',
+            key: true,
+            delta: 10,
+            text: t({ es: '¿Dónde estaba entre las nueve y las diez?', en: 'Where were you between nine and ten?', fr: 'Où étiez-vous entre neuf et dix heures ?', pt: 'Onde estava entre as nove e as dez?' }),
+            reply: t({ es: '«En mi mesa, cuadrando cuentas. Me fui poco antes de las diez.»', en: '“At my desk, balancing the books. I left a little before ten.”', fr: '« À mon bureau, à faire les comptes. Je suis partie un peu avant dix heures. »', pt: '«Na minha secretária, a acertar contas. Saí pouco antes das dez.»' }),
+          },
+          {
+            id: 'q-saw',
+            key: true,
+            after: 'q-where',
+            delta: 15,
+            text: t({ es: '¿Vio a Víctor esta noche?', en: 'Did you see Víctor tonight?', fr: 'Avez-vous vu Víctor ce soir ?', pt: 'Viu o Víctor esta noite?' }),
+            reply: t({ es: '«Sí… a las 21:45, junto a la máquina de café de la planta 13. Estaba muy nervioso: dijo que tenía una reunión que no podía esperar y se fue hacia el ascensor 7.»', en: '“Yes… at 21:45, by the coffee machine on 13. He was very nervous: he said he had a meeting that couldn’t wait and headed for elevator 7.”', fr: '« Oui… à 21 h 45, près de la machine à café du 13e. Il était très nerveux : il a dit qu’il avait une réunion qui ne pouvait pas attendre et il est parti vers l’ascenseur 7. »', pt: '«Sim… às 21h45, junto à máquina do café do 13.º. Estava muito nervoso: disse que tinha uma reunião que não podia esperar e foi para o elevador 7.»' }),
+          },
+          {
+            id: 'q-alibi',
+            after: 'q-where',
+            delta: 10,
+            text: t({ es: '¿Alguien puede confirmar a qué hora se fue?', en: 'Can anyone confirm when you left?', fr: 'Quelqu’un peut-il confirmer l’heure de votre départ ?', pt: 'Alguém pode confirmar a que horas saiu?' }),
+            reply: t({ es: '«El torniquete de la entrada registra la salida. Compruébenlo.»', en: '“The main turnstile logs every exit. Check it.”', fr: '« Le tourniquet de l’entrée enregistre les sorties. Vérifiez. »', pt: '«A catraca da entrada regista a saída. Confirmem.»' }),
+          },
+          {
+            id: 'q-promo',
+            delta: 35,
+            text: t({ es: '¿Es verdad que le negó un ascenso?', en: 'Is it true he turned you down for a promotion?', fr: 'Est-il vrai qu’il vous a refusé une promotion ?', pt: 'É verdade que lhe negou uma promoção?' }),
+            reply: t({ es: '«¿Y eso qué tiene que ver? ¡Ocho años aquí y se lo dan a otro! …Pero yo no le haría daño a nadie.»', en: '“What has that got to do with it? Eight years here and it goes to someone else! …But I would never hurt anyone.”', fr: '« Quel rapport ? Huit ans ici et c’est un autre qui l’obtient ! …Mais je ne ferais de mal à personne. »', pt: '«E isso que tem a ver? Oito anos aqui e dão-na a outro! …Mas eu não fazia mal a ninguém.»' }),
+          },
+          {
+            id: 'q-press',
+            delta: 50,
+            text: t({ es: 'Sabemos que fue usted. Confiese.', en: 'We know it was you. Confess.', fr: 'Nous savons que c’est vous. Avouez.', pt: 'Sabemos que foi a senhora. Confesse.' }),
+            reply: t({ es: '«¿Perdone? ¡Esto es increíble!»', en: '“Excuse me? This is unbelievable!”', fr: '« Pardon ? C’est incroyable ! »', pt: '«Desculpe? Isto é incrível!»' }),
+          },
+        ],
+        lawyer: t({ es: '«No pienso decir ni una palabra más sin mi abogado.»', en: '“I’m not saying another word without my lawyer.”', fr: '« Je ne dirai plus un mot sans mon avocat. »', pt: '«Não digo nem mais uma palavra sem o meu advogado.»' }),
+        answer: ['q-where', 'q-saw'],
+        hints: [
+          t({ es: 'Empieza por lo básico. Las acusaciones la cierran en banda.', en: 'Start with the basics. Accusations make her shut down.', fr: 'Commencez par les bases. Les accusations la bloquent.', pt: 'Começa pelo básico. As acusações fecham-na.' }),
+          t({ es: 'Pregúntale dónde estaba y después si vio a Víctor.', en: 'Ask where she was, then whether she saw Víctor.', fr: 'Demandez-lui où elle était, puis si elle a vu Víctor.', pt: 'Pergunta-lhe onde estava e depois se viu o Víctor.' }),
+        ],
         reveals: ['c-elena-saw'],
-        doc: {
-          style: 'notebook',
-          title: t({ es: 'Sala 2 · 00:15', en: 'Room 2 · 00:15', fr: 'Salle 2 · 0 h 15', pt: 'Sala 2 · 00h15' }),
-          blocks: [
-            {
-              t: 'p',
-              text: t({
-                es: '«A las 21:45 vi a Víctor junto a la máquina de café de la planta 13. Estaba muy nervioso; me dijo que tenía una reunión que no podía esperar y se fue hacia el ascensor 7. Yo me marché poco antes de las diez.»',
-                en: '“At 21:45 I saw Víctor by the coffee machine on 13. He was very nervous; he said he had a meeting that couldn’t wait and headed for elevator 7. I left a little before ten.”',
-                fr: '« À 21 h 45, j’ai vu Víctor près de la machine à café du 13e. Il était très nerveux ; il m’a dit qu’il avait une réunion qui ne pouvait pas attendre et il est parti vers l’ascenseur 7. Je suis partie un peu avant dix heures. »',
-                pt: '«Às 21h45 vi o Víctor junto à máquina do café do 13.º. Estava muito nervoso; disse-me que tinha uma reunião que não podia esperar e foi para o elevador 7. Eu saí pouco antes das dez.»',
-              }),
-            },
-            {
-              t: 'note',
-              text: t({
-                es: 'Parece sincera. Se frota las manos sin parar.',
-                en: 'Seems sincere. Keeps rubbing her hands.',
-                fr: 'Semble sincère. Se frotte les mains sans arrêt.',
-                pt: 'Parece sincera. Esfrega as mãos sem parar.',
-              }),
-            },
-          ],
-        },
       },
       {
         id: 't-n2',

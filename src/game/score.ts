@@ -8,6 +8,11 @@ const TASK_POINTS: Record<Task['kind'], number> = {
   confront: 120,
   order: 150,
   match: 150,
+  body: 130,
+  prints: 120,
+  cipher: 130,
+  frames: 120,
+  interview: 140,
 };
 export const MISTAKE_COST = 25;
 export const HINT_COST = 30;

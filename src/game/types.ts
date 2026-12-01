@@ -111,7 +111,100 @@ export interface MatchTask extends TaskBase {
   answer: Record<string, string>;
 }
 
-export type Task = ReadTask | CodeTask | ChoiceTask | SearchTask | ConfrontTask | OrderTask | MatchTask;
+// ---------- Minijuegos (fase 3) ----------
+
+export const BODY_ZONES = ['head', 'neck', 'chest', 'abdomen', 'arms', 'hands', 'legs', 'pocket'] as const;
+export type BodyZone = (typeof BODY_ZONES)[number];
+
+/** Autopsia: tocar zonas del cuerpo y marcar los hallazgos relacionados con el crimen. */
+export interface BodyTask extends TaskBase {
+  kind: 'body';
+  prompt: string;
+  regions: { id: BodyZone; label: string; finding: string }[];
+  /** Zonas con hallazgos relevantes. */
+  answer: BodyZone[];
+}
+
+export type PrintPattern = 'arch' | 'tented' | 'loop' | 'whorl' | 'double';
+export interface PrintSpec {
+  pattern: PrintPattern;
+  seed: number;
+  /** Huella latente: girada, parcial y con ruido. */
+  latent?: boolean;
+}
+
+/** Comparar una huella latente con fichas de referencia. */
+export interface PrintsTask extends TaskBase {
+  kind: 'prints';
+  prompt: string;
+  latent: PrintSpec;
+  options: (Option & { spec: PrintSpec })[];
+  answer: string;
+}
+
+/** Mensaje cifrado con César. `answer` es el desplazamiento (como texto). */
+export interface CipherTask extends TaskBase {
+  kind: 'cipher';
+  prompt: string;
+  cipher: string;
+  answer: string;
+}
+
+export interface Frame {
+  t: string;
+  /** Figura en el pasillo: posición horizontal (0–100) y estatura en cm. */
+  fig?: { x: number; h: number };
+  door?: boolean;
+}
+
+/** Cámara fotograma a fotograma con una pregunta de opciones. */
+export interface FramesTask extends TaskBase {
+  kind: 'frames';
+  prompt: string;
+  cam: string;
+  marks: boolean;
+  frames: Frame[];
+  question: string;
+  options: Option[];
+  answer: string;
+}
+
+export interface InterviewQuestion {
+  id: string;
+  text: string;
+  reply: string;
+  /** Nervios que suma (0–100). */
+  delta: number;
+  /** Pregunta clave: hay que hacerla para terminar el interrogatorio. */
+  key?: boolean;
+  /** Solo se puede hacer después de esta otra. */
+  after?: string;
+}
+
+/** Interrogatorio: elegir preguntas sin que los nervios lleguen a 100. `answer` es una secuencia válida. */
+export interface InterviewTask extends TaskBase {
+  kind: 'interview';
+  suspectId: string;
+  intro: string;
+  start: number;
+  questions: InterviewQuestion[];
+  lawyer: string;
+  answer: string[];
+}
+
+export type Task =
+  | ReadTask
+  | CodeTask
+  | ChoiceTask
+  | SearchTask
+  | ConfrontTask
+  | OrderTask
+  | MatchTask
+  | BodyTask
+  | PrintsTask
+  | CipherTask
+  | FramesTask
+  | InterviewTask;
 
 export interface Clue {
   id: string;

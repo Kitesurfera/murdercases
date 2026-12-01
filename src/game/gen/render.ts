@@ -1,4 +1,5 @@
-import type { Block, Case, Clue, Option, Person, Task } from '../types.js';
+import type { Block, BodyZone, Case, Clue, Frame, Option, Person, PrintPattern, Task } from '../types.js';
+import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { METHODS, SETTING_META, WEAPON_EMOJI, type Dim } from './data.js';
 import type { Skeleton, SSuspect } from './skeleton.js';
@@ -46,6 +47,17 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   const r2 = rng(s.p.seed ^ 0x2f2f2f);
   /** Hechos con hora para la tarea de cronología del inspector. */
   const events: { at: number; label: string; req: string }[] = [];
+
+  // Minijuegos opcionales: uno por nivel de dificultad. La cámara es obligatoria si la estatura es prueba.
+  type Module = 'calls' | 'cipher' | 'prints' | 'frames';
+  const forced: Module[] = s.dims.includes('height') ? ['frames'] : [];
+  const mods = new Set<Module>([
+    ...forced,
+    ...r2.shuffle((['calls', 'cipher', 'prints', 'frames'] as Module[]).filter((m) => !forced.includes(m))).slice(0, Math.max(0, s.p.difficulty - forced.length)),
+  ]);
+  const shift = r2.range(3, 23);
+  const patternSet: PrintPattern[] = s.p.difficulty <= 2 ? ['arch', 'loop', 'whorl'] : ['arch', 'tented', 'loop', 'whorl', 'double'];
+  const prints = new Map(sus.map((x) => [x.id, r2.pick(patternSet)]));
   const tasks: Task[] = [];
 
   const suspectList = T.list(sus.map((x) => `${x.name} (${rel(x)})`));
@@ -91,10 +103,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         [T.autopsy.kAmbient, `${ambient} °C`],
       ],
     },
-    { t: 'p', text: T.methods[s.method].findings(weaponName) },
   ];
-  if (s.wound) autopsyBlocks.push({ t: 'p', text: T.autopsy.wound(s.wound.side, s.wound.front) });
-  autopsyBlocks.push({ t: 'p', text: T.autopsy.pocket(s.codes.keyTag) });
   autopsyBlocks.push({ t: 'note', text: T.autopsy.rule });
   autopsyBlocks.push({ t: 'h', text: T.autopsy.manualTitle });
   autopsyBlocks.push({ t: 'list', items: METHODS.map((m) => `${T.methods[m].label}: ${T.methods[m].manual}`) });
@@ -105,8 +114,38 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     kind: 'read',
     icon: '🩻',
     title: T.autopsy.title,
-    reveals: [add('c-keytag', T.autopsy.clueKeyTag(s.codes.keyTag), true)],
+    reveals: [],
     doc: { style: 'report', title: T.autopsy.docTitle, blocks: autopsyBlocks },
+  });
+
+  const mainZone: BodyZone = ({ blunt: 'head', stab: 'chest', poison: 'abdomen', strangle: 'neck', fall: 'legs' } as const)[s.method];
+  const relevant: BodyZone[] = [mainZone, 'pocket', ...(s.dims.includes('blood') ? (['hands'] as BodyZone[]) : [])];
+  const zones: BodyZone[] = ['head', 'neck', 'chest', 'abdomen', 'arms', 'hands', 'legs', 'pocket'];
+  const decoyZone = r2.pick(['abdomen', 'arms'] as const);
+  tasks.push({
+    id: 'g-body',
+    role: 'forensic',
+    kind: 'body',
+    icon: '🫀',
+    title: T.body.title,
+    prompt: T.body.prompt,
+    regions: zones.map((z) => ({
+      id: z,
+      label: T.body.zones[z],
+      finding:
+        z === mainZone
+          ? `${T.body.main[s.method]}${s.wound ? ` ${T.autopsy.wound(s.wound.side, s.wound.front)}` : ''}`
+          : z === 'pocket'
+            ? T.autopsy.pocket(s.codes.keyTag)
+            : z === 'hands' && relevant.includes('hands')
+              ? T.body.nails
+              : z === decoyZone
+                ? T.body.decoys[decoyZone]
+                : T.body.normal[z],
+    })),
+    answer: relevant,
+    hints: [T.body.hint1, T.body.hint2(relevant.length)],
+    reveals: [add('c-keytag', T.autopsy.clueKeyTag(s.codes.keyTag), true)],
   });
 
   const methodOptions: Option[] = METHODS.map((m) => ({ id: `m-${m}`, label: T.methods[m].label }));
@@ -115,7 +154,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     role: 'forensic',
     kind: 'choice',
     icon: '💀',
-    requires: ['g-autopsy'],
+    requires: ['g-body'],
     title: T.cause.title,
     question: T.cause.question,
     options: methodOptions,
@@ -144,7 +183,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       role: 'forensic',
       kind: 'choice',
       icon: '✋',
-      requires: ['g-autopsy'],
+      requires: ['g-body'],
       title: T.handTask.title,
       question: T.handTask.question(s.wound.side, s.wound.front),
       options: [
@@ -196,6 +235,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   if (s.dims.includes('hair')) items.push({ id: 'hair', emoji: '🧵', label: T.items.hair(s.killer.hair), clue: add('c-hair', T.clues.hair(s.killer.hair)) });
   if (s.dims.includes('smoker')) items.push({ id: 'butt', emoji: '🚬', label: T.items.smoker, clue: add('c-smoker', T.clues.smoker) });
   if (s.dims.includes('blood')) items.push({ id: 'sample', emoji: '🩸', label: T.items.sample, clue: add('c-sample', T.clues.sample(s.codes.sample), true) });
+  if (mods.has('cipher')) items.push({ id: 'note', emoji: '📝', label: T.cipher.item, clue: add('c-cipherkey', T.cipher.keyClue(shift), true) });
   const decoyEmoji = sceneRng.shuffle(meta.decoys).slice(0, s.decoys);
   decoyEmoji.forEach((e, i) => items.push({ id: `decoy${i}`, emoji: e, label: T.items.decoy }));
 
@@ -225,6 +265,24 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     scene: { bg: meta.bg, props: meta.props, items: placed },
     reveals: items.filter((i) => i.clue).map((i) => i.clue!),
   });
+
+  if (mods.has('prints')) {
+    const killerPattern = prints.get(culprit.id)!;
+    tasks.push({
+      id: 'g-prints',
+      role: 'forensic',
+      kind: 'prints',
+      icon: '🖐️',
+      requires: ['g-scene'],
+      title: T.prints.title,
+      prompt: T.prints.prompt,
+      latent: { pattern: killerPattern, seed: r2.int(1e6), latent: true },
+      options: patternSet.map((pt) => ({ id: pt, label: T.prints.names[pt], spec: { pattern: pt, seed: r2.int(1e6) } })),
+      answer: killerPattern,
+      hints: [T.prints.hint1, T.prints.describe[killerPattern]],
+      reveals: [add('c-print', T.prints.clue(T.prints.names[killerPattern]))],
+    });
+  }
 
   // ---------- Analista ----------
   const ddmm = `${pad2(v.birth.d)}${pad2(v.birth.m)}`;
@@ -302,14 +360,6 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         break;
     }
   }
-  if (s.dims.includes('height')) {
-    const at = s.tod - 5;
-    const lo = T.height(s.heightRange[0]);
-    const hi = T.height(s.heightRange[1]);
-    rows.push({ at, text: T.cctv.rowFigure(st.spotCam, lo, hi) });
-    cctvReveals.push(add('c-figure', T.cctv.clueFigure(lo, hi, time(at)), false, { time: at }));
-    events.push({ at, label: T.timeline.ev.figure(), req: 'g-cctv' });
-  }
   rows.sort((a, b) => a.at - b.at);
   tasks.push({
     id: 'g-cctv',
@@ -321,6 +371,75 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     doc: { style: 'terminal', title: T.cctv.docTitle, blocks: [{ t: 'log', rows: rows.map((r) => ({ time: time(r.at), text: r.text })) }] },
   });
 
+  if (mods.has('frames')) {
+    const withHeight = s.dims.includes('height');
+    const enterAt = s.tod - 5;
+    const h = withHeight ? s.killer.height : r2.range(160, 190);
+    const xs: (number | null)[] = [null, null, 8, 26, 44, 62, 80, 96, null, null];
+    const stamp = (i: number) => {
+      const total = enterAt * 60 - 120 + i * 20;
+      const hh = Math.floor(total / 3600) % 24;
+      const mm = Math.floor(total / 60) % 60;
+      const ss = total % 60;
+      return [hh, mm, ss].map((n) => String(n).padStart(2, '0')).join(':');
+    };
+    const frames: Frame[] = xs.map((x, i) => ({
+      t: stamp(i),
+      ...(x !== null ? { fig: { x, h } } : {}),
+      ...(i === 7 || i === 8 ? { door: true } : {}),
+    }));
+    let options: Option[];
+    let answer: string;
+    let reveal: string;
+    if (withHeight) {
+      const lo = s.heightRange[0];
+      options = [lo - 10, lo, lo + 10, lo + 20].map((a, i) => ({ id: `h${i}`, label: `${T.height(a)} – ${T.height(a + 10)}` }));
+      answer = 'h1';
+      reveal = add('c-figure', T.cctv.clueFigure(T.height(lo), T.height(lo + 10), time(enterAt)), false, { time: enterAt });
+      events.push({ at: enterAt, label: T.timeline.ev.figure(), req: 'g-frames' });
+    } else {
+      options = [5, 6, 7, 8].map((i) => ({ id: `f${i}`, label: frames[i].t }));
+      answer = 'f7';
+      reveal = add('c-enter', T.frames.clueEnter(time(enterAt), st.spot), false, { time: enterAt });
+      events.push({ at: enterAt, label: T.timeline.ev.figure(), req: 'g-frames' });
+    }
+    tasks.push({
+      id: 'g-frames',
+      role: 'analyst',
+      kind: 'frames',
+      icon: '🎞️',
+      title: T.frames.title,
+      prompt: T.frames.prompt,
+      cam: T.frames.cam(st.spotCam),
+      marks: withHeight,
+      frames,
+      question: withHeight ? T.frames.qHeight : T.frames.qTime(st.spot),
+      options,
+      answer,
+      hints: [T.frames.hint1, withHeight ? T.frames.hint2Height : T.frames.hint2Time],
+      reveals: [reveal],
+    });
+  }
+
+  if (mods.has('cipher')) {
+    const meetAt = round5(s.tod - r2.range(10, 20));
+    const plain = plainLetters(T.post ? T.post(T.cipher.plain(time(meetAt), st.spot)) : T.cipher.plain(time(meetAt), st.spot));
+    events.push({ at: meetAt, label: T.cipher.event(v.name, st.spot), req: 'g-cipher' });
+    tasks.push({
+      id: 'g-cipher',
+      role: 'analyst',
+      kind: 'cipher',
+      icon: '🔏',
+      requires: ['g-phone'],
+      title: T.cipher.title,
+      prompt: T.cipher.prompt,
+      cipher: caesar(plain, shift),
+      answer: String(shift),
+      hints: [T.cipher.hint1, T.cipher.hint2],
+      reveals: [add('c-meeting', T.cipher.clue(time(meetAt), st.spot), false, { time: meetAt })],
+    });
+  }
+
   // Teléfonos de los sospechosos (están en las fichas del archivista).
   const phones = new Map<string, string>();
   for (const x of sus) {
@@ -329,8 +448,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     while ([...phones.values()].includes(ph));
     phones.set(x.id, ph);
   }
-  const withCalls = s.p.difficulty >= 3 || r2.bool(0.6);
-  if (withCalls) {
+  if (mods.has('calls')) {
     const callers = r2.shuffle(sus).slice(0, Math.min(3, sus.length));
     const slots = r2.shuffle([40, 65, 95, 130, 170, 210]).slice(0, callers.length).sort((a, b) => b - a);
     const calls = callers.map((x, i) => ({ x, at: round5(s.tod - slots[i]), dur: r2.range(1, 9) }));
@@ -453,7 +571,9 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   }
 
   // ---------- Interrogador ----------
-  const noteLines = sus.map((x) => T.notes.line(x.name, x.g, x.attrs.hair, x.attrs.smoker, T.tics[x.tic]));
+  const noteLines = sus.map(
+    (x) => `${T.notes.line(x.name, x.g, x.attrs.hair, x.attrs.smoker, T.tics[x.tic])}${mods.has('prints') ? ` ${T.prints.note(T.prints.names[prints.get(x.id)!])}` : ''}`,
+  );
   tasks.push({
     id: 'g-notes',
     role: 'interrogator',
@@ -466,32 +586,58 @@ function renderRaw(s: Skeleton, T: GenText): Case {
 
   const confronted = sus.filter((x) => x.culprit || x.liar);
   const talkers = sus.filter((x) => !x.culprit && !x.liar);
-  if (talkers.length) {
+  // Testigos que no mienten: entrevistas con preguntas (y nervios).
+  const seenOthers = sus.filter((x) => x.seen && (x.seen.kind === 'alibi' || x.seen.kind === 'away'));
+  talkers.forEach((x, n) => {
+    const others = seenOthers.filter((o) => o.id !== x.id);
+    const witness = n > 0 && others.length ? others[(n - 1) % others.length] : undefined;
+    const heardAt = round5(s.tod + r2.range(-4, 4));
+    const keyQ = witness
+      ? {
+          id: 'saw',
+          text: T.interview.qSaw,
+          reply: T.interview.saw(witness.name, placeOf(witness.seen!.place), time(witness.seen!.from)),
+          clue: add(`c-saw-${x.id}`, T.interview.clueSaw(x.name, witness.name, placeOf(witness.seen!.place), time(witness.seen!.from)), false, {
+            time: witness.seen!.from,
+          }),
+        }
+      : {
+          id: 'heard',
+          text: T.interview.qHeard,
+          reply: T.interview.heard(st.spot, time(heardAt)),
+          clue: add(`c-heard-${x.id}`, T.interview.clueHeard(x.name, st.spot, time(heardAt)), false, { time: heardAt }),
+        };
     tasks.push({
-      id: 'g-statements',
+      id: `g-int-${x.id}`,
       role: 'interrogator',
-      kind: 'read',
+      kind: 'interview',
       icon: '🗣️',
-      title: T.statements.title,
-      reveals: talkers.map((x) =>
-        add(
-          `c-said-${x.id}`,
-          x.alibi ? T.statements.clueAlibi(x.name, placeOf(x.place)) : T.statements.clueAlone(x.name, placeOf(x.place), x.g),
-        ),
-      ),
-      doc: {
-        style: 'notebook',
-        title: T.statements.docTitle,
-        blocks: talkers.flatMap((x) => [
-          { t: 'h' as const, text: x.name },
-          {
-            t: 'p' as const,
-            text: x.alibi ? T.statements.alibi(placeOf(x.place), time(x.seen!.from), x.g) : T.statements.alone(placeOf(x.place), x.g),
-          },
-        ]),
-      },
+      suspectId: x.id,
+      title: T.interview.title(x.name),
+      intro: T.tics[x.tic],
+      start: 15 + r2.int(4) * 5 + (s.p.difficulty - 1) * 5,
+      questions: r2.shuffle([
+        {
+          id: 'where',
+          key: true,
+          delta: 10,
+          text: T.interview.qWhere,
+          reply: x.alibi ? T.statements.alibi(placeOf(x.place), time(x.seen!.from), x.g) : T.statements.alone(placeOf(x.place), x.g),
+        },
+        { id: keyQ.id, key: true, after: 'where', delta: 15, text: keyQ.text, reply: keyQ.reply },
+        { id: 'victim', delta: 25 + r2.int(3) * 5, text: T.interview.qVictim, reply: T.interview.victimReply[x.motive](v.first, x.g) },
+        { id: 'press', delta: 50, text: T.interview.qPress, reply: T.interview.pressReply },
+        { id: 'confirm', after: 'where', delta: 10, text: T.interview.qConfirm, reply: x.alibi ? T.interview.confirmYes(placeOf(x.place)) : T.interview.confirmNo(x.g) },
+      ]),
+      lawyer: T.interview.lawyer,
+      answer: ['where', keyQ.id],
+      hints: [T.interview.hint1, T.interview.hint2],
+      reveals: [
+        add(`c-said-${x.id}`, x.alibi ? T.statements.clueAlibi(x.name, placeOf(x.place)) : T.statements.clueAlone(x.name, placeOf(x.place), x.g)),
+        keyQ.clue,
+      ],
     });
-  }
+  });
   for (const x of confronted) {
     const isCulprit = x.culprit;
     tasks.push({
