@@ -283,8 +283,8 @@ function Briefing({ c, roles, onClose }: { c: Case; roles: RoleId[]; onClose: ()
         <p className="muted small" style={{ visibility: done ? 'hidden' : 'visible' }}>
           {s.play.briefingSkip}
         </p>
-        {roles.length > 0 && (
-          <div className={`briefing-roles ${done ? 'shown' : ''}`} aria-hidden={!done}>
+        {done && roles.length > 0 && (
+          <div className="briefing-roles shown">
             {roles.map((r) => (
               <div key={r} className="briefing-role">
                 <b>
@@ -295,9 +295,11 @@ function Briefing({ c, roles, onClose }: { c: Case; roles: RoleId[]; onClose: ()
             ))}
           </div>
         )}
-        <button className="btn btn-primary btn-block" data-act="briefing-ok" onClick={onClose}>
-          🔦 {s.play.briefingGo}
-        </button>
+        <div className="briefing-go">
+          <button className="btn btn-primary btn-block" data-act="briefing-ok" onClick={onClose}>
+            🔦 {s.play.briefingGo}
+          </button>
+        </div>
       </div>
     </div>
   );

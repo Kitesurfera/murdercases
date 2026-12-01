@@ -2890,11 +2890,19 @@ label {
 .briefing-text .ghost {
   visibility: hidden;
 }
-.briefing-roles:not(.shown) {
-  visibility: hidden;
-}
 .briefing-roles.shown {
   animation: fade 0.4s;
+}
+/* «A trabajar» siempre a la vista aunque el informe sea largo */
+.briefing-go {
+  position: sticky;
+  /* cubre también el margen inferior del diálogo, hasta el borde de la pantalla */
+  bottom: calc(-16px - env(safe-area-inset-bottom));
+  z-index: 1;
+  margin: 0 -18px -16px;
+  padding: 18px 18px calc(32px + env(safe-area-inset-bottom));
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(#efe6cf00, var(--paper) 45%);
 }
 .caret {
   animation: pulse 0.8s infinite;
