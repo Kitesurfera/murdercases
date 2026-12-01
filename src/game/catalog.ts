@@ -2,6 +2,7 @@ import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
 import { ascensor7 } from './cases/ascensor7.js';
 import { carnaval } from './cases/carnaval.js';
 import { chefCocina } from './cases/chefCocina.js';
+import { codigoMedianoche } from './cases/codigoMedianoche.js';
 import { funcionContinuar } from './cases/funcionContinuar.js';
 import { puntaNegra } from './cases/puntaNegra.js';
 import { sala12 } from './cases/sala12.js';
@@ -16,6 +17,7 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'sala-12': sala12,
   carnaval,
   'punta-negra': puntaNegra,
+  'codigo-medianoche': codigoMedianoche,
 };
 
 const cache = new Map<string, Case>();
@@ -48,11 +50,6 @@ export interface UpcomingCase {
 
 /** Casos escritos a mano que llegarán en la fase de contenido. */
 export const UPCOMING: UpcomingCase[] = [
-  {
-    id: 'codigo-medianoche', emoji: '🤖', difficulty: 3, minutes: 75,
-    title: { es: 'Código Medianoche', en: 'Midnight Code', fr: 'Code Minuit', pt: 'Código Meia-Noite' },
-    tagline: { es: 'Una CEO muerta en la sala de servidores. La IA de la empresa es testigo.', en: 'A CEO dead in the server room. The company AI is a witness.', fr: 'Une PDG morte dans la salle des serveurs. L’IA de l’entreprise est témoin.', pt: 'Uma CEO morta na sala dos servidores. A IA da empresa é testemunha.' },
-  },
   {
     id: 'vhs-1987', emoji: '📼', difficulty: 4, minutes: 90,
     title: { es: 'Cinta VHS, 1987', en: 'VHS Tape, 1987', fr: 'Cassette VHS, 1987', pt: 'Cassete VHS, 1987' },

@@ -114,11 +114,12 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
   const f0 = faceOf(victim);
   const has = (k: BodyMark['kind']) => marks.find((m) => m.kind === k);
   const chemical = has('chemical');
+  const hypoxia = has('hypoxia');
   const skin = mix(f0.skin, '#b9c1ca', 0.38);
   const shade = mix(f0.shade, '#69708a', 0.38);
   // Tumbado boca arriba, la melena larga se queda sobre la mesa alrededor de la cabeza (no cae sobre el pecho).
   const hair = f0.hair === 'long' || f0.hair === 'waves' ? 'bob' : f0.hair;
-  const f: Face = { ...f0, hair, skin, shade, lip: chemical ? '#5d6f92' : mix(f0.lip, '#9aa3b4', 0.5), lipstick: false, glasses: null };
+  const f: Face = { ...f0, hair, skin, shade, lip: chemical || hypoxia ? '#5d6f92' : mix(f0.lip, '#9aa3b4', 0.5), lipstick: false, glasses: null };
   const { sh, ch, wa, hi, nk } = dims(f);
   const nail = chemical ? '#5d6f92' : has('nails') ? '#4a0c10' : mix(skin, '#d8b8b8', 0.4);
   const livor = '#6e4f73';
@@ -236,7 +237,7 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
 
       {/* cabeza */}
       <g transform={HEAD_T}>
-        <Head f={f} uid={`${uid}h`} closed petechiae={!!has('ligature')} />
+        <Head f={f} uid={`${uid}h`} closed petechiae={!!(has('ligature') || hypoxia)} />
         {contusion && !contusion.back && (
           <g>
             <ellipse cx={50 + sx(contusion.side) * (f.fw - 3.5)} cy={41} rx={5.4} ry={4.6} fill={`url(#${uid}-bruise)`} />

@@ -127,6 +127,7 @@ export type BodyMarkKind =
   | 'drag' // rozaduras en los talones: lo arrastraron
   | 'defense' // cortes de defensa en los antebrazos
   | 'button' // un botón arrancado en el puño
+  | 'hypoxia' // falta de oxígeno: labios azulados y petequias
   | 'nails' // sangre bajo las uñas
   | 'scar' // cicatriz antigua (señuelo)
   | 'tattoo' // tatuaje antiguo (señuelo)
