@@ -26,6 +26,9 @@ describe('generator', () => {
           const c = generateCase(p, lang);
           expect(validateCase(c)).toEqual([]);
           expect(c.difficulty).toBe(d);
+          expect(c.timelineTask).toBe('g-timeline');
+          expect(c.tasks.filter((t) => t.role === 'inspector').length).toBeGreaterThanOrEqual(2);
+          expect(c.clues['c-tod'].tod).toBe(true);
         }
       }
     });
@@ -40,6 +43,16 @@ describe('generator', () => {
     );
     expect(a.solution.suspectId).toBe(b.solution.suspectId);
     expect(generateCase(p, 'es')).toEqual(a);
+  });
+
+  it('includes the call log in a good share of cases', () => {
+    let withCalls = 0;
+    for (let i = 0; i < 200; i++) {
+      const c = generateCase(similarParams({ difficulty: 1, minutes: 15 }, `calls-${i}`), 'es');
+      if (c.tasks.some((t) => t.kind === 'match')) withCalls++;
+    }
+    expect(withCalls).toBeGreaterThan(80);
+    expect(withCalls).toBeLessThan(170);
   });
 
   it('keeps difficulty and similar minutes', () => {

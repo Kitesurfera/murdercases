@@ -5,6 +5,7 @@ import type { Skeleton, SSuspect } from './skeleton.js';
 import type { GenText } from './text/types.js';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
+const round5 = (n: number) => Math.round(n / 5) * 5;
 
 function deepMap<T>(v: T, fn: (s: string) => string): T {
   if (typeof v === 'string') return fn(v) as T;
@@ -37,10 +38,14 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   const weaponName = T.methods[s.method].weapons[s.weapon];
 
   const clues: Record<string, Clue> = {};
-  const add = (cid: string, text: string, priv = false) => {
-    clues[cid] = { id: cid, text, ...(priv ? { private: true } : {}) };
+  const add = (cid: string, text: string, priv = false, extra: Partial<Clue> = {}) => {
+    clues[cid] = { id: cid, text, ...(priv ? { private: true } : {}), ...extra };
     return cid;
   };
+  // Segunda secuencia aleatoria: lo añadido en la fase 2 no altera el esqueleto de casos ya asignados.
+  const r2 = rng(s.p.seed ^ 0x2f2f2f);
+  /** Hechos con hora para la tarea de cronología del inspector. */
+  const events: { at: number; label: string; req: string }[] = [];
   const tasks: Task[] = [];
 
   const suspectList = T.list(sus.map((x) => `${x.name} (${rel(x)})`));
@@ -71,6 +76,9 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       ],
     },
   });
+
+  events.push({ at: s.found, label: T.timeline.ev.found(st.foundBy), req: 'g-brief' });
+  events.push({ at: s.tod, label: T.timeline.ev.tod(v.name), req: 'g-tod' });
 
   // ---------- Forense ----------
   const ambient = 18 + (s.p.seed % 5);
@@ -112,7 +120,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     question: T.cause.question,
     options: methodOptions,
     answer: `m-${s.method}`,
-    hint: T.cause.hint,
+    hints: [T.cause.hint, T.hint2.cause(T.methods[s.method].findings(weaponName))],
     reveals: [add('c-cause', T.cause.clue(T.methods[s.method].label))],
   });
 
@@ -126,8 +134,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     question: T.tod.question,
     options: s.todOptions.map((m) => ({ id: `t${m}`, label: time(m) })),
     answer: `t${s.tod}`,
-    hint: T.tod.hint(T.num(s.hours), T.num(s.hours), time(s.exam)),
-    reveals: [add('c-tod', T.tod.clue(time(s.tod)))],
+    hints: [T.tod.hint1, T.tod.hint(T.num(s.hours), T.num(s.hours), time(s.exam))],
+    reveals: [add('c-tod', T.tod.clue(time(s.tod)), false, { time: s.tod, tod: true })],
   });
 
   if (s.dims.includes('hand') && s.wound) {
@@ -145,7 +153,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         { id: 'X', label: T.handTask.options.X },
       ],
       answer: s.killer.hand,
-      hint: T.handTask.hint,
+      hints: [T.handTask.hint1, T.handTask.hint],
       reveals: [add('c-hand', T.handTask.clue(s.killer.hand))],
     });
   }
@@ -160,7 +168,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       lock: T.lab.lock,
       prompt: T.lab.prompt,
       answer: s.codes.sample,
-      hint: T.lab.hint,
+      hints: [T.lab.hint, T.hint2.lab],
       reveals: [add('c-blood', T.lab.clue(s.killer.blood))],
     });
   }
@@ -175,7 +183,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     lock: T.locker.lock,
     prompt: T.locker.prompt,
     answer: s.codes.caseNo,
-    hint: T.locker.hint,
+    hints: [T.locker.hint, T.hint2.locker],
     reveals: [],
   });
 
@@ -213,7 +221,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     requires: ['g-locker'],
     title: T.scene.title,
     prompt: T.scene.prompt(placed.length),
-    hint: T.scene.hint,
+    hints: [T.scene.hint, T.hint2.scene(placed.length)],
     scene: { bg: meta.bg, props: meta.props, items: placed },
     reveals: items.filter((i) => i.clue).map((i) => i.clue!),
   });
@@ -229,7 +237,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     lock: T.phone.lock,
     prompt: T.phone.prompt,
     answer: ddmm,
-    hint: T.phone.hint,
+    hints: [T.phone.hint, T.hint2.phone],
     reveals: [],
   });
   const phoneSus = sus.filter((x) => x.motiveIn === 'phone');
@@ -242,7 +250,11 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     icon: '💬',
     requires: ['g-phone'],
     title: T.phone.readTitle,
-    reveals: phoneSus.map((x) => add(`c-mot-${x.id}`, T.motives[x.motive].clue(x.name, v.name, x.g))),
+    reveals: phoneSus.map((x, i) => {
+      const out = T.motives[x.motive].chat(x.name, v.name, x.g).out;
+      events.push({ at: chatTimes[i], label: out ? T.timeline.ev.chatOut(v.name, x.name) : T.timeline.ev.chatIn(x.name, v.name), req: 'g-chat' });
+      return add(`c-mot-${x.id}`, T.motives[x.motive].clue(x.name, v.name, x.g), false, { time: chatTimes[i] });
+    }),
     doc: {
       style: 'phone',
       title: T.phone.chatTitle,
@@ -265,23 +277,28 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     switch (seen.kind) {
       case 'alibi':
         rows.push({ at: seen.from, text: T.cctv.rowAlibi(x.name, camOf(seen.place), time(seen.to)) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueAlibi(x.name, placeOf(seen.place), time(seen.from), time(seen.to))));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueAlibi(x.name, placeOf(seen.place), time(seen.from), time(seen.to)), false, { time: seen.from, until: seen.to }));
+        events.push({ at: seen.from, label: T.timeline.ev.seen(x.name, placeOf(seen.place)), req: 'g-cctv' });
         break;
       case 'away':
         rows.push({ at: seen.from, text: T.cctv.rowAway(x.name, camOf(seen.place), time(seen.to)) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueAway(x.name, placeOf(seen.place), time(seen.from), time(seen.to))));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueAway(x.name, placeOf(seen.place), time(seen.from), time(seen.to)), false, { time: seen.from, until: seen.to }));
+        events.push({ at: seen.from, label: T.timeline.ev.seen(x.name, placeOf(seen.place)), req: 'g-cctv' });
         break;
       case 'near':
         rows.push({ at: seen.from, text: T.cctv.rowNear(x.name, st.spotCam) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueNear(x.name, st.spot, time(seen.from))));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueNear(x.name, st.spot, time(seen.from)), false, { time: seen.from }));
+        events.push({ at: seen.from, label: T.timeline.ev.near(x.name, st.spot), req: 'g-cctv' });
         break;
       case 'exit':
         rows.push({ at: seen.from, text: T.cctv.rowExit(x.name) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueExit(x.name, time(seen.from))));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueExit(x.name, time(seen.from)), false, { time: seen.from }));
+        events.push({ at: seen.from, label: T.timeline.ev.exit(x.name), req: 'g-cctv' });
         break;
       case 'herring':
         rows.push({ at: seen.from, text: T.cctv.rowHerring(x.name, st.spotCam) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueHerring(x.name, st.spot, time(seen.from))));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueHerring(x.name, st.spot, time(seen.from)), false, { time: seen.from }));
+        events.push({ at: seen.from, label: T.timeline.ev.herring(x.name, st.spot), req: 'g-cctv' });
         break;
     }
   }
@@ -290,7 +307,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     const lo = T.height(s.heightRange[0]);
     const hi = T.height(s.heightRange[1]);
     rows.push({ at, text: T.cctv.rowFigure(st.spotCam, lo, hi) });
-    cctvReveals.push(add('c-figure', T.cctv.clueFigure(lo, hi, time(at))));
+    cctvReveals.push(add('c-figure', T.cctv.clueFigure(lo, hi, time(at)), false, { time: at }));
+    events.push({ at, label: T.timeline.ev.figure(), req: 'g-cctv' });
   }
   rows.sort((a, b) => a.at - b.at);
   tasks.push({
@@ -302,6 +320,44 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     reveals: cctvReveals,
     doc: { style: 'terminal', title: T.cctv.docTitle, blocks: [{ t: 'log', rows: rows.map((r) => ({ time: time(r.at), text: r.text })) }] },
   });
+
+  // Teléfonos de los sospechosos (están en las fichas del archivista).
+  const phones = new Map<string, string>();
+  for (const x of sus) {
+    let ph = '';
+    do ph = `6${r2.range(10, 99)} ${r2.range(100, 999)} ${r2.range(100, 999)}`;
+    while ([...phones.values()].includes(ph));
+    phones.set(x.id, ph);
+  }
+  const withCalls = s.p.difficulty >= 3 || r2.bool(0.6);
+  if (withCalls) {
+    const callers = r2.shuffle(sus).slice(0, Math.min(3, sus.length));
+    const slots = r2.shuffle([40, 65, 95, 130, 170, 210]).slice(0, callers.length).sort((a, b) => b - a);
+    const calls = callers.map((x, i) => ({ x, at: round5(s.tod - slots[i]), dur: r2.range(1, 9) }));
+    const callRows = calls.map((c, i) => ({ id: `n${i + 1}`, label: `${time(c.at)} · ☎ ${phones.get(c.x.id)}` }));
+    tasks.push({
+      id: 'g-calls',
+      role: 'analyst',
+      kind: 'match',
+      icon: '☎️',
+      requires: ['g-phone'],
+      title: T.calls.title,
+      prompt: T.calls.prompt,
+      doc: {
+        style: 'terminal',
+        title: T.calls.docTitle,
+        blocks: [{ t: 'log', rows: calls.map((c) => ({ time: time(c.at), text: T.calls.row(phones.get(c.x.id)!, c.dur) })) }],
+      },
+      rows: callRows,
+      options: sus.map((x) => ({ id: x.id, label: x.name })),
+      answer: Object.fromEntries(calls.map((c, i) => [`n${i + 1}`, c.x.id])),
+      hints: [T.calls.hint1, T.calls.hint2],
+      reveals: calls.map((c) => {
+        events.push({ at: c.at, label: T.timeline.ev.call(c.x.name, v.name), req: 'g-calls' });
+        return add(`c-call-${c.x.id}`, T.calls.clue(c.x.name, v.name, time(c.at)), false, { time: c.at });
+      }),
+    });
+  }
 
   // ---------- Archivista ----------
   tasks.push({
@@ -335,6 +391,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     String(x.attrs.shoe),
     x.attrs.blood,
     T.height(x.attrs.height),
+    phones.get(x.id)!,
   ]);
   tasks.push({
     id: 'g-records',
@@ -345,7 +402,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     reveals: [
       add(
         'c-records',
-        T.records.clue(sus.map((x) => T.records.row(x.name, x.g, x.attrs.hand, x.attrs.shoe, x.attrs.blood, T.height(x.attrs.height)))),
+        T.records.clue(sus.map((x) => T.records.row(x.name, x.g, x.attrs.hand, x.attrs.shoe, x.attrs.blood, T.height(x.attrs.height), phones.get(x.id)!))),
         true,
       ),
     ],
@@ -365,7 +422,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     lock: T.safe.lock,
     prompt: T.safe.prompt,
     answer: s.codes.keyTag,
-    hint: T.safe.hint,
+    hints: [T.safe.hint, T.hint2.safe],
     reveals: [],
   });
   tasks.push({
@@ -448,7 +505,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       statement: isCulprit ? T.confront.culpritStatement(placeOf(s.fakePlace), st.spot) : T.confront.liarStatement(placeOf((x.place + 2) % 4)),
       answer: `c-cam-${x.id}`,
       reply: isCulprit ? T.confront.culpritReply(v.first, v.g) : T.confront.liarReply(placeOf(x.place), T.excuses[x.excuse]),
-      hint: T.confront.hint(x.name),
+      hints: [T.confront.hint(x.name), T.hint2.confront(x.name)],
       reveals: [
         add(
           `c-conf-${x.id}`,
@@ -457,6 +514,33 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       ],
     });
   }
+
+  // ---------- Inspector: reconstruir la noche ----------
+  const want = { 1: 4, 2: 5, 3: 6, 4: 6 }[s.p.difficulty];
+  const tod = events.find((e) => e.req === 'g-tod')!;
+  const chosen = [tod];
+  for (const e of r2.shuffle(events.filter((x) => x !== tod))) {
+    if (chosen.length >= want) break;
+    if (chosen.every((c) => Math.abs(c.at - e.at) >= 5)) chosen.push(e);
+  }
+  const ordered = [...chosen].sort((a, b) => a.at - b.at);
+  const ids = new Map(ordered.map((e, i) => [e, `e${i + 1}`]));
+  let shown = r2.shuffle(ordered);
+  while (shown.every((e, i) => e === ordered[i])) shown = r2.shuffle(ordered);
+  const noAlibi = sus.filter((x) => !x.alibi).length;
+  tasks.splice(1, 0, {
+    id: 'g-timeline',
+    role: 'inspector',
+    kind: 'order',
+    icon: '🕰️',
+    requires: [...new Set(chosen.map((e) => e.req))],
+    title: T.timeline.title,
+    prompt: T.timeline.prompt,
+    items: shown.map((e) => ({ id: ids.get(e)!, label: e.label })),
+    answer: ordered.map((e) => ids.get(e)!),
+    hints: [T.timeline.hint1, T.timeline.hint2(ordered[0].label, ordered[ordered.length - 1].label)],
+    reveals: [add('c-chrono', T.timeline.clue(noAlibi, time(s.tod)))],
+  });
 
   // ---------- Acusación ----------
   const motiveOptions: Option[] = rng(s.p.seed ^ 0xabc)
@@ -493,6 +577,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     suspects: persons,
     methods: methodOptions,
     motives: motiveOptions,
+    timelineTask: 'g-timeline',
     solution: {
       suspectId: culprit.id,
       methodId: `m-${s.method}`,

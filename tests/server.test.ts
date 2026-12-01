@@ -45,6 +45,17 @@ async function playThrough(caseRef: CaseRef) {
   expect(wrong.correct).toBe(false);
   expect(wrong.state!.mistakes).toBe(1);
 
+  expect(wrong.state!.errs![codeTask.id]).toBe(1);
+
+  // Ayudas progresivas: las escritas y, al final, la solución; ni una más.
+  const steps = (codeTask.hints?.length ?? 0) + 1;
+  for (let i = 0; i < steps; i++) {
+    const h = await post({ code, playerId: owner(codeTask.role), action: { type: 'hint', taskId: codeTask.id } });
+    expect(h.ok).toBe(true);
+  }
+  const extra = await post({ code, playerId: owner(codeTask.role), action: { type: 'hint', taskId: codeTask.id } });
+  expect(extra.error).toBe('no-more-hints');
+
   // Un jugador no puede resolver tareas de un rol ajeno.
   const notMine = c.tasks.find((t) => !state.players.find((p) => p.id === A)!.roles.includes(t.role))!;
   expect((await post({ code, playerId: A, action: { type: 'solve', taskId: notMine.id } })).error).toBe('not-your-task');
@@ -77,6 +88,14 @@ async function playThrough(caseRef: CaseRef) {
   expect(hit.state!.phase).toBe('ended');
   expect(hit.state!.result!.solved).toBe(true);
   expect(hit.state!.result!.stars).toBe(2); // método y móvil bien, pero dos intentos
+  const score = hit.state!.result!.score!;
+  expect(score.total).toBeGreaterThan(0);
+  expect(score.roles).toHaveLength(6);
+  expect(score.roles.reduce((a, r) => a + r.tasks, 0)).toBe(c.tasks.length);
+  const penalized = score.roles.find((r) => r.role === codeTask.role)!;
+  expect(penalized.mistakes).toBe(1);
+  expect(penalized.hints).toBe(steps);
+  expect(score.accusation).toBe(800 - 200);
   return hit.state!;
 }
 

@@ -26,7 +26,7 @@ export const en: GenText = {
   hair: HAIR,
   roleBriefs: {
     inspector:
-      'You lead the investigation. Read the report, split the work, mark suspects on the board and make the accusation when you are sure. Only two tries.',
+      'You lead the investigation. Read the report, rebuild the night from the board clues (that unlocks the timeline for everyone), mark suspects and accuse when you are sure. Only two tries.',
     forensic: 'You have the body and the lab. Work out how and when the victim died: without a time of death, alibis are worthless.',
     csi: 'Your kit is locked with the case file number. Then sweep the scene with your torch: every physical clue describes the killer.',
     interrogator: 'You talk to the suspects. Note what they are like and, when someone lies, put the board evidence that contradicts them in front of them.',
@@ -322,6 +322,7 @@ export const en: GenText = {
   tod: {
     title: 'Time of death',
     question: 'Using the body temperature and the rule of thumb, what time did the victim die?',
+    hint1: 'Use the body temperature and the rule of thumb in your report.',
     hint: (deg, hours, exam) => `37 minus the body temperature gives ${deg} degrees: about ${hours} hours before the ${exam} examination.`,
     clue: (t) => `Time of death: around ${t}.`,
   },
@@ -330,6 +331,7 @@ export const en: GenText = {
     question: (side, front) =>
       `The injury is on the victim’s ${side === 'L' ? 'left' : 'right'} side and came ${front ? 'from the front' : 'from behind'}. Which hand did the attacker use?`,
     options: { R: 'Right hand', L: 'Left hand', X: 'Impossible to tell' },
+    hint1: 'Picture the scene: did the blow come from the front or from behind?',
     hint: 'Face to face, your right hand meets their left side. From behind, your right hand meets their right side.',
     clue: (h) => `The attacker used the ${h === 'L' ? 'left hand: left-handed' : 'right hand: right-handed'}.`,
   },
@@ -402,10 +404,10 @@ export const en: GenText = {
   records: {
     title: 'ID records',
     docTitle: 'ID RECORDS',
-    head: ['Name', 'Hand', 'Shoe', 'Blood', 'Height'],
+    head: ['Name', 'Hand', 'Shoe', 'Blood', 'Height', 'Phone'],
     note: 'From police records, medical check-ups and identity documents.',
     clue: (rows) => `Records — ${rows.join(' ')}`,
-    row: (name, _g, hand, shoe, blood, height) => `${name}: ${hand === 'L' ? 'left-handed' : 'right-handed'}, shoe size ${shoe}, blood ${blood}, ${height} tall.`,
+    row: (name, _g, hand, shoe, blood, height, phone) => `${name}: ${hand === 'L' ? 'left-handed' : 'right-handed'}, shoe size ${shoe}, blood ${blood}, ${height} tall, phone ${phone}.`,
   },
   safe: {
     title: 'Safe',
@@ -438,6 +440,43 @@ export const en: GenText = {
     liarReply: (place, excuse) => `“Fine… I was in ${place}. I didn’t want anyone to know ${excuse}.”`,
     liarClue: (name, place) => `${name} lied to cover something else: they were really in ${place}. The cameras confirm it.`,
     hint: (name) => `Look on the board for evidence that puts ${name} somewhere else.`,
+  },
+  hint2: {
+    cause: (f) => `Reread the key finding (“${f}”) and find the cause in the manual that fits.`,
+    lab: 'It’s the 4-digit number on the sample tag: the CSI has it among their private clues.',
+    locker: 'Look for “File no.” in the inspector’s initial report: it’s a 4-digit number.',
+    scene: (n) => `There are ${n} things. Sweep the light slowly along the corners and close to the floor.`,
+    phone: 'Day and month, two digits each: 5 March would be 0503.',
+    safe: 'It’s the 3-digit number on the key tag: the pathologist has it among their private clues.',
+    confront: (name) => `Look on the board for a camera clue that names ${name}.`,
+  },
+  timeline: {
+    title: 'Rebuild the night',
+    prompt: 'Tap the events from first to last. The times are in the board clues and in your team’s documents.',
+    hint1: 'Most times are on the board; the analyst has the times of the messages and calls.',
+    hint2: (first, last) => `The first event is “${first}” and the last is “${last}”.`,
+    clue: (n, tod) => `Timeline verified: at ${tod}, ${n} suspects had no camera alibi.`,
+    ev: {
+      tod: (v) => `${v} dies`,
+      found: (by) => `${cap(by)} raises the alarm`,
+      chatIn: (s, v) => `${s} texts ${v}`,
+      chatOut: (v, s) => `${v} texts ${s}`,
+      seen: (name, place) => `Cameras catch ${name} in ${place}`,
+      near: (name, spot) => `${name} walks past ${spot}`,
+      exit: (name) => `${name} leaves through the service door`,
+      herring: (name, spot) => `${name} stops by ${spot}`,
+      figure: () => 'An unidentified figure enters the crime scene area',
+      call: (s, v) => `${s} calls ${v}`,
+    },
+  },
+  calls: {
+    title: 'Call log',
+    prompt: 'Whose number is each one? The suspects’ phone numbers are in the archivist’s records.',
+    docTitle: 'CARRIER · INCOMING CALLS',
+    row: (phone, m) => `☎ ${phone} — ${m} min`,
+    hint1: 'The archivist has everyone’s phone number in the ID records.',
+    hint2: 'Ask the archivist to read the numbers out loud and compare them with each call.',
+    clue: (name, v, t) => `${name} called ${v} at ${t}.`,
   },
   press: {
     title: 'Press archive',

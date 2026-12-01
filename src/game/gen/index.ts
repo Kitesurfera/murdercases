@@ -11,6 +11,11 @@ import { pt } from './text/pt.js';
 
 const PACKS: Record<Lang, GenText> = { es, en, fr, pt };
 
+/** Hora (minutos desde medianoche) con el formato de cada idioma: 21:50, 21 h 50, 21h50. */
+export function formatClock(min: number, lang: Lang): string {
+  return (PACKS[lang] ?? es).time(min);
+}
+
 export function generateCase(p: GenParams, lang: Lang): Case {
   return renderCase(buildSkeleton(p), PACKS[lang] ?? es);
 }

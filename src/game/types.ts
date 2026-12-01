@@ -45,7 +45,8 @@ interface TaskBase {
   requires?: string[];
   /** Ids de pistas que se descubren al resolverla. */
   reveals: string[];
-  hint?: string;
+  /** Ayudas progresivas (de la más vaga a la más concreta). La solución se añade sola como último nivel. */
+  hints?: string[];
 }
 
 export interface ReadTask extends TaskBase {
@@ -92,13 +93,36 @@ export interface ConfrontTask extends TaskBase {
   reply: string;
 }
 
-export type Task = ReadTask | CodeTask | ChoiceTask | SearchTask | ConfrontTask;
+/** Ordenar hechos en orden cronológico. `items` está en el orden en que se muestran. */
+export interface OrderTask extends TaskBase {
+  kind: 'order';
+  prompt: string;
+  items: Option[];
+  answer: string[];
+}
+
+/** Emparejar cada fila con una opción (p. ej. número de teléfono → sospechoso). */
+export interface MatchTask extends TaskBase {
+  kind: 'match';
+  prompt: string;
+  doc?: Doc;
+  rows: Option[];
+  options: Option[];
+  answer: Record<string, string>;
+}
+
+export type Task = ReadTask | CodeTask | ChoiceTask | SearchTask | ConfrontTask | OrderTask | MatchTask;
 
 export interface Clue {
   id: string;
   text: string;
   /** Las pistas privadas solo las ve el rol que las encuentra: hay que decirlas en voz alta. */
   private?: boolean;
+  /** Minutos desde medianoche, para la cronología. `until` marca un intervalo. */
+  time?: number;
+  until?: number;
+  /** Marca la hora de la muerte en la cronología. */
+  tod?: boolean;
 }
 
 export interface Person {
@@ -139,6 +163,8 @@ export interface Case {
   methods: Option[];
   motives: Option[];
   solution: { suspectId: string; methodId: string; motiveId: string; story: string[] };
+  /** Tarea que, al resolverse, desbloquea la cronología del tablón. */
+  timelineTask?: string;
   tasks: Task[];
   clues: Record<string, Clue>;
 }
@@ -174,7 +200,30 @@ export interface LogEntry {
   ok?: boolean;
 }
 
+export type AwardId = 'mvp' | 'flawless' | 'sharp' | 'speed' | 'closer';
+
+export interface RoleScore {
+  role: RoleId;
+  players: string[];
+  tasks: number;
+  total: number;
+  mistakes: number;
+  hints: number;
+  points: number;
+}
+
+export interface ScoreBreakdown {
+  total: number;
+  tasks: number;
+  accusation: number;
+  time: number;
+  multiplier: number;
+  roles: RoleScore[];
+  awards: { id: AwardId; role?: RoleId }[];
+}
+
 export interface GameResult {
+  score?: ScoreBreakdown;
   solved: boolean;
   stars: number;
   timeMs: number;
@@ -197,8 +246,11 @@ export interface RoomState {
   startedAt?: number;
   endedAt?: number;
   solved: Record<string, { by: string; at: number }>;
+  /** Una entrada por cada nivel de ayuda pedido (el id de la tarea se repite). */
   hints: string[];
   mistakes: number;
+  /** Errores por tarea. */
+  errs?: Record<string, number>;
   marks: Record<string, Mark>;
   accusations: Accusation[];
   log: LogEntry[];
@@ -214,7 +266,7 @@ export type Action =
   | { type: 'autoAssign' }
   | { type: 'start' }
   | { type: 'ping' }
-  | { type: 'solve'; taskId: string; answer?: string | string[] }
+  | { type: 'solve'; taskId: string; answer?: string | string[] | Record<string, string> }
   | { type: 'hint'; taskId: string }
   | { type: 'mark'; suspectId: string; mark: Mark | null }
   | { type: 'accuse'; suspectId: string; methodId: string; motiveId: string };

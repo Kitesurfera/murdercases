@@ -240,6 +240,7 @@ function AchievementsTab() {
   const [open, setOpen] = useState<BadgeEntry | null>(null);
   const solved = badges.length;
   const stars = badges.reduce((a, b) => a + b.stars, 0);
+  const best = badges.reduce((a, b) => Math.max(a, b.score ?? 0), 0);
   const r = rankIndex(solved);
   const next = RANK_THRESHOLDS[r + 1];
 
@@ -257,6 +258,12 @@ function AchievementsTab() {
             <b>{stars}</b>
             <span>{s.ach.stars}</span>
           </div>
+          {best > 0 && (
+            <div>
+              <b>{best.toLocaleString()}</b>
+              <span>{s.ach.bestScore}</span>
+            </div>
+          )}
         </div>
         {next !== undefined && (
           <>
@@ -309,6 +316,12 @@ function BadgeSheet({ badge, onClose }: { badge: BadgeEntry | null; onClose: () 
             <dt>{s.ach.hints}</dt>
             <dd>{badge.hints}</dd>
           </div>
+          {badge.score !== undefined && (
+            <div>
+              <dt>{s.ach.score}</dt>
+              <dd>{badge.score.toLocaleString()}</dd>
+            </div>
+          )}
           <div>
             <dt>{s.ach.roles}</dt>
             <dd>

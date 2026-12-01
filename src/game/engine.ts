@@ -9,6 +9,7 @@ import {
   type RoomState,
   type Task,
 } from './types.js';
+import { computeScore } from './score.js';
 
 export type TaskStatus = 'locked' | 'open' | 'solved';
 
@@ -67,7 +68,58 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
       // La prueba tiene que estar ya en el tablón.
       return boardClues(c, room).some((d) => d.clue.id === task.answer);
     }
+    case 'order':
+      return Array.isArray(answer) && answer.length === task.answer.length && task.answer.every((id, i) => answer[i] === id);
+    case 'match': {
+      if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return false;
+      const a = answer as Record<string, unknown>;
+      return task.rows.every((r) => a[r.id] === task.answer[r.id]);
+    }
   }
+}
+
+// ---------- Ayudas progresivas ----------
+
+/** Niveles de ayuda de una tarea: las pistas escritas y, al final, la solución. */
+export function hintSteps(task: Task): number {
+  if (task.kind === 'read') return 0;
+  return (task.hints?.length ?? 0) + 1;
+}
+
+export function hintLevel(room: Pick<RoomState, 'hints'>, taskId: string): number {
+  return room.hints.filter((h) => h === taskId).length;
+}
+
+/** Texto de la solución (último nivel de ayuda). En la escena, la interfaz marca las pruebas. */
+export function solutionText(c: Case, task: Task): string {
+  switch (task.kind) {
+    case 'read':
+    case 'search':
+      return '';
+    case 'code':
+      return task.answer;
+    case 'choice':
+      return task.options.find((o) => o.id === task.answer)?.label ?? '';
+    case 'confront':
+      return c.clues[task.answer]?.text ?? '';
+    case 'order':
+      return task.answer.map((id, i) => `${i + 1}. ${task.items.find((x) => x.id === id)?.label ?? id}`).join('  ');
+    case 'match':
+      return task.rows.map((r) => `${r.label} → ${task.options.find((o) => o.id === task.answer[r.id])?.label ?? '?'}`).join(' · ');
+  }
+}
+
+// ---------- Cronología ----------
+
+export function timelineUnlocked(c: Case, room: Pick<RoomState, 'solved'>): boolean {
+  return !c.timelineTask || !!room.solved[c.timelineTask];
+}
+
+/** Pistas del tablón con hora, ordenadas cronológicamente. */
+export function timelineClues(c: Case, room: Pick<RoomState, 'solved'>) {
+  return boardClues(c, room)
+    .filter((d) => typeof d.clue.time === 'number')
+    .sort((a, b) => a.clue.time! - b.clue.time! || (a.clue.tod ? -1 : 0));
 }
 
 export function rolesOf(room: Pick<RoomState, 'players'>, playerId: string): RoleId[] {
@@ -106,6 +158,7 @@ export function computeResult(c: Case, room: RoomState, endedAt: number): GameRe
   const ev = last ? evaluateAccusation(c, last) : { culpritOk: false, methodOk: false, motiveOk: false };
   const timeMs = endedAt - (room.startedAt ?? endedAt);
   const solved = ev.culpritOk;
+  const score = computeScore(c, room, { ...ev, timeMs, solved });
   let stars = 0;
   if (solved) {
     stars = 1;
@@ -114,6 +167,7 @@ export function computeResult(c: Case, room: RoomState, endedAt: number): GameRe
     if (fast && room.accusations.length === 1 && room.hints.length <= 2) stars++;
   }
   return {
+    score,
     solved,
     stars,
     timeMs,
@@ -146,6 +200,14 @@ export function validateCase(c: Case): string[] {
       if (!c.suspects.some((s) => s.id === t.suspectId)) errors.push(`${t.id} unknown suspect`);
     }
     if (t.kind === 'search' && t.scene.items.length === 0) errors.push(`${t.id} empty search`);
+    if (t.kind === 'order') {
+      const ids = new Set(t.items.map((i) => i.id));
+      if (t.answer.length !== t.items.length || !t.answer.every((id) => ids.has(id))) errors.push(`${t.id} bad order answer`);
+      if (t.items.every((it, i) => it.id === t.answer[i])) errors.push(`${t.id} items already in order`);
+    }
+    if (t.kind === 'match') {
+      for (const r of t.rows) if (!t.options.some((o) => o.id === t.answer[r.id])) errors.push(`${t.id} bad match for ${r.id}`);
+    }
   }
   // Simulación: resolver en orden de dependencias.
   const solved: Record<string, { by: string; at: number }> = {};
@@ -164,6 +226,7 @@ export function validateCase(c: Case): string[] {
     }
   }
   for (const t of c.tasks) if (!solved[t.id]) errors.push(`unreachable task ${t.id}`);
+  if (c.timelineTask && !ids.has(c.timelineTask)) errors.push('timeline task missing');
   const s = c.solution;
   if (!c.suspects.some((x) => x.id === s.suspectId)) errors.push('solution suspect missing');
   if (!c.methods.some((x) => x.id === s.methodId)) errors.push('solution method missing');

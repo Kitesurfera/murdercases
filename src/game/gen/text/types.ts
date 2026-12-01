@@ -88,8 +88,8 @@ export interface GenText {
     clueKeyTag: (tag: string) => string;
   };
   cause: { title: string; question: string; hint: string; clue: (label: string) => string };
-  tod: { title: string; question: string; hint: (deg: string, hours: string, exam: string) => string; clue: (time: string) => string };
-  handTask: { title: string; question: (side: Hand, front: boolean) => string; options: { R: string; L: string; X: string }; hint: string; clue: (h: Hand) => string };
+  tod: { title: string; question: string; hint1: string; hint: (deg: string, hours: string, exam: string) => string; clue: (time: string) => string };
+  handTask: { title: string; question: (side: Hand, front: boolean) => string; options: { R: string; L: string; X: string }; hint1: string; hint: string; clue: (h: Hand) => string };
   lab: { title: string; lock: string; prompt: string; hint: string; clue: (type: string) => string };
   locker: { title: string; lock: string; prompt: string; hint: string };
   scene: { title: string; prompt: (n: number) => string; hint: string };
@@ -130,10 +130,10 @@ export interface GenText {
   records: {
     title: string;
     docTitle: string;
-    head: [string, string, string, string, string];
+    head: [string, string, string, string, string, string];
     note: string;
     clue: (rows: string[]) => string;
-    row: (name: string, g: G, hand: Hand, shoe: number, blood: string, height: string) => string;
+    row: (name: string, g: G, hand: Hand, shoe: number, blood: string, height: string, phone: string) => string;
   };
   safe: { title: string; lock: string; prompt: string; hint: string; readTitle: string; docTitle: string };
   notes: {
@@ -159,6 +159,44 @@ export interface GenText {
     liarReply: (place: string, excuse: string) => string;
     liarClue: (name: string, place: string) => string;
     hint: (name: string) => string;
+  };
+  /** Segundo nivel de ayuda (más concreto que el primero). */
+  hint2: {
+    cause: (findings: string) => string;
+    lab: string;
+    locker: string;
+    scene: (n: number) => string;
+    phone: string;
+    safe: string;
+    confront: (name: string) => string;
+  };
+  timeline: {
+    title: string;
+    prompt: string;
+    hint1: string;
+    hint2: (first: string, last: string) => string;
+    clue: (n: number, tod: string) => string;
+    ev: {
+      tod: (victim: string) => string;
+      found: (by: string) => string;
+      chatIn: (s: string, victim: string) => string;
+      chatOut: (victim: string, s: string) => string;
+      seen: (name: string, place: string) => string;
+      near: (name: string, spot: string) => string;
+      exit: (name: string) => string;
+      herring: (name: string, spot: string) => string;
+      figure: () => string;
+      call: (s: string, victim: string) => string;
+    };
+  };
+  calls: {
+    title: string;
+    prompt: string;
+    docTitle: string;
+    row: (phone: string, minutes: number) => string;
+    hint1: string;
+    hint2: string;
+    clue: (name: string, victim: string, time: string) => string;
   };
   press: { title: string; docTitle: string; body: (victim: string, vg: G, occ: string, setting: string) => string[]; clue: (victim: string) => string };
   /** dim recibe el valor en bruto: 'L'/'R', talla, grupo, id de pelo, altura formateada. */

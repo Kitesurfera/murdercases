@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { boardClues, taskStatus } from '../game/engine';
-import type { Case, ChoiceTask, CodeTask, ConfrontTask, RoomState, SearchTask, Task } from '../game/types';
+import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
+import { HINT_COST, SOLUTION_COST } from '../game/score';
+import type { Case, ChoiceTask, CodeTask, ConfrontTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { Mugshot } from '../ui/Art';
@@ -10,13 +11,16 @@ import { Sheet, buzz, toast } from '../ui/Kit';
 type Act = ReturnType<typeof useRoom>['act'];
 
 export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null; c: Case; state: RoomState; act: Act; onClose: () => void }) {
-  const { s } = useT();
+  const { s, f } = useT();
   if (!task) return null;
   const status = taskStatus(c, state, task);
   const solved = status === 'solved';
-  const hintUsed = state.hints.includes(task.id);
+  const level = hintLevel(state, task.id);
+  const steps = hintSteps(task);
+  const written = task.hints ?? [];
+  const showSolution = level > written.length;
 
-  const solve = async (answer?: string | string[]) => {
+  const solve = async (answer?: string | string[] | Record<string, string>) => {
     const r = await act({ type: 'solve', taskId: task.id, answer });
     if (!r.ok) {
       toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
@@ -30,34 +34,48 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
     return !!r.correct;
   };
   const askHint = async () => {
-    if (!confirm(s.play.hintConfirm)) return;
-    await act({ type: 'hint', taskId: task.id });
+    const isSolution = level + 1 > written.length;
+    const pts = isSolution ? SOLUTION_COST : HINT_COST;
+    if (!confirm(f(isSolution ? s.play.solutionConfirm : s.play.hintCostConfirm, { pts }))) return;
+    const r = await act({ type: 'hint', taskId: task.id });
+    if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
   };
 
   return (
     <Sheet open onClose={onClose} title={<>{task.icon} {task.title}</>}>
-      <div className={`task task-${task.kind}`}>
+      <div className={`task task-${task.kind}`} data-task={task.id}>
         {task.kind === 'read' && <DocView doc={task.doc} />}
         {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'choice' && <Choice task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'search' && <SearchScene task={task} solved={solved} onComplete={(ids) => solve(ids)} />}
+        {task.kind === 'search' && <SearchScene task={task} solved={solved} reveal={showSolution} onComplete={(ids) => solve(ids)} />}
         {task.kind === 'confront' && <Confront task={task} c={c} state={state} solved={solved} onSubmit={solve} />}
+        {task.kind === 'order' && <Order task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'match' && <Match task={task} solved={solved} onSubmit={solve} />}
 
         {task.kind === 'read' && !solved && (
-          <button className="btn btn-primary btn-block" onClick={() => solve()}>
+          <button className="btn btn-primary btn-block" data-act="read" onClick={() => solve()}>
             ✍️ {s.play.read}
           </button>
         )}
 
-        {task.hint && !solved && (
+        {steps > 0 && !solved && (
           <div className="hint-box">
-            {hintUsed ? (
-              <p>
-                <b>💡 {s.play.hintTitle}:</b> {task.hint}
+            {written.slice(0, Math.min(level, written.length)).map((h, i) => (
+              <p key={i}>
+                <b>
+                  💡 {s.play.hintTitle} {i + 1}:
+                </b>{' '}
+                {h}
               </p>
-            ) : (
-              <button className="btn btn-link" onClick={askHint}>
-                💡 {s.play.hint}
+            ))}
+            {showSolution && (
+              <p className="solution">
+                <b>🔑 {s.play.solution}:</b> {task.kind === 'search' ? s.play.searchSolution : solutionText(c, task)}
+              </p>
+            )}
+            {level < steps && (
+              <button className="btn btn-link" data-act="hint" onClick={askHint}>
+                {level < written.length ? `💡 ${f(s.play.hintNext, { n: level + 1, m: written.length })}` : `🔑 ${s.play.hintSolution}`}
               </button>
             )}
           </div>
@@ -147,6 +165,7 @@ function Choice({ task, solved, onSubmit }: { task: ChoiceTask; solved: boolean;
           return (
             <button
               key={o.id}
+              data-opt={o.id}
               className={`option ${isAnswer ? 'right' : ''} ${wrong.includes(o.id) ? 'wrong' : ''}`}
               disabled={solved || busy || wrong.includes(o.id)}
               onClick={async () => {
@@ -194,6 +213,7 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
             {evidence.map(({ clue }) => (
               <button
                 key={clue.id}
+                data-clue={clue.id}
                 className={`clue-card selectable ${pick === clue.id ? 'picked' : ''} ${wrong.includes(clue.id) ? 'wrong' : ''}`}
                 disabled={wrong.includes(clue.id)}
                 onClick={() => setPick(clue.id)}
@@ -205,6 +225,7 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
           </div>
           <button
             className="btn btn-primary btn-block sticky-bottom"
+            data-act="present"
             disabled={!pick || busy}
             onClick={async () => {
               if (!pick) return;
@@ -226,7 +247,7 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
 }
 
 /** Escena a oscuras: el dedo mueve una linterna; hay que tocar cada prueba iluminada. */
-function SearchScene({ task, solved, onComplete }: { task: SearchTask; solved: boolean; onComplete: (ids: string[]) => void }) {
+function SearchScene({ task, solved, reveal, onComplete }: { task: SearchTask; solved: boolean; reveal: boolean; onComplete: (ids: string[]) => void }) {
   const { s, f } = useT();
   const all = useMemo(() => task.scene.items.map((i) => i.id), [task]);
   const [found, setFound] = useState<string[]>(solved ? all : []);
@@ -264,7 +285,8 @@ function SearchScene({ task, solved, onComplete }: { task: SearchTask; solved: b
           return (
             <button
               key={it.id}
-              className={`evidence ${isFound ? 'found' : ''}`}
+              data-item={it.id}
+              className={`evidence ${isFound ? 'found' : ''} ${reveal && !isFound ? 'hinted' : ''}`}
               style={{ left: `${it.x}%`, top: `${it.y}%` }}
               aria-label={isFound ? it.label : '?'}
               onClick={() => {
@@ -297,6 +319,102 @@ function SearchScene({ task, solved, onComplete }: { task: SearchTask; solved: b
             );
           })}
         </ol>
+      )}
+    </div>
+  );
+}
+
+function Order({ task, solved, onSubmit }: { task: OrderTask; solved: boolean; onSubmit: (a: string[]) => Promise<boolean> }) {
+  const { s } = useT();
+  const [seq, setSeq] = useState<string[]>(solved ? task.answer : []);
+  const [shake, setShake] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const items = solved ? task.answer.map((id) => task.items.find((i) => i.id === id)!) : task.items;
+  const tap = (id: string) => {
+    if (solved) return;
+    setSeq((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
+    buzz(15);
+  };
+  const submit = async () => {
+    setBusy(true);
+    const ok = await onSubmit(seq);
+    setBusy(false);
+    if (!ok) {
+      setShake(true);
+      setTimeout(() => setShake(false), 500);
+      setSeq([]);
+    }
+  };
+  return (
+    <div className="order">
+      <p className="lock-prompt">{task.prompt}</p>
+      {!solved && <p className="muted small">{s.play.orderPick}</p>}
+      <ol className={`order-list ${shake ? 'shake' : ''}`}>
+        {items.map((it) => {
+          const n = seq.indexOf(it.id);
+          return (
+            <li key={it.id}>
+              <button className={`order-item ${n >= 0 ? 'picked' : ''}`} data-item={it.id} onClick={() => tap(it.id)} disabled={solved}>
+                <span className="order-n">{n >= 0 ? n + 1 : ''}</span>
+                <span>{it.label}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {!solved && (
+        <div className="row">
+          <button className="btn btn-ghost" onClick={() => setSeq([])} disabled={!seq.length}>
+            {s.play.orderReset}
+          </button>
+          <button className="btn btn-primary" style={{ flex: 1 }} data-act="check" disabled={busy || seq.length !== task.items.length} onClick={submit}>
+            ✔ {s.play.check}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Match({ task, solved, onSubmit }: { task: MatchTask; solved: boolean; onSubmit: (a: Record<string, string>) => Promise<boolean> }) {
+  const { s } = useT();
+  const [sel, setSel] = useState<Record<string, string>>(solved ? task.answer : {});
+  const [busy, setBusy] = useState(false);
+  const complete = task.rows.every((r) => sel[r.id]);
+  return (
+    <div className="match">
+      <p className="lock-prompt">{task.prompt}</p>
+      {task.doc && <DocView doc={task.doc} />}
+      <div className="match-rows">
+        {task.rows.map((r) => (
+          <label key={r.id} className="match-row">
+            <span>{r.label}</span>
+            <select data-row={r.id} value={sel[r.id] ?? ''} disabled={solved} onChange={(e) => setSel((x) => ({ ...x, [r.id]: e.target.value }))}>
+              <option value="" disabled>
+                {s.play.matchPick}
+              </option>
+              {task.options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      {!solved && (
+        <button
+          className="btn btn-primary btn-block"
+          data-act="check"
+          disabled={!complete || busy}
+          onClick={async () => {
+            setBusy(true);
+            await onSubmit(sel);
+            setBusy(false);
+          }}
+        >
+          ✔ {s.play.check}
+        </button>
       )}
     </div>
   );

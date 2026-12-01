@@ -7,6 +7,8 @@ import {
   computeResult,
   evaluateAccusation,
   findTask,
+  hintLevel,
+  hintSteps,
   rolesOf,
   taskStatus,
 } from '../src/game/engine.js';
@@ -181,6 +183,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
         pushLog(s, { at: now, kind: 'solve', by: playerId, task: task.id });
       } else if (task.kind !== 'search') {
         s.mistakes++;
+        s.errs = { ...(s.errs ?? {}), [task.id]: (s.errs?.[task.id] ?? 0) + 1 };
         pushLog(s, { at: now, kind: 'mistake', by: playerId, task: task.id });
       } else {
         return { state: prev, correct, dirty: false };
@@ -190,12 +193,12 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
     case 'hint': {
       if (s.phase !== 'playing') fail('wrong-phase');
       const task = findTask(caseData(), action.taskId) ?? fail('bad-request');
-      if (!task.hint) fail('bad-request');
       if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
-      if (!s.hints.includes(task.id)) {
-        s.hints.push(task.id);
-        pushLog(s, { at: now, kind: 'hint', by: playerId, task: task.id });
-      }
+      if (s.solved[task.id]) fail('wrong-phase');
+      // Un nivel más de ayuda (las escritas y, al final, la solución).
+      if (hintLevel(s, task.id) >= hintSteps(task)) fail('no-more-hints');
+      s.hints.push(task.id);
+      pushLog(s, { at: now, kind: 'hint', by: playerId, task: task.id });
       break;
     }
     case 'mark': {

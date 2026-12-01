@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildCase } from '../game/catalog';
 import { similarParams } from '../game/gen';
-import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState } from '../game/types';
+import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState, type ScoreBreakdown } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { health, useRoom } from '../lib/api';
 import { navigate } from '../lib/router';
@@ -257,6 +257,73 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
   );
 }
 
+function ScorePanel({ score }: { score: ScoreBreakdown }) {
+  const { s, f } = useT();
+  const pts = (n: number) => f(s.result.points, { n: n.toLocaleString() });
+  return (
+    <section className="score">
+      <div className="score-total">
+        <span className="muted">{s.result.team}</span>
+        <b>{score.total.toLocaleString()}</b>
+      </div>
+      <div className="score-lines">
+        <span>
+          {s.result.tasksPts}: {pts(score.tasks)}
+        </span>
+        <span>
+          {s.result.accusationPts}: {pts(score.accusation)}
+        </span>
+        <span>
+          {s.result.timePts}: {pts(score.time)}
+        </span>
+        <span>{f(s.result.multiplier, { x: score.multiplier })}</span>
+      </div>
+      <h3>{s.result.byRole}</h3>
+      <table className="score-table">
+        <tbody>
+          {[...score.roles]
+            .sort((a, b) => b.points - a.points)
+            .map((r) => (
+              <tr key={r.role}>
+                <td>
+                  <RoleIcon role={r.role} /> {s.roles[r.role]}
+                  <div className="muted small">{r.players.join(', ')}</div>
+                </td>
+                <td className="num">
+                  {r.tasks}/{r.total}
+                </td>
+                <td className="num">
+                  {r.mistakes > 0 && <span title={s.result.mistakes}>✘{r.mistakes} </span>}
+                  {r.hints > 0 && <span title={s.result.hints}>💡{r.hints}</span>}
+                </td>
+                <td className="num">
+                  <b>{r.points}</b>
+                </td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+      {score.awards.length > 0 && (
+        <>
+          <h3>{s.result.awards}</h3>
+          <ul className="awards">
+            {score.awards.map((a, i) => (
+              <li key={i}>
+                <span className="award-ico">{{ mvp: '🥇', flawless: '💎', sharp: '🦅', speed: '⚡', closer: '🎯' }[a.id]}</span>
+                <span>
+                  <b>{s.result.award[a.id][0]}</b>
+                  {a.role && <> · {s.roles[a.role]}</>}
+                  <span className="muted small"> — {s.result.award[a.id][1]}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Guarda la chapa y el caso nuevo en este dispositivo (una sola vez por sala). */
 export function useRewards(state: RoomState, c: Case, withBadge: boolean) {
   const { profile } = useLocal();
@@ -281,6 +348,7 @@ export function useRewards(state: RoomState, c: Case, withBadge: boolean) {
         roles: me.roles,
         team: state.players.map((p) => p.name),
         solvedAt: state.endedAt ?? Date.now(),
+        score: state.result.score?.total,
       });
     }
     local.addAssigned({ ref: nextRef, from: state.caseRef, createdAt: Date.now() });
@@ -343,6 +411,8 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
             </li>
           </ul>
         )}
+
+        {r.score && <ScorePanel score={r.score} />}
 
         <div className="paper story">
           <h3>{s.result.story}</h3>

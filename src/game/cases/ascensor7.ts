@@ -24,7 +24,7 @@ export function ascensor7(lang: Lang): Case {
       pt: 'Torre Meridiana, 13.º andar',
     }),
     difficulty: 1,
-    minutes: 15,
+    minutes: 20,
     intro: [
       t({
         es: 'Martes, 23:40. Llueve sobre la ciudad. El ascensor 7 de la Torre Meridiana lleva dos horas detenido en la planta 13, con las puertas cerradas y la cámara apagada.',
@@ -47,10 +47,10 @@ export function ascensor7(lang: Lang): Case {
     ],
     roleBriefs: {
       inspector: t({
-        es: 'Diriges la investigación. Lee el parte, organiza al equipo y, cuando lo tengáis claro, haz la acusación. Solo tenéis dos intentos.',
-        en: 'You lead the investigation. Read the report, organise the team and, when you are sure, make the accusation. You only get two tries.',
-        fr: 'Vous dirigez l’enquête. Lisez le rapport, organisez l’équipe et, quand tout est clair, portez l’accusation. Vous n’avez que deux essais.',
-        pt: 'Diriges a investigação. Lê o relatório, organiza a equipa e, quando tiverem a certeza, faz a acusação. Só têm duas tentativas.',
+        es: 'Diriges la investigación. Lee el parte, reconstruye la noche con las pistas del tablón (eso desbloquea la cronología) y, cuando lo tengáis claro, acusa. Solo tenéis dos intentos.',
+        en: 'You lead the investigation. Read the report, rebuild the night from the board clues (that unlocks the timeline) and, when you are sure, accuse. You only get two tries.',
+        fr: 'Vous dirigez l’enquête. Lisez le rapport, reconstituez la nuit grâce aux indices du tableau (cela débloque la chronologie) et, quand tout est clair, accusez. Deux essais seulement.',
+        pt: 'Diriges a investigação. Lê o relatório, reconstrói a noite com as pistas do quadro (isso desbloqueia a cronologia) e, quando tiverem a certeza, acusa. Só têm duas tentativas.',
       }),
       forensic: t({
         es: 'El cuerpo habla si sabes escucharlo. Examina el cadáver y averigua cuándo y cómo murió Víctor.',
@@ -196,6 +196,7 @@ export function ascensor7(lang: Lang): Case {
       },
       'c-tod': {
         id: 'c-tod',
+        time: 21 * 60 + 50, tod: true,
         text: t({ es: 'Hora de la muerte: hacia las 21:50.', en: 'Time of death: around 21:50.', fr: 'Heure du décès : vers 21 h 50.', pt: 'Hora da morte: por volta das 21h50.' }),
       },
       'c-lefty': {
@@ -265,6 +266,7 @@ export function ascensor7(lang: Lang): Case {
       },
       'c-mot-tomas': {
         id: 'c-mot-tomas',
+        time: 18 * 60 + 5,
         text: t({
           es: 'Víctor había pedido el despido de Tomás por dormirse en las guardias.',
           en: 'Víctor had asked for Tomás to be fired for sleeping on duty.',
@@ -274,6 +276,7 @@ export function ascensor7(lang: Lang): Case {
       },
       'c-mot-elena': {
         id: 'c-mot-elena',
+        time: 19 * 60 + 2,
         text: t({
           es: 'Elena le reprochó a Víctor que diera a otro el ascenso que ella esperaba.',
           en: 'Elena confronted Víctor for giving someone else the promotion she expected.',
@@ -283,6 +286,7 @@ export function ascensor7(lang: Lang): Case {
       },
       'c-mot-carla': {
         id: 'c-mot-carla',
+        time: 21 * 60 + 32,
         text: t({
           es: 'Víctor descubrió las transferencias de Carla a Malta y pensaba contarlo al consejo.',
           en: 'Víctor found Carla’s transfers to Malta and planned to tell the board.',
@@ -292,6 +296,7 @@ export function ascensor7(lang: Lang): Case {
       },
       'c-cam-tomas': {
         id: 'c-cam-tomas',
+        time: 21 * 60 + 30, until: 22 * 60 + 15,
         text: t({
           es: 'Cámara 1 (recepción): Tomás Vidal no se mueve de su puesto entre las 21:30 y las 22:15.',
           en: 'Camera 1 (reception): Tomás Vidal never leaves his desk between 21:30 and 22:15.',
@@ -301,6 +306,7 @@ export function ascensor7(lang: Lang): Case {
       },
       'c-cam-elev': {
         id: 'c-cam-elev',
+        time: 21 * 60 + 41,
         text: t({
           es: 'La cámara del ascensor 7 se desconectó manualmente a las 21:41.',
           en: 'Elevator 7’s camera was switched off by hand at 21:41.',
@@ -310,6 +316,7 @@ export function ascensor7(lang: Lang): Case {
       },
       'c-exit-elena': {
         id: 'c-exit-elena',
+        time: 21 * 60 + 58,
         text: t({
           es: 'Elena Ríos sale por el torniquete principal a las 21:58.',
           en: 'Elena Ríos exits through the main turnstile at 21:58.',
@@ -319,6 +326,7 @@ export function ascensor7(lang: Lang): Case {
       },
       'c-exit-carla': {
         id: 'c-exit-carla',
+        time: 22 * 60 + 12,
         text: t({
           es: 'Carla Montero sale por el garaje a las 22:12.',
           en: 'Carla Montero leaves through the car park at 22:12.',
@@ -328,6 +336,7 @@ export function ascensor7(lang: Lang): Case {
       },
       'c-elena-saw': {
         id: 'c-elena-saw',
+        time: 21 * 60 + 45,
         text: t({
           es: 'Elena vio a Víctor vivo a las 21:45, nervioso, camino del ascensor 7.',
           en: 'Elena saw Víctor alive at 21:45, nervous, heading for elevator 7.',
@@ -344,6 +353,10 @@ export function ascensor7(lang: Lang): Case {
           pt: 'Carla mentiu: ficou até às 22h12 e subiu para ver Víctor no 13.º andar.',
         }),
       },
+      'c-chrono': {
+        id: 'c-chrono',
+        text: t({ es: 'Cronología: cuando murió Víctor, Elena y Carla seguían en el edificio; Tomás no se movió de recepción.', en: 'Timeline: when Víctor died, Elena and Carla were still in the building; Tomás never left reception.', fr: 'Chronologie : quand Víctor est mort, Elena et Carla étaient encore dans l’immeuble ; Tomás n’a pas quitté l’accueil.', pt: 'Cronologia: quando Víctor morreu, Elena e Carla ainda estavam no edifício; Tomás não saiu da receção.' }),
+      },
       'c-tomas-truth': {
         id: 'c-tomas-truth',
         text: t({
@@ -354,6 +367,7 @@ export function ascensor7(lang: Lang): Case {
         }),
       },
     },
+    timelineTask: 't-i2',
     tasks: [
       // ---------------- INSPECTOR ----------------
       {
@@ -405,6 +419,29 @@ export function ascensor7(lang: Lang): Case {
             },
           ],
         },
+      },
+      {
+        id: 't-i2',
+        role: 'inspector',
+        kind: 'order',
+        icon: '🕰️',
+        requires: ['t-a2', 't-a3', 't-n1', 't-f2'],
+        title: t({ es: 'Reconstruir la noche', en: 'Rebuild the night', fr: 'Reconstituer la nuit', pt: 'Reconstruir a noite' }),
+        prompt: t({ es: 'Toca los hechos del primero al último. Las horas están en las pistas del tablón.', en: 'Tap the events from first to last. The times are in the clues on the board.', fr: 'Touchez les faits du premier au dernier. Les heures figurent dans les indices du tableau.', pt: 'Toca nos factos do primeiro ao último. As horas estão nas pistas do quadro.' }),
+        items: [
+          { id: 'e4', label: t({ es: 'Muere Víctor Salas', en: 'Víctor Salas dies', fr: 'Víctor Salas meurt', pt: 'Víctor Salas morre' }) },
+          { id: 'e6', label: t({ es: 'Carla sale por el garaje', en: 'Carla leaves through the car park', fr: 'Carla sort par le parking', pt: 'Carla sai pela garagem' }) },
+          { id: 'e2', label: t({ es: 'Alguien apaga la cámara del ascensor 7', en: 'Someone switches off elevator 7’s camera', fr: 'Quelqu’un coupe la caméra de l’ascenseur 7', pt: 'Alguém desliga a câmara do elevador 7' }) },
+          { id: 'e5', label: t({ es: 'Elena sale por el torniquete principal', en: 'Elena exits through the main turnstile', fr: 'Elena sort par le tourniquet principal', pt: 'Elena sai pela catraca principal' }) },
+          { id: 'e1', label: t({ es: 'Víctor escribe a Carla: «Lo sé todo»', en: 'Víctor texts Carla: “I know everything”', fr: 'Víctor écrit à Carla : « Je sais tout »', pt: 'Víctor escreve à Carla: «Já sei tudo»' }) },
+          { id: 'e3', label: t({ es: 'Elena ve a Víctor vivo junto a la máquina de café', en: 'Elena sees Víctor alive by the coffee machine', fr: 'Elena voit Víctor vivant près de la machine à café', pt: 'Elena vê Víctor vivo junto à máquina do café' }) },
+        ],
+        answer: ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'],
+        hints: [
+          t({ es: 'Cada hecho tiene su hora en una pista del tablón (o en los mensajes que tiene el analista).', en: 'Each event has its time in a clue on the board (or in the messages the analyst has).', fr: 'Chaque fait a son heure dans un indice du tableau (ou dans les messages de l’analyste).', pt: 'Cada facto tem a sua hora numa pista do quadro (ou nas mensagens que o analista tem).' }),
+          t({ es: 'Empieza por el mensaje de Víctor a Carla (21:32) y termina con la salida por el garaje (22:12).', en: 'Start with Víctor’s text to Carla (21:32) and end with the car-park exit (22:12).', fr: 'Commencez par le message de Víctor à Carla (21 h 32) et finissez par la sortie par le parking (22 h 12).', pt: 'Começa pela mensagem de Víctor à Carla (21h32) e acaba com a saída pela garagem (22h12).' }),
+        ],
+        reveals: ['c-chrono'],
       },
       // ---------------- FORENSE ----------------
       {
@@ -476,12 +513,10 @@ export function ascensor7(lang: Lang): Case {
           { id: '2320', label: '23:20' },
         ],
         answer: '2150',
-        hint: t({
-          es: '37 − 35 = 2 grados, o sea, unas 2 horas antes del examen de las 23:50.',
-          en: '37 − 35 = 2 degrees, so about 2 hours before the 23:50 examination.',
-          fr: '37 − 35 = 2 degrés, soit environ 2 heures avant l’examen de 23 h 50.',
-          pt: '37 − 35 = 2 graus, ou seja, cerca de 2 horas antes do exame das 23h50.',
-        }),
+        hints: [
+          t({ es: 'Mira la temperatura del cuerpo y la regla de campo de tu informe.', en: 'Look at the body temperature and the rule of thumb in your report.', fr: 'Regardez la température du corps et la règle de terrain de votre rapport.', pt: 'Olha para a temperatura do corpo e para a regra de campo do teu relatório.' }),
+          t({ es: '37 − 35 = 2 grados, o sea, unas 2 horas antes del examen de las 23:50.', en: '37 − 35 = 2 degrees, so about 2 hours before the 23:50 examination.', fr: '37 − 35 = 2 degrés, soit environ 2 heures avant l’examen de 23 h 50.', pt: '37 − 35 = 2 graus, ou seja, cerca de 2 horas antes do exame das 23h50.' }),
+        ],
         reveals: ['c-tod'],
       },
       {
@@ -503,12 +538,15 @@ export function ascensor7(lang: Lang): Case {
           { id: 'X', label: t({ es: 'Imposible saberlo', en: 'Impossible to tell', fr: 'Impossible à dire', pt: 'Impossível saber' }) },
         ],
         answer: 'L',
-        hint: t({
+        hints: [
+          t({ es: 'Imagina la escena: agresor y víctima, frente a frente.', en: 'Picture the scene: attacker and victim, face to face.', fr: 'Imaginez la scène : agresseur et victime, face à face.', pt: 'Imagina a cena: agressor e vítima, frente a frente.' }),
+          t({
           es: 'Ponte frente a alguien: para darle en su lado derecho de frente, tienes que usar tu mano izquierda.',
           en: 'Stand facing someone: to hit their right side from the front, you have to use your left hand.',
           fr: 'Mettez-vous face à quelqu’un : pour atteindre son côté droit de face, il faut utiliser votre main gauche.',
           pt: 'Põe-te de frente para alguém: para lhe acertar no lado direito de frente, tens de usar a tua mão esquerda.',
         }),
+        ],
         reveals: ['c-lefty'],
       },
       {
@@ -531,6 +569,10 @@ export function ascensor7(lang: Lang): Case {
           { id: 'm-fall', label: t({ es: 'Caída', en: 'Fall', fr: 'Chute', pt: 'Queda' }) },
         ],
         answer: 'm-blunt',
+        hints: [
+          t({ es: 'Lee lo que NO encontró el examen: cuello, veneno, fracturas.', en: 'Read what the examination did NOT find: neck, poison, fractures.', fr: 'Lisez ce que l’examen n’a PAS trouvé : cou, poison, fractures.', pt: 'Lê o que o exame NÃO encontrou: pescoço, veneno, fraturas.' }),
+          t({ es: 'Una herida en la sien con restos metálicos indica un golpe.', en: 'A temple wound with metal traces points to a blow.', fr: 'Une plaie à la tempe avec des traces métalliques indique un coup.', pt: 'Uma ferida na têmpora com vestígios metálicos indica uma pancada.' }),
+        ],
         reveals: ['c-cause'],
       },
       // ---------------- CRIMINALISTA ----------------
@@ -548,12 +590,15 @@ export function ascensor7(lang: Lang): Case {
           pt: 'A mala abre-se com o número do processo.',
         }),
         answer: '4127',
-        hint: t({
+        hints: [
+          t({
           es: 'El inspector tiene el número en su parte de guardia.',
           en: 'The inspector has the number in the duty report.',
           fr: 'L’inspecteur a le numéro dans son rapport de garde.',
           pt: 'O inspetor tem o número no relatório de turno.',
         }),
+          t({ es: 'Es un número de cuatro cifras que aparece en el título del parte de guardia.', en: 'It’s a four-digit number in the title of the duty report.', fr: 'C’est un nombre à quatre chiffres qui figure dans le titre du rapport de garde.', pt: 'É um número de quatro dígitos que aparece no título do relatório de turno.' }),
+        ],
         reveals: [],
       },
       {
@@ -578,12 +623,15 @@ export function ascensor7(lang: Lang): Case {
             { id: 'trail', emoji: '🩸', x: 52, y: 90, label: t({ es: 'Gotas de sangre hacia la salida', en: 'Blood drops towards the exit', fr: 'Gouttes de sang vers la sortie', pt: 'Gotas de sangue em direção à saída' }) },
           ],
         },
-        hint: t({
+        hints: [
+          t({ es: 'Recorre la escena despacio: el suelo, los rincones y la puerta.', en: 'Sweep the scene slowly: the floor, the corners and the door.', fr: 'Balayez la scène lentement : le sol, les coins et la porte.', pt: 'Percorre a cena devagar: o chão, os cantos e a porta.' }),
+          t({
           es: 'Una prueba está en el suelo a la izquierda, otra en el rincón derecho y otra junto a la puerta.',
           en: 'One is on the floor to the left, one in the right-hand corner and one by the door.',
           fr: 'Un indice est au sol à gauche, un dans le coin droit et un près de la porte.',
           pt: 'Uma prova está no chão à esquerda, outra no canto direito e outra junto à porta.',
         }),
+        ],
         reveals: ['c-shoe', 'c-weapon', 'c-trail'],
       },
       // ---------------- ANALISTA ----------------
@@ -601,12 +649,15 @@ export function ascensor7(lang: Lang): Case {
           pt: 'PIN de 4 dígitos. Muita gente usa o aniversário: dia e mês.',
         }),
         answer: '1403',
-        hint: t({
+        hints: [
+          t({
           es: 'El archivista tiene la fecha de nacimiento de Víctor.',
           en: 'The archivist has Víctor’s date of birth.',
           fr: 'L’archiviste a la date de naissance de Víctor.',
           pt: 'O arquivista tem a data de nascimento de Víctor.',
         }),
+          t({ es: 'Día y mes con dos cifras cada uno: el 5 de marzo sería 0503.', en: 'Day and month, two digits each: 5 March would be 0503.', fr: 'Jour et mois, deux chiffres chacun : le 5 mars donnerait 0503.', pt: 'Dia e mês com dois dígitos cada: 5 de março seria 0503.' }),
+        ],
         reveals: [],
       },
       {
@@ -869,12 +920,15 @@ export function ascensor7(lang: Lang): Case {
           fr: '« …Bon. Je n’ai pas fait ma ronde. Je suis resté à l’accueil à regarder le foot sur mon téléphone. S’il vous plaît, ne le dites pas à la direction ; ils voulaient déjà me virer. »',
           pt: '«…Pronto. Não fiz a ronda. Fiquei na receção a ver futebol no telemóvel. Por favor, não digam à empresa; já me queriam pôr na rua.»',
         }),
-        hint: t({
+        hints: [
+          t({
           es: '¿Hay alguna cámara que diga dónde estaba Tomás de verdad?',
           en: 'Is there a camera that shows where Tomás really was?',
           fr: 'Une caméra montre-t-elle où se trouvait vraiment Tomás ?',
           pt: 'Há alguma câmara que mostre onde estava realmente o Tomás?',
         }),
+          t({ es: 'La cámara 1 de recepción grabó a Tomás toda la noche.', en: 'Reception camera 1 recorded Tomás all night.', fr: 'La caméra 1 de l’accueil a filmé Tomás toute la soirée.', pt: 'A câmara 1 da receção gravou o Tomás a noite toda.' }),
+        ],
         reveals: ['c-tomas-truth'],
       },
       {
@@ -898,12 +952,15 @@ export function ascensor7(lang: Lang): Case {
           fr: '« D’accord… je suis restée. Je suis montée parler à Víctor au 13e, on s’est disputés pour des papiers, mais il était vivant quand je suis partie. Je le jure ! »',
           pt: '«Está bem… fiquei. Subi para falar com o Víctor no 13.º, discutimos por causa de uns papéis, mas quando saí ele estava vivo. Juro!»',
         }),
-        hint: t({
+        hints: [
+          t({
           es: 'Busca en el tablón a qué hora salió Carla del edificio.',
           en: 'Check the board for when Carla left the building.',
           fr: 'Cherchez sur le tableau à quelle heure Carla a quitté l’immeuble.',
           pt: 'Procura no quadro a que horas a Carla saiu do edifício.',
         }),
+          t({ es: 'Su salida por el garaje contradice su «me fui a las nueve».', en: 'Her car-park exit contradicts her “I left at nine”.', fr: 'Sa sortie par le parking contredit son « je suis partie à neuf heures ».', pt: 'A saída pela garagem contradiz o seu «fui-me embora às nove».' }),
+        ],
         reveals: ['c-carla-lied'],
       },
     ],

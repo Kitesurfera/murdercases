@@ -1,0 +1,77 @@
+import { ROLE_IDS, type AwardId, type Case, type RoleId, type RoomState, type ScoreBreakdown, type Task } from './types.js';
+
+const TASK_POINTS: Record<Task['kind'], number> = {
+  read: 20,
+  code: 100,
+  choice: 100,
+  search: 120,
+  confront: 120,
+  order: 150,
+  match: 150,
+};
+export const MISTAKE_COST = 25;
+export const HINT_COST = 30;
+export const SOLUTION_COST = 80;
+const MULTIPLIER = { 1: 1, 2: 1.25, 3: 1.5, 4: 2 } as const;
+
+/** Coste de los niveles de ayuda pedidos en una tarea. */
+export function hintCost(task: Task, levels: number): number {
+  const written = task.hints?.length ?? 0;
+  let cost = 0;
+  for (let l = 1; l <= levels; l++) cost += l > written ? SOLUTION_COST : HINT_COST;
+  return cost;
+}
+
+/** Puntuación del equipo y desglose por rol. Neutra respecto al idioma (las distinciones son ids). */
+export function computeScore(
+  c: Case,
+  room: RoomState,
+  ev: { culpritOk: boolean; methodOk: boolean; motiveOk: boolean; timeMs: number; solved: boolean },
+): ScoreBreakdown {
+  const names = (ids: string[]) =>
+    [...new Set(ids)].map((id) => room.players.find((p) => p.id === id)?.name).filter((n): n is string => !!n);
+  const roles = ROLE_IDS.map((role) => {
+    const tasks = c.tasks.filter((t) => t.role === role);
+    let points = 0;
+    let mistakes = 0;
+    let hints = 0;
+    let done = 0;
+    const solvers: string[] = [];
+    for (const t of tasks) {
+      const levels = room.hints.filter((h) => h === t.id).length;
+      const errs = room.errs?.[t.id] ?? 0;
+      mistakes += errs;
+      hints += levels;
+      points -= errs * MISTAKE_COST + hintCost(t, levels);
+      const s = room.solved[t.id];
+      if (s) {
+        done++;
+        points += TASK_POINTS[t.kind];
+        solvers.push(s.by);
+      }
+    }
+    const owner = room.players.find((p) => p.roles.includes(role));
+    if (owner) solvers.push(owner.id);
+    return { role, players: names(solvers), tasks: done, total: tasks.length, mistakes, hints, points: Math.max(0, points) };
+  });
+
+  const failed = room.accusations.filter((a) => !a.correct).length;
+  const accusation = (ev.culpritOk ? 500 : 0) + (ev.methodOk ? 150 : 0) + (ev.motiveOk ? 150 : 0) - failed * 200;
+  const estimate = c.minutes * 60_000;
+  const time = ev.solved ? Math.max(0, Math.round((1 - ev.timeMs / estimate) * 400)) : 0;
+  const tasksPts = roles.reduce((a, r) => a + r.points, 0);
+  const multiplier = MULTIPLIER[c.difficulty];
+  const total = Math.max(0, Math.round((tasksPts + accusation + time) * multiplier));
+
+  const awards: { id: AwardId; role?: RoleId }[] = [];
+  // Empate a puntos: gana quien cometió menos errores y pidió menos ayudas.
+  const best = [...roles].sort((a, b) => b.points - a.points || a.hints + a.mistakes - (b.hints + b.mistakes))[0];
+  if (best && best.points > 0) awards.push({ id: 'mvp', role: best.role });
+  for (const r of roles) if (r.tasks >= 2 && r.tasks === r.total && r.mistakes === 0 && r.hints === 0) awards.push({ id: 'flawless', role: r.role });
+  const search = c.tasks.find((t) => t.kind === 'search');
+  if (search && room.solved[search.id] && !room.hints.includes(search.id)) awards.push({ id: 'sharp', role: search.role });
+  if (ev.solved && ev.timeMs <= estimate * 0.6) awards.push({ id: 'speed' });
+  if (ev.solved && room.accusations.length === 1 && ev.methodOk && ev.motiveOk) awards.push({ id: 'closer', role: 'inspector' });
+
+  return { total, tasks: tasksPts, accusation, time, multiplier, roles, awards };
+}

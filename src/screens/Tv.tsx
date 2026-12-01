@@ -5,7 +5,7 @@ import { useRoom } from '../lib/api';
 import { navigate } from '../lib/router';
 import { DiffPips, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
 import { Loading } from '../ui/Kit';
-import { ClueBoard, RadioView, SuspectRow } from './Play';
+import { ClueBoard, RadioView, SuspectRow, Timeline } from './Play';
 import { Result } from './Room';
 
 /** Pantalla compartida (tele / portátil): QR para unirse, cronómetro, tablón y radio. */
@@ -95,6 +95,8 @@ export function Tv({ code }: { code: string }) {
               </div>
               <span className="muted small">{f(s.tv.estimate, { n: c.minutes })}</span>
             </div>
+            <h2 className="section">🕰️ {s.play.timelineTab}</h2>
+            <Timeline c={c} state={state} />
             <h2 className="section">📻 {s.play.radio}</h2>
             <RadioView c={c} state={state} s={s} limit={14} />
             <div className="tv-mini-join">

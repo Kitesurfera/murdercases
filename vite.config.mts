@@ -43,6 +43,8 @@ function apiDevPlugin(): Plugin {
 export default defineConfig({
   plugins: [react(), apiDevPlugin()],
   server: { port: 5173 },
+  // Los textos del generador en 4 idiomas engordan el bundle (~165 kB gzip): aceptable.
+  build: { chunkSizeWarningLimit: 800 },
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',

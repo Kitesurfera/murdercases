@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { accusationsLeft, boardClues, findTask, privateCluesFor, rolesOf, taskStatus } from '../game/engine';
+import { accusationsLeft, boardClues, findTask, privateCluesFor, rolesOf, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
+import { formatClock } from '../game/gen';
 import { ROLE_IDS, type Case, type LogEntry, type RoleId, type RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import type { Strings } from '../i18n/strings';
@@ -157,7 +158,7 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
             });
           return (
             <li key={t.id}>
-              <button className={`task-card ${st}`} disabled={st === 'locked'} onClick={() => onOpen(t.id)}>
+              <button className={`task-card ${st}`} data-task={t.id} disabled={st === 'locked'} onClick={() => onOpen(t.id)}>
                 <span className="task-ico">{st === 'locked' ? '🔒' : t.icon}</span>
                 <span className="task-main">
                   <b>{t.title}</b>
@@ -243,14 +244,47 @@ export function ClueBoard({ c, state, big }: { c: Case; state: RoomState; big?: 
   );
 }
 
+export function Timeline({ c, state, big }: { c: Case; state: RoomState; big?: boolean }) {
+  const { s, lang } = useT();
+  if (!timelineUnlocked(c, state)) return <p className="notice">🔒 {s.play.timelineLocked}</p>;
+  const items = timelineClues(c, state);
+  if (!items.length) return <p className="muted center">{s.play.timelineEmpty}</p>;
+  return (
+    <ol className={`timeline ${big ? 'big' : ''}`}>
+      {items.map(({ clue, task }) => (
+        <li key={clue.id} className={clue.tod ? 'tod' : ''}>
+          <span className="tl-time">
+            {formatClock(clue.time!, lang)}
+            {clue.until !== undefined && <small>–{formatClock(clue.until, lang)}</small>}
+          </span>
+          <span className="tl-dot">{clue.tod ? '✝' : <RoleIcon role={task.role} />}</span>
+          <span className="tl-text">
+            {clue.tod && <b>{s.play.tod}. </b>}
+            {clue.text}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function BoardView({ c, state, act }: { c: Case; state: RoomState; act: Act }) {
   const { s } = useT();
+  const [view, setView] = useState<'notes' | 'timeline'>('notes');
+  const unlocked = timelineUnlocked(c, state);
   return (
     <div className="board-view">
       <h2 className="section">{s.play.suspects}</h2>
       <SuspectRow c={c} state={state} act={act} />
-      <h2 className="section">{s.play.clues}</h2>
-      <ClueBoard c={c} state={state} />
+      <div className="seg board-seg">
+        <button className={view === 'notes' ? 'active' : ''} onClick={() => setView('notes')}>
+          📌 {s.play.notesTab}
+        </button>
+        <button className={view === 'timeline' ? 'active' : ''} onClick={() => setView('timeline')}>
+          {unlocked ? '🕰️' : '🔒'} {s.play.timelineTab}
+        </button>
+      </div>
+      {view === 'notes' ? <ClueBoard c={c} state={state} /> : <Timeline c={c} state={state} />}
     </div>
   );
 }
@@ -368,6 +402,7 @@ function TeamSheet({ open, onClose, state, act }: { open: boolean; onClose: () =
             <span className="dot" />
             <b>{p.name}</b>
             {p.id === profile.playerId && <em> ({s.lobby.you})</em>}
+            <span className="muted small">· {f(s.play.tasksDone, { n: Object.values(state.solved).filter((x) => x.by === p.id).length })}</span>
             <span className="player-roles">
               {p.roles.map((r) => (
                 <RoleIcon key={r} role={r} />

@@ -21,6 +21,7 @@ export interface BadgeEntry {
   roles: RoleId[];
   team: string[];
   solvedAt: number;
+  score?: number;
 }
 
 export interface AssignedCase {

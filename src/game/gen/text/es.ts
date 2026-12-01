@@ -33,7 +33,7 @@ export const es: GenText = {
   hair: HAIR,
   roleBriefs: {
     inspector:
-      'Diriges la investigación. Lee el parte, reparte el trabajo, marca a los sospechosos en el tablón y haz la acusación cuando lo tengáis claro. Solo hay dos intentos.',
+      'Diriges la investigación. Lee el parte, reconstruye la noche con las pistas del tablón (eso desbloquea la cronología para todos), marca a los sospechosos y acusa cuando lo tengáis claro. Solo hay dos intentos.',
     forensic:
       'Tienes el cuerpo y el laboratorio. Averigua cómo y cuándo murió la víctima: sin hora de la muerte, las coartadas no valen nada.',
     csi: 'Tu maletín está cerrado con el número de expediente. Después, rastrea la escena con la linterna: cada prueba física describe al asesino.',
@@ -332,6 +332,7 @@ export const es: GenText = {
   tod: {
     title: 'Hora de la muerte',
     question: 'Con la temperatura del cuerpo y la regla de campo, ¿a qué hora murió la víctima?',
+    hint1: 'Usa la temperatura del cuerpo y la regla de campo de tu informe.',
     hint: (deg, hours, exam) => `37 menos la temperatura del cuerpo da ${deg} grados: unas ${hours} horas antes del examen de las ${exam}.`,
     clue: (t) => `Hora de la muerte: hacia las ${t}.`,
   },
@@ -340,6 +341,7 @@ export const es: GenText = {
     question: (side, front) =>
       `La lesión está en el lado ${side === 'L' ? 'izquierdo' : 'derecho'} de la víctima y llegó ${front ? 'de frente' : 'por la espalda'}. ¿Qué mano usó el agresor?`,
     options: { R: 'La derecha', L: 'La izquierda', X: 'Imposible saberlo' },
+    hint1: 'Imagina la escena: ¿el golpe llegó de frente o por la espalda?',
     hint: 'De frente, tu mano derecha queda ante su lado izquierdo. Por la espalda, tu derecha queda sobre su derecha.',
     clue: (h) => `El agresor usó la mano ${h === 'L' ? 'izquierda: es zurdo' : 'derecha: es diestro'}.`,
   },
@@ -412,11 +414,11 @@ export const es: GenText = {
   records: {
     title: 'Fichas de filiación',
     docTitle: 'FICHAS DE FILIACIÓN',
-    head: ['Nombre', 'Mano', 'Calzado', 'Sangre', 'Altura'],
+    head: ['Nombre', 'Mano', 'Calzado', 'Sangre', 'Altura', 'Teléfono'],
     note: 'Datos de antecedentes, revisiones médicas y documentos de identidad.',
     clue: (rows) => `Fichas — ${rows.join(' ')}`,
-    row: (name, g, hand, shoe, blood, height) =>
-      `${name}: ${hand === 'L' ? gx(g, 'zurdo', 'zurda') : gx(g, 'diestro', 'diestra')}, calza un ${shoe}, sangre ${blood}, mide ${height}.`,
+    row: (name, g, hand, shoe, blood, height, phone) =>
+      `${name}: ${hand === 'L' ? gx(g, 'zurdo', 'zurda') : gx(g, 'diestro', 'diestra')}, calza un ${shoe}, sangre ${blood}, mide ${height}, tel. ${phone}.`,
   },
   safe: {
     title: 'Caja fuerte',
@@ -450,6 +452,43 @@ export const es: GenText = {
     liarReply: (place, excuse) => `«Está bien… estaba en ${place}. No quería que se supiera que ${excuse}.»`,
     liarClue: (name, place) => `${name} mintió para tapar otra cosa: estaba de verdad en ${place}. Las cámaras lo confirman.`,
     hint: (name) => `Busca en el tablón una prueba que sitúe a ${name} en otro sitio.`,
+  },
+  hint2: {
+    cause: (f) => `Relee el hallazgo principal («${f}») y busca en el manual la causa que encaja.`,
+    lab: 'Es el número de 4 cifras de la etiqueta de la muestra: el criminalista lo tiene en sus pistas privadas.',
+    locker: 'Busca «Expediente» en el parte inicial del inspector: es un número de 4 cifras.',
+    scene: (n) => `Hay ${n} cosas. Pasa la luz por las esquinas y cerca del suelo, sin prisa.`,
+    phone: 'Día y mes con dos cifras cada uno: el 5 de marzo sería 0503.',
+    safe: 'Es el número de 3 cifras de la etiqueta de la llave: el forense lo tiene en sus pistas privadas.',
+    confront: (name) => `Busca en el tablón una pista de las cámaras que nombre a ${name}.`,
+  },
+  timeline: {
+    title: 'Reconstruir la noche',
+    prompt: 'Toca los hechos del primero al último. Las horas están en las pistas del tablón y en los documentos de tu equipo.',
+    hint1: 'Casi todas las horas están en el tablón; las de los mensajes y las llamadas las tiene el analista.',
+    hint2: (first, last) => `El primer hecho es «${first}» y el último, «${last}».`,
+    clue: (n, tod) => `Cronología verificada: a las ${tod}, ${n} sospechosos no tenían una coartada de las cámaras.`,
+    ev: {
+      tod: (v) => `Muere ${v}`,
+      found: (by) => `${cap(by)} da el aviso`,
+      chatIn: (s, v) => `${s} escribe a ${v}`,
+      chatOut: (v, s) => `${v} escribe a ${s}`,
+      seen: (name, place) => `Las cámaras captan a ${name} en ${place}`,
+      near: (name, spot) => `${name} pasa junto a ${spot}`,
+      exit: (name) => `${name} sale por la puerta de servicio`,
+      herring: (name, spot) => `${name} se detiene junto a ${spot}`,
+      figure: () => 'Una figura sin identificar entra en la zona del crimen',
+      call: (s, v) => `${s} llama a ${v}`,
+    },
+  },
+  calls: {
+    title: 'Registro de llamadas',
+    prompt: '¿De quién es cada número? Los teléfonos de los sospechosos están en las fichas del archivista.',
+    docTitle: 'OPERADORA · LLAMADAS ENTRANTES',
+    row: (phone, m) => `☎ ${phone} — duración ${m} min`,
+    hint1: 'El archivista tiene los teléfonos de todos en las fichas de filiación.',
+    hint2: 'Pide al archivista que lea los teléfonos en voz alta y compáralos con cada llamada.',
+    clue: (name, v, t) => `${name} llamó a ${v} a las ${t}.`,
   },
   press: {
     title: 'Hemeroteca',
