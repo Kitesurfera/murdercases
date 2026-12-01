@@ -2,6 +2,7 @@
   "name": "expediente-nocturno",
   "private": true,
   "version": "0.1.0",
+  "type": "module",
   "description": "Juego cooperativo de casos de asesinato: cada móvil, un especialista distinto.",
   "scripts": {
     "dev": "vite --host",
@@ -12,7 +13,7 @@
     "e2e": "node e2e/playthrough.mjs"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.12 <25"
   },
   "dependencies": {
     "@fontsource/bebas-neue": "^5.3.0",

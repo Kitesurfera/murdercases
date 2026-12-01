@@ -1,5 +1,5 @@
-import type { RoleId } from '../../types';
-import type { Hair, Hand, MethodId, MotiveId, SettingId } from '../data';
+import type { RoleId } from '../../types.js';
+import type { Hair, Hand, MethodId, MotiveId, SettingId } from '../data.js';
 
 export type G = 'f' | 'm';
 /** Par de formas [masculino, femenino]. */

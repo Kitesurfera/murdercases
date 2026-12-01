@@ -8,7 +8,7 @@ import {
   type RoleId,
   type RoomState,
   type Task,
-} from './types';
+} from './types.js';
 
 export type TaskStatus = 'locked' | 'open' | 'solved';
 

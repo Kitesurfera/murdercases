@@ -1,4 +1,4 @@
-import type { Case, L, Lang } from '../types';
+import type { Case, L, Lang } from '../types.js';
 
 /** Caso tutorial escrito a mano. Todas las cadenas están en los cuatro idiomas. */
 export function ascensor7(lang: Lang): Case {

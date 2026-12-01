@@ -23,6 +23,11 @@ export function Room({ code }: { code: string }) {
     if (me && location.pathname.startsWith('/join/')) navigate(`/room/${code}`, true);
   }, [me, code]);
 
+  // Al cambiar de fase (espera → juego → resultado), volver arriba.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [state?.phase]);
+
   useEffect(() => {
     if (!me) return;
     const t = setInterval(() => room.act({ type: 'ping' }), 25_000);

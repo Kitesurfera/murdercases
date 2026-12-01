@@ -1,4 +1,4 @@
-import type { GenText, G } from './types';
+import type { GenText, G } from './types.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];

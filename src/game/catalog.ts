@@ -1,6 +1,6 @@
-import type { Case, CaseRef, Difficulty, L, Lang } from './types';
-import { ascensor7 } from './cases/ascensor7';
-import { generateCase } from './gen';
+import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
+import { ascensor7 } from './cases/ascensor7.js';
+import { generateCase } from './gen/index.js';
 
 const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'ascensor-7': ascensor7,

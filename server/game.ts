@@ -1,5 +1,5 @@
 // Lógica pura de una sala: recibe el estado y una acción, devuelve el nuevo estado.
-import { buildCase } from '../src/game/catalog';
+import { buildCase } from '../src/game/catalog.js';
 import {
   accusationsLeft,
   autoAssign,
@@ -9,7 +9,7 @@ import {
   findTask,
   rolesOf,
   taskStatus,
-} from '../src/game/engine';
+} from '../src/game/engine.js';
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -19,7 +19,7 @@ import {
   type LogEntry,
   type Player,
   type RoomState,
-} from '../src/game/types';
+} from '../src/game/types.js';
 
 export class GameError extends Error {}
 

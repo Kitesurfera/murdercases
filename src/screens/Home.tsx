@@ -144,6 +144,8 @@ function CasesTab() {
                   <span>👥 2–6</span>
                 </div>
               </div>
+            </div>
+            <div className="folder-tags">
               {it.c.tutorial && <span className="tag tag-tutorial">{s.cases.tutorial}</span>}
               {it.isNew && <span className="tag tag-new">{s.cases.new}</span>}
               {it.solved && <span className="tag tag-solved">✔ {s.cases.solved}</span>}

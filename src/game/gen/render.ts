@@ -1,8 +1,8 @@
-import type { Block, Case, Clue, Option, Person, Task } from '../types';
-import { rng } from '../rng';
-import { METHODS, SETTING_META, WEAPON_EMOJI, type Dim } from './data';
-import type { Skeleton, SSuspect } from './skeleton';
-import type { GenText } from './text/types';
+import type { Block, Case, Clue, Option, Person, Task } from '../types.js';
+import { rng } from '../rng.js';
+import { METHODS, SETTING_META, WEAPON_EMOJI, type Dim } from './data.js';
+import type { Skeleton, SSuspect } from './skeleton.js';
+import type { GenText } from './text/types.js';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 

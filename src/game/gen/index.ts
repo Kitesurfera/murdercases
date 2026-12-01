@@ -1,13 +1,13 @@
-import type { Case, Difficulty, GenParams, Lang } from '../types';
-import { hashString, rng } from '../rng';
-import { DIFF_SPEC, GEN_VERSION } from './data';
-import { buildSkeleton } from './skeleton';
-import { renderCase } from './render';
-import type { GenText } from './text/types';
-import { es } from './text/es';
-import { en } from './text/en';
-import { fr } from './text/fr';
-import { pt } from './text/pt';
+import type { Case, Difficulty, GenParams, Lang } from '../types.js';
+import { hashString, rng } from '../rng.js';
+import { DIFF_SPEC, GEN_VERSION } from './data.js';
+import { buildSkeleton } from './skeleton.js';
+import { renderCase } from './render.js';
+import type { GenText } from './text/types.js';
+import { es } from './text/es.js';
+import { en } from './text/en.js';
+import { fr } from './text/fr.js';
+import { pt } from './text/pt.js';
 
 const PACKS: Record<Lang, GenText> = { es, en, fr, pt };
 

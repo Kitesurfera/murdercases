@@ -146,7 +146,7 @@ export function Chapa({
       <path d={shape} fill={`url(#${id}-m)`} stroke={m.edge} strokeWidth="3" />
       <circle cx="100" cy="100" r="62" fill="none" stroke={m.edge} strokeWidth="2" opacity="0.7" />
       <circle cx="100" cy="100" r="40" fill={level === 4 ? '#0b0d10' : '#00000018'} stroke={m.edge} strokeWidth="1.5" />
-      <text fontSize={label.length > 18 ? 9 : 11} fontFamily="Bebas Neue, Impact, sans-serif" letterSpacing="1.5" fill={m.text}>
+      <text fontSize={label.length > 18 ? 11 : 14} fontFamily="Bebas Neue, Impact, sans-serif" letterSpacing="1.5" fill={m.text}>
         <textPath href={`#${id}-arc`} startOffset="50%" textAnchor="middle">
           {label.length > 26 ? `${label.slice(0, 25)}…` : label}
         </textPath>

@@ -1,9 +1,9 @@
 // Punto de entrada HTTP, independiente de la plataforma: Request → Response.
 // GET  /api/game?code=ABCD&rev=12  → sondeo del estado
 // POST /api/game  { code?, playerId, action } → aplica una acción
-import type { ActionRequest, ActionResponse, PollResponse, RoomState } from '../src/game/types';
-import { GameError, applyAction, newRoom } from './game';
-import { getStore } from './store';
+import type { ActionRequest, ActionResponse, PollResponse, RoomState } from '../src/game/types.js';
+import { GameError, applyAction, newRoom } from './game.js';
+import { getStore } from './store.js';
 
 const TTL = 8 * 60 * 60;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';

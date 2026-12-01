@@ -38,7 +38,10 @@ body {
   font-size: 16px;
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
-  overflow-x: hidden;
+}
+/* clip (no hidden): hidden convertiría el body en contenedor de scroll y rompería position: sticky. */
+body {
+  overflow-x: clip;
 }
 body {
   background:
@@ -483,15 +486,23 @@ h4 {
   opacity: 0.55;
   filter: grayscale(0.7) drop-shadow(0 8px 14px #000a);
 }
-.tag {
+.folder-tags {
   position: absolute;
-  right: -6px;
-  top: 12px;
+  top: 0;
+  right: 8px;
+  height: 26px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  z-index: 1;
+}
+.tag {
   font-family: var(--font-head);
   letter-spacing: 0.1em;
-  padding: 3px 14px 2px;
-  transform: rotate(6deg);
-  font-size: 0.95rem;
+  padding: 3px 10px 1px;
+  transform: rotate(-2deg);
+  font-size: 0.9rem;
+  box-shadow: 0 3px 6px #0006;
 }
 .tag-tutorial {
   background: var(--blue);
@@ -505,8 +516,6 @@ h4 {
 .tag-solved {
   background: #1d6b45;
   color: #fff;
-  top: auto;
-  bottom: 12px;
 }
 @keyframes pulse {
   50% {
@@ -613,6 +622,9 @@ h4 {
 }
 .paper p:last-child {
   margin-bottom: 0;
+}
+.paper .muted {
+  color: #6d604a;
 }
 .place {
   font-family: var(--font-type);
@@ -1953,6 +1965,9 @@ h4 {
 }
 .tv-join {
   text-align: center;
+}
+.tv-join .qr {
+  margin: 0 auto;
 }
 .tv-join p {
   font-size: 1.2rem;

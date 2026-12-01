@@ -18,7 +18,10 @@ const ANSWERS = {
 };
 
 let shotN = 0;
-const shot = (page, name) => page.screenshot({ path: `${SHOTS}${String(++shotN).padStart(2, '0')}-${name}.png`, fullPage: false });
+const shot = async (page, name) => {
+  await page.waitForTimeout(400); // deja terminar las animaciones de entrada
+  await page.screenshot({ path: `${SHOTS}${String(++shotN).padStart(2, '0')}-${name}.png`, fullPage: false });
+};
 
 function assert(cond, msg) {
   if (!cond) throw new Error(`ASSERT: ${msg}`);

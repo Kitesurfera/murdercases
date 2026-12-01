@@ -1,5 +1,5 @@
-import type { GenParams } from '../types';
-import { rng, type Rng } from '../rng';
+import type { GenParams } from '../types.js';
+import { rng, type Rng } from '../rng.js';
 import {
   BLOOD_TYPES,
   DIFF_SPEC,
@@ -17,7 +17,7 @@ import {
   type MethodId,
   type MotiveId,
   type SettingId,
-} from './data';
+} from './data.js';
 
 export interface SPerson {
   first: string;
