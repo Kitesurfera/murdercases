@@ -13,7 +13,8 @@
     "e2e": "node e2e/playthrough.mjs",
     "e2e:ar": "node e2e/ar-lens.mjs",
     "dev:https": "HTTPS=1 vite --host",
-    "audit": "node e2e/audit.mjs"
+    "audit": "node e2e/audit.mjs",
+    "e2e:reload": "node e2e/reload.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

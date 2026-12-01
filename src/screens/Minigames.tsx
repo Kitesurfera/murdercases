@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { caesar, simulateInterview } from '../game/engine';
 import type { BodyTask, BodyZone, Case, CipherTask, FramesTask, InterviewTask, Person, PrintsTask } from '../game/types';
 import { useT } from '../i18n';
+import { useDraft } from '../lib/draft';
 import { Mugshot } from '../ui/Art';
 import { Corpse, corpseZones } from '../ui/Corpse';
 import { Fingerprint } from '../ui/Fingerprint';
@@ -14,9 +15,9 @@ type Submit<T> = (a: T) => Promise<boolean>;
 
 export function BodyExam({ task, victim, solved, onSubmit }: { task: BodyTask; victim: Person; solved: boolean; onSubmit: Submit<BodyZone[]> }) {
   const { s, f } = useT();
-  const [examined, setExamined] = useState<BodyZone[]>(solved ? task.regions.map((r) => r.id) : []);
-  const [marked, setMarked] = useState<BodyZone[]>(solved ? task.answer : []);
-  const [current, setCurrent] = useState<BodyZone | null>(null);
+  const [examined, setExamined] = useDraft<BodyZone[]>('examined', solved ? task.regions.map((r) => r.id) : [], !solved);
+  const [marked, setMarked] = useDraft<BodyZone[]>('marked', solved ? task.answer : [], !solved);
+  const [current, setCurrent] = useDraft<BodyZone | null>('current', null, !solved);
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
   const region = task.regions.find((r) => r.id === current);
@@ -100,8 +101,8 @@ export function BodyExam({ task, victim, solved, onSubmit }: { task: BodyTask; v
 
 export function PrintsCompare({ task, solved, onSubmit }: { task: PrintsTask; solved: boolean; onSubmit: Submit<string> }) {
   const { s } = useT();
-  const [pick, setPick] = useState<string | null>(solved ? task.answer : null);
-  const [wrong, setWrong] = useState<string[]>([]);
+  const [pick, setPick] = useDraft<string | null>('pick', solved ? task.answer : null, !solved);
+  const [wrong, setWrong] = useDraft<string[]>('wrong', [], !solved);
   const [busy, setBusy] = useState(false);
   return (
     <div className="prints-task">
@@ -152,7 +153,7 @@ const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 export function CipherWheel({ task, solved, onSubmit }: { task: CipherTask; solved: boolean; onSubmit: Submit<string> }) {
   const { s } = useT();
-  const [k, setK] = useState(solved ? Number(task.answer) : 0);
+  const [k, setK] = useDraft('shift', solved ? Number(task.answer) : 0, !solved);
   const [busy, setBusy] = useState(false);
   const preview = caesar(task.cipher, -k);
   const set = (n: number) => !solved && setK(((n % 26) + 26) % 26);
@@ -219,8 +220,8 @@ function fmtHeight(cm: number, lang: string) {
 
 export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; solved: boolean; onSubmit: Submit<string> }) {
   const { s, f, lang } = useT();
-  const [i, setI] = useState(0);
-  const [wrong, setWrong] = useState<string[]>([]);
+  const [i, setI] = useDraft('frame', 0, !solved);
+  const [wrong, setWrong] = useDraft<string[]>('wrong', [], !solved);
   const [busy, setBusy] = useState(false);
   const fr = task.frames[i];
   const n = task.frames.length;
@@ -313,7 +314,8 @@ export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; sol
 export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; c: Case; solved: boolean; onSubmit: Submit<string[]> }) {
   const { s } = useT();
   const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
-  const [seq, setSeq] = useState<string[]>(solved ? task.answer : []);
+  // Las preguntas hechas se guardan: recargar ya no devuelve los nervios a cero.
+  const [seq, setSeq] = useDraft<string[]>('asked', solved ? task.answer : [], !solved);
   const run = simulateInterview(task, seq);
   const nerves = run.nerves[run.nerves.length - 1];
   const done = solved || run.ok;

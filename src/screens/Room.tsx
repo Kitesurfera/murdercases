@@ -4,6 +4,7 @@ import { similarParams } from '../game/gen';
 import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState, type ScoreBreakdown } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { health, useRoom } from '../lib/api';
+import { DraftScope } from '../lib/draft';
 import { navigate } from '../lib/router';
 import { local, useLocal } from '../lib/storage';
 import { Chapa, DiffPips, Mugshot, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
@@ -74,7 +75,9 @@ export function Room({ code }: { code: string }) {
       ) : state.phase === 'lobby' ? (
         <Lobby state={state} c={c} act={room.act} />
       ) : state.phase === 'playing' ? (
-        <Play state={state} c={c} act={room.act} now={room.now} />
+        <DraftScope.Provider value={code}>
+          <Play state={state} c={c} act={room.act} now={room.now} />
+        </DraftScope.Provider>
       ) : (
         <Result state={state} c={c} />
       )}

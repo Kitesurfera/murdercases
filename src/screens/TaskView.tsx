@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
 import { HINT_COST, SOLUTION_COST } from '../game/score';
 import type { Case, ChoiceTask, CodeTask, ConfrontTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
+import { DraftScope, useDraft } from '../lib/draft';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { Mugshot } from '../ui/Art';
@@ -47,6 +48,7 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
   };
 
   return (
+    <DraftScope.Provider value={`${state.code}:${task.id}`} key={task.id}>
     <Sheet open onClose={onClose} title={<>{task.icon} {task.title}</>}>
       <div className={`task task-${task.kind}`} data-task={task.id}>
         {task.kind === 'read' && <DocView doc={task.doc} />}
@@ -118,13 +120,14 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
         )}
       </div>
     </Sheet>
+    </DraftScope.Provider>
   );
 }
 
 function CodeLock({ task, solved, onSubmit }: { task: Pick<CodeTask, 'lock' | 'prompt' | 'answer'>; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
   const { s } = useT();
   const len = task.answer.length;
-  const [value, setValue] = useState(solved ? task.answer : '');
+  const [value, setValue] = useDraft('code', solved ? task.answer : '', !solved);
   const [shake, setShake] = useState(false);
   const [busy, setBusy] = useState(false);
   const press = (d: string) => !solved && setValue((v) => (v.length < len ? v + d : v));
@@ -208,8 +211,8 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
   const { s } = useT();
   const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
   const evidence = boardClues(c, state);
-  const [pick, setPick] = useState<string | null>(null);
-  const [wrong, setWrong] = useState<string[]>([]);
+  const [pick, setPick] = useDraft<string | null>('pick', null, !solved);
+  const [wrong, setWrong] = useDraft<string[]>('wrong', [], !solved);
   const [busy, setBusy] = useState(false);
   return (
     <div className="confront">
@@ -270,7 +273,7 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
 function SearchScene({ task, solved, reveal, onComplete }: { task: SearchTask; solved: boolean; reveal: boolean; onComplete: (ids: string[]) => void }) {
   const { s, f } = useT();
   const all = useMemo(() => task.scene.items.map((i) => i.id), [task]);
-  const [found, setFound] = useState<string[]>(solved ? all : []);
+  const [found, setFound] = useDraft<string[]>('found', solved ? all : [], !solved);
   const [pos, setPos] = useState({ x: 50, y: 40 });
   const [flash, setFlash] = useState(0);
   const [ar, setAr] = useState(false);
@@ -380,7 +383,7 @@ function SearchScene({ task, solved, reveal, onComplete }: { task: SearchTask; s
 
 function Order({ task, solved, onSubmit }: { task: OrderTask; solved: boolean; onSubmit: (a: string[]) => Promise<boolean> }) {
   const { s } = useT();
-  const [seq, setSeq] = useState<string[]>(solved ? task.answer : []);
+  const [seq, setSeq] = useDraft<string[]>('order', solved ? task.answer : [], !solved);
   const [shake, setShake] = useState(false);
   const [busy, setBusy] = useState(false);
   const items = solved ? task.answer.map((id) => task.items.find((i) => i.id === id)!) : task.items;
@@ -432,7 +435,7 @@ function Order({ task, solved, onSubmit }: { task: OrderTask; solved: boolean; o
 
 function Match({ task, solved, onSubmit }: { task: MatchTask; solved: boolean; onSubmit: (a: Record<string, string>) => Promise<boolean> }) {
   const { s } = useT();
-  const [sel, setSel] = useState<Record<string, string>>(solved ? task.answer : {});
+  const [sel, setSel] = useDraft<Record<string, string>>('match', solved ? task.answer : {}, !solved);
   const [busy, setBusy] = useState(false);
   const complete = task.rows.every((r) => sel[r.id]);
   return (

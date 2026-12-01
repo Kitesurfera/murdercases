@@ -36,6 +36,7 @@ Idiomas: español, inglés, francés y portugués (en **Ajustes**). La interfaz,
 - **Avisos**: cuando otro jugador desbloquea una tarea tuya, sale un aviso con sonido.
 - **Sonidos** sintetizados (sin archivos): teclas, aciertos, errores, pistas, sello… Sirven de respuesta en el iPhone, donde Safari no vibra. Se apagan en **Ajustes**.
 - **Volver a la sala**: si se cierra la app o se bloquea el móvil, la portada ofrece volver a la partida en curso.
+- **Recargar no borra nada**: la partida vive en el servidor, y lo que llevas hecho dentro de cada tarea (preguntas del interrogatorio, pruebas encontradas, zonas de la autopsia, orden y parejas, rueda de cifrado, fotograma, cifras tecleadas, la acusación a medias), además de la pestaña, el rol y la tarea abierta, se guarda en el móvil por sala y por tarea. Así tampoco se puede recargar para devolver a cero los nervios de un sospechoso.
 - **Confirmaciones propias** (pedir ayuda, ver la solución, acusar), con el aspecto del juego en vez del diálogo del sistema.
 - **iPhone a pantalla completa**: respeta la isla dinámica y la barra de inicio, botones de al menos 44 px, y una versión compacta en horizontal. Se puede añadir a la pantalla de inicio.
 - **Pantalla compartida** ajustada a la tele: cabe entera en 720p y 1080p, sin desplazamiento.
@@ -103,6 +104,12 @@ npm run e2e
 npm run audit
 ```
 
+```bash
+npm run e2e:reload
+```
+
+`npm run e2e:reload` deja a medias un interrogatorio y una autopsia, cambia de pestaña, recarga y comprueba que todo sigue igual.
+
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
 
 `npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, el caso nuevo que asigna la central y un caso Leyenda con todos los minijuegos. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
@@ -153,6 +160,7 @@ src/ar/DioramaView.tsx   model-viewer: AR Quick Look / WebXR / 3D
 src/ui/                  Chapas SVG, fichas policiales, documentos, modales y confirmaciones
 src/lib/sfx.ts           Efectos de sonido con Web Audio
 src/lib/account.ts       Sesión y sincronización del progreso con la cuenta
+src/lib/draft.ts         Trabajo a medias de cada tarea, a salvo de recargas
 server/account.ts        Cuentas: registro, acceso, sesiones y fusión del progreso
 src/ui/face.ts           Rasgos deterministas de cada personaje
 src/ui/Portrait.tsx      Retrato de ficha policial (ropa según el oficio)

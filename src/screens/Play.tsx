@@ -3,6 +3,7 @@ import { accusationsLeft, boardClues, findTask, privateCluesFor, rolesOf, taskSt
 import { formatClock } from '../game/gen';
 import { ROLE_IDS, type Case, type LogEntry, type RoleId, type RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
+import { useDraft } from '../lib/draft';
 import type { Strings } from '../i18n/strings';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
@@ -18,9 +19,10 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
   const { s, f } = useT();
   const { profile } = useLocal();
   const myRoles = rolesOf(state, profile.playerId);
-  const [tab, setTab] = useState<Tab>('tasks');
-  const [role, setRole] = useState<RoleId | null>(myRoles[0] ?? null);
-  const [openTask, setOpenTask] = useState<string | null>(null);
+  // Pestaña, rol y tarea abierta sobreviven a recargar (ver lib/draft).
+  const [tab, setTab] = useDraft<Tab>('tab', 'tasks');
+  const [role, setRole] = useDraft<RoleId | null>('role', myRoles[0] ?? null);
+  const [openTask, setOpenTask] = useDraft<string | null>('open', null);
   const [team, setTeam] = useState(false);
   const isInspector = myRoles.includes('inspector');
 
@@ -384,7 +386,7 @@ export function Timeline({ c, state, big }: { c: Case; state: RoomState; big?: b
 
 function BoardView({ c, state, act }: { c: Case; state: RoomState; act: Act }) {
   const { s } = useT();
-  const [view, setView] = useState<'notes' | 'timeline'>('notes');
+  const [view, setView] = useDraft<'notes' | 'timeline'>('board', 'notes');
   const unlocked = timelineUnlocked(c, state);
   return (
     <div className="board-view">
@@ -447,9 +449,9 @@ export function RadioView({ c, state, s, limit }: { c: Case; state: RoomState; s
 
 function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState; act: Act; isInspector: boolean }) {
   const { s, f } = useT();
-  const [who, setWho] = useState<string | null>(null);
-  const [how, setHow] = useState<string | null>(null);
-  const [why, setWhy] = useState<string | null>(null);
+  const [who, setWho] = useDraft<string | null>('who', null);
+  const [how, setHow] = useDraft<string | null>('how', null);
+  const [why, setWhy] = useDraft<string | null>('why', null);
   const [busy, setBusy] = useState(false);
   const left = accusationsLeft(state);
   const failed = state.accusations.filter((a) => !a.correct);
