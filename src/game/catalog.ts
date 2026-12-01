@@ -1,11 +1,13 @@
 import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
 import { ascensor7 } from './cases/ascensor7.js';
+import { chefCocina } from './cases/chefCocina.js';
 import { ultimoBrindis } from './cases/ultimoBrindis.js';
 import { generateCase } from './gen/index.js';
 
 const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'ascensor-7': ascensor7,
   'ultimo-brindis': ultimoBrindis,
+  'chef-cocina': chefCocina,
 };
 
 const cache = new Map<string, Case>();
@@ -38,11 +40,6 @@ export interface UpcomingCase {
 
 /** Casos escritos a mano que llegarán en la fase de contenido. */
 export const UPCOMING: UpcomingCase[] = [
-  {
-    id: 'chef-cocina', emoji: '🔪', difficulty: 2, minutes: 35,
-    title: { es: 'El chef no sale de la cocina', en: 'The Chef Never Leaves the Kitchen', fr: 'Le chef ne quitte jamais la cuisine', pt: 'O chef não sai da cozinha' },
-    tagline: { es: 'Restaurante con estrella. Cámara frigorífica cerrada por dentro.', en: 'A starred restaurant. A cold room locked from the inside.', fr: 'Restaurant étoilé. Chambre froide fermée de l’intérieur.', pt: 'Restaurante com estrela. Câmara frigorífica fechada por dentro.' },
-  },
   {
     id: 'funcion-continuar', emoji: '🎭', difficulty: 2, minutes: 45,
     title: { es: 'La función debe continuar', en: 'The Show Must Go On', fr: 'Le spectacle doit continuer', pt: 'O espetáculo tem de continuar' },

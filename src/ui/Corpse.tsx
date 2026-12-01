@@ -315,6 +315,14 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
           );
         })()}
 
+      {has('drag') && (
+        <g stroke="#8a3f33" strokeWidth={0.28} opacity={0.75} strokeLinecap="round">
+          {([-1, 1] as const).map((s) => (
+            <path key={s} d={d`M${CX + s * 4.6} 103.4 l${s * 0.6} 2.4 M${CX + s * 5.4} 103 l${s * 0.5} 2.6 M${CX + s * 6.2} 103.2 l${s * 0.4} 2.2 M${CX + s * 4.2} 98 l${s * 0.3} 1.8`} />
+          ))}
+        </g>
+      )}
+
       {/* etiqueta del dedo del pie */}
       <path d={d`M${CX - 4.8} 106.4 Q${CX - 7} 108 ${CX - 9.4} 107.4`} stroke="#d9c9a0" strokeWidth={0.25} fill="none" />
       <g transform={`rotate(-14 ${CX - 12} 107.5)`}>

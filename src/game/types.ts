@@ -123,6 +123,7 @@ export type BodyMarkKind =
   | 'chemical' // veneno: manchas en el abdomen, labios y uñas azulados
   | 'ligature' // surco en el cuello y petequias
   | 'fracture' // pierna fracturada
+  | 'drag' // rozaduras en los talones: lo arrastraron
   | 'nails' // sangre bajo las uñas
   | 'scar' // cicatriz antigua (señuelo)
   | 'tattoo' // tatuaje antiguo (señuelo)
