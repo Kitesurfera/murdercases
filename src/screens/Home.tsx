@@ -1,0 +1,390 @@
+import { useEffect, useMemo, useState } from 'react';
+import { BUILTIN_REFS, UPCOMING, buildCase } from '../game/catalog';
+import { LANGS, type Case, type CaseRef, type Difficulty, type Lang } from '../game/types';
+import { useT, formatDuration } from '../i18n';
+import { LANG_NAMES } from '../i18n/strings';
+import { health, sendAction } from '../lib/api';
+import { navigate, query, usePath } from '../lib/router';
+import { RANK_THRESHOLDS, local, rankIndex, useLocal, type BadgeEntry } from '../lib/storage';
+import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
+import { Sheet, Toasts, toast } from '../ui/Kit';
+
+type Tab = 'cases' | 'achievements' | 'settings';
+
+export function Home() {
+  const path = usePath();
+  const tab = (query(path).get('tab') as Tab) || 'cases';
+  const { s } = useT();
+  const setTab = (t: Tab) => navigate(t === 'cases' ? '/' : `/?tab=${t}`, true);
+
+  return (
+    <div className="app home">
+      <header className="hero">
+        <Siren />
+        <h1 className="brand">{s.brand}</h1>
+        <p className="tagline">{s.tagline}</p>
+        <Tape text={s.brand.toUpperCase()} tilt={-2} />
+      </header>
+      <main className="page">
+        {tab === 'cases' && <CasesTab />}
+        {tab === 'achievements' && <AchievementsTab />}
+        {tab === 'settings' && <SettingsTab />}
+      </main>
+      <nav className="tabbar">
+        {(['cases', 'achievements', 'settings'] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
+            <span className="tab-ico">{t === 'cases' ? '📁' : t === 'achievements' ? '🎖️' : '⚙️'}</span>
+            <span>{s.tabs[t]}</span>
+          </button>
+        ))}
+      </nav>
+      <Toasts />
+    </div>
+  );
+}
+
+function JoinBox() {
+  const { s } = useT();
+  const [code, setCode] = useState('');
+  const go = () => code.length === 4 && navigate(`/join/${code}`);
+  return (
+    <form
+      className="joinbox"
+      onSubmit={(e) => {
+        e.preventDefault();
+        go();
+      }}
+    >
+      <label>{s.join.title}</label>
+      <div className="row">
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))}
+          placeholder={s.join.code}
+          inputMode="text"
+          autoCapitalize="characters"
+          autoComplete="off"
+          aria-label={s.join.code}
+          className="code-input"
+        />
+        <button className="btn btn-primary" disabled={code.length !== 4}>
+          {s.join.go}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+interface ListItem {
+  ref: CaseRef;
+  c: Case;
+  from?: CaseRef;
+  solved: boolean;
+  isNew: boolean;
+}
+
+function CasesTab() {
+  const { s, lang } = useT();
+  const { badges, assigned } = useLocal();
+  const [filter, setFilter] = useState<Difficulty | 0>(0);
+  const [open, setOpen] = useState<ListItem | null>(null);
+
+  const items: ListItem[] = useMemo(() => {
+    const solvedIds = new Set(badges.map((b) => b.caseRef.id));
+    const out: ListItem[] = [];
+    for (const ref of BUILTIN_REFS) {
+      const c = buildCase(ref, lang);
+      if (c) out.push({ ref, c, solved: solvedIds.has(ref.id), isNew: false });
+    }
+    for (const a of assigned) {
+      const c = buildCase(a.ref, lang);
+      if (c) out.push({ ref: a.ref, c, from: a.from, solved: solvedIds.has(a.ref.id), isNew: !solvedIds.has(a.ref.id) });
+    }
+    return out;
+  }, [badges, assigned, lang]);
+
+  const path = usePath();
+  useEffect(() => {
+    const id = query(path).get('open');
+    if (!id) return;
+    const it = items.find((i) => i.ref.id === id);
+    if (it) setOpen(it);
+    navigate('/', true);
+  }, [path, items]);
+
+  const shown = items.filter((i) => !filter || i.c.difficulty === filter);
+  const upcoming = UPCOMING.filter((u) => !filter || u.difficulty === filter);
+
+  return (
+    <>
+      <JoinBox />
+      <div className="chips" role="tablist">
+        {([0, 1, 2, 3, 4] as const).map((d) => (
+          <button key={d} className={`chip ${filter === d ? 'active' : ''}`} onClick={() => setFilter(d)}>
+            {d === 0 ? s.cases.all : s.diff[d]}
+          </button>
+        ))}
+      </div>
+
+      <h2 className="section">{s.cases.available}</h2>
+      <div className="folders">
+        {shown.map((it) => (
+          <button key={it.ref.id} className="folder" onClick={() => setOpen(it)}>
+            <div className="folder-tab">
+              {s.cases.file} {it.ref.gen ? it.ref.id.slice(4, 9).toUpperCase() : '4127'}
+            </div>
+            <div className="folder-body">
+              <div className="folder-emoji">{it.c.emoji}</div>
+              <div className="folder-main">
+                <div className="folder-title">{it.c.title}</div>
+                <div className="folder-sub">{it.c.tagline}</div>
+                <div className="folder-meta">
+                  <DiffPips level={it.c.difficulty} label={s.diff[it.c.difficulty]} />
+                  <span>⏱ {s.cases.minutes.replace('{n}', String(it.c.minutes))}</span>
+                  <span>👥 2–6</span>
+                </div>
+              </div>
+              {it.c.tutorial && <span className="tag tag-tutorial">{s.cases.tutorial}</span>}
+              {it.isNew && <span className="tag tag-new">{s.cases.new}</span>}
+              {it.solved && <span className="tag tag-solved">✔ {s.cases.solved}</span>}
+            </div>
+          </button>
+        ))}
+      </div>
+      {!assigned.length && <p className="muted small">{s.cases.noGenerated}</p>}
+
+      <h2 className="section">{s.cases.upcoming}</h2>
+      <div className="folders">
+        {upcoming.map((u) => (
+          <div key={u.id} className="folder locked" aria-disabled>
+            <div className="folder-tab">🔒 {s.cases.comingSoon}</div>
+            <div className="folder-body">
+              <div className="folder-emoji">{u.emoji}</div>
+              <div className="folder-main">
+                <div className="folder-title">{u.title[lang]}</div>
+                <div className="folder-sub">{u.tagline[lang]}</div>
+                <div className="folder-meta">
+                  <DiffPips level={u.difficulty} label={s.diff[u.difficulty]} />
+                  <span>⏱ {s.cases.minutes.replace('{n}', String(u.minutes))}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <CaseSheet item={open} onClose={() => setOpen(null)} />
+    </>
+  );
+}
+
+function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => void }) {
+  const { s, f, lang } = useT();
+  const { profile } = useLocal();
+  const [name, setName] = useState(profile.name);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setName(local.get().profile.name), [item]);
+  if (!item) return null;
+  const c = item.c;
+  const fromTitle = item.from ? buildCase(item.from, lang)?.title : undefined;
+
+  const create = async (tv: boolean) => {
+    const n = name.trim();
+    if (!tv && !n) {
+      toast(s.join.yourName, 'bad');
+      return;
+    }
+    if (n) local.setProfile({ name: n });
+    setBusy(true);
+    const r = await sendAction(undefined, { type: 'create', caseRef: item.ref, name: n, tv });
+    setBusy(false);
+    if (!r.ok || !r.state) return toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
+    navigate(tv ? `/tv/${r.state.code}` : `/room/${r.state.code}`);
+  };
+
+  return (
+    <Sheet open onClose={onClose} title={<>{c.emoji} {c.title}</>}>
+      <div className="case-sheet">
+        <div className="folder-meta big">
+          <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
+          <span>⏱ {f(s.cases.minutes, { n: c.minutes })}</span>
+          <span>👥 {s.cases.players}</span>
+        </div>
+        <p className="place">📍 {c.place}</p>
+        {fromTitle && <p className="muted small">↳ {f(s.cases.fromCase, { title: fromTitle })}</p>}
+        <div className="paper intro">
+          {c.intro.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+        <label className="field">
+          <span>{s.join.yourName}</span>
+          <input value={name} onChange={(e) => setName(e.target.value.slice(0, 20))} placeholder="Sam Spade" maxLength={20} />
+        </label>
+        <button className="btn btn-primary btn-block" disabled={busy} onClick={() => create(false)}>
+          {busy ? s.cases.creating : `🚨 ${s.cases.openRoom}`}
+        </button>
+        <button className="btn btn-ghost btn-block" disabled={busy} onClick={() => create(true)}>
+          📺 {s.cases.openTv}
+        </button>
+        <p className="muted small">{s.cases.tvExplain}</p>
+      </div>
+    </Sheet>
+  );
+}
+
+function AchievementsTab() {
+  const { s, f, lang } = useT();
+  const { badges } = useLocal();
+  const [open, setOpen] = useState<BadgeEntry | null>(null);
+  const solved = badges.length;
+  const stars = badges.reduce((a, b) => a + b.stars, 0);
+  const r = rankIndex(solved);
+  const next = RANK_THRESHOLDS[r + 1];
+
+  return (
+    <>
+      <div className="rank-card">
+        <div className="rank-label">{s.ach.rank}</div>
+        <div className="rank-name">{s.ach.ranks[r]}</div>
+        <div className="rank-stats">
+          <div>
+            <b>{solved}</b>
+            <span>{s.ach.solved}</span>
+          </div>
+          <div>
+            <b>{stars}</b>
+            <span>{s.ach.stars}</span>
+          </div>
+        </div>
+        {next !== undefined && (
+          <>
+            <div className="progress">
+              <i style={{ width: `${Math.min(100, (solved / next) * 100)}%` }} />
+            </div>
+            <div className="muted small">{f(s.ach.nextRank, { rank: s.ach.ranks[r + 1], n: next })}</div>
+          </>
+        )}
+      </div>
+      {badges.length === 0 ? (
+        <div className="empty">
+          <Chapa level={1} emoji="❔" title="?" stars={0} serial="----" size={120} />
+          <p>{s.ach.empty}</p>
+        </div>
+      ) : (
+        <div className="badges">
+          {badges.map((b) => {
+            const c = buildCase(b.caseRef, lang);
+            return (
+              <button key={`${b.room}-${b.caseRef.id}`} className="badge-btn" onClick={() => setOpen(b)}>
+                <Chapa level={b.difficulty} emoji={c?.emoji ?? '⭐'} title={c?.title ?? '?'} stars={b.stars} serial={b.room} size={124} />
+                <span className="badge-title">{c?.title}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <BadgeSheet badge={open} onClose={() => setOpen(null)} />
+    </>
+  );
+}
+
+function BadgeSheet({ badge, onClose }: { badge: BadgeEntry | null; onClose: () => void }) {
+  const { s, f, lang } = useT();
+  if (!badge) return null;
+  const c = buildCase(badge.caseRef, lang);
+  const date = new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(badge.solvedAt);
+  return (
+    <Sheet open onClose={onClose} title={c?.title}>
+      <div className="badge-detail">
+        <Chapa level={badge.difficulty} emoji={c?.emoji ?? '⭐'} title={c?.title ?? '?'} stars={badge.stars} serial={badge.room} size={200} shine />
+        <p>{f(s.ach.solvedOn, { date })}</p>
+        <dl className="stats">
+          <div>
+            <dt>{s.ach.time}</dt>
+            <dd>{formatDuration(badge.timeMs)}</dd>
+          </div>
+          <div>
+            <dt>{s.ach.hints}</dt>
+            <dd>{badge.hints}</dd>
+          </div>
+          <div>
+            <dt>{s.ach.roles}</dt>
+            <dd>
+              {badge.roles.map((r) => (
+                <span key={r} title={s.roles[r]}>
+                  <RoleIcon role={r} />
+                </span>
+              ))}
+            </dd>
+          </div>
+          <div>
+            <dt>{s.ach.team}</dt>
+            <dd>{badge.team.join(', ')}</dd>
+          </div>
+        </dl>
+      </div>
+    </Sheet>
+  );
+}
+
+function SettingsTab() {
+  const { s } = useT();
+  const { profile } = useLocal();
+  const [storage, setStorage] = useState<string | null>(null);
+  useEffect(() => {
+    health().then(setStorage);
+  }, []);
+  return (
+    <div className="settings">
+      <section>
+        <h3>{s.settings.language}</h3>
+        <div className="seg">
+          {LANGS.map((l: Lang) => (
+            <button key={l} className={profile.lang === l ? 'active' : ''} onClick={() => local.setProfile({ lang: l })}>
+              {LANG_NAMES[l]}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section>
+        <h3>{s.settings.name}</h3>
+        <input
+          defaultValue={profile.name}
+          maxLength={20}
+          onBlur={(e) => local.setProfile({ name: e.target.value.trim().slice(0, 20) })}
+          placeholder="Sam Spade"
+        />
+      </section>
+      <section>
+        <h3>{s.settings.vibration}</h3>
+        <div className="seg">
+          <button className={profile.vibrate ? 'active' : ''} onClick={() => local.setProfile({ vibrate: true })}>
+            {s.settings.on}
+          </button>
+          <button className={!profile.vibrate ? 'active' : ''} onClick={() => local.setProfile({ vibrate: false })}>
+            {s.settings.off}
+          </button>
+        </div>
+      </section>
+      <section>
+        <h3>{s.settings.server}</h3>
+        <p className="muted">
+          {storage === 'redis' ? `🟢 ${s.settings.storageRedis}` : storage === 'memory' ? `🟡 ${s.settings.storageMemory}` : '…'}
+        </p>
+      </section>
+      <section>
+        <button
+          className="btn btn-danger"
+          onClick={() => {
+            if (confirm(s.settings.resetConfirm)) local.reset();
+          }}
+        >
+          {s.settings.reset}
+        </button>
+      </section>
+      <p className="muted small center">
+        {s.brand} · {s.settings.about}
+      </p>
+    </div>
+  );
+}

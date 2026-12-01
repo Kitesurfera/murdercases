@@ -1,0 +1,391 @@
+import { useEffect, useMemo, useState } from 'react';
+import { buildCase } from '../game/catalog';
+import { similarParams } from '../game/gen';
+import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState } from '../game/types';
+import { formatDuration, useT } from '../i18n';
+import { health, useRoom } from '../lib/api';
+import { navigate } from '../lib/router';
+import { local, useLocal } from '../lib/storage';
+import { Chapa, DiffPips, Mugshot, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
+import { Loading, Toasts, toast } from '../ui/Kit';
+import { Play } from './Play';
+
+export function Room({ code }: { code: string }) {
+  const { s, lang } = useT();
+  const { profile } = useLocal();
+  const room = useRoom(code);
+  const { state, error } = room;
+  const c = useMemo(() => (state ? buildCase(state.caseRef, lang) : undefined), [state?.caseRef, lang]);
+
+  // Las URLs /join/XXXX pasan a /room/XXXX en cuanto el jugador está dentro.
+  const me = state?.players.find((p) => p.id === profile.playerId);
+  useEffect(() => {
+    if (me && location.pathname.startsWith('/join/')) navigate(`/room/${code}`, true);
+  }, [me, code]);
+
+  useEffect(() => {
+    if (!me) return;
+    const t = setInterval(() => room.act({ type: 'ping' }), 25_000);
+    return () => clearInterval(t);
+  }, [!!me, room.act]);
+
+  if (error === 'not-found')
+    return (
+      <Shell>
+        <div className="center-box">
+          <Stamp>404</Stamp>
+          <p>{s.errors['not-found']}</p>
+          <button className="btn btn-primary" onClick={() => navigate('/')}>
+            {s.result.home}
+          </button>
+        </div>
+      </Shell>
+    );
+  if (!state || !c)
+    return (
+      <Shell>
+        <Loading label={room.offline ? s.errors.network : undefined} />
+      </Shell>
+    );
+
+  return (
+    <>
+      {room.offline && <div className="offline-bar">{s.errors.network}</div>}
+      {!me ? (
+        <JoinGate state={state} c={c} act={room.act} />
+      ) : state.phase === 'lobby' ? (
+        <Lobby state={state} c={c} act={room.act} />
+      ) : state.phase === 'playing' ? (
+        <Play state={state} c={c} act={room.act} now={room.now} />
+      ) : (
+        <Result state={state} c={c} />
+      )}
+      <Toasts />
+    </>
+  );
+}
+
+export function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="app">
+      <header className="mini-head" onClick={() => navigate('/')}>
+        <Siren />
+        <span className="brand-sm">{useT().s.brand}</span>
+      </header>
+      <main className="page">{children}</main>
+    </div>
+  );
+}
+
+type Act = ReturnType<typeof useRoom>['act'];
+
+function JoinGate({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
+  const { s } = useT();
+  const { profile } = useLocal();
+  const [name, setName] = useState(profile.name);
+  const [busy, setBusy] = useState(false);
+  const join = async () => {
+    const n = name.trim();
+    if (!n) return;
+    local.setProfile({ name: n });
+    setBusy(true);
+    const r = await act({ type: 'join', name: n });
+    setBusy(false);
+    if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
+  };
+  return (
+    <Shell>
+      <div className="join-gate">
+        <div className="paper">
+          <div className="join-case">
+            <span className="big-emoji">{c.emoji}</span>
+            <div>
+              <div className="folder-title">{c.title}</div>
+              <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
+            </div>
+          </div>
+          <div className="code-big">{state.code}</div>
+        </div>
+        {state.phase !== 'lobby' && <p className="notice">{s.join.started}</p>}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            join();
+          }}
+        >
+          <label className="field">
+            <span>{s.join.yourName}</span>
+            <input autoFocus value={name} onChange={(e) => setName(e.target.value.slice(0, 20))} maxLength={20} placeholder="Sam Spade" />
+          </label>
+          <button className="btn btn-primary btn-block" disabled={busy || !name.trim()}>
+            {busy ? s.join.joining : s.join.enter}
+          </button>
+        </form>
+      </div>
+    </Shell>
+  );
+}
+
+function joinUrl(code: string) {
+  return `${location.origin}/join/${code}`;
+}
+
+function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
+  const { s, f } = useT();
+  const { profile } = useLocal();
+  const [storage, setStorage] = useState<string | null>(null);
+  useEffect(() => {
+    health().then(setStorage);
+  }, []);
+  const url = joinUrl(state.code);
+  const isLocalhost = /^(localhost|127\.)/.test(location.hostname);
+  const ownerOf = (r: string) => state.players.find((p) => p.roles.includes(r as any));
+
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: `${s.brand} · ${c.title}`, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast(s.lobby.copied, 'good');
+      }
+    } catch {
+      /* cancelado */
+    }
+  };
+  const run = async (p: Promise<{ ok: boolean; error?: string }>) => {
+    const r = await p;
+    if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
+  };
+
+  return (
+    <Shell>
+      <div className="lobby">
+        <div className="lobby-case">
+          <span className="big-emoji">{c.emoji}</span>
+          <div>
+            <div className="folder-title">{c.title}</div>
+            <div className="folder-meta">
+              <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
+              <span>⏱ {f(s.cases.minutes, { n: c.minutes })}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="invite">
+          <Qr value={url} size={150} />
+          <div className="invite-side">
+            <div className="muted small">{s.lobby.code}</div>
+            <div className="code-big">{state.code}</div>
+            <div className="muted small">{s.lobby.scan}</div>
+            <button className="btn btn-ghost btn-sm" onClick={share}>
+              🔗 {s.lobby.share}
+            </button>
+            <a className="btn btn-ghost btn-sm" href={`/tv/${state.code}`} target="_blank" rel="noreferrer">
+              📺 {s.lobby.tv}
+            </a>
+          </div>
+        </div>
+        {isLocalhost && <p className="notice">{s.lobby.localhost}</p>}
+        {storage === 'memory' && !isLocalhost && !/^\d+\./.test(location.hostname) && <p className="notice">{s.lobby.memory}</p>}
+
+        <h2 className="section">{f(s.lobby.team, { n: state.players.length })}</h2>
+        <ul className="players">
+          {state.players.map((p) => (
+            <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
+              <span className="dot" />
+              <b>{p.name}</b>
+              {p.id === profile.playerId && <em> ({s.lobby.you})</em>}
+              <span className="player-roles">
+                {p.roles.map((r) => (
+                  <RoleIcon key={r} role={r} />
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <h2 className="section">{s.lobby.roles}</h2>
+        <div className="role-grid">
+          {ROLE_IDS.map((r) => {
+            const owner = ownerOf(r);
+            const mine = owner?.id === profile.playerId;
+            return (
+              <button
+                key={r}
+                className={`role-card ${mine ? 'mine' : owner ? 'taken' : ''}`}
+                style={owner ? ({ ['--pc' as any]: PLAYER_COLORS[owner.color] } as any) : undefined}
+                onClick={() => run(act({ type: 'role', role: r, take: !mine }))}
+              >
+                <RoleIcon role={r} />
+                <b>{s.roles[r]}</b>
+                <span className="muted small">{s.roleDesc[r]}</span>
+                <span className="owner">{owner ? owner.name : s.lobby.free}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="lobby-actions">
+          <button className="btn btn-ghost" onClick={() => run(act({ type: 'autoAssign' }))}>
+            🎲 {s.lobby.auto}
+          </button>
+          <button
+            className="btn btn-primary btn-big"
+            disabled={state.players.length < MIN_PLAYERS}
+            onClick={() => run(act({ type: 'start' }))}
+          >
+            🚨 {s.lobby.start}
+          </button>
+          {state.players.length < MIN_PLAYERS && <p className="muted small center">{s.lobby.needPlayers}</p>}
+          <button
+            className="btn btn-link"
+            onClick={async () => {
+              await act({ type: 'leave' });
+              navigate('/');
+            }}
+          >
+            {s.lobby.leave}
+          </button>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+/** Guarda la chapa y el caso nuevo en este dispositivo (una sola vez por sala). */
+export function useRewards(state: RoomState, c: Case, withBadge: boolean) {
+  const { profile } = useLocal();
+  const nextRef = useMemo(() => {
+    const gen = similarParams({ difficulty: c.difficulty, minutes: c.minutes }, `${state.code}:${state.caseRef.id}`);
+    return { id: `gen-${gen.seed.toString(36)}`, gen };
+  }, [state.code, state.caseRef.id, c.difficulty, c.minutes]);
+
+  useEffect(() => {
+    if (state.phase !== 'ended' || !state.result?.solved) return;
+    const me = state.players.find((p) => p.id === profile.playerId);
+    if (withBadge && me) {
+      local.addBadge({
+        room: state.code,
+        caseRef: state.caseRef,
+        difficulty: c.difficulty,
+        minutes: c.minutes,
+        stars: state.result.stars,
+        timeMs: state.result.timeMs,
+        hints: state.result.hints,
+        mistakes: state.result.mistakes,
+        roles: me.roles,
+        team: state.players.map((p) => p.name),
+        solvedAt: state.endedAt ?? Date.now(),
+      });
+    }
+    local.addAssigned({ ref: nextRef, from: state.caseRef, createdAt: Date.now() });
+  }, [state.phase, state.result?.solved]);
+
+  return nextRef;
+}
+
+export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boolean }) {
+  const { s, f, lang } = useT();
+  const r = state.result!;
+  const nextRef = useRewards(state, c, !tv);
+  const next = r.solved ? buildCase(nextRef, lang) : undefined;
+  const culprit = c.suspects.find((x) => x.id === c.solution.suspectId)!;
+  const last = state.accusations[state.accusations.length - 1];
+  const label = (list: { id: string; label: string }[], id?: string) => list.find((x) => x.id === id)?.label ?? '—';
+
+  const body = (
+      <div className={`result ${r.solved ? 'win' : 'lose'}`}>
+        <Tape text={r.solved ? s.result.solved.toUpperCase() : s.result.failed.toUpperCase()} tilt={-3} />
+        <div className="result-head">
+          <Stamp color={r.solved ? 'green' : 'red'}>{r.solved ? s.result.solved : s.result.failed}</Stamp>
+          {r.solved && (
+            <div className="result-badge">
+              <Chapa level={c.difficulty} emoji={c.emoji} title={c.title} stars={r.stars} serial={state.code} size={tv ? 220 : 180} shine />
+              {!tv && <p className="good">{s.result.badge}</p>}
+            </div>
+          )}
+        </div>
+
+        <dl className="stats">
+          <div>
+            <dt>{s.result.time}</dt>
+            <dd>{formatDuration(r.timeMs)}</dd>
+          </div>
+          <div>
+            <dt>{s.result.attempts}</dt>
+            <dd>{r.attempts}</dd>
+          </div>
+          <div>
+            <dt>{s.result.hints}</dt>
+            <dd>{r.hints}</dd>
+          </div>
+          <div>
+            <dt>{s.result.mistakes}</dt>
+            <dd>{r.mistakes}</dd>
+          </div>
+        </dl>
+
+        {last && (
+          <ul className="verdict">
+            <li className={r.culpritOk ? 'ok' : 'ko'}>
+              {r.culpritOk ? '✔' : '✘'} {s.result.culprit}: {c.suspects.find((x) => x.id === last.suspectId)?.name}
+            </li>
+            <li className={r.methodOk ? 'ok' : 'ko'}>
+              {r.methodOk ? '✔' : '✘'} {s.result.method}: {label(c.methods, last.methodId)}
+            </li>
+            <li className={r.motiveOk ? 'ok' : 'ko'}>
+              {r.motiveOk ? '✔' : '✘'} {s.result.motive}: {label(c.motives, last.motiveId)}
+            </li>
+          </ul>
+        )}
+
+        <div className="paper story">
+          <h3>{s.result.story}</h3>
+          <div className="story-culprit">
+            <Mugshot seed={culprit.avatar} size={72} />
+            <div>
+              <b>{culprit.name}</b>
+              <div className="muted small">
+                {label(c.methods, c.solution.methodId)} · {label(c.motives, c.solution.motiveId)}
+              </div>
+            </div>
+          </div>
+          {c.solution.story.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+
+        {next && (
+          <div className="folder new-case">
+            <div className="folder-tab">📨 {s.result.newCase}</div>
+            <div className="folder-body">
+              <div className="folder-emoji">{next.emoji}</div>
+              <div className="folder-main">
+                <div className="folder-title">{next.title}</div>
+                <div className="folder-sub">{f(s.result.newCaseHint, { diff: s.diff[next.difficulty], min: next.minutes })}</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!tv && (
+          <div className="result-actions">
+            {next && (
+              <button className="btn btn-primary btn-block" onClick={() => navigate(`/?open=${nextRef.id}`)}>
+                {s.result.playNew}
+              </button>
+            )}
+            {r.solved && (
+              <button className="btn btn-ghost btn-block" onClick={() => navigate('/?tab=achievements')}>
+                🎖️ {s.result.achievements}
+              </button>
+            )}
+            <button className="btn btn-link" onClick={() => navigate('/')}>
+              {s.result.home}
+            </button>
+          </div>
+        )}
+      </div>
+  );
+  return tv ? body : <Shell>{body}</Shell>;
+}

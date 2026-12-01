@@ -1,0 +1,399 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { accusationsLeft, boardClues, findTask, privateCluesFor, rolesOf, taskStatus } from '../game/engine';
+import { ROLE_IDS, type Case, type LogEntry, type RoleId, type RoomState } from '../game/types';
+import { formatDuration, useT } from '../i18n';
+import type { Strings } from '../i18n/strings';
+import type { useRoom } from '../lib/api';
+import { useLocal } from '../lib/storage';
+import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
+import { Sheet, buzz, toast } from '../ui/Kit';
+import { TaskSheet } from './TaskView';
+
+type Act = ReturnType<typeof useRoom>['act'];
+type Tab = 'tasks' | 'board' | 'radio' | 'accuse';
+
+export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: Act; now: () => number }) {
+  const { s, f } = useT();
+  const { profile } = useLocal();
+  const myRoles = rolesOf(state, profile.playerId);
+  const [tab, setTab] = useState<Tab>('tasks');
+  const [role, setRole] = useState<RoleId | null>(myRoles[0] ?? null);
+  const [openTask, setOpenTask] = useState<string | null>(null);
+  const [team, setTeam] = useState(false);
+  const isInspector = myRoles.includes('inspector');
+
+  useEffect(() => {
+    if (!role || !myRoles.includes(role)) setRole(myRoles[0] ?? null);
+  }, [myRoles.join(',')]);
+
+  // Avisos de pistas nuevas en el tablón encontradas por otros.
+  const board = boardClues(c, state);
+  const seen = useRef(board.length);
+  const [unseenBoard, setUnseenBoard] = useState(0);
+  useEffect(() => {
+    if (board.length > seen.current) {
+      const fresh = board.slice(seen.current).filter((b) => b.by !== profile.playerId);
+      if (fresh.length) {
+        toast(`📌 ${s.play.newBoardClue}`, 'info');
+        buzz([20, 30, 20]);
+        if (tab !== 'board') setUnseenBoard((n) => n + fresh.length);
+      }
+      seen.current = board.length;
+    }
+  }, [board.length]);
+  useEffect(() => {
+    if (tab === 'board') setUnseenBoard(0);
+  }, [tab]);
+
+  // Acusación rechazada.
+  const accCount = useRef(state.accusations.length);
+  useEffect(() => {
+    if (state.accusations.length > accCount.current) {
+      const last = state.accusations[state.accusations.length - 1];
+      if (!last.correct) {
+        toast(s.accuse.rejected, 'bad');
+        buzz([200, 100, 200]);
+      }
+      accCount.current = state.accusations.length;
+    }
+  }, [state.accusations.length]);
+
+  const solvedCount = Object.keys(state.solved).length;
+  const task = openTask ? findTask(c, openTask) ?? null : null;
+
+  return (
+    <div className="app play">
+      <header className="play-head">
+        <div className="play-title">
+          <span>{c.emoji}</span>
+          <b>{c.title}</b>
+        </div>
+        <Timer start={state.startedAt!} minutes={c.minutes} now={now} />
+        <button className="icon-btn" onClick={() => setTeam(true)} aria-label={s.play.team}>
+          👥
+        </button>
+      </header>
+      <div className="play-sub">
+        <span>{f(s.play.progress, { n: solvedCount, m: c.tasks.length })}</span>
+        <div className="progress thin">
+          <i style={{ width: `${(solvedCount / c.tasks.length) * 100}%` }} />
+        </div>
+        {myRoles.length > 1 && tab === 'tasks' && (
+          <div className="role-chips">
+            {myRoles.map((r) => (
+              <button key={r} className={`chip ${role === r ? 'active' : ''}`} onClick={() => setRole(r)}>
+                <RoleIcon role={r} /> {s.roles[r]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <main className="page play-page">
+        {tab === 'tasks' && (role ? <TasksView c={c} state={state} role={role} onOpen={setOpenTask} /> : <p className="notice">{s.play.noRoles}</p>)}
+        {tab === 'board' && <BoardView c={c} state={state} act={act} />}
+        {tab === 'radio' && <RadioView c={c} state={state} s={s} />}
+        {tab === 'accuse' && <AccuseView c={c} state={state} act={act} isInspector={isInspector} />}
+      </main>
+
+      <nav className="tabbar">
+        {(['tasks', 'board', 'radio', 'accuse'] as Tab[]).map((t) => (
+          <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
+            <span className="tab-ico">{t === 'tasks' ? '🗒️' : t === 'board' ? '📌' : t === 'radio' ? '📻' : '⚖️'}</span>
+            <span>{s.play[t]}</span>
+            {t === 'board' && unseenBoard > 0 && <i className="dot-badge">{unseenBoard}</i>}
+          </button>
+        ))}
+      </nav>
+
+      <TaskSheet task={task} c={c} state={state} act={act} onClose={() => setOpenTask(null)} />
+      <TeamSheet open={team} onClose={() => setTeam(false)} state={state} act={act} />
+    </div>
+  );
+}
+
+function Timer({ start, minutes, now }: { start: number; minutes: number; now: () => number }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const elapsed = now() - start;
+  const over = elapsed > minutes * 60_000;
+  return <div className={`timer ${over ? 'over' : ''}`}>⏱ {formatDuration(elapsed)}</div>;
+}
+
+function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role: RoleId; onOpen: (id: string) => void }) {
+  const { s, f } = useT();
+  const tasks = c.tasks.filter((t) => t.role === role);
+  const priv = privateCluesFor(c, state, [role]);
+  const ownerName = (r: RoleId) => state.players.find((p) => p.roles.includes(r))?.name;
+  return (
+    <div className="tasks-view">
+      <details className="brief" open={Object.keys(state.solved).length === 0}>
+        <summary>📁 {s.play.briefing}</summary>
+        <div className="paper">
+          {c.intro.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+      </details>
+      <div className="mission">
+        <div className="mission-head">
+          <RoleIcon role={role} /> <b>{s.roles[role]}</b>
+        </div>
+        <p>{c.roleBriefs[role]}</p>
+      </div>
+
+      <ul className="task-list">
+        {tasks.map((t) => {
+          const st = taskStatus(c, state, t);
+          const needs = (t.requires ?? [])
+            .filter((r) => !state.solved[r])
+            .map((r) => {
+              const req = findTask(c, r)!;
+              const who = req.role !== role ? ` (${s.roles[req.role]}${ownerName(req.role) ? ` · ${ownerName(req.role)}` : ''})` : '';
+              return `${req.title}${who}`;
+            });
+          return (
+            <li key={t.id}>
+              <button className={`task-card ${st}`} disabled={st === 'locked'} onClick={() => onOpen(t.id)}>
+                <span className="task-ico">{st === 'locked' ? '🔒' : t.icon}</span>
+                <span className="task-main">
+                  <b>{t.title}</b>
+                  {st === 'locked' && <span className="muted small">{f(s.play.needs, { x: needs.join(', ') })}</span>}
+                </span>
+                <span className={`status status-${st}`}>{st === 'solved' ? '✔' : st === 'open' ? s.play.pending : s.play.locked}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <section className="private">
+        <h3>🔒 {s.play.private}</h3>
+        {priv.length === 0 ? (
+          <p className="muted small">{s.play.noPrivate}</p>
+        ) : (
+          <>
+            <p className="muted small">{s.play.privateHint}</p>
+            {priv.map(({ clue }) => (
+              <div key={clue.id} className="clue-card private">
+                <span className="clue-ico">🔒</span>
+                <span>{clue.text}</span>
+              </div>
+            ))}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function SuspectRow({ c, state, act, big }: { c: Case; state: RoomState; act?: Act; big?: boolean }) {
+  const { s } = useT();
+  const cycle = (id: string) => {
+    if (!act) return;
+    const cur = state.marks[id];
+    const next = cur === undefined ? 'suspect' : cur === 'suspect' ? 'cleared' : null;
+    act({ type: 'mark', suspectId: id, mark: next });
+  };
+  return (
+    <div className={`suspects ${big ? 'big' : ''}`}>
+      <div className="suspect victim">
+        <Mugshot seed={c.victim.avatar} size={big ? 110 : 76} />
+        <b>{c.victim.name}</b>
+        <span className="muted small">✝ {s.play.victim}</span>
+      </div>
+      {c.suspects.map((x) => {
+        const m = state.marks[x.id];
+        return (
+          <button key={x.id} className="suspect" onClick={() => cycle(x.id)} disabled={!act}>
+            <Mugshot seed={x.avatar} size={big ? 110 : 76} marked={m} />
+            <b>{x.name}</b>
+            <span className="muted small">{x.role}</span>
+            <span className={`mark mark-${m ?? 'none'}`}>{m === 'cleared' ? s.play.cleared : m === 'suspect' ? s.play.suspect : s.play.unmarked}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ClueBoard({ c, state, big }: { c: Case; state: RoomState; big?: boolean }) {
+  const { s, f } = useT();
+  const clues = boardClues(c, state).slice().reverse();
+  const player = (id: string) => state.players.find((p) => p.id === id);
+  if (!clues.length) return <p className="muted center">{s.play.emptyBoard}</p>;
+  return (
+    <div className={`cork ${big ? 'big' : ''}`}>
+      {clues.map(({ clue, task, by }, i) => {
+        const p = player(by);
+        return (
+          <div key={clue.id} className="note" style={{ ['--rot' as any]: `${((i * 37) % 7) - 3}deg`, ['--pc' as any]: p ? PLAYER_COLORS[p.color] : '#999' }}>
+            <i className="pin" />
+            <p>{clue.text}</p>
+            <span className="note-by">
+              <RoleIcon role={task.role} /> {f(s.play.foundBy, { name: p?.name ?? '?', role: s.roles[task.role] })}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function BoardView({ c, state, act }: { c: Case; state: RoomState; act: Act }) {
+  const { s } = useT();
+  return (
+    <div className="board-view">
+      <h2 className="section">{s.play.suspects}</h2>
+      <SuspectRow c={c} state={state} act={act} />
+      <h2 className="section">{s.play.clues}</h2>
+      <ClueBoard c={c} state={state} />
+    </div>
+  );
+}
+
+export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): string {
+  const name = state.players.find((p) => p.id === e.by)?.name ?? '?';
+  const fmt = (t: string, v: Record<string, string>) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+  const task = e.task ? findTask(c, e.task) : undefined;
+  switch (e.kind) {
+    case 'join':
+      return fmt(s.radio.join, { name });
+    case 'leave':
+      return fmt(s.radio.leave, { name });
+    case 'start':
+      return s.radio.start;
+    case 'solve':
+      return fmt(s.radio.solve, { name, role: task ? s.roles[task.role] : '', task: task?.title ?? '' });
+    case 'hint':
+      return fmt(s.radio.hint, { name, task: task?.title ?? '' });
+    case 'mistake':
+      return fmt(s.radio.mistake, { name, task: task?.title ?? '' });
+    case 'accuse':
+      return e.ok ? fmt(s.radio.accuseOk, { name }) : fmt(s.radio.accuseFail, { name });
+    case 'end':
+      return s.radio.end;
+    case 'role':
+      return fmt(s.radio.role, { name, role: e.role ? s.roles[e.role] : '' });
+  }
+}
+
+export function RadioView({ c, state, s, limit }: { c: Case; state: RoomState; s: Strings; limit?: number }) {
+  const start = state.startedAt ?? state.createdAt;
+  const entries = state.log.filter((e) => e.at >= start).slice().reverse().slice(0, limit ?? 80);
+  if (!entries.length) return <p className="muted center">{s.radio.empty}</p>;
+  return (
+    <ul className="radio">
+      {entries.map((e, i) => (
+        <li key={`${e.at}-${i}`} className={`radio-${e.kind}`}>
+          <span className="t">{formatDuration(e.at - start)}</span>
+          <span>{radioLine(e, c, state, s)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState; act: Act; isInspector: boolean }) {
+  const { s, f } = useT();
+  const [who, setWho] = useState<string | null>(null);
+  const [how, setHow] = useState<string | null>(null);
+  const [why, setWhy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const left = accusationsLeft(state);
+  const failed = state.accusations.filter((a) => !a.correct);
+
+  const submit = async () => {
+    if (!who || !how || !why) return toast(s.accuse.incomplete, 'bad');
+    if (!confirm(s.accuse.confirm)) return;
+    setBusy(true);
+    const r = await act({ type: 'accuse', suspectId: who, methodId: how, motiveId: why });
+    setBusy(false);
+    if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
+  };
+
+  return (
+    <div className="accuse">
+      <h2 className="section">⚖️ {s.accuse.title}</h2>
+      {failed.length > 0 && <p className="notice bad">{s.accuse.rejected}</p>}
+      {!isInspector && <p className="notice">{s.accuse.onlyInspector}</p>}
+      <p className="muted small">{f(s.accuse.left, { n: left })}</p>
+
+      <h3>{s.accuse.who}</h3>
+      <div className="pick-suspects">
+        {c.suspects.map((x) => (
+          <button key={x.id} className={`suspect ${who === x.id ? 'picked' : ''}`} disabled={!isInspector} onClick={() => setWho(x.id)}>
+            <Mugshot seed={x.avatar} size={70} marked={state.marks[x.id]} />
+            <b>{x.name}</b>
+          </button>
+        ))}
+      </div>
+      <h3>{s.accuse.how}</h3>
+      <div className="options">
+        {c.methods.map((m) => (
+          <button key={m.id} className={`option ${how === m.id ? 'picked' : ''}`} disabled={!isInspector} onClick={() => setHow(m.id)}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <h3>{s.accuse.why}</h3>
+      <div className="options">
+        {c.motives.map((m) => (
+          <button key={m.id} className={`option ${why === m.id ? 'picked' : ''}`} disabled={!isInspector} onClick={() => setWhy(m.id)}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      {isInspector && (
+        <button className="btn btn-danger btn-block btn-big" disabled={busy || !who || !how || !why} onClick={submit}>
+          ⚖️ {s.accuse.submit}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function TeamSheet({ open, onClose, state, act }: { open: boolean; onClose: () => void; state: RoomState; act: Act }) {
+  const { s, f } = useT();
+  const { profile } = useLocal();
+  const owner = useMemo(() => (r: RoleId) => state.players.find((p) => p.roles.includes(r)), [state.players]);
+  return (
+    <Sheet open={open} onClose={onClose} title={`👥 ${s.play.team}`}>
+      <ul className="players">
+        {state.players.map((p) => (
+          <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
+            <span className="dot" />
+            <b>{p.name}</b>
+            {p.id === profile.playerId && <em> ({s.lobby.you})</em>}
+            <span className="player-roles">
+              {p.roles.map((r) => (
+                <RoleIcon key={r} role={r} />
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="role-grid compact">
+        {ROLE_IDS.map((r) => {
+          const o = owner(r);
+          const mine = o?.id === profile.playerId;
+          return (
+            <div key={r} className={`role-card ${mine ? 'mine' : 'taken'}`} style={o ? ({ ['--pc' as any]: PLAYER_COLORS[o.color] } as any) : undefined}>
+              <RoleIcon role={r} />
+              <b>{s.roles[r]}</b>
+              <span className="owner">{o ? f(s.play.roleOf, { name: o.name }) : s.lobby.free}</span>
+              {!mine && (
+                <button className="btn btn-ghost btn-sm" onClick={() => act({ type: 'role', role: r, take: true })}>
+                  {s.play.takeRole}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Sheet>
+  );
+}
