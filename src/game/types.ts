@@ -126,6 +126,7 @@ export type BodyMarkKind =
   | 'fracture' // pierna fracturada
   | 'drag' // rozaduras en los talones: lo arrastraron
   | 'defense' // cortes de defensa en los antebrazos
+  | 'button' // un botón arrancado en el puño
   | 'nails' // sangre bajo las uñas
   | 'scar' // cicatriz antigua (señuelo)
   | 'tattoo' // tatuaje antiguo (señuelo)

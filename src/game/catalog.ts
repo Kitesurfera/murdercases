@@ -3,6 +3,7 @@ import { ascensor7 } from './cases/ascensor7.js';
 import { carnaval } from './cases/carnaval.js';
 import { chefCocina } from './cases/chefCocina.js';
 import { funcionContinuar } from './cases/funcionContinuar.js';
+import { puntaNegra } from './cases/puntaNegra.js';
 import { sala12 } from './cases/sala12.js';
 import { ultimoBrindis } from './cases/ultimoBrindis.js';
 import { generateCase } from './gen/index.js';
@@ -14,6 +15,7 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'funcion-continuar': funcionContinuar,
   'sala-12': sala12,
   carnaval,
+  'punta-negra': puntaNegra,
 };
 
 const cache = new Map<string, Case>();
@@ -46,11 +48,6 @@ export interface UpcomingCase {
 
 /** Casos escritos a mano que llegarán en la fase de contenido. */
 export const UPCOMING: UpcomingCase[] = [
-  {
-    id: 'punta-negra', emoji: '🗼', difficulty: 3, minutes: 60,
-    title: { es: 'Faro de Punta Negra', en: 'Black Point Lighthouse', fr: 'Le phare de la Pointe Noire', pt: 'Farol da Ponta Negra' },
-    tagline: { es: 'Isla aislada por la tormenta. El farero nunca apagó la luz.', en: 'An island cut off by the storm. The keeper never put out the light.', fr: 'Une île coupée du monde par la tempête. Le gardien n’a jamais éteint la lumière.', pt: 'Ilha isolada pela tempestade. O faroleiro nunca apagou a luz.' },
-  },
   {
     id: 'codigo-medianoche', emoji: '🤖', difficulty: 3, minutes: 75,
     title: { es: 'Código Medianoche', en: 'Midnight Code', fr: 'Code Minuit', pt: 'Código Meia-Noite' },

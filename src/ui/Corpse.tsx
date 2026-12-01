@@ -328,6 +328,16 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
           );
         })()}
 
+      {has('button') &&
+        (() => {
+          const x = CX + sx(has('button')!.side) * (sh + 2.45);
+          return (
+            <g>
+              <circle cx={x} cy={63.6} r={0.85} fill="#c9a640" stroke="#7a5f20" strokeWidth={0.25} />
+              <path d={d`M${x} 63.1 v1 M${x - 0.4} 63.9 q0.4 0.4 0.8 0`} stroke="#7a5f20" strokeWidth={0.15} fill="none" />
+            </g>
+          );
+        })()}
       {has('defense') && (
         <g stroke="#7a1a1f" strokeWidth={0.32} opacity={0.85} strokeLinecap="round">
           {([-1, 1] as const).map((s) => (
