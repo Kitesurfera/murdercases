@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { ascensor7 } from '../src/game/cases/ascensor7';
+import { validateCase } from '../src/game/engine';
+import { generateCase, similarParams } from '../src/game/gen';
+import { buildSkeleton, candidates } from '../src/game/gen/skeleton';
+import { LANGS, type Difficulty } from '../src/game/types';
+
+describe('tutorial', () => {
+  for (const lang of LANGS) {
+    it(`is valid in ${lang}`, () => {
+      expect(validateCase(ascensor7(lang))).toEqual([]);
+    });
+  }
+});
+
+describe('generator', () => {
+  const diffs: Difficulty[] = [1, 2, 3, 4];
+  for (const d of diffs) {
+    it(`produces solvable, unique cases at difficulty ${d}`, () => {
+      for (let i = 0; i < 300; i++) {
+        const p = similarParams({ difficulty: d, minutes: [15, 40, 60, 90][d - 1] }, `test-${d}-${i}`);
+        const sk = buildSkeleton(p);
+        const cands = candidates(sk);
+        expect(cands.map((c) => c.id)).toEqual([sk.suspects[sk.culprit].id]);
+        for (const lang of LANGS) {
+          const c = generateCase(p, lang);
+          expect(validateCase(c)).toEqual([]);
+          expect(c.difficulty).toBe(d);
+        }
+      }
+    });
+  }
+
+  it('is deterministic and language-independent in structure', () => {
+    const p = similarParams({ difficulty: 2, minutes: 40 }, 'same');
+    const a = generateCase(p, 'es');
+    const b = generateCase(p, 'en');
+    expect(a.tasks.map((t) => [t.id, t.role, t.kind, (t as any).answer])).toEqual(
+      b.tasks.map((t) => [t.id, t.role, t.kind, (t as any).answer]),
+    );
+    expect(a.solution.suspectId).toBe(b.solution.suspectId);
+    expect(generateCase(p, 'es')).toEqual(a);
+  });
+
+  it('keeps difficulty and similar minutes', () => {
+    for (let i = 0; i < 50; i++) {
+      const p = similarParams({ difficulty: 1, minutes: 15 }, `x${i}`);
+      expect(p.difficulty).toBe(1);
+      expect(p.minutes).toBeGreaterThanOrEqual(15);
+      expect(p.minutes).toBeLessThanOrEqual(25);
+    }
+  });
+});

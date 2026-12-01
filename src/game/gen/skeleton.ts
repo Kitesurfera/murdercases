@@ -1,0 +1,299 @@
+import type { GenParams } from '../types';
+import { rng, type Rng } from '../rng';
+import {
+  BLOOD_TYPES,
+  DIFF_SPEC,
+  DIMS,
+  FEMALE,
+  HAIR,
+  MALE,
+  METHODS,
+  MOTIVES,
+  SETTING_IDS,
+  SURNAMES,
+  type Attrs,
+  type Dim,
+  type Hand,
+  type MethodId,
+  type MotiveId,
+  type SettingId,
+} from './data';
+
+export interface SPerson {
+  first: string;
+  last: string;
+  name: string;
+  g: 'f' | 'm';
+  age: number;
+  avatar: number;
+}
+
+export interface SSuspect extends SPerson {
+  idx: number;
+  id: string;
+  rel: number;
+  attrs: Attrs;
+  motive: MotiveId;
+  /** Grupo donde aparece su móvil: 'phone' (mensajes) o 'safe' (caja fuerte). */
+  motiveIn: 'phone' | 'safe';
+  culprit: boolean;
+  alibi: boolean;
+  liar: boolean;
+  place: number;
+  /** Fila de cámaras: [desde, hasta] en minutos desde medianoche. */
+  seen?: { kind: 'alibi' | 'away' | 'near' | 'exit' | 'herring'; from: number; to: number; place: number };
+  excuse: number;
+  tic: number;
+}
+
+export interface Skeleton {
+  p: GenParams;
+  setting: SettingId;
+  titleIdx: number;
+  victim: SPerson & { occ: number; birth: { d: number; m: number; y: number } };
+  suspects: SSuspect[];
+  culprit: number;
+  method: MethodId;
+  weapon: number;
+  decoyMotives: MotiveId[];
+  dims: Dim[];
+  killer: Attrs;
+  found: number;
+  exam: number;
+  hours: number;
+  tod: number;
+  todOptions: number[];
+  wound?: { side: Hand; front: boolean };
+  heightRange: [number, number];
+  codes: { caseNo: string; keyTag: string; sample: string };
+  fakePlace: number;
+  decoys: number;
+  pressExtra: boolean;
+}
+
+function uniqueCodes(r: Rng) {
+  const caseNo = String(r.range(1000, 9899));
+  let sample = String(r.range(1000, 9899));
+  while (sample === caseNo) sample = String(r.range(1000, 9899));
+  const keyTag = String(r.range(100, 989));
+  return { caseNo, keyTag, sample };
+}
+
+function randomAttrs(r: Rng, g: 'f' | 'm'): Attrs {
+  return {
+    hand: r.bool(0.3) ? 'L' : 'R',
+    shoe: g === 'f' ? r.range(36, 41) : r.range(39, 45),
+    blood: r.pick(BLOOD_TYPES),
+    hair: r.pick(HAIR),
+    height: g === 'f' ? r.range(155, 178) : r.range(166, 194),
+    smoker: r.bool(0.35),
+  };
+}
+
+function matches(dim: Dim, a: Attrs, k: Attrs, range: [number, number]): boolean {
+  if (dim === 'height') return a.height >= range[0] && a.height <= range[1];
+  return a[dim] === k[dim];
+}
+
+function setMatch(r: Rng, dim: Dim, a: Attrs, k: Attrs, range: [number, number], match: boolean) {
+  if (match) {
+    if (dim === 'height') a.height = r.range(range[0], range[1]);
+    else (a as any)[dim] = k[dim];
+    return;
+  }
+  switch (dim) {
+    case 'hand':
+      a.hand = k.hand === 'L' ? 'R' : 'L';
+      break;
+    case 'smoker':
+      a.smoker = !k.smoker;
+      break;
+    case 'shoe':
+      a.shoe = k.shoe + r.pick([-3, -2, -1, 1, 2, 3]);
+      break;
+    case 'blood':
+      a.blood = r.pick(BLOOD_TYPES.filter((b) => b !== k.blood));
+      break;
+    case 'hair':
+      a.hair = r.pick(HAIR.filter((h) => h !== k.hair));
+      break;
+    case 'height':
+      a.height = r.bool() ? range[0] - r.range(3, 12) : range[1] + r.range(3, 12);
+      break;
+  }
+}
+
+const round5 = (n: number) => Math.round(n / 5) * 5;
+
+export function buildSkeleton(p: GenParams): Skeleton {
+  const r = rng(p.seed);
+  const spec = DIFF_SPEC[p.difficulty];
+  const setting = r.pick(SETTING_IDS);
+  const titleIdx = r.int(3);
+  const method = r.pick(METHODS);
+  const weapon = r.int(3);
+
+  // ---- Personas ----
+  const usedFirst = new Set<string>();
+  const usedLast = new Set<string>();
+  const person = (g: 'f' | 'm', ageLo: number, ageHi: number): SPerson => {
+    const pool = g === 'f' ? FEMALE : MALE;
+    let first = r.pick(pool);
+    while (usedFirst.has(first)) first = r.pick(pool);
+    let last = r.pick(SURNAMES);
+    while (usedLast.has(last)) last = r.pick(SURNAMES);
+    usedFirst.add(first);
+    usedLast.add(last);
+    return { first, last, name: `${first} ${last}`, g, age: r.range(ageLo, ageHi), avatar: r.int(1000) };
+  };
+
+  const vg: 'f' | 'm' = r.bool() ? 'f' : 'm';
+  const victim = {
+    ...person(vg, 42, 74),
+    occ: r.int(3),
+    birth: { d: r.range(1, 28), m: r.range(1, 12), y: 0 },
+  };
+  victim.birth.y = 2026 - victim.age;
+
+  const n = spec.suspects;
+  const rels = r.shuffle([0, 1, 2, 3, 4, 5]).slice(0, n);
+  const culprit = r.int(n);
+  const motives = r.shuffle(MOTIVES);
+  const tics = r.shuffle([0, 1, 2, 3, 4, 5, 6, 7]);
+  const excuses = r.shuffle([0, 1, 2, 3, 4, 5]);
+
+  const suspects: SSuspect[] = [];
+  for (let i = 0; i < n; i++) {
+    const g: 'f' | 'm' = r.bool() ? 'f' : 'm';
+    const base = person(g, 24, 70);
+    suspects.push({
+      ...base,
+      idx: i,
+      id: `s${i + 1}`,
+      rel: rels[i],
+      attrs: randomAttrs(r, g),
+      motive: motives[i],
+      motiveIn: 'phone',
+      culprit: i === culprit,
+      alibi: false,
+      liar: false,
+      place: r.int(4),
+      excuse: excuses[i % excuses.length],
+      tic: tics[i],
+    });
+  }
+  const decoyMotives = motives.slice(n, n + (p.difficulty === 1 ? 1 : 2));
+  // Mitad de los móviles en el teléfono, mitad en la caja fuerte.
+  const order = r.shuffle(suspects.map((s) => s.idx));
+  order.forEach((idx, k) => (suspects[idx].motiveIn = k % 2 === 0 ? 'phone' : 'safe'));
+
+  // ---- Dimensiones de identificación ----
+  const pool = DIMS.filter((d) => (d === 'hand' ? method === 'blunt' || method === 'stab' : true));
+  const nd = r.range(spec.dims[0], spec.dims[1]);
+  const dims = r.shuffle(pool).slice(0, nd) as Dim[];
+
+  const killerS = suspects[culprit];
+  if (dims.includes('smoker')) killerS.attrs.smoker = true;
+  const killer = killerS.attrs;
+  const lo = Math.floor((killer.height - 4) / 5) * 5;
+  const heightRange: [number, number] = [lo, lo + 10];
+
+  // ---- Coartadas ----
+  const innocents = suspects.filter((s) => !s.culprit);
+  const shuffledInn = r.shuffle(innocents);
+  const alibiCount = Math.min(spec.alibis, innocents.length - 1);
+  shuffledInn.slice(0, alibiCount).forEach((s) => (s.alibi = true));
+  const alibiOnes = suspects.filter((s) => s.alibi);
+  alibiOnes.slice(0, spec.liars).forEach((s) => (s.liar = true));
+  const noAlibi = innocents.filter((s) => !s.alibi);
+
+  // Cada inocente sin coartada falla al menos en una dimensión (distinta si se puede).
+  const breakOrder = r.shuffle(dims);
+  noAlibi.forEach((s, k) => {
+    const breakDim = breakOrder[k % breakOrder.length];
+    for (const d of dims) setMatch(r, d, s.attrs, killer, heightRange, d === breakDim ? false : r.bool(0.6));
+  });
+  for (const s of alibiOnes) {
+    for (const d of dims) setMatch(r, d, s.attrs, killer, heightRange, r.bool(0.6));
+  }
+  // A partir de "Detective": ninguna dimensión basta sola → cada una la comparte otro sospechoso.
+  if (p.difficulty >= 2) {
+    for (const d of dims) {
+      if (innocents.some((s) => matches(d, s.attrs, killer, heightRange))) continue;
+      // Preferimos a alguien con coartada; si no, un inocente cuya dimensión de ruptura sea otra.
+      const candidate =
+        alibiOnes[0] ??
+        noAlibi.find((s) => dims.some((x) => x !== d && !matches(x, s.attrs, killer, heightRange)));
+      if (candidate) setMatch(r, d, candidate.attrs, killer, heightRange, true);
+    }
+  }
+
+  // ---- Tiempos ----
+  const found = r.range(21 * 60 + 30, 23 * 60 + 20);
+  const exam = round5(found + r.range(10, 25));
+  const hours = r.pick([1.5, 2, 2.5, 3, 3.5]);
+  const tod = exam - hours * 60;
+  const todOptions = r.shuffle([tod, tod - 60, tod + 60, r.bool() ? tod + 30 : tod - 90]).sort((a, b) => a - b);
+
+  const wound = dims.includes('hand') || method === 'blunt' || method === 'stab'
+    ? (() => {
+        const front = r.bool();
+        const side: Hand = front ? (killer.hand === 'L' ? 'R' : 'L') : killer.hand;
+        return { side, front };
+      })()
+    : undefined;
+
+  // ---- Cámaras ----
+  for (const s of suspects) {
+    if (s.culprit) {
+      s.seen =
+        p.difficulty <= 2
+          ? { kind: 'near', from: round5(tod - r.range(5, 15)), to: 0, place: -1 }
+          : { kind: 'exit', from: round5(tod + r.range(10, 20)), to: 0, place: -1 };
+    } else if (s.alibi) {
+      s.seen = { kind: 'alibi', from: round5(tod - r.range(30, 60)), to: round5(tod + r.range(20, 45)), place: s.place };
+    } else {
+      s.seen = { kind: 'away', from: round5(tod - r.range(140, 170)), to: round5(tod - r.range(70, 90)), place: s.place };
+    }
+  }
+  if (p.difficulty >= 3 && noAlibi.length > 0) {
+    const h = r.pick(noAlibi);
+    h.seen = { kind: 'herring', from: round5(tod - r.range(85, 110)), to: 0, place: -1 };
+  }
+
+  const fakePlace = (killerS.place + 1 + r.int(3)) % 4;
+
+  return {
+    p,
+    setting,
+    titleIdx,
+    victim,
+    suspects,
+    culprit,
+    method,
+    weapon,
+    decoyMotives,
+    dims,
+    killer,
+    found,
+    exam,
+    hours,
+    tod,
+    todOptions,
+    wound,
+    heightRange,
+    codes: uniqueCodes(r),
+    fakePlace,
+    decoys: p.difficulty <= 2 ? 1 : 2,
+    pressExtra: p.minutes >= 30,
+  };
+}
+
+/** Sospechosos compatibles con todas las pruebas (sin coartada y coincidiendo en todas las dimensiones). */
+export function candidates(s: Skeleton): SSuspect[] {
+  return s.suspects.filter(
+    (x) => !x.alibi && s.dims.every((d) => matches(d, x.attrs, s.killer, s.heightRange)),
+  );
+}
+
+export { matches };

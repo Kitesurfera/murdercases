@@ -1,0 +1,911 @@
+import type { Case, L, Lang } from '../types';
+
+/** Caso tutorial escrito a mano. Todas las cadenas están en los cuatro idiomas. */
+export function ascensor7(lang: Lang): Case {
+  const t = (l: L) => l[lang] ?? l.es;
+
+  const names = { elena: 'Elena Ríos', tomas: 'Tomás Vidal', carla: 'Carla Montero', victor: 'Víctor Salas' };
+
+  return {
+    id: 'ascensor-7',
+    tutorial: true,
+    title: t({ es: 'Ascensor 7', en: 'Elevator 7', fr: 'Ascenseur 7', pt: 'Elevador 7' }),
+    tagline: t({
+      es: 'Un tutorial con cadáver incluido.',
+      en: 'A tutorial, body included.',
+      fr: 'Un tutoriel, cadavre compris.',
+      pt: 'Um tutorial com cadáver incluído.',
+    }),
+    emoji: '🛗',
+    place: t({
+      es: 'Torre Meridiana, planta 13',
+      en: 'Meridian Tower, 13th floor',
+      fr: 'Tour Méridienne, 13e étage',
+      pt: 'Torre Meridiana, 13.º andar',
+    }),
+    difficulty: 1,
+    minutes: 15,
+    intro: [
+      t({
+        es: 'Martes, 23:40. Llueve sobre la ciudad. El ascensor 7 de la Torre Meridiana lleva dos horas detenido en la planta 13, con las puertas cerradas y la cámara apagada.',
+        en: 'Tuesday, 11:40 p.m. Rain over the city. Elevator 7 in Meridian Tower has been stuck on the 13th floor for two hours, doors shut, camera dead.',
+        fr: 'Mardi, 23 h 40. Il pleut sur la ville. L’ascenseur 7 de la Tour Méridienne est immobilisé au 13e étage depuis deux heures, portes closes, caméra éteinte.',
+        pt: 'Terça-feira, 23h40. Chove sobre a cidade. O elevador 7 da Torre Meridiana está parado no 13.º andar há duas horas, com as portas fechadas e a câmara desligada.',
+      }),
+      t({
+        es: 'Cuando el vigilante nocturno consigue abrirlo, encuentra dentro a Víctor Salas, director financiero de Navesur Logística. Muerto.',
+        en: 'When the night guard finally forces it open, he finds Víctor Salas, CFO of Navesur Logistics, inside. Dead.',
+        fr: 'Quand le gardien de nuit parvient à l’ouvrir, il trouve à l’intérieur Víctor Salas, directeur financier de Navesur Logistique. Mort.',
+        pt: 'Quando o vigilante noturno consegue abri-lo, encontra lá dentro Víctor Salas, diretor financeiro da Navesur Logística. Morto.',
+      }),
+      t({
+        es: 'Después de las 21:00 solo quedaban tres personas en el edificio. Repartíos el trabajo, hablad mucho y cerrad el caso antes de que amanezca.',
+        en: 'After 9 p.m. only three people were left in the building. Split the work, talk a lot, and close the case before dawn.',
+        fr: 'Après 21 h, il ne restait que trois personnes dans l’immeuble. Répartissez-vous le travail, parlez beaucoup et bouclez l’affaire avant l’aube.',
+        pt: 'Depois das 21h só restavam três pessoas no edifício. Dividam o trabalho, falem muito e fechem o caso antes do amanhecer.',
+      }),
+    ],
+    roleBriefs: {
+      inspector: t({
+        es: 'Diriges la investigación. Lee el parte, organiza al equipo y, cuando lo tengáis claro, haz la acusación. Solo tenéis dos intentos.',
+        en: 'You lead the investigation. Read the report, organise the team and, when you are sure, make the accusation. You only get two tries.',
+        fr: 'Vous dirigez l’enquête. Lisez le rapport, organisez l’équipe et, quand tout est clair, portez l’accusation. Vous n’avez que deux essais.',
+        pt: 'Diriges a investigação. Lê o relatório, organiza a equipa e, quando tiverem a certeza, faz a acusação. Só têm duas tentativas.',
+      }),
+      forensic: t({
+        es: 'El cuerpo habla si sabes escucharlo. Examina el cadáver y averigua cuándo y cómo murió Víctor.',
+        en: 'The body talks if you know how to listen. Examine it and work out when and how Víctor died.',
+        fr: 'Le corps parle, si on sait l’écouter. Examinez-le et découvrez quand et comment Víctor est mort.',
+        pt: 'O corpo fala, se souberes ouvi-lo. Examina o cadáver e descobre quando e como Víctor morreu.',
+      }),
+      csi: t({
+        es: 'Tu maletín está cerrado con un código. Pídeselo al inspector y luego recorre el ascensor con la linterna.',
+        en: 'Your kit is locked with a code. Ask the inspector for it, then sweep the elevator with your torch.',
+        fr: 'Votre mallette est verrouillée par un code. Demandez-le à l’inspecteur, puis fouillez l’ascenseur à la lampe torche.',
+        pt: 'A tua mala está fechada com um código. Pede-o ao inspetor e depois percorre o elevador com a lanterna.',
+      }),
+      interrogator: t({
+        es: 'Tres testigos, tres versiones. Escucha y, cuando alguien mienta, ponle delante la prueba que lo contradiga.',
+        en: 'Three witnesses, three stories. Listen, and when someone lies, put the contradicting evidence in front of them.',
+        fr: 'Trois témoins, trois versions. Écoutez et, quand quelqu’un ment, mettez-lui sous le nez la preuve qui le contredit.',
+        pt: 'Três testemunhas, três versões. Ouve e, quando alguém mentir, põe-lhe à frente a prova que o contradiz.',
+      }),
+      analyst: t({
+        es: 'El móvil de la víctima está bloqueado. Alguien del equipo tiene lo que necesitas para desbloquearlo.',
+        en: 'The victim’s phone is locked. Someone on the team has what you need to unlock it.',
+        fr: 'Le téléphone de la victime est verrouillé. Quelqu’un de l’équipe a ce qu’il vous faut pour le débloquer.',
+        pt: 'O telemóvel da vítima está bloqueado. Alguém da equipa tem o que precisas para o desbloquear.',
+      }),
+      archivist: t({
+        es: 'Tienes las fichas de todo el mundo. Lo que tú sabes, los demás no lo ven: léeselo en voz alta.',
+        en: 'You hold everyone’s files. What you know, the others can’t see: read it out loud.',
+        fr: 'Vous avez les fiches de tout le monde. Ce que vous savez, les autres ne le voient pas : lisez-le à voix haute.',
+        pt: 'Tens as fichas de toda a gente. O que tu sabes, os outros não veem: lê-lho em voz alta.',
+      }),
+    },
+    victim: {
+      id: 'victim',
+      name: names.victor,
+      gender: 'm',
+      avatar: 7,
+      role: t({
+        es: 'Director financiero, 52 años',
+        en: 'Chief financial officer, 52',
+        fr: 'Directeur financier, 52 ans',
+        pt: 'Diretor financeiro, 52 anos',
+      }),
+      bio: t({
+        es: 'Cofundó Navesur con Carla Montero hace quince años. Meticuloso y poco querido.',
+        en: 'Co-founded Navesur with Carla Montero fifteen years ago. Meticulous, not much loved.',
+        fr: 'Cofondateur de Navesur avec Carla Montero il y a quinze ans. Méticuleux et peu aimé.',
+        pt: 'Cofundou a Navesur com Carla Montero há quinze anos. Meticuloso e pouco querido.',
+      }),
+    },
+    suspects: [
+      {
+        id: 's1',
+        name: names.elena,
+        gender: 'f',
+        avatar: 11,
+        role: t({ es: 'Contable', en: 'Accountant', fr: 'Comptable', pt: 'Contabilista' }),
+        bio: t({
+          es: 'Ocho años en la empresa. Metódica, puntual y harta de que no la asciendan.',
+          en: 'Eight years at the company. Methodical, punctual and fed up with being passed over.',
+          fr: 'Huit ans dans l’entreprise. Méthodique, ponctuelle et lasse de ne jamais être promue.',
+          pt: 'Oito anos na empresa. Metódica, pontual e farta de não ser promovida.',
+        }),
+      },
+      {
+        id: 's2',
+        name: names.tomas,
+        gender: 'm',
+        avatar: 23,
+        role: t({ es: 'Vigilante nocturno', en: 'Night guard', fr: 'Gardien de nuit', pt: 'Vigilante noturno' }),
+        bio: t({
+          es: 'Encontró el cadáver. Veinte años de guardias en la torre; conoce cada rincón.',
+          en: 'Found the body. Twenty years of night shifts in the tower; knows every corner.',
+          fr: 'A trouvé le corps. Vingt ans de gardes dans la tour ; en connaît chaque recoin.',
+          pt: 'Encontrou o cadáver. Vinte anos de turnos na torre; conhece cada canto.',
+        }),
+      },
+      {
+        id: 's3',
+        name: names.carla,
+        gender: 'f',
+        avatar: 31,
+        role: t({ es: 'Socia fundadora', en: 'Founding partner', fr: 'Associée fondatrice', pt: 'Sócia fundadora' }),
+        bio: t({
+          es: 'Fundó Navesur con Víctor. Elegante, brillante y siempre con prisa.',
+          en: 'Founded Navesur with Víctor. Elegant, brilliant and always in a hurry.',
+          fr: 'A fondé Navesur avec Víctor. Élégante, brillante et toujours pressée.',
+          pt: 'Fundou a Navesur com Víctor. Elegante, brilhante e sempre com pressa.',
+        }),
+      },
+    ],
+    methods: [
+      { id: 'm-blunt', label: t({ es: 'Golpe con objeto contundente', en: 'Blow with a blunt object', fr: 'Coup porté avec un objet contondant', pt: 'Pancada com objeto contundente' }) },
+      { id: 'm-strangle', label: t({ es: 'Estrangulamiento', en: 'Strangulation', fr: 'Strangulation', pt: 'Estrangulamento' }) },
+      { id: 'm-poison', label: t({ es: 'Envenenamiento', en: 'Poisoning', fr: 'Empoisonnement', pt: 'Envenenamento' }) },
+      { id: 'm-fall', label: t({ es: 'Caída por el hueco del ascensor', en: 'Fall down the lift shaft', fr: 'Chute dans la cage d’ascenseur', pt: 'Queda pelo poço do elevador' }) },
+    ],
+    motives: [
+      { id: 'mo-fraud', label: t({ es: 'Ocultar un desfalco', en: 'Covering up embezzlement', fr: 'Cacher un détournement de fonds', pt: 'Esconder um desfalque' }) },
+      { id: 'mo-promo', label: t({ es: 'Rencor por un ascenso negado', en: 'Grudge over a denied promotion', fr: 'Rancune pour une promotion refusée', pt: 'Rancor por uma promoção negada' }) },
+      { id: 'mo-fired', label: t({ es: 'Venganza por un despido', en: 'Revenge for a dismissal', fr: 'Vengeance après un licenciement', pt: 'Vingança por um despedimento' }) },
+      { id: 'mo-love', label: t({ es: 'Celos', en: 'Jealousy', fr: 'Jalousie', pt: 'Ciúmes' }) },
+    ],
+    solution: {
+      suspectId: 's3',
+      methodId: 'm-blunt',
+      motiveId: 'mo-fraud',
+      story: [
+        t({
+          es: 'Víctor había descubierto que Carla Montero desviaba dinero de Navesur a una cuenta en Malta y pensaba denunciarlo en el consejo del día siguiente.',
+          en: 'Víctor had discovered that Carla Montero was siphoning Navesur’s money into an account in Malta, and he meant to expose her at the next morning’s board meeting.',
+          fr: 'Víctor avait découvert que Carla Montero détournait l’argent de Navesur vers un compte à Malte, et comptait la dénoncer au conseil du lendemain.',
+          pt: 'Víctor tinha descoberto que Carla Montero desviava dinheiro da Navesur para uma conta em Malta e pensava denunciá-la no conselho do dia seguinte.',
+        }),
+        t({
+          es: 'Carla lo citó en la planta 13. Apagó la cámara del ascensor 7 a las 21:41 y, cuando Víctor se negó a callar, lo golpeó de frente con la mano izquierda usando el pisapapeles con forma de ancla de su despacho.',
+          en: 'Carla arranged to meet him on the 13th floor. She switched off elevator 7’s camera at 21:41 and, when Víctor refused to keep quiet, struck him head-on with her left hand, using the anchor-shaped paperweight from her office.',
+          fr: 'Carla lui a donné rendez-vous au 13e. Elle a coupé la caméra de l’ascenseur 7 à 21 h 41 et, quand Víctor a refusé de se taire, l’a frappé de face, de la main gauche, avec le presse-papiers en forme d’ancre de son bureau.',
+          pt: 'Carla marcou encontro com ele no 13.º andar. Desligou a câmara do elevador 7 às 21h41 e, quando Víctor se recusou a calar-se, atingiu-o de frente com a mão esquerda, usando o pisa-papéis em forma de âncora do seu gabinete.',
+        }),
+        t({
+          es: 'Bajó por la escalera de emergencia hasta el garaje y salió a las 22:12, convencida de que nadie la había visto. No contaba con sus tacones del 38… ni con vosotros.',
+          en: 'She took the fire stairs down to the car park and left at 22:12, sure nobody had seen her. She hadn’t counted on her size-38 heels… or on you.',
+          fr: 'Elle est descendue par l’escalier de secours jusqu’au parking et est sortie à 22 h 12, persuadée que personne ne l’avait vue. Elle n’avait pas prévu ses talons pointure 38… ni vous.',
+          pt: 'Desceu pela escada de emergência até à garagem e saiu às 22h12, convencida de que ninguém a tinha visto. Não contava com os saltos 38… nem convosco.',
+        }),
+      ],
+    },
+    clues: {
+      'c-suspects': {
+        id: 'c-suspects',
+        text: t({
+          es: 'Después de las 21:00 solo quedaban en el edificio Elena Ríos (contable), Tomás Vidal (vigilante) y Carla Montero (socia fundadora).',
+          en: 'After 9 p.m. the only people in the building were Elena Ríos (accountant), Tomás Vidal (guard) and Carla Montero (founding partner).',
+          fr: 'Après 21 h, il ne restait dans l’immeuble qu’Elena Ríos (comptable), Tomás Vidal (gardien) et Carla Montero (associée fondatrice).',
+          pt: 'Depois das 21h só estavam no edifício Elena Ríos (contabilista), Tomás Vidal (vigilante) e Carla Montero (sócia fundadora).',
+        }),
+      },
+      'c-caseno': {
+        id: 'c-caseno',
+        private: true,
+        text: t({ es: 'Número de expediente: 4127.', en: 'Case file number: 4127.', fr: 'Numéro de dossier : 4127.', pt: 'Número do processo: 4127.' }),
+      },
+      'c-tod': {
+        id: 'c-tod',
+        text: t({ es: 'Hora de la muerte: hacia las 21:50.', en: 'Time of death: around 21:50.', fr: 'Heure du décès : vers 21 h 50.', pt: 'Hora da morte: por volta das 21h50.' }),
+      },
+      'c-lefty': {
+        id: 'c-lefty',
+        text: t({
+          es: 'El agresor es zurdo: golpeó de frente con la mano izquierda.',
+          en: 'The attacker is left-handed: a head-on blow with the left hand.',
+          fr: 'L’agresseur est gaucher : il a frappé de face avec la main gauche.',
+          pt: 'O agressor é canhoto: atingiu de frente com a mão esquerda.',
+        }),
+      },
+      'c-cause': {
+        id: 'c-cause',
+        text: t({
+          es: 'Causa de la muerte: golpe en la sien con un objeto metálico de bordes rectos.',
+          en: 'Cause of death: a blow to the temple with a straight-edged metal object.',
+          fr: 'Cause du décès : coup à la tempe avec un objet métallique à bords droits.',
+          pt: 'Causa da morte: pancada na têmpora com um objeto metálico de arestas retas.',
+        }),
+      },
+      'c-shoe': {
+        id: 'c-shoe',
+        text: t({
+          es: 'Huella de zapato de tacón, talla 38, en el suelo del ascensor.',
+          en: 'A high-heel print, size 38 (UK 5), on the elevator floor.',
+          fr: 'Empreinte de chaussure à talon, pointure 38, sur le sol de l’ascenseur.',
+          pt: 'Pegada de sapato de salto, tamanho 38, no chão do elevador.',
+        }),
+      },
+      'c-weapon': {
+        id: 'c-weapon',
+        text: t({
+          es: 'Arma: un pisapapeles de acero con forma de ancla, manchado de sangre.',
+          en: 'Weapon: an anchor-shaped steel paperweight, stained with blood.',
+          fr: 'Arme : un presse-papiers en acier en forme d’ancre, taché de sang.',
+          pt: 'Arma: um pisa-papéis de aço em forma de âncora, manchado de sangue.',
+        }),
+      },
+      'c-trail': {
+        id: 'c-trail',
+        text: t({
+          es: 'Un rastro de gotas de sangre sale del ascensor hacia la escalera de emergencia.',
+          en: 'A trail of blood drops leads from the elevator to the fire stairs.',
+          fr: 'Une traînée de gouttes de sang part de l’ascenseur vers l’escalier de secours.',
+          pt: 'Um rasto de gotas de sangue sai do elevador em direção à escada de emergência.',
+        }),
+      },
+      'c-birth': {
+        id: 'c-birth',
+        private: true,
+        text: t({
+          es: 'Víctor Salas nació el 14 de marzo de 1972.',
+          en: 'Víctor Salas was born on 14 March 1972.',
+          fr: 'Víctor Salas est né le 14 mars 1972.',
+          pt: 'Víctor Salas nasceu a 14 de março de 1972.',
+        }),
+      },
+      'c-files': {
+        id: 'c-files',
+        private: true,
+        text: t({
+          es: 'Fichas — Elena Ríos: diestra, calza un 38. Tomás Vidal: zurdo, calza un 44. Carla Montero: zurda, calza un 38.',
+          en: 'Files — Elena Ríos: right-handed, shoe size 38. Tomás Vidal: left-handed, size 44. Carla Montero: left-handed, size 38.',
+          fr: 'Fiches — Elena Ríos : droitière, pointure 38. Tomás Vidal : gaucher, pointure 44. Carla Montero : gauchère, pointure 38.',
+          pt: 'Fichas — Elena Ríos: destra, calça 38. Tomás Vidal: canhoto, calça 44. Carla Montero: canhota, calça 38.',
+        }),
+      },
+      'c-mot-tomas': {
+        id: 'c-mot-tomas',
+        text: t({
+          es: 'Víctor había pedido el despido de Tomás por dormirse en las guardias.',
+          en: 'Víctor had asked for Tomás to be fired for sleeping on duty.',
+          fr: 'Víctor avait demandé le licenciement de Tomás pour s’être endormi pendant ses gardes.',
+          pt: 'Víctor tinha pedido o despedimento de Tomás por adormecer nos turnos.',
+        }),
+      },
+      'c-mot-elena': {
+        id: 'c-mot-elena',
+        text: t({
+          es: 'Elena le reprochó a Víctor que diera a otro el ascenso que ella esperaba.',
+          en: 'Elena confronted Víctor for giving someone else the promotion she expected.',
+          fr: 'Elena a reproché à Víctor d’avoir donné à un autre la promotion qu’elle attendait.',
+          pt: 'Elena censurou Víctor por dar a outro a promoção que ela esperava.',
+        }),
+      },
+      'c-mot-carla': {
+        id: 'c-mot-carla',
+        text: t({
+          es: 'Víctor descubrió las transferencias de Carla a Malta y pensaba contarlo al consejo.',
+          en: 'Víctor found Carla’s transfers to Malta and planned to tell the board.',
+          fr: 'Víctor a découvert les virements de Carla vers Malte et comptait en parler au conseil.',
+          pt: 'Víctor descobriu as transferências de Carla para Malta e pensava contá-lo ao conselho.',
+        }),
+      },
+      'c-cam-tomas': {
+        id: 'c-cam-tomas',
+        text: t({
+          es: 'Cámara 1 (recepción): Tomás Vidal no se mueve de su puesto entre las 21:30 y las 22:15.',
+          en: 'Camera 1 (reception): Tomás Vidal never leaves his desk between 21:30 and 22:15.',
+          fr: 'Caméra 1 (accueil) : Tomás Vidal ne quitte pas son poste entre 21 h 30 et 22 h 15.',
+          pt: 'Câmara 1 (receção): Tomás Vidal não sai do seu posto entre as 21h30 e as 22h15.',
+        }),
+      },
+      'c-cam-elev': {
+        id: 'c-cam-elev',
+        text: t({
+          es: 'La cámara del ascensor 7 se desconectó manualmente a las 21:41.',
+          en: 'Elevator 7’s camera was switched off by hand at 21:41.',
+          fr: 'La caméra de l’ascenseur 7 a été coupée manuellement à 21 h 41.',
+          pt: 'A câmara do elevador 7 foi desligada manualmente às 21h41.',
+        }),
+      },
+      'c-exit-elena': {
+        id: 'c-exit-elena',
+        text: t({
+          es: 'Elena Ríos sale por el torniquete principal a las 21:58.',
+          en: 'Elena Ríos exits through the main turnstile at 21:58.',
+          fr: 'Elena Ríos sort par le tourniquet principal à 21 h 58.',
+          pt: 'Elena Ríos sai pela catraca principal às 21h58.',
+        }),
+      },
+      'c-exit-carla': {
+        id: 'c-exit-carla',
+        text: t({
+          es: 'Carla Montero sale por el garaje a las 22:12.',
+          en: 'Carla Montero leaves through the car park at 22:12.',
+          fr: 'Carla Montero sort par le parking à 22 h 12.',
+          pt: 'Carla Montero sai pela garagem às 22h12.',
+        }),
+      },
+      'c-elena-saw': {
+        id: 'c-elena-saw',
+        text: t({
+          es: 'Elena vio a Víctor vivo a las 21:45, nervioso, camino del ascensor 7.',
+          en: 'Elena saw Víctor alive at 21:45, nervous, heading for elevator 7.',
+          fr: 'Elena a vu Víctor vivant à 21 h 45, nerveux, en route vers l’ascenseur 7.',
+          pt: 'Elena viu Víctor vivo às 21h45, nervoso, a caminho do elevador 7.',
+        }),
+      },
+      'c-carla-lied': {
+        id: 'c-carla-lied',
+        text: t({
+          es: 'Carla mintió: se quedó hasta las 22:12 y subió a ver a Víctor a la planta 13.',
+          en: 'Carla lied: she stayed until 22:12 and went up to see Víctor on the 13th floor.',
+          fr: 'Carla a menti : elle est restée jusqu’à 22 h 12 et est montée voir Víctor au 13e.',
+          pt: 'Carla mentiu: ficou até às 22h12 e subiu para ver Víctor no 13.º andar.',
+        }),
+      },
+      'c-tomas-truth': {
+        id: 'c-tomas-truth',
+        text: t({
+          es: 'Tomás confiesa que no hizo la ronda: estuvo en recepción viendo el fútbol. Las cámaras lo confirman.',
+          en: 'Tomás admits he skipped his rounds: he sat at reception watching football. The cameras confirm it.',
+          fr: 'Tomás avoue qu’il n’a pas fait sa ronde : il regardait le foot à l’accueil. Les caméras le confirment.',
+          pt: 'Tomás confessa que não fez a ronda: esteve na receção a ver futebol. As câmaras confirmam.',
+        }),
+      },
+    },
+    tasks: [
+      // ---------------- INSPECTOR ----------------
+      {
+        id: 't-i1',
+        role: 'inspector',
+        kind: 'read',
+        icon: '📋',
+        title: t({ es: 'Parte de guardia', en: 'Duty report', fr: 'Rapport de garde', pt: 'Relatório de turno' }),
+        reveals: ['c-suspects', 'c-caseno'],
+        doc: {
+          style: 'report',
+          title: t({ es: 'PARTE DE GUARDIA · EXP. 4127', en: 'DUTY REPORT · FILE 4127', fr: 'RAPPORT DE GARDE · DOSSIER 4127', pt: 'RELATÓRIO DE TURNO · PROC. 4127' }),
+          blocks: [
+            {
+              t: 'kv',
+              rows: [
+                [t({ es: 'Expediente', en: 'File no.', fr: 'Dossier', pt: 'Processo' }), '4127'],
+                [
+                  t({ es: 'Lugar', en: 'Location', fr: 'Lieu', pt: 'Local' }),
+                  t({ es: 'Torre Meridiana, ascensor 7, planta 13', en: 'Meridian Tower, elevator 7, 13th floor', fr: 'Tour Méridienne, ascenseur 7, 13e étage', pt: 'Torre Meridiana, elevador 7, 13.º andar' }),
+                ],
+                [
+                  t({ es: 'Aviso', en: 'Reported', fr: 'Signalement', pt: 'Alerta' }),
+                  t({ es: '23:40, Tomás Vidal (vigilante)', en: '23:40, Tomás Vidal (guard)', fr: '23 h 40, Tomás Vidal (gardien)', pt: '23h40, Tomás Vidal (vigilante)' }),
+                ],
+                [
+                  t({ es: 'Víctima', en: 'Victim', fr: 'Victime', pt: 'Vítima' }),
+                  t({ es: 'Víctor Salas, 52 años, director financiero', en: 'Víctor Salas, 52, CFO', fr: 'Víctor Salas, 52 ans, directeur financier', pt: 'Víctor Salas, 52 anos, diretor financeiro' }),
+                ],
+              ],
+            },
+            {
+              t: 'p',
+              text: t({
+                es: 'Según el registro de accesos, después de las 21:00 solo quedaban en el edificio tres personas: Elena Ríos (contable), Tomás Vidal (vigilante) y Carla Montero (socia fundadora).',
+                en: 'According to the access log, after 9 p.m. only three people remained in the building: Elena Ríos (accountant), Tomás Vidal (guard) and Carla Montero (founding partner).',
+                fr: 'D’après le registre des accès, après 21 h il ne restait que trois personnes dans l’immeuble : Elena Ríos (comptable), Tomás Vidal (gardien) et Carla Montero (associée fondatrice).',
+                pt: 'Segundo o registo de acessos, depois das 21h só restavam três pessoas no edifício: Elena Ríos (contabilista), Tomás Vidal (vigilante) e Carla Montero (sócia fundadora).',
+              }),
+            },
+            {
+              t: 'tip',
+              text: t({
+                es: 'Las pistas con candado 🔒 solo las ves tú. El criminalista necesita el número de expediente: díselo en voz alta.',
+                en: 'Clues with a padlock 🔒 are only visible to you. The CSI needs the case file number: say it out loud.',
+                fr: 'Les indices avec un cadenas 🔒 ne sont visibles que par vous. La police scientifique a besoin du numéro de dossier : dites-le à voix haute.',
+                pt: 'As pistas com cadeado 🔒 só tu as vês. O perito criminal precisa do número do processo: diz-lho em voz alta.',
+              }),
+            },
+          ],
+        },
+      },
+      // ---------------- FORENSE ----------------
+      {
+        id: 't-f1',
+        role: 'forensic',
+        kind: 'read',
+        icon: '🩻',
+        title: t({ es: 'Examen del cadáver', en: 'Body examination', fr: 'Examen du corps', pt: 'Exame do cadáver' }),
+        reveals: [],
+        doc: {
+          style: 'report',
+          title: t({ es: 'INFORME PRELIMINAR', en: 'PRELIMINARY REPORT', fr: 'RAPPORT PRÉLIMINAIRE', pt: 'RELATÓRIO PRELIMINAR' }),
+          blocks: [
+            {
+              t: 'kv',
+              rows: [
+                [t({ es: 'Hora del examen', en: 'Examined at', fr: 'Heure de l’examen', pt: 'Hora do exame' }), '23:50'],
+                [t({ es: 'Temperatura corporal', en: 'Body temperature', fr: 'Température corporelle', pt: 'Temperatura corporal' }), '35,0 °C'],
+                [t({ es: 'Temperatura del ascensor', en: 'Elevator temperature', fr: 'Température de l’ascenseur', pt: 'Temperatura do elevador' }), '21 °C'],
+              ],
+            },
+            {
+              t: 'p',
+              text: t({
+                es: 'Herida contusa en la sien derecha, producida de frente. Bordes rectos y restos metálicos en la piel.',
+                en: 'Contusion wound on the right temple, inflicted from the front. Straight edges and metal traces in the skin.',
+                fr: 'Plaie contuse à la tempe droite, portée de face. Bords droits et traces métalliques dans la peau.',
+                pt: 'Ferida contusa na têmpora direita, produzida de frente. Arestas retas e vestígios metálicos na pele.',
+              }),
+            },
+            {
+              t: 'p',
+              text: t({
+                es: 'Sin marcas en el cuello. Sin signos de veneno. Sin fracturas propias de una caída.',
+                en: 'No marks on the neck. No signs of poison. No fractures consistent with a fall.',
+                fr: 'Aucune marque au cou. Aucun signe d’empoisonnement. Aucune fracture due à une chute.',
+                pt: 'Sem marcas no pescoço. Sem sinais de veneno. Sem fraturas próprias de uma queda.',
+              }),
+            },
+            {
+              t: 'note',
+              text: t({
+                es: 'Regla de campo: en las primeras horas, un cuerpo pierde más o menos 1 °C por hora desde los 37 °C.',
+                en: 'Rule of thumb: in the first hours a body loses roughly 1 °C per hour from 37 °C.',
+                fr: 'Règle de terrain : dans les premières heures, un corps perd environ 1 °C par heure à partir de 37 °C.',
+                pt: 'Regra de campo: nas primeiras horas, um corpo perde cerca de 1 °C por hora a partir dos 37 °C.',
+              }),
+            },
+          ],
+        },
+      },
+      {
+        id: 't-f2',
+        role: 'forensic',
+        kind: 'choice',
+        icon: '🌡️',
+        requires: ['t-f1'],
+        title: t({ es: 'Hora de la muerte', en: 'Time of death', fr: 'Heure du décès', pt: 'Hora da morte' }),
+        question: t({
+          es: 'Con la temperatura del cuerpo y la regla de campo, ¿a qué hora murió Víctor?',
+          en: 'Using the body temperature and the rule of thumb, what time did Víctor die?',
+          fr: 'Avec la température du corps et la règle de terrain, à quelle heure Víctor est-il mort ?',
+          pt: 'Com a temperatura do corpo e a regra de campo, a que horas morreu Víctor?',
+        }),
+        options: [
+          { id: '2050', label: '20:50' },
+          { id: '2150', label: '21:50' },
+          { id: '2250', label: '22:50' },
+          { id: '2320', label: '23:20' },
+        ],
+        answer: '2150',
+        hint: t({
+          es: '37 − 35 = 2 grados, o sea, unas 2 horas antes del examen de las 23:50.',
+          en: '37 − 35 = 2 degrees, so about 2 hours before the 23:50 examination.',
+          fr: '37 − 35 = 2 degrés, soit environ 2 heures avant l’examen de 23 h 50.',
+          pt: '37 − 35 = 2 graus, ou seja, cerca de 2 horas antes do exame das 23h50.',
+        }),
+        reveals: ['c-tod'],
+      },
+      {
+        id: 't-f3',
+        role: 'forensic',
+        kind: 'choice',
+        icon: '✋',
+        requires: ['t-f1'],
+        title: t({ es: 'La mano del agresor', en: 'The attacker’s hand', fr: 'La main de l’agresseur', pt: 'A mão do agressor' }),
+        question: t({
+          es: 'La herida está en la sien derecha y el golpe fue de frente. ¿Con qué mano golpeó el agresor?',
+          en: 'The wound is on the right temple and the blow came from the front. Which hand did the attacker use?',
+          fr: 'La plaie est à la tempe droite et le coup a été porté de face. De quelle main l’agresseur a-t-il frappé ?',
+          pt: 'A ferida está na têmpora direita e a pancada foi de frente. Com que mão atingiu o agressor?',
+        }),
+        options: [
+          { id: 'R', label: t({ es: 'Con la derecha', en: 'Right hand', fr: 'La main droite', pt: 'Com a direita' }) },
+          { id: 'L', label: t({ es: 'Con la izquierda', en: 'Left hand', fr: 'La main gauche', pt: 'Com a esquerda' }) },
+          { id: 'X', label: t({ es: 'Imposible saberlo', en: 'Impossible to tell', fr: 'Impossible à dire', pt: 'Impossível saber' }) },
+        ],
+        answer: 'L',
+        hint: t({
+          es: 'Ponte frente a alguien: para darle en su lado derecho de frente, tienes que usar tu mano izquierda.',
+          en: 'Stand facing someone: to hit their right side from the front, you have to use your left hand.',
+          fr: 'Mettez-vous face à quelqu’un : pour atteindre son côté droit de face, il faut utiliser votre main gauche.',
+          pt: 'Põe-te de frente para alguém: para lhe acertar no lado direito de frente, tens de usar a tua mão esquerda.',
+        }),
+        reveals: ['c-lefty'],
+      },
+      {
+        id: 't-f4',
+        role: 'forensic',
+        kind: 'choice',
+        icon: '💀',
+        requires: ['t-f1'],
+        title: t({ es: 'Causa de la muerte', en: 'Cause of death', fr: 'Cause du décès', pt: 'Causa da morte' }),
+        question: t({
+          es: 'Según tu informe, ¿cómo murió Víctor?',
+          en: 'According to your report, how did Víctor die?',
+          fr: 'D’après votre rapport, comment Víctor est-il mort ?',
+          pt: 'Segundo o teu relatório, como morreu Víctor?',
+        }),
+        options: [
+          { id: 'm-blunt', label: t({ es: 'Golpe con objeto contundente', en: 'Blow with a blunt object', fr: 'Coup avec un objet contondant', pt: 'Pancada com objeto contundente' }) },
+          { id: 'm-strangle', label: t({ es: 'Estrangulamiento', en: 'Strangulation', fr: 'Strangulation', pt: 'Estrangulamento' }) },
+          { id: 'm-poison', label: t({ es: 'Envenenamiento', en: 'Poisoning', fr: 'Empoisonnement', pt: 'Envenenamento' }) },
+          { id: 'm-fall', label: t({ es: 'Caída', en: 'Fall', fr: 'Chute', pt: 'Queda' }) },
+        ],
+        answer: 'm-blunt',
+        reveals: ['c-cause'],
+      },
+      // ---------------- CRIMINALISTA ----------------
+      {
+        id: 't-c1',
+        role: 'csi',
+        kind: 'code',
+        icon: '🧰',
+        title: t({ es: 'Maletín de pruebas', en: 'Evidence kit', fr: 'Mallette à indices', pt: 'Mala de provas' }),
+        lock: t({ es: 'MALETÍN · EXPEDIENTE Nº', en: 'KIT · CASE FILE NO.', fr: 'MALLETTE · DOSSIER N°', pt: 'MALA · PROCESSO N.º' }),
+        prompt: t({
+          es: 'El maletín se abre con el número de expediente del caso.',
+          en: 'The kit opens with the case file number.',
+          fr: 'La mallette s’ouvre avec le numéro de dossier.',
+          pt: 'A mala abre-se com o número do processo.',
+        }),
+        answer: '4127',
+        hint: t({
+          es: 'El inspector tiene el número en su parte de guardia.',
+          en: 'The inspector has the number in the duty report.',
+          fr: 'L’inspecteur a le numéro dans son rapport de garde.',
+          pt: 'O inspetor tem o número no relatório de turno.',
+        }),
+        reveals: [],
+      },
+      {
+        id: 't-c2',
+        role: 'csi',
+        kind: 'search',
+        icon: '🔦',
+        requires: ['t-c1'],
+        title: t({ es: 'Ascensor 7', en: 'Elevator 7', fr: 'Ascenseur 7', pt: 'Elevador 7' }),
+        prompt: t({
+          es: 'Está oscuro. Mueve la linterna con el dedo y toca cada prueba que encuentres. Hay tres.',
+          en: 'It’s dark. Move the torch with your finger and tap every piece of evidence you find. There are three.',
+          fr: 'Il fait noir. Déplacez la lampe avec le doigt et touchez chaque indice trouvé. Il y en a trois.',
+          pt: 'Está escuro. Move a lanterna com o dedo e toca em cada prova que encontrares. São três.',
+        }),
+        scene: {
+          bg: ['#2a2f36', '#0e1014'],
+          props: ['elevator'],
+          items: [
+            { id: 'shoe', emoji: '👠', x: 26, y: 80, label: t({ es: 'Huella de tacón, talla 38', en: 'Heel print, size 38', fr: 'Empreinte de talon, pointure 38', pt: 'Pegada de salto, tamanho 38' }) },
+            { id: 'anchor', emoji: '⚓', x: 74, y: 66, label: t({ es: 'Pisapapeles con forma de ancla', en: 'Anchor-shaped paperweight', fr: 'Presse-papiers en forme d’ancre', pt: 'Pisa-papéis em forma de âncora' }) },
+            { id: 'trail', emoji: '🩸', x: 52, y: 90, label: t({ es: 'Gotas de sangre hacia la salida', en: 'Blood drops towards the exit', fr: 'Gouttes de sang vers la sortie', pt: 'Gotas de sangue em direção à saída' }) },
+          ],
+        },
+        hint: t({
+          es: 'Una prueba está en el suelo a la izquierda, otra en el rincón derecho y otra junto a la puerta.',
+          en: 'One is on the floor to the left, one in the right-hand corner and one by the door.',
+          fr: 'Un indice est au sol à gauche, un dans le coin droit et un près de la porte.',
+          pt: 'Uma prova está no chão à esquerda, outra no canto direito e outra junto à porta.',
+        }),
+        reveals: ['c-shoe', 'c-weapon', 'c-trail'],
+      },
+      // ---------------- ANALISTA ----------------
+      {
+        id: 't-a1',
+        role: 'analyst',
+        kind: 'code',
+        icon: '📱',
+        title: t({ es: 'Móvil de la víctima', en: 'Victim’s phone', fr: 'Téléphone de la victime', pt: 'Telemóvel da vítima' }),
+        lock: t({ es: 'MÓVIL DE VÍCTOR · PIN', en: 'VÍCTOR’S PHONE · PIN', fr: 'TÉLÉPHONE DE VÍCTOR · PIN', pt: 'TELEMÓVEL DE VÍCTOR · PIN' }),
+        prompt: t({
+          es: 'PIN de 4 cifras. Mucha gente usa su cumpleaños: día y mes.',
+          en: '4-digit PIN. Lots of people use their birthday: day then month.',
+          fr: 'Code PIN à 4 chiffres. Beaucoup de gens utilisent leur anniversaire : jour puis mois.',
+          pt: 'PIN de 4 dígitos. Muita gente usa o aniversário: dia e mês.',
+        }),
+        answer: '1403',
+        hint: t({
+          es: 'El archivista tiene la fecha de nacimiento de Víctor.',
+          en: 'The archivist has Víctor’s date of birth.',
+          fr: 'L’archiviste a la date de naissance de Víctor.',
+          pt: 'O arquivista tem a data de nascimento de Víctor.',
+        }),
+        reveals: [],
+      },
+      {
+        id: 't-a2',
+        role: 'analyst',
+        kind: 'read',
+        icon: '💬',
+        requires: ['t-a1'],
+        title: t({ es: 'Mensajes del móvil', en: 'Phone messages', fr: 'Messages du téléphone', pt: 'Mensagens do telemóvel' }),
+        reveals: ['c-mot-tomas', 'c-mot-elena', 'c-mot-carla'],
+        doc: {
+          style: 'phone',
+          title: t({ es: 'Mensajes', en: 'Messages', fr: 'Messages', pt: 'Mensagens' }),
+          blocks: [
+            {
+              t: 'chat',
+              msgs: [
+                {
+                  from: t({ es: 'Víctor → RR. HH.', en: 'Víctor → HR', fr: 'Víctor → RH', pt: 'Víctor → RH' }),
+                  time: '18:05',
+                  out: true,
+                  text: t({
+                    es: 'Adjunto queja formal contra el vigilante Tomás Vidal: tercera vez que lo pillo dormido. Pido su despido.',
+                    en: 'Attached: formal complaint against guard Tomás Vidal. Third time I’ve caught him asleep. I want him fired.',
+                    fr: 'Ci-joint une plainte officielle contre le gardien Tomás Vidal : troisième fois que je le surprends endormi. Je demande son licenciement.',
+                    pt: 'Segue queixa formal contra o vigilante Tomás Vidal: terceira vez que o apanho a dormir. Peço o despedimento.',
+                  }),
+                },
+                {
+                  from: names.elena,
+                  time: '19:02',
+                  text: t({
+                    es: '¿En serio le has dado el ascenso a Marcos? Llevo ocho años aquí. Esto no va a quedar así.',
+                    en: 'You really gave the promotion to Marcos? I’ve been here eight years. This isn’t over.',
+                    fr: 'Sérieusement, tu as donné la promotion à Marcos ? Ça fait huit ans que je suis là. Ça ne va pas en rester là.',
+                    pt: 'A sério que deste a promoção ao Marcos? Estou cá há oito anos. Isto não vai ficar assim.',
+                  }),
+                },
+                {
+                  from: t({ es: 'Víctor → Carla', en: 'Víctor → Carla', fr: 'Víctor → Carla', pt: 'Víctor → Carla' }),
+                  time: '21:32',
+                  out: true,
+                  text: t({
+                    es: 'Lo sé todo. Las transferencias a Malta salen con tu firma. Mañana lo llevo al consejo.',
+                    en: 'I know everything. The transfers to Malta carry your signature. Tomorrow it goes to the board.',
+                    fr: 'Je sais tout. Les virements vers Malte portent ta signature. Demain, je le présente au conseil.',
+                    pt: 'Já sei tudo. As transferências para Malta saem com a tua assinatura. Amanhã levo isto ao conselho.',
+                  }),
+                },
+                {
+                  from: names.carla,
+                  time: '21:35',
+                  text: t({
+                    es: 'No hagas nada sin hablar conmigo. Sube a la 13. Diez minutos.',
+                    en: 'Don’t do anything before we talk. Come up to 13. Ten minutes.',
+                    fr: 'Ne fais rien avant qu’on parle. Monte au 13. Dix minutes.',
+                    pt: 'Não faças nada sem falar comigo. Sobe ao 13. Dez minutos.',
+                  }),
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        id: 't-a3',
+        role: 'analyst',
+        kind: 'read',
+        icon: '📹',
+        title: t({ es: 'Cámaras y accesos', en: 'Cameras and access log', fr: 'Caméras et accès', pt: 'Câmaras e acessos' }),
+        reveals: ['c-cam-tomas', 'c-cam-elev', 'c-exit-elena', 'c-exit-carla'],
+        doc: {
+          style: 'terminal',
+          title: 'SECURITAS-OS · LOG 2026',
+          blocks: [
+            {
+              t: 'log',
+              rows: [
+                {
+                  time: '21:30',
+                  text: t({
+                    es: 'CAM 1 · RECEPCIÓN — Tomás Vidal en su puesto (sin cambios hasta las 22:15)',
+                    en: 'CAM 1 · RECEPTION — Tomás Vidal at his desk (no change until 22:15)',
+                    fr: 'CAM 1 · ACCUEIL — Tomás Vidal à son poste (aucun changement jusqu’à 22 h 15)',
+                    pt: 'CAM 1 · RECEÇÃO — Tomás Vidal no seu posto (sem alterações até às 22h15)',
+                  }),
+                },
+                {
+                  time: '21:41',
+                  text: t({
+                    es: 'CAM 7 · ASCENSOR 7 — Señal perdida: desconexión manual',
+                    en: 'CAM 7 · ELEVATOR 7 — Signal lost: manual shutdown',
+                    fr: 'CAM 7 · ASCENSEUR 7 — Signal perdu : coupure manuelle',
+                    pt: 'CAM 7 · ELEVADOR 7 — Sinal perdido: desligamento manual',
+                  }),
+                },
+                {
+                  time: '21:58',
+                  text: t({
+                    es: 'TORNIQUETE PRINCIPAL — Salida: Elena Ríos',
+                    en: 'MAIN TURNSTILE — Exit: Elena Ríos',
+                    fr: 'TOURNIQUET PRINCIPAL — Sortie : Elena Ríos',
+                    pt: 'CATRACA PRINCIPAL — Saída: Elena Ríos',
+                  }),
+                },
+                {
+                  time: '22:12',
+                  text: t({
+                    es: 'GARAJE — Salida: Carla Montero',
+                    en: 'CAR PARK — Exit: Carla Montero',
+                    fr: 'PARKING — Sortie : Carla Montero',
+                    pt: 'GARAGEM — Saída: Carla Montero',
+                  }),
+                },
+                {
+                  time: '23:40',
+                  text: t({
+                    es: 'CAM 1 · RECEPCIÓN — Tomás Vidal corre hacia los ascensores',
+                    en: 'CAM 1 · RECEPTION — Tomás Vidal runs towards the elevators',
+                    fr: 'CAM 1 · ACCUEIL — Tomás Vidal court vers les ascenseurs',
+                    pt: 'CAM 1 · RECEÇÃO — Tomás Vidal corre para os elevadores',
+                  }),
+                },
+              ],
+            },
+          ],
+        },
+      },
+      // ---------------- ARCHIVISTA ----------------
+      {
+        id: 't-r1',
+        role: 'archivist',
+        kind: 'read',
+        icon: '🗃️',
+        title: t({ es: 'Expediente de la víctima', en: 'Victim’s file', fr: 'Dossier de la victime', pt: 'Ficha da vítima' }),
+        reveals: ['c-birth'],
+        doc: {
+          style: 'file',
+          title: t({ es: 'FICHA · VÍCTOR SALAS ORTEGA', en: 'FILE · VÍCTOR SALAS ORTEGA', fr: 'FICHE · VÍCTOR SALAS ORTEGA', pt: 'FICHA · VÍCTOR SALAS ORTEGA' }),
+          blocks: [
+            {
+              t: 'kv',
+              rows: [
+                [t({ es: 'Nacimiento', en: 'Born', fr: 'Naissance', pt: 'Nascimento' }), '14/03/1972'],
+                [
+                  t({ es: 'Cargo', en: 'Position', fr: 'Poste', pt: 'Cargo' }),
+                  t({ es: 'Director financiero, Navesur Logística', en: 'CFO, Navesur Logistics', fr: 'Directeur financier, Navesur Logistique', pt: 'Diretor financeiro, Navesur Logística' }),
+                ],
+                [t({ es: 'Estado civil', en: 'Marital status', fr: 'Situation', pt: 'Estado civil' }), t({ es: 'Divorciado', en: 'Divorced', fr: 'Divorcé', pt: 'Divorciado' })],
+              ],
+            },
+            {
+              t: 'p',
+              text: t({
+                es: 'Cofundó Navesur con Carla Montero en 2011. Mañana a las 9:00 tenía una reunión extraordinaria del consejo.',
+                en: 'Co-founded Navesur with Carla Montero in 2011. Had an extraordinary board meeting scheduled for 9:00 tomorrow.',
+                fr: 'A cofondé Navesur avec Carla Montero en 2011. Avait un conseil extraordinaire prévu demain à 9 h.',
+                pt: 'Cofundou a Navesur com Carla Montero em 2011. Amanhã às 9h tinha uma reunião extraordinária do conselho.',
+              }),
+            },
+            {
+              t: 'tip',
+              text: t({
+                es: 'La fecha de nacimiento le sirve al analista. Díselo en voz alta.',
+                en: 'The analyst needs the date of birth. Say it out loud.',
+                fr: 'L’analyste a besoin de la date de naissance. Dites-la à voix haute.',
+                pt: 'A data de nascimento serve ao analista. Diz-lha em voz alta.',
+              }),
+            },
+          ],
+        },
+      },
+      {
+        id: 't-r2',
+        role: 'archivist',
+        kind: 'read',
+        icon: '🗂️',
+        title: t({ es: 'Fichas de personal', en: 'Staff records', fr: 'Fiches du personnel', pt: 'Fichas de pessoal' }),
+        reveals: ['c-files'],
+        doc: {
+          style: 'file',
+          title: t({ es: 'FICHAS DE PERSONAL · NAVESUR', en: 'STAFF RECORDS · NAVESUR', fr: 'FICHES DU PERSONNEL · NAVESUR', pt: 'FICHAS DE PESSOAL · NAVESUR' }),
+          blocks: [
+            {
+              t: 'table',
+              head: [
+                t({ es: 'Nombre', en: 'Name', fr: 'Nom', pt: 'Nome' }),
+                t({ es: 'Mano dominante', en: 'Dominant hand', fr: 'Main dominante', pt: 'Mão dominante' }),
+                t({ es: 'Calzado', en: 'Shoe size', fr: 'Pointure', pt: 'Calçado' }),
+              ],
+              rows: [
+                [names.elena, t({ es: 'Derecha', en: 'Right', fr: 'Droite', pt: 'Direita' }), '38'],
+                [names.tomas, t({ es: 'Izquierda', en: 'Left', fr: 'Gauche', pt: 'Esquerda' }), '44'],
+                [names.carla, t({ es: 'Izquierda', en: 'Left', fr: 'Gauche', pt: 'Esquerda' }), '38'],
+              ],
+            },
+            {
+              t: 'note',
+              text: t({
+                es: 'Datos del reconocimiento médico de empresa y del pedido de botas de seguridad del almacén.',
+                en: 'Taken from the company medical check-up and the warehouse safety-boot order.',
+                fr: 'Données issues de la visite médicale d’entreprise et de la commande de chaussures de sécurité de l’entrepôt.',
+                pt: 'Dados do exame médico da empresa e da encomenda de botas de segurança do armazém.',
+              }),
+            },
+          ],
+        },
+      },
+      // ---------------- INTERROGADOR ----------------
+      {
+        id: 't-n1',
+        role: 'interrogator',
+        kind: 'read',
+        icon: '🗣️',
+        title: t({ es: 'Declaración de Elena Ríos', en: 'Elena Ríos’s statement', fr: 'Déposition d’Elena Ríos', pt: 'Depoimento de Elena Ríos' }),
+        reveals: ['c-elena-saw'],
+        doc: {
+          style: 'notebook',
+          title: t({ es: 'Sala 2 · 00:15', en: 'Room 2 · 00:15', fr: 'Salle 2 · 0 h 15', pt: 'Sala 2 · 00h15' }),
+          blocks: [
+            {
+              t: 'p',
+              text: t({
+                es: '«A las 21:45 vi a Víctor junto a la máquina de café de la planta 13. Estaba muy nervioso; me dijo que tenía una reunión que no podía esperar y se fue hacia el ascensor 7. Yo me marché poco antes de las diez.»',
+                en: '“At 21:45 I saw Víctor by the coffee machine on 13. He was very nervous; he said he had a meeting that couldn’t wait and headed for elevator 7. I left a little before ten.”',
+                fr: '« À 21 h 45, j’ai vu Víctor près de la machine à café du 13e. Il était très nerveux ; il m’a dit qu’il avait une réunion qui ne pouvait pas attendre et il est parti vers l’ascenseur 7. Je suis partie un peu avant dix heures. »',
+                pt: '«Às 21h45 vi o Víctor junto à máquina do café do 13.º. Estava muito nervoso; disse-me que tinha uma reunião que não podia esperar e foi para o elevador 7. Eu saí pouco antes das dez.»',
+              }),
+            },
+            {
+              t: 'note',
+              text: t({
+                es: 'Parece sincera. Se frota las manos sin parar.',
+                en: 'Seems sincere. Keeps rubbing her hands.',
+                fr: 'Semble sincère. Se frotte les mains sans arrêt.',
+                pt: 'Parece sincera. Esfrega as mãos sem parar.',
+              }),
+            },
+          ],
+        },
+      },
+      {
+        id: 't-n2',
+        role: 'interrogator',
+        kind: 'confront',
+        icon: '🎙️',
+        requires: ['t-a3'],
+        suspectId: 's2',
+        title: t({ es: 'Interrogatorio: Tomás Vidal', en: 'Interview: Tomás Vidal', fr: 'Interrogatoire : Tomás Vidal', pt: 'Interrogatório: Tomás Vidal' }),
+        statement: t({
+          es: '«De 21:30 a 22:30 hice la ronda por las plantas altas, como todas las noches. No vi nada raro.»',
+          en: '“From 21:30 to 22:30 I did my rounds on the upper floors, same as every night. I saw nothing unusual.”',
+          fr: '« De 21 h 30 à 22 h 30, j’ai fait ma ronde dans les étages supérieurs, comme tous les soirs. Je n’ai rien vu d’anormal. »',
+          pt: '«Das 21h30 às 22h30 fiz a ronda pelos andares de cima, como todas as noites. Não vi nada de estranho.»',
+        }),
+        answer: 'c-cam-tomas',
+        reply: t({
+          es: '«…Vale. No hice la ronda. Me quedé en recepción viendo el fútbol en el móvil. Por favor, no se lo digan a la empresa; ya me querían echar.»',
+          en: '“…Fine. I didn’t do my rounds. I stayed at reception watching football on my phone. Please don’t tell the company; they already want me out.”',
+          fr: '« …Bon. Je n’ai pas fait ma ronde. Je suis resté à l’accueil à regarder le foot sur mon téléphone. S’il vous plaît, ne le dites pas à la direction ; ils voulaient déjà me virer. »',
+          pt: '«…Pronto. Não fiz a ronda. Fiquei na receção a ver futebol no telemóvel. Por favor, não digam à empresa; já me queriam pôr na rua.»',
+        }),
+        hint: t({
+          es: '¿Hay alguna cámara que diga dónde estaba Tomás de verdad?',
+          en: 'Is there a camera that shows where Tomás really was?',
+          fr: 'Une caméra montre-t-elle où se trouvait vraiment Tomás ?',
+          pt: 'Há alguma câmara que mostre onde estava realmente o Tomás?',
+        }),
+        reveals: ['c-tomas-truth'],
+      },
+      {
+        id: 't-n3',
+        role: 'interrogator',
+        kind: 'confront',
+        icon: '🎙️',
+        requires: ['t-a3'],
+        suspectId: 's3',
+        title: t({ es: 'Interrogatorio: Carla Montero', en: 'Interview: Carla Montero', fr: 'Interrogatoire : Carla Montero', pt: 'Interrogatório: Carla Montero' }),
+        statement: t({
+          es: '«Me fui a casa a las nueve en punto. Ni siquiera sabía que Víctor seguía en la oficina.»',
+          en: '“I went home at nine sharp. I didn’t even know Víctor was still in the office.”',
+          fr: '« Je suis rentrée chez moi à neuf heures pile. Je ne savais même pas que Víctor était encore au bureau. »',
+          pt: '«Fui para casa às nove em ponto. Nem sabia que o Víctor ainda estava no escritório.»',
+        }),
+        answer: 'c-exit-carla',
+        reply: t({
+          es: '«Está bien… me quedé. Subí a hablar con Víctor a la planta 13, discutimos por unos papeles, pero cuando me fui estaba vivo. ¡Lo juro!»',
+          en: '“All right… I stayed. I went up to talk to Víctor on 13, we argued about some papers, but he was alive when I left. I swear!”',
+          fr: '« D’accord… je suis restée. Je suis montée parler à Víctor au 13e, on s’est disputés pour des papiers, mais il était vivant quand je suis partie. Je le jure ! »',
+          pt: '«Está bem… fiquei. Subi para falar com o Víctor no 13.º, discutimos por causa de uns papéis, mas quando saí ele estava vivo. Juro!»',
+        }),
+        hint: t({
+          es: 'Busca en el tablón a qué hora salió Carla del edificio.',
+          en: 'Check the board for when Carla left the building.',
+          fr: 'Cherchez sur le tableau à quelle heure Carla a quitté l’immeuble.',
+          pt: 'Procura no quadro a que horas a Carla saiu do edifício.',
+        }),
+        reveals: ['c-carla-lied'],
+      },
+    ],
+  };
+}

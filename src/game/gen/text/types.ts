@@ -1,0 +1,166 @@
+import type { RoleId } from '../../types';
+import type { Hair, Hand, MethodId, MotiveId, SettingId } from '../data';
+
+export type G = 'f' | 'm';
+/** Par de formas [masculino, femenino]. */
+export type MF = [string, string];
+
+export interface SettingText {
+  name: string;
+  /** El lugar del crimen, con artículo: «la suite 507». */
+  spot: string;
+  /** Etiqueta de cámara del lugar del crimen, en mayúsculas. */
+  spotCam: string;
+  /** Cuatro lugares para coartadas, con artículo. */
+  places: [string, string, string, string];
+  placeCams: [string, string, string, string];
+  titles: [string, string, string];
+  tagline: string;
+  foundBy: string;
+  /** Profesión de la víctima: [masc, fem] ×3 */
+  occ: [MF, MF, MF];
+  /** Relación de los sospechosos con la víctima o el lugar: [masc, fem] ×6 */
+  rels: [MF, MF, MF, MF, MF, MF];
+  intro: (a: { victim: string; vg: G; occ: string; time: string; spot: string; foundBy: string }) => string[];
+}
+
+export interface MethodText {
+  label: string;
+  weapons: [string, string, string];
+  findings: (weapon: string) => string;
+  manual: string;
+  clue: (weapon: string) => string;
+  item: (weapon: string) => string;
+  story: (a: { culprit: string; victim: string; weapon: string; spot: string; time: string }) => string;
+}
+
+export interface MotiveText {
+  label: string;
+  clue: (s: string, v: string, sg: G) => string;
+  /** Mensaje en el móvil de la víctima. out = lo envió la víctima. */
+  chat: (s: string, v: string, sg: G) => { text: string; out: boolean };
+  doc: (s: string, v: string, sg: G) => string;
+  story: (s: string, v: string, sg: G) => string;
+}
+
+export interface GenText {
+  time: (min: number) => string;
+  list: (items: string[]) => string;
+  /** Arreglos gramaticales finales (contracciones, elisiones…). */
+  post?: (s: string) => string;
+  /** Número con una cifra decimal en el formato del idioma. */
+  num: (x: number) => string;
+  height: (cm: number) => string;
+  hand: Record<Hand, MF>;
+  hair: Record<Hair, { clue: string; note: string }>;
+  roleBriefs: Record<RoleId, string>;
+  introEnd: (n: number) => string;
+  settings: Record<SettingId, SettingText>;
+  methods: Record<MethodId, MethodText>;
+  motives: Record<MotiveId, MotiveText>;
+  tics: [string, string, string, string, string, string, string, string];
+  excuses: [string, string, string, string, string, string];
+
+  brief: {
+    title: string;
+    docTitle: (no: string) => string;
+    kFile: string;
+    kPlace: string;
+    kReported: string;
+    kVictim: string;
+    reported: (time: string, by: string) => string;
+    victim: (name: string, age: number, occ: string) => string;
+    suspects: (list: string) => string;
+    tip: string;
+    clueSuspects: (list: string) => string;
+    clueCaseNo: (no: string) => string;
+  };
+  autopsy: {
+    title: string;
+    docTitle: string;
+    kExam: string;
+    kBody: string;
+    kAmbient: string;
+    wound: (side: Hand, front: boolean) => string;
+    rule: string;
+    manualTitle: string;
+    pocket: (tag: string) => string;
+    clueKeyTag: (tag: string) => string;
+  };
+  cause: { title: string; question: string; hint: string; clue: (label: string) => string };
+  tod: { title: string; question: string; hint: (deg: string, hours: string, exam: string) => string; clue: (time: string) => string };
+  handTask: { title: string; question: (side: Hand, front: boolean) => string; options: { R: string; L: string; X: string }; hint: string; clue: (h: Hand) => string };
+  lab: { title: string; lock: string; prompt: string; hint: string; clue: (type: string) => string };
+  locker: { title: string; lock: string; prompt: string; hint: string };
+  scene: { title: string; prompt: (n: number) => string; hint: string };
+  items: { shoe: (n: number) => string; hair: (h: Hair) => string; smoker: string; sample: string; decoy: string };
+  clues: {
+    shoe: (n: number) => string;
+    hair: (h: Hair) => string;
+    smoker: string;
+    sample: (code: string) => string;
+  };
+  phone: { title: string; lock: string; prompt: string; hint: string; chatTitle: string; readTitle: string; outFrom: (v: string) => string };
+  cctv: {
+    title: string;
+    docTitle: string;
+    rowAlibi: (name: string, cam: string, to: string) => string;
+    rowAway: (name: string, cam: string, to: string) => string;
+    rowNear: (name: string, cam: string) => string;
+    rowExit: (name: string) => string;
+    rowHerring: (name: string, cam: string) => string;
+    rowFigure: (cam: string, lo: string, hi: string) => string;
+    clueAlibi: (name: string, place: string, from: string, to: string) => string;
+    clueAway: (name: string, place: string, from: string, to: string) => string;
+    clueNear: (name: string, spot: string, time: string) => string;
+    clueExit: (name: string, time: string) => string;
+    clueHerring: (name: string, spot: string, time: string) => string;
+    clueFigure: (lo: string, hi: string, time: string) => string;
+  };
+  victimFile: {
+    title: string;
+    docTitle: (name: string) => string;
+    kBorn: string;
+    kJob: string;
+    kAge: string;
+    note: (spot: string) => string;
+    tip: string;
+    clueBirth: (name: string, d: number, m: number, y: number) => string;
+  };
+  records: {
+    title: string;
+    docTitle: string;
+    head: [string, string, string, string, string];
+    note: string;
+    clue: (rows: string[]) => string;
+    row: (name: string, g: G, hand: Hand, shoe: number, blood: string, height: string) => string;
+  };
+  safe: { title: string; lock: string; prompt: string; hint: string; readTitle: string; docTitle: string };
+  notes: {
+    title: string;
+    docTitle: string;
+    line: (name: string, g: G, hair: Hair, smoker: boolean, tic: string) => string;
+    clue: (lines: string[]) => string;
+  };
+  statements: {
+    title: string;
+    docTitle: string;
+    alibi: (place: string, from: string, g: G) => string;
+    alone: (place: string, g: G) => string;
+    clueAlibi: (name: string, place: string) => string;
+    clueAlone: (name: string, place: string, g: G) => string;
+  };
+  confront: {
+    title: (name: string) => string;
+    culpritStatement: (place: string, spot: string) => string;
+    culpritReply: (victim: string, vg: G) => string;
+    culpritClue: (name: string, place: string, victim: string) => string;
+    liarStatement: (place: string) => string;
+    liarReply: (place: string, excuse: string) => string;
+    liarClue: (name: string, place: string) => string;
+    hint: (name: string) => string;
+  };
+  press: { title: string; docTitle: string; body: (victim: string, vg: G, occ: string, setting: string) => string[]; clue: (victim: string) => string };
+  /** dim recibe el valor en bruto: 'L'/'R', talla, grupo, id de pelo, altura formateada. */
+  story: { evidence: (items: string[]) => string; dim: Record<'hand' | 'shoe' | 'blood' | 'hair' | 'height' | 'smoker', (v: string) => string> };
+}

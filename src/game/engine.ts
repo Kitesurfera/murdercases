@@ -1,0 +1,172 @@
+import {
+  MAX_ACCUSATIONS,
+  ROLE_IDS,
+  type Case,
+  type Clue,
+  type GameResult,
+  type Player,
+  type RoleId,
+  type RoomState,
+  type Task,
+} from './types';
+
+export type TaskStatus = 'locked' | 'open' | 'solved';
+
+export function taskStatus(_c: Case, room: Pick<RoomState, 'solved'>, task: Task): TaskStatus {
+  if (room.solved[task.id]) return 'solved';
+  const reqs = task.requires ?? [];
+  return reqs.every((r) => room.solved[r]) ? 'open' : 'locked';
+}
+
+export function findTask(c: Case, taskId: string): Task | undefined {
+  return c.tasks.find((t) => t.id === taskId);
+}
+
+/** Pistas descubiertas, en el orden en que se descubrieron. */
+export function discoveredClues(c: Case, room: Pick<RoomState, 'solved'>): { clue: Clue; task: Task; at: number; by: string }[] {
+  const out: { clue: Clue; task: Task; at: number; by: string }[] = [];
+  const solved = Object.entries(room.solved).sort((a, b) => a[1].at - b[1].at);
+  for (const [taskId, info] of solved) {
+    const task = findTask(c, taskId);
+    if (!task) continue;
+    for (const id of task.reveals) {
+      const clue = c.clues[id];
+      if (clue) out.push({ clue, task, at: info.at, by: info.by });
+    }
+  }
+  return out;
+}
+
+export function boardClues(c: Case, room: Pick<RoomState, 'solved'>) {
+  return discoveredClues(c, room).filter((d) => !d.clue.private);
+}
+
+export function privateCluesFor(c: Case, room: Pick<RoomState, 'solved'>, roles: RoleId[]) {
+  return discoveredClues(c, room).filter((d) => d.clue.private && roles.includes(d.task.role));
+}
+
+export function normalizeCode(s: string): string {
+  return s.replace(/[^0-9a-z]/gi, '').toUpperCase();
+}
+
+export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<RoomState, 'solved'>): boolean {
+  switch (task.kind) {
+    case 'read':
+      return true;
+    case 'code':
+      return typeof answer === 'string' && normalizeCode(answer) === normalizeCode(task.answer);
+    case 'choice':
+      return answer === task.answer;
+    case 'search': {
+      if (!Array.isArray(answer)) return false;
+      const found = new Set(answer);
+      return task.scene.items.every((i) => found.has(i.id));
+    }
+    case 'confront': {
+      if (answer !== task.answer) return false;
+      // La prueba tiene que estar ya en el tablón.
+      return boardClues(c, room).some((d) => d.clue.id === task.answer);
+    }
+  }
+}
+
+export function rolesOf(room: Pick<RoomState, 'players'>, playerId: string): RoleId[] {
+  return room.players.find((p) => p.id === playerId)?.roles ?? [];
+}
+
+export function roleOwner(room: Pick<RoomState, 'players'>, role: RoleId): Player | undefined {
+  return room.players.find((p) => p.roles.includes(role));
+}
+
+/** Reparte los roles libres entre los jugadores, equilibrando la carga. */
+export function autoAssign(players: Player[]): Player[] {
+  if (players.length === 0) return players;
+  const next = players.map((p) => ({ ...p, roles: [...p.roles] }));
+  const taken = new Set(next.flatMap((p) => p.roles));
+  // El inspector va primero: es el rol que acusa.
+  const free = ROLE_IDS.filter((r) => !taken.has(r));
+  for (const role of free) {
+    const target = [...next].sort((a, b) => a.roles.length - b.roles.length || a.joinedAt - b.joinedAt)[0];
+    target.roles.push(role);
+  }
+  for (const p of next) p.roles.sort((a, b) => ROLE_IDS.indexOf(a) - ROLE_IDS.indexOf(b));
+  return next;
+}
+
+export function evaluateAccusation(c: Case, a: { suspectId: string; methodId: string; motiveId: string }) {
+  return {
+    culpritOk: a.suspectId === c.solution.suspectId,
+    methodOk: a.methodId === c.solution.methodId,
+    motiveOk: a.motiveId === c.solution.motiveId,
+  };
+}
+
+export function computeResult(c: Case, room: RoomState, endedAt: number): GameResult {
+  const last = room.accusations[room.accusations.length - 1];
+  const ev = last ? evaluateAccusation(c, last) : { culpritOk: false, methodOk: false, motiveOk: false };
+  const timeMs = endedAt - (room.startedAt ?? endedAt);
+  const solved = ev.culpritOk;
+  let stars = 0;
+  if (solved) {
+    stars = 1;
+    if (ev.methodOk && ev.motiveOk) stars++;
+    const fast = timeMs <= c.minutes * 60_000;
+    if (fast && room.accusations.length === 1 && room.hints.length <= 2) stars++;
+  }
+  return {
+    solved,
+    stars,
+    timeMs,
+    ...ev,
+    attempts: room.accusations.length,
+    hints: room.hints.length,
+    mistakes: room.mistakes,
+  };
+}
+
+export function accusationsLeft(room: Pick<RoomState, 'accusations'>) {
+  return MAX_ACCUSATIONS - room.accusations.length;
+}
+
+/** Comprueba que un caso es resoluble: todas las tareas se pueden desbloquear y las respuestas existen. */
+export function validateCase(c: Case): string[] {
+  const errors: string[] = [];
+  const ids = new Set(c.tasks.map((t) => t.id));
+  if (ids.size !== c.tasks.length) errors.push('duplicate task ids');
+  for (const role of ROLE_IDS) {
+    if (!c.tasks.some((t) => t.role === role)) errors.push(`role without tasks: ${role}`);
+  }
+  for (const t of c.tasks) {
+    for (const r of t.requires ?? []) if (!ids.has(r)) errors.push(`${t.id} requires unknown ${r}`);
+    for (const r of t.reveals) if (!c.clues[r]) errors.push(`${t.id} reveals unknown clue ${r}`);
+    if (t.kind === 'choice' && !t.options.some((o) => o.id === t.answer)) errors.push(`${t.id} answer not in options`);
+    if (t.kind === 'confront') {
+      if (!c.clues[t.answer]) errors.push(`${t.id} answer clue missing`);
+      else if (c.clues[t.answer].private) errors.push(`${t.id} answer clue is private`);
+      if (!c.suspects.some((s) => s.id === t.suspectId)) errors.push(`${t.id} unknown suspect`);
+    }
+    if (t.kind === 'search' && t.scene.items.length === 0) errors.push(`${t.id} empty search`);
+  }
+  // Simulación: resolver en orden de dependencias.
+  const solved: Record<string, { by: string; at: number }> = {};
+  let progress = true;
+  let tick = 0;
+  while (progress) {
+    progress = false;
+    for (const t of c.tasks) {
+      if (solved[t.id]) continue;
+      if (taskStatus(c, { solved }, t) !== 'open') continue;
+      const answer =
+        t.kind === 'search' ? t.scene.items.map((i) => i.id) : t.kind === 'read' ? undefined : t.answer;
+      if (!checkAnswer(c, t, answer, { solved })) continue;
+      solved[t.id] = { by: 'sim', at: tick++ };
+      progress = true;
+    }
+  }
+  for (const t of c.tasks) if (!solved[t.id]) errors.push(`unreachable task ${t.id}`);
+  const s = c.solution;
+  if (!c.suspects.some((x) => x.id === s.suspectId)) errors.push('solution suspect missing');
+  if (!c.methods.some((x) => x.id === s.methodId)) errors.push('solution method missing');
+  if (!c.motives.some((x) => x.id === s.motiveId)) errors.push('solution motive missing');
+  return errors;
+}

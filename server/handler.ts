@@ -1,0 +1,82 @@
+// Punto de entrada HTTP, independiente de la plataforma: Request → Response.
+// GET  /api/game?code=ABCD&rev=12  → sondeo del estado
+// POST /api/game  { code?, playerId, action } → aplica una acción
+import type { ActionRequest, ActionResponse, PollResponse, RoomState } from '../src/game/types';
+import { GameError, applyAction, newRoom } from './game';
+import { getStore } from './store';
+
+const TTL = 8 * 60 * 60;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const key = (code: string) => `room:${code}`;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+
+const validCode = (c: unknown): c is string => typeof c === 'string' && /^[A-Z]{4}$/.test(c);
+
+function randomCode() {
+  let s = '';
+  for (let i = 0; i < 4; i++) s += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  return s;
+}
+
+export async function handleGame(request: Request): Promise<Response> {
+  const store = getStore();
+  const now = Date.now();
+  try {
+    if (request.method === 'GET') {
+      const url = new URL(request.url);
+      const code = (url.searchParams.get('code') ?? '').toUpperCase();
+      if (url.searchParams.get('health') !== null) return json({ ok: true, storage: store.kind, now });
+      if (!validCode(code)) return json({ changed: false, now, error: 'bad-request' } satisfies PollResponse, 400);
+      const raw = await store.get(key(code));
+      if (!raw) return json({ changed: false, now, error: 'not-found' } satisfies PollResponse, 404);
+      const state = JSON.parse(raw) as RoomState;
+      const rev = Number(url.searchParams.get('rev') ?? -1);
+      if (state.rev === rev) return json({ changed: false, now } satisfies PollResponse);
+      return json({ changed: true, state, now } satisfies PollResponse);
+    }
+
+    if (request.method !== 'POST') return json({ ok: false, error: 'method', now }, 405);
+
+    const body = (await request.json().catch(() => null)) as ActionRequest | null;
+    if (!body || typeof body.playerId !== 'string' || body.playerId.length < 6 || body.playerId.length > 64 || !body.action) {
+      return json({ ok: false, error: 'bad-request', now } satisfies ActionResponse, 400);
+    }
+    const { playerId, action } = body;
+
+    if (action.type === 'create') {
+      for (let i = 0; i < 8; i++) {
+        const code = randomCode();
+        const state = newRoom(code, playerId, action, now);
+        if (await store.create(key(code), JSON.stringify(state), TTL)) {
+          return json({ ok: true, state, now, storage: store.kind } satisfies ActionResponse);
+        }
+      }
+      return json({ ok: false, error: 'busy', now } satisfies ActionResponse, 503);
+    }
+
+    const code = String(body.code ?? '').toUpperCase();
+    if (!validCode(code)) return json({ ok: false, error: 'bad-request', now } satisfies ActionResponse, 400);
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const raw = await store.get(key(code));
+      if (!raw) return json({ ok: false, error: 'not-found', now } satisfies ActionResponse, 404);
+      const prev = JSON.parse(raw) as RoomState;
+      const result = applyAction(prev, playerId, action, Date.now());
+      if (!result.dirty) return json({ ok: true, state: prev, correct: result.correct, now } satisfies ActionResponse);
+      if (await store.cas(key(code), raw, JSON.stringify(result.state), TTL)) {
+        return json({ ok: true, state: result.state, correct: result.correct, now } satisfies ActionResponse);
+      }
+      await new Promise((r) => setTimeout(r, 30 + Math.random() * 90));
+    }
+    return json({ ok: false, error: 'busy', now } satisfies ActionResponse, 409);
+  } catch (e) {
+    if (e instanceof GameError) return json({ ok: false, error: e.message, now } satisfies ActionResponse, 400);
+    console.error(e);
+    return json({ ok: false, error: 'server', now } satisfies ActionResponse, 500);
+  }
+}

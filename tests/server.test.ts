@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { handleGame } from '../server/handler';
+import { setStore } from '../server/store';
+import { buildCase } from '../src/game/catalog';
+import { taskStatus } from '../src/game/engine';
+import { similarParams } from '../src/game/gen';
+import type { Action, ActionResponse, CaseRef, PollResponse, RoomState } from '../src/game/types';
+
+async function post(body: { code?: string; playerId: string; action: Action }): Promise<ActionResponse> {
+  const res = await handleGame(new Request('http://x/api/game', { method: 'POST', body: JSON.stringify(body) }));
+  return res.json();
+}
+async function poll(code: string, rev = -1): Promise<PollResponse> {
+  const res = await handleGame(new Request(`http://x/api/game?code=${code}&rev=${rev}`));
+  return res.json();
+}
+
+async function playThrough(caseRef: CaseRef) {
+  const A = 'player-aaaa';
+  const B = 'player-bbbb';
+  const created = await post({ playerId: A, action: { type: 'create', caseRef, name: 'Ana' } });
+  expect(created.ok).toBe(true);
+  const code = created.state!.code;
+  expect(code).toMatch(/^[A-Z]{4}$/);
+
+  const tooFew = await post({ code, playerId: A, action: { type: 'start' } });
+  expect(tooFew.error).toBe('too-few-players');
+
+  expect((await post({ code, playerId: B, action: { type: 'join', name: 'Bea' } })).ok).toBe(true);
+  expect((await post({ code, playerId: A, action: { type: 'role', role: 'inspector', take: true } })).ok).toBe(true);
+  const started = await post({ code, playerId: B, action: { type: 'start' } });
+  expect(started.state!.phase).toBe('playing');
+  // Todos los roles repartidos, el inspector se queda con A.
+  const roles = started.state!.players.flatMap((p) => p.roles);
+  expect(new Set(roles).size).toBe(6);
+  expect(started.state!.players.find((p) => p.id === A)!.roles).toContain('inspector');
+
+  const c = buildCase(caseRef, 'es')!;
+  let state: RoomState = started.state!;
+  const owner = (role: string) => state.players.find((p) => p.roles.includes(role as any))!.id;
+
+  // Una respuesta errónea suma un error.
+  const codeTask = c.tasks.find((t) => t.kind === 'code')!;
+  const wrong = await post({ code, playerId: owner(codeTask.role), action: { type: 'solve', taskId: codeTask.id, answer: '0000' } });
+  expect(wrong.correct).toBe(false);
+  expect(wrong.state!.mistakes).toBe(1);
+
+  // Un jugador no puede resolver tareas de un rol ajeno.
+  const notMine = c.tasks.find((t) => !state.players.find((p) => p.id === A)!.roles.includes(t.role))!;
+  expect((await post({ code, playerId: A, action: { type: 'solve', taskId: notMine.id } })).error).toBe('not-your-task');
+
+  let guard = 0;
+  while (Object.keys(state.solved).length < c.tasks.length && guard++ < 100) {
+    for (const t of c.tasks) {
+      if (taskStatus(c, state, t) !== 'open') continue;
+      const answer = t.kind === 'search' ? t.scene.items.map((i) => i.id) : t.kind === 'read' ? undefined : t.answer;
+      const r = await post({ code, playerId: owner(t.role), action: { type: 'solve', taskId: t.id, answer } });
+      if (r.correct === false) continue; // un careo cuya prueba aún no está en el tablón
+      expect(r.ok).toBe(true);
+      state = r.state!;
+    }
+  }
+  expect(Object.keys(state.solved).length).toBe(c.tasks.length);
+
+  // Sondeo sin cambios.
+  expect((await poll(code, state.rev)).changed).toBe(false);
+  expect((await poll(code, state.rev - 1)).changed).toBe(true);
+
+  // Solo el inspector acusa. Primer intento fallido, segundo correcto.
+  const innocent = c.suspects.find((s) => s.id !== c.solution.suspectId)!;
+  expect((await post({ code, playerId: B, action: { type: 'accuse', suspectId: innocent.id, methodId: c.solution.methodId, motiveId: c.solution.motiveId } })).error).toBe('not-inspector');
+  const miss = await post({ code, playerId: A, action: { type: 'accuse', suspectId: innocent.id, methodId: c.solution.methodId, motiveId: c.solution.motiveId } });
+  expect(miss.correct).toBe(false);
+  expect(miss.state!.phase).toBe('playing');
+  const hit = await post({ code, playerId: A, action: { type: 'accuse', ...c.solution } });
+  expect(hit.correct).toBe(true);
+  expect(hit.state!.phase).toBe('ended');
+  expect(hit.state!.result!.solved).toBe(true);
+  expect(hit.state!.result!.stars).toBe(2); // método y móvil bien, pero dos intentos
+  return hit.state!;
+}
+
+describe('game server (memory store)', () => {
+  beforeEach(() => setStore(undefined));
+
+  it('plays the tutorial end to end', async () => {
+    await playThrough({ id: 'ascensor-7' });
+  });
+
+  it('plays a generated case end to end', async () => {
+    const gen = similarParams({ difficulty: 3, minutes: 60 }, 'server-test');
+    await playThrough({ id: `gen-${gen.seed.toString(36)}`, gen });
+  });
+
+  it('rejects unknown cases and rooms', async () => {
+    expect((await post({ playerId: 'player-x1', action: { type: 'create', caseRef: { id: 'nope' } } })).error).toBe('unknown-case');
+    expect((await poll('ZZZZ')).error).toBe('not-found');
+    expect((await post({ code: 'ZZZZ', playerId: 'player-x1', action: { type: 'join', name: 'x' } })).error).toBe('not-found');
+  });
+
+  it('caps rooms at six players and allows a TV room without players', async () => {
+    const tv = await post({ playerId: 'tv-screen-1', action: { type: 'create', caseRef: { id: 'ascensor-7' }, tv: true } });
+    expect(tv.state!.players).toHaveLength(0);
+    const code = tv.state!.code;
+    for (let i = 0; i < 6; i++) expect((await post({ code, playerId: `player-${i}xx`, action: { type: 'join', name: `P${i}` } })).ok).toBe(true);
+    expect((await post({ code, playerId: 'player-7xx', action: { type: 'join', name: 'P7' } })).error).toBe('full');
+  });
+
+  it('survives concurrent writes (compare-and-set)', async () => {
+    const created = await post({ playerId: 'player-host', action: { type: 'create', caseRef: { id: 'ascensor-7' }, name: 'H' } });
+    const code = created.state!.code;
+    await Promise.all(
+      Array.from({ length: 5 }, (_, i) => post({ code, playerId: `player-c${i}x`, action: { type: 'join', name: `C${i}` } })),
+    );
+    const s = (await poll(code)).state!;
+    expect(s.players).toHaveLength(6);
+  });
+});

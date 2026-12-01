@@ -1,0 +1,245 @@
+// Lógica pura de una sala: recibe el estado y una acción, devuelve el nuevo estado.
+import { buildCase } from '../src/game/catalog';
+import {
+  accusationsLeft,
+  autoAssign,
+  checkAnswer,
+  computeResult,
+  evaluateAccusation,
+  findTask,
+  rolesOf,
+  taskStatus,
+} from '../src/game/engine';
+import {
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  ROLE_IDS,
+  type Action,
+  type CaseRef,
+  type LogEntry,
+  type Player,
+  type RoomState,
+} from '../src/game/types';
+
+export class GameError extends Error {}
+
+const fail = (code: string): never => {
+  throw new GameError(code);
+};
+
+const cleanName = (s: unknown) =>
+  String(s ?? '')
+    .replace(/[\u0000-\u001f]/g, '')
+    .trim()
+    .slice(0, 20) || '—';
+
+export function validCaseRef(ref: unknown): CaseRef {
+  const r = ref as CaseRef;
+  if (!r || typeof r.id !== 'string' || r.id.length > 64) fail('unknown-case');
+  if (r.gen) {
+    const g = r.gen;
+    const ok =
+      Number.isInteger(g.seed) &&
+      [1, 2, 3, 4].includes(g.difficulty) &&
+      Number.isFinite(g.minutes) &&
+      g.minutes > 0 &&
+      g.minutes < 300 &&
+      Number.isInteger(g.v);
+    if (!ok) fail('unknown-case');
+    const clean: CaseRef = { id: r.id, gen: { seed: g.seed >>> 0, difficulty: g.difficulty, minutes: g.minutes, v: g.v } };
+    if (!buildCase(clean, 'es')) fail('unknown-case');
+    return clean;
+  }
+  if (!buildCase({ id: r.id }, 'es')) fail('unknown-case');
+  return { id: r.id };
+}
+
+function pushLog(s: RoomState, e: LogEntry) {
+  s.log.push(e);
+  if (s.log.length > 80) s.log.splice(0, s.log.length - 80);
+}
+
+function nextColor(players: Player[]) {
+  for (let c = 0; c < MAX_PLAYERS; c++) if (!players.some((p) => p.color === c)) return c;
+  return players.length % MAX_PLAYERS;
+}
+
+export function newRoom(code: string, playerId: string, action: Extract<Action, { type: 'create' }>, now: number): RoomState {
+  const caseRef = validCaseRef(action.caseRef);
+  const s: RoomState = {
+    code,
+    rev: 1,
+    createdAt: now,
+    updatedAt: now,
+    caseRef,
+    phase: 'lobby',
+    players: [],
+    solved: {},
+    hints: [],
+    mistakes: 0,
+    marks: {},
+    accusations: [],
+    log: [],
+  };
+  if (!action.tv) {
+    s.players.push({ id: playerId, name: cleanName(action.name), color: 0, roles: [], joinedAt: now, seenAt: now });
+    pushLog(s, { at: now, kind: 'join', by: playerId });
+  }
+  return s;
+}
+
+export interface ApplyResult {
+  state: RoomState;
+  correct?: boolean;
+  /** false = no hay cambios que guardar (p. ej. un ping reciente). */
+  dirty: boolean;
+}
+
+export function applyAction(prev: RoomState, playerId: string, action: Action, now: number): ApplyResult {
+  const s: RoomState = structuredClone(prev);
+  const me = s.players.find((p) => p.id === playerId);
+  const caseData = () => buildCase(s.caseRef, 'es') ?? fail('unknown-case');
+  let correct: boolean | undefined;
+
+  if (action.type !== 'join' && !me) fail('not-in-room');
+  if (me) me.seenAt = now;
+
+  switch (action.type) {
+    case 'create':
+      fail('bad-request');
+      break;
+    case 'join': {
+      if (me) {
+        me.name = cleanName(action.name);
+        me.seenAt = now;
+        break;
+      }
+      if (s.players.length >= MAX_PLAYERS) fail('full');
+      s.players.push({
+        id: playerId,
+        name: cleanName(action.name),
+        color: nextColor(s.players),
+        roles: [],
+        joinedAt: now,
+        seenAt: now,
+      });
+      pushLog(s, { at: now, kind: 'join', by: playerId });
+      break;
+    }
+    case 'leave': {
+      s.players = s.players.filter((p) => p.id !== playerId);
+      pushLog(s, { at: now, kind: 'leave', by: playerId });
+      if (s.phase === 'playing') s.players = autoAssign(s.players);
+      break;
+    }
+    case 'rename':
+      me!.name = cleanName(action.name);
+      break;
+    case 'role': {
+      if (!ROLE_IDS.includes(action.role)) fail('bad-request');
+      if (s.phase === 'ended') fail('wrong-phase');
+      if (action.take) {
+        for (const p of s.players) p.roles = p.roles.filter((r) => r !== action.role);
+        me!.roles.push(action.role);
+        me!.roles.sort((a, b) => ROLE_IDS.indexOf(a) - ROLE_IDS.indexOf(b));
+        if (s.phase === 'playing') pushLog(s, { at: now, kind: 'role', by: playerId, role: action.role });
+      } else {
+        if (s.phase !== 'lobby') fail('wrong-phase');
+        me!.roles = me!.roles.filter((r) => r !== action.role);
+      }
+      break;
+    }
+    case 'autoAssign':
+      if (s.phase !== 'lobby') fail('wrong-phase');
+      s.players = autoAssign(s.players);
+      break;
+    case 'start':
+      if (s.phase !== 'lobby') fail('wrong-phase');
+      if (s.players.length < MIN_PLAYERS) fail('too-few-players');
+      s.players = autoAssign(s.players);
+      s.phase = 'playing';
+      s.startedAt = now;
+      pushLog(s, { at: now, kind: 'start', by: playerId });
+      break;
+    case 'ping':
+      if (now - prev.players.find((p) => p.id === playerId)!.seenAt < 20_000) return { state: prev, dirty: false };
+      break;
+    case 'solve': {
+      if (s.phase !== 'playing') fail('wrong-phase');
+      const c = caseData();
+      const task = findTask(c, action.taskId) ?? fail('bad-request');
+      if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
+      const st = taskStatus(c, s, task);
+      if (st === 'solved') {
+        correct = true;
+        return { state: prev, correct, dirty: false };
+      }
+      if (st === 'locked') fail('locked');
+      correct = checkAnswer(c, task, action.answer, s);
+      if (correct) {
+        s.solved[task.id] = { by: playerId, at: now };
+        pushLog(s, { at: now, kind: 'solve', by: playerId, task: task.id });
+      } else if (task.kind !== 'search') {
+        s.mistakes++;
+        pushLog(s, { at: now, kind: 'mistake', by: playerId, task: task.id });
+      } else {
+        return { state: prev, correct, dirty: false };
+      }
+      break;
+    }
+    case 'hint': {
+      if (s.phase !== 'playing') fail('wrong-phase');
+      const task = findTask(caseData(), action.taskId) ?? fail('bad-request');
+      if (!task.hint) fail('bad-request');
+      if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
+      if (!s.hints.includes(task.id)) {
+        s.hints.push(task.id);
+        pushLog(s, { at: now, kind: 'hint', by: playerId, task: task.id });
+      }
+      break;
+    }
+    case 'mark': {
+      const c = caseData();
+      if (!c.suspects.some((x) => x.id === action.suspectId)) fail('bad-request');
+      if (action.mark === null) delete s.marks[action.suspectId];
+      else if (action.mark === 'cleared' || action.mark === 'suspect') s.marks[action.suspectId] = action.mark;
+      else fail('bad-request');
+      break;
+    }
+    case 'accuse': {
+      if (s.phase !== 'playing') fail('wrong-phase');
+      if (!rolesOf(s, playerId).includes('inspector')) fail('not-inspector');
+      if (accusationsLeft(s) <= 0) fail('no-accusations');
+      const c = caseData();
+      const valid =
+        c.suspects.some((x) => x.id === action.suspectId) &&
+        c.methods.some((x) => x.id === action.methodId) &&
+        c.motives.some((x) => x.id === action.motiveId);
+      if (!valid) fail('bad-request');
+      const ev = evaluateAccusation(c, action);
+      correct = ev.culpritOk;
+      s.accusations.push({
+        by: playerId,
+        at: now,
+        suspectId: action.suspectId,
+        methodId: action.methodId,
+        motiveId: action.motiveId,
+        correct: ev.culpritOk,
+      });
+      pushLog(s, { at: now, kind: 'accuse', by: playerId, ok: ev.culpritOk });
+      if (ev.culpritOk || accusationsLeft(s) <= 0) {
+        s.phase = 'ended';
+        s.endedAt = now;
+        s.result = computeResult(c, s, now);
+        pushLog(s, { at: now, kind: 'end', ok: s.result.solved });
+      }
+      break;
+    }
+    default:
+      fail('bad-request');
+  }
+
+  s.rev = prev.rev + 1;
+  s.updatedAt = now;
+  return { state: s, correct, dirty: true };
+}

@@ -1,0 +1,88 @@
+// Almacén de salas. En Vercel usa Upstash Redis por REST (sin dependencias);
+// en local, o si no hay credenciales, usa memoria del proceso.
+
+export interface Store {
+  kind: 'redis' | 'memory';
+  get(key: string): Promise<string | null>;
+  /** Crea la clave solo si no existe. */
+  create(key: string, value: string, ttlSec: number): Promise<boolean>;
+  /** Compare-and-set: escribe `next` solo si el valor actual es exactamente `prev`. */
+  cas(key: string, prev: string, next: string, ttlSec: number): Promise<boolean>;
+}
+
+const CAS_LUA = `if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3])) return 1 else return 0 end`;
+
+function redisStore(url: string, token: string): Store {
+  const call = async (args: (string | number)[]) => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    const json = (await res.json()) as { result?: unknown; error?: string };
+    if (!res.ok || json.error) throw new Error(`redis: ${json.error ?? res.status}`);
+    return json.result;
+  };
+  return {
+    kind: 'redis',
+    async get(key) {
+      const r = await call(['GET', key]);
+      return typeof r === 'string' ? r : null;
+    },
+    async create(key, value, ttl) {
+      return (await call(['SET', key, value, 'EX', ttl, 'NX'])) === 'OK';
+    },
+    async cas(key, prev, next, ttl) {
+      return Number(await call(['EVAL', CAS_LUA, 1, key, prev, next, ttl])) === 1;
+    },
+  };
+}
+
+type MemEntry = { value: string; expires: number };
+const g = globalThis as unknown as { __rooms?: Map<string, MemEntry> };
+
+function memoryStore(): Store {
+  const map = (g.__rooms ??= new Map());
+  const alive = (key: string) => {
+    const e = map.get(key);
+    if (!e) return undefined;
+    if (e.expires < Date.now()) {
+      map.delete(key);
+      return undefined;
+    }
+    return e;
+  };
+  return {
+    kind: 'memory',
+    async get(key) {
+      return alive(key)?.value ?? null;
+    },
+    async create(key, value, ttl) {
+      if (alive(key)) return false;
+      map.set(key, { value, expires: Date.now() + ttl * 1000 });
+      return true;
+    },
+    async cas(key, prev, next, ttl) {
+      const e = alive(key);
+      if (!e || e.value !== prev) return false;
+      map.set(key, { value: next, expires: Date.now() + ttl * 1000 });
+      return true;
+    },
+  };
+}
+
+let cached: Store | undefined;
+
+export function getStore(): Store {
+  if (cached) return cached;
+  const env = (globalThis as any).process?.env ?? {};
+  const url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
+  const token = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
+  cached = url && token ? redisStore(url, token) : memoryStore();
+  return cached;
+}
+
+/** Solo para tests. */
+export function setStore(s: Store | undefined) {
+  cached = s;
+}

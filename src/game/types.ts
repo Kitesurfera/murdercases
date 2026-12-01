@@ -1,0 +1,247 @@
+// Tipos compartidos por el cliente (React) y el servidor (función de Vercel).
+// Nada de este archivo puede depender del DOM.
+
+export const LANGS = ['es', 'en', 'fr', 'pt'] as const;
+export type Lang = (typeof LANGS)[number];
+
+export const ROLE_IDS = ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist'] as const;
+export type RoleId = (typeof ROLE_IDS)[number];
+
+export type Difficulty = 1 | 2 | 3 | 4;
+
+/** Texto en los cuatro idiomas (para contenido escrito a mano). */
+export type L = Record<Lang, string>;
+
+export type Block =
+  | { t: 'p'; text: string }
+  | { t: 'h'; text: string }
+  | { t: 'kv'; rows: [string, string][] }
+  | { t: 'table'; head: string[]; rows: string[][] }
+  | { t: 'chat'; msgs: { from: string; time: string; text: string; out?: boolean }[] }
+  | { t: 'log'; rows: { time: string; text: string }[] }
+  | { t: 'list'; items: string[] }
+  | { t: 'note'; text: string }
+  | { t: 'tip'; text: string };
+
+export type DocStyle = 'report' | 'phone' | 'terminal' | 'file' | 'letter' | 'notebook';
+
+export interface Doc {
+  style: DocStyle;
+  title: string;
+  blocks: Block[];
+}
+
+export interface Option {
+  id: string;
+  label: string;
+}
+
+interface TaskBase {
+  id: string;
+  role: RoleId;
+  title: string;
+  icon: string;
+  /** Ids de tareas que deben estar resueltas para desbloquear esta. */
+  requires?: string[];
+  /** Ids de pistas que se descubren al resolverla. */
+  reveals: string[];
+  hint?: string;
+}
+
+export interface ReadTask extends TaskBase {
+  kind: 'read';
+  doc: Doc;
+}
+
+export interface CodeTask extends TaskBase {
+  kind: 'code';
+  lock: string;
+  prompt: string;
+  answer: string;
+}
+
+export interface ChoiceTask extends TaskBase {
+  kind: 'choice';
+  question: string;
+  options: Option[];
+  answer: string;
+  doc?: Doc;
+}
+
+export interface SearchItem {
+  id: string;
+  emoji: string;
+  /** Posición en % del ancho / alto de la escena. */
+  x: number;
+  y: number;
+  label: string;
+}
+
+export interface SearchTask extends TaskBase {
+  kind: 'search';
+  prompt: string;
+  scene: { bg: [string, string]; props: string[]; items: SearchItem[] };
+}
+
+export interface ConfrontTask extends TaskBase {
+  kind: 'confront';
+  suspectId: string;
+  statement: string;
+  /** Id de la pista del tablón que contradice la declaración. */
+  answer: string;
+  reply: string;
+}
+
+export type Task = ReadTask | CodeTask | ChoiceTask | SearchTask | ConfrontTask;
+
+export interface Clue {
+  id: string;
+  text: string;
+  /** Las pistas privadas solo las ve el rol que las encuentra: hay que decirlas en voz alta. */
+  private?: boolean;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  role: string;
+  bio: string;
+  gender: 'f' | 'm';
+  avatar: number;
+}
+
+export interface GenParams {
+  seed: number;
+  difficulty: Difficulty;
+  minutes: number;
+  v: number;
+}
+
+export interface CaseRef {
+  id: string;
+  gen?: GenParams;
+}
+
+export interface Case {
+  id: string;
+  title: string;
+  tagline: string;
+  emoji: string;
+  place: string;
+  difficulty: Difficulty;
+  minutes: number;
+  tutorial?: boolean;
+  generated?: boolean;
+  intro: string[];
+  roleBriefs: Record<RoleId, string>;
+  victim: Person;
+  suspects: Person[];
+  methods: Option[];
+  motives: Option[];
+  solution: { suspectId: string; methodId: string; motiveId: string; story: string[] };
+  tasks: Task[];
+  clues: Record<string, Clue>;
+}
+
+// ---------- Estado de una sala (vive en Redis / memoria) ----------
+
+export interface Player {
+  id: string;
+  name: string;
+  color: number;
+  roles: RoleId[];
+  joinedAt: number;
+  seenAt: number;
+}
+
+export type Mark = 'cleared' | 'suspect';
+
+export interface Accusation {
+  by: string;
+  at: number;
+  suspectId: string;
+  methodId: string;
+  motiveId: string;
+  correct: boolean;
+}
+
+export interface LogEntry {
+  at: number;
+  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role';
+  by?: string;
+  task?: string;
+  role?: RoleId;
+  ok?: boolean;
+}
+
+export interface GameResult {
+  solved: boolean;
+  stars: number;
+  timeMs: number;
+  culpritOk: boolean;
+  methodOk: boolean;
+  motiveOk: boolean;
+  attempts: number;
+  hints: number;
+  mistakes: number;
+}
+
+export interface RoomState {
+  code: string;
+  rev: number;
+  createdAt: number;
+  updatedAt: number;
+  caseRef: CaseRef;
+  phase: 'lobby' | 'playing' | 'ended';
+  players: Player[];
+  startedAt?: number;
+  endedAt?: number;
+  solved: Record<string, { by: string; at: number }>;
+  hints: string[];
+  mistakes: number;
+  marks: Record<string, Mark>;
+  accusations: Accusation[];
+  log: LogEntry[];
+  result?: GameResult;
+}
+
+export type Action =
+  | { type: 'create'; caseRef: CaseRef; name?: string; tv?: boolean }
+  | { type: 'join'; name: string }
+  | { type: 'leave' }
+  | { type: 'rename'; name: string }
+  | { type: 'role'; role: RoleId; take: boolean }
+  | { type: 'autoAssign' }
+  | { type: 'start' }
+  | { type: 'ping' }
+  | { type: 'solve'; taskId: string; answer?: string | string[] }
+  | { type: 'hint'; taskId: string }
+  | { type: 'mark'; suspectId: string; mark: Mark | null }
+  | { type: 'accuse'; suspectId: string; methodId: string; motiveId: string };
+
+export interface ActionRequest {
+  code?: string;
+  playerId: string;
+  action: Action;
+}
+
+export interface ActionResponse {
+  ok: boolean;
+  error?: string;
+  state?: RoomState;
+  now: number;
+  /** Para 'solve' y 'accuse': si la respuesta era correcta. */
+  correct?: boolean;
+  storage?: 'redis' | 'memory';
+}
+
+export interface PollResponse {
+  changed: boolean;
+  state?: RoomState;
+  now: number;
+  error?: string;
+}
+
+export const MAX_PLAYERS = 6;
+export const MIN_PLAYERS = 2;
+export const MAX_ACCUSATIONS = 2;
