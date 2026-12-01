@@ -1,9 +1,11 @@
 import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
 import { ascensor7 } from './cases/ascensor7.js';
+import { ultimoBrindis } from './cases/ultimoBrindis.js';
 import { generateCase } from './gen/index.js';
 
 const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'ascensor-7': ascensor7,
+  'ultimo-brindis': ultimoBrindis,
 };
 
 const cache = new Map<string, Case>();
@@ -22,7 +24,8 @@ export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
   return c;
 }
 
-export const BUILTIN_REFS: CaseRef[] = [{ id: 'ascensor-7' }];
+/** Casos escritos a mano, en el orden en que aparecen. */
+export const BUILTIN_REFS: CaseRef[] = Object.keys(BUILTIN).map((id) => ({ id }));
 
 export interface UpcomingCase {
   id: string;
@@ -35,11 +38,6 @@ export interface UpcomingCase {
 
 /** Casos escritos a mano que llegarán en la fase de contenido. */
 export const UPCOMING: UpcomingCase[] = [
-  {
-    id: 'ultimo-brindis', emoji: '🥂', difficulty: 1, minutes: 25,
-    title: { es: 'El último brindis', en: 'The Last Toast', fr: 'Le dernier toast', pt: 'O último brinde' },
-    tagline: { es: 'Una boda en una bodega de La Rioja. Una copa envenenada.', en: 'A wedding in a Rioja winery. One poisoned glass.', fr: 'Un mariage dans une cave de la Rioja. Une coupe empoisonnée.', pt: 'Um casamento numa adega de La Rioja. Uma taça envenenada.' },
-  },
   {
     id: 'chef-cocina', emoji: '🔪', difficulty: 2, minutes: 35,
     title: { es: 'El chef no sale de la cocina', en: 'The Chef Never Leaves the Kitchen', fr: 'Le chef ne quitte jamais la cuisine', pt: 'O chef não sai da cozinha' },

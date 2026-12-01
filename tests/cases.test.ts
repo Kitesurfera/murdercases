@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ascensor7 } from '../src/game/cases/ascensor7';
+import { BUILTIN_REFS, UPCOMING, buildCase } from '../src/game/catalog';
 import { validateCase } from '../src/game/engine';
 import { generateCase, similarParams } from '../src/game/gen';
 import { buildSkeleton, candidates } from '../src/game/gen/skeleton';
@@ -9,6 +10,39 @@ describe('tutorial', () => {
   for (const lang of LANGS) {
     it(`is valid in ${lang}`, () => {
       expect(validateCase(ascensor7(lang))).toEqual([]);
+    });
+  }
+});
+
+describe('casos escritos a mano', () => {
+  for (const ref of BUILTIN_REFS) {
+    it(`${ref.id}: resoluble y coherente en los cuatro idiomas`, () => {
+      const base = buildCase(ref, 'es')!;
+      for (const lang of LANGS) {
+        const c = buildCase(ref, lang)!;
+        expect(validateCase(c)).toEqual([]);
+        // Misma estructura en todos los idiomas: solo cambian los textos.
+        expect(c.tasks.map((t) => `${t.id}:${t.kind}:${t.role}:${JSON.stringify((t as any).answer ?? null)}:${(t.requires ?? []).join(',')}:${t.reveals.join(',')}`)).toEqual(
+          base.tasks.map((t) => `${t.id}:${t.kind}:${t.role}:${JSON.stringify((t as any).answer ?? null)}:${(t.requires ?? []).join(',')}:${t.reveals.join(',')}`),
+        );
+        expect(c.solution).toMatchObject({ suspectId: base.solution.suspectId, methodId: base.solution.methodId, motiveId: base.solution.motiveId });
+        for (const [id, clue] of Object.entries(c.clues)) {
+          expect(clue.id).toBe(id);
+          expect(clue.text.length).toBeGreaterThan(10);
+          // Toda pista sale de alguna tarea
+          expect(c.tasks.some((t) => t.reveals.includes(id))).toBe(true);
+        }
+        for (const t of c.tasks) {
+          expect(t.title.length).toBeGreaterThan(2);
+          if (t.kind !== 'read') expect((t.hints ?? []).length).toBeGreaterThanOrEqual(2);
+          // El dibujo del cadáver enseña lo que dicen los hallazgos relevantes
+          if (t.kind === 'body') for (const z of t.answer) expect(t.marks?.some((m) => m.zone === z)).toBe(true);
+        }
+        // Las pistas del tablón con hora alimentan la cronología
+        expect(c.timelineTask && c.tasks.some((t) => t.id === c.timelineTask)).toBe(true);
+        expect(JSON.stringify(c)).not.toMatch(/undefined|\[object /);
+      }
+      expect(UPCOMING.some((u) => u.id === ref.id)).toBe(false);
     });
   }
 });

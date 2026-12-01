@@ -360,6 +360,9 @@ export function ClueBoard({ c, state, big }: { c: Case; state: RoomState; big?: 
   );
 }
 
+/** En la cronología la hora ya va a la izquierda: se quita si la pista empieza por ella («21:40 · …», «21 h 40 · …»). */
+const stripTime = (text: string) => text.replace(/^\d{1,2}(?::|h| h )\d{2}(?:\s?[–-]\s?\d{1,2}(?::|h| h )\d{2})?\s·\s/, '');
+
 export function Timeline({ c, state, big }: { c: Case; state: RoomState; big?: boolean }) {
   const { s, lang } = useT();
   if (!timelineUnlocked(c, state)) return <p className="notice">🔒 {s.play.timelineLocked}</p>;
@@ -376,7 +379,7 @@ export function Timeline({ c, state, big }: { c: Case; state: RoomState; big?: b
           <span className="tl-dot">{clue.tod ? '✝' : <RoleIcon role={task.role} />}</span>
           <span className="tl-text">
             {clue.tod && <b>{s.play.tod}. </b>}
-            {clue.text}
+            {stripTime(clue.text)}
           </span>
         </li>
       ))}

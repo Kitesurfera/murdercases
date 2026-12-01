@@ -228,6 +228,33 @@ try {
   const errors = [];
   for (const p of [A, B, TV]) p.on('pageerror', (e) => errors.push(e.message));
 
+  // CASES=ultimo-brindis,… (o CASES=all): solo juega esos casos escritos a mano, con dos móviles sin cuenta.
+  const ONLY = process.env.CASES;
+  if (ONLY) {
+    const { BUILTIN_REFS } = await vite.ssrLoadModule('/src/game/catalog.ts');
+    const ids = ONLY === 'all' ? BUILTIN_REFS.map((r) => r.id).filter((id) => id !== 'ascensor-7') : ONLY.split(',');
+    for (const [p, name, id] of [
+      [A, 'Ana', 'cases-aaaa'],
+      [B, 'Bea', 'cases-bbbb'],
+    ])
+      await p.addInitScript(
+        ([name, id]) => {
+          localStorage.setItem('expediente-nocturno:session', '{"guest":true}');
+          if (!localStorage.getItem('expediente-nocturno:v1'))
+            localStorage.setItem('expediente-nocturno:v1', JSON.stringify({ profile: { playerId: `${id}-${Date.now()}`, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+        },
+        [name, id],
+      );
+    for (const id of ids) {
+      const c = buildCase({ id }, 'es');
+      assert(c, `caso desconocido: ${id}`);
+      console.log(`«${c.title}» · ${c.tasks.length} tareas · tipos: ${[...new Set(c.tasks.map((t) => t.kind))].join(', ')}`);
+      await A.goto(`${BASE}/?open=${id}`);
+      await playFromSheet(A, B, c, id);
+    }
+  }
+
+  if (!ONLY) {
   // ================= 1. Tutorial =================
   const tutorial = buildCase({ id: 'ascensor-7' }, 'es');
   await A.goto(BASE);
@@ -389,8 +416,10 @@ try {
   assert(wiped === 0, 'al cerrar sesión el móvil olvida el progreso');
   console.log(`Cuenta: ${badgesA} chapas recuperadas en otro móvil; la sesión sobrevive a recargar.`);
 
+  }
+
   assert(errors.length === 0, `errores de página: ${errors.join(' | ')}`);
-  console.log('OK: tres partidas completas.');
+  console.log(ONLY ? `OK: ${ONLY === 'all' ? 'todos los casos escritos a mano' : ONLY} resueltos de principio a fin.` : 'OK: tres partidas completas.');
 } finally {
   await browser.close();
   await vite.close();
