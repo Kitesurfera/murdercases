@@ -1,7 +1,7 @@
 import type { AwardId, Lang, RoleId } from '../game/types';
 
 const es = {
-  brand: 'Expediente Nocturno',
+  brand: 'Murdercase',
   tagline: 'Casos de asesinato cooperativos. Cada móvil, un especialista.',
   tabs: { cases: 'Casos', achievements: 'Logros', settings: 'Ajustes' },
   join: {
@@ -313,7 +313,7 @@ const es = {
 export type Strings = typeof es;
 
 const en: Strings = {
-  brand: 'Night Case Files',
+  brand: 'Murdercase',
   tagline: 'Co-op murder cases. Every phone, a different specialist.',
   tabs: { cases: 'Cases', achievements: 'Badges', settings: 'Settings' },
   join: {
@@ -623,7 +623,7 @@ const en: Strings = {
 };
 
 const fr: Strings = {
-  brand: 'Dossiers de Nuit',
+  brand: 'Murdercase',
   tagline: 'Enquêtes criminelles coopératives. Chaque téléphone, un spécialiste.',
   tabs: { cases: 'Affaires', achievements: 'Insignes', settings: 'Réglages' },
   join: {
@@ -933,7 +933,7 @@ const fr: Strings = {
 };
 
 const pt: Strings = {
-  brand: 'Processo Noturno',
+  brand: 'Murdercase',
   tagline: 'Casos de homicídio cooperativos. Cada telemóvel, um especialista.',
   tabs: { cases: 'Casos', achievements: 'Insígnias', settings: 'Definições' },
   join: {

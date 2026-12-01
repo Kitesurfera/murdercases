@@ -2,6 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { AccountView } from '../game/account';
 import { local } from './storage';
+import { migrateKey } from './keys';
 
 export interface Session {
   token?: string;
@@ -17,11 +18,12 @@ interface ApiResult {
   account?: AccountView;
 }
 
-const KEY = 'expediente-nocturno:session';
+const KEY = 'murdercase:session';
 const listeners = new Set<() => void>();
 
 function load(): Session {
   try {
+    migrateKey('expediente-nocturno:session', KEY);
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     return typeof s === 'object' && s ? s : {};
   } catch {

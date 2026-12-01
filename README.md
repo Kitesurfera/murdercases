@@ -1,4 +1,4 @@
-# 🕵️ Expediente Nocturno
+# 🕵️ Murdercase
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 

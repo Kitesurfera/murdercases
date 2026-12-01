@@ -25,7 +25,7 @@ async function send(res: ServerResponse, response: Response) {
 // En `npm run dev`, sirve /api/game desde el propio servidor de Vite (sin Vercel CLI).
 function apiDevPlugin(): Plugin {
   return {
-    name: 'expediente-api-dev',
+    name: 'murdercase-api-dev',
     configureServer(server) {
       server.middlewares.use('/api/game', async (req, res) => {
         try {

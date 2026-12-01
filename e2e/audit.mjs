@@ -107,10 +107,10 @@ try {
     if (only && !only.includes(vp)) continue;
     const ctx = await browser.newContext({ ...opts, deviceScaleFactor: 1, locale: 'es-ES', permissions: ['camera', 'accelerometer', 'gyroscope'] });
     await ctx.addInitScript((id) => {
-      if (!sessionStorage.getItem('audit-auth')) localStorage.setItem('expediente-nocturno:session', '{"guest":true}');
-      if (!localStorage.getItem('expediente-nocturno:v1'))
+      if (!sessionStorage.getItem('audit-auth')) localStorage.setItem('murdercase:session', '{"guest":true}');
+      if (!localStorage.getItem('murdercase:v1'))
         localStorage.setItem(
-          'expediente-nocturno:v1',
+          'murdercase:v1',
           JSON.stringify({
             profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: true },
             badges: [{ room: 'ABCD', caseRef: { id: 'ascensor-7' }, difficulty: 1, minutes: 25, stars: 3, timeMs: 900000, hints: 1, mistakes: 0, roles: ['inspector'], team: ['Ana', 'Bea'], solvedAt: Date.now(), score: 2400 }],
@@ -128,7 +128,7 @@ try {
     await page.goto(BASE);
     await page.evaluate(() => {
       sessionStorage.setItem('audit-auth', '1');
-      localStorage.removeItem('expediente-nocturno:session');
+      localStorage.removeItem('murdercase:session');
     });
     await page.reload();
     await page.locator('.auth-card').waitFor();

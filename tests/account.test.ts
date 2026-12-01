@@ -104,3 +104,23 @@ describe('cuentas', () => {
     expect(mergeData(b, a).profile.name).toBe('Ana R.');
   });
 });
+
+describe('cambio de nombre a Murdercase', () => {
+  it('pasa los datos guardados con la clave antigua a la nueva sin pisar los nuevos', async () => {
+    const m = new Map<string, string>();
+    (globalThis as any).localStorage = {
+      getItem: (k: string) => (m.has(k) ? m.get(k)! : null),
+      setItem: (k: string, v: string) => void m.set(k, v),
+      removeItem: (k: string) => void m.delete(k),
+    };
+    const { migrateKey } = await import('../src/lib/keys');
+    m.set('expediente-nocturno:v1', '{"badges":[1]}');
+    migrateKey('expediente-nocturno:v1', 'murdercase:v1');
+    expect(m.get('murdercase:v1')).toBe('{"badges":[1]}');
+    expect(m.has('expediente-nocturno:v1')).toBe(false);
+    m.set('expediente-nocturno:v1', 'viejo');
+    migrateKey('expediente-nocturno:v1', 'murdercase:v1');
+    expect(m.get('murdercase:v1')).toBe('{"badges":[1]}');
+    delete (globalThis as any).localStorage;
+  });
+});

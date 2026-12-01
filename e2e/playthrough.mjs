@@ -239,9 +239,9 @@ try {
     ])
       await p.addInitScript(
         ([name, id]) => {
-          localStorage.setItem('expediente-nocturno:session', '{"guest":true}');
-          if (!localStorage.getItem('expediente-nocturno:v1'))
-            localStorage.setItem('expediente-nocturno:v1', JSON.stringify({ profile: { playerId: `${id}-${Date.now()}`, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+          localStorage.setItem('murdercase:session', '{"guest":true}');
+          if (!localStorage.getItem('murdercase:v1'))
+            localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: `${id}-${Date.now()}`, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
         },
         [name, id],
       );
@@ -348,8 +348,8 @@ try {
   await shot(A, 'puntuacion');
   await TV.locator('.result').waitFor({ timeout: 8000 });
 
-  const localA = await A.evaluate(() => JSON.parse(localStorage.getItem('expediente-nocturno:v1')));
-  const localB = await B.evaluate(() => JSON.parse(localStorage.getItem('expediente-nocturno:v1')));
+  const localA = await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')));
+  const localB = await B.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')));
   assert(localA.badges.length === 1 && localB.badges.length === 1, 'una chapa por móvil');
   assert(typeof localA.badges[0].score === 'number' && localA.badges[0].score > 0, 'la chapa guarda la puntuación');
   assert(localA.assigned[0].ref.id === localB.assigned[0].ref.id, 'mismo caso nuevo en los dos móviles');
@@ -362,7 +362,7 @@ try {
   await A.getByRole('button', { name: /Abrir el nuevo caso/ }).click();
   await playFromSheet(A, B, gen, 'generado');
 
-  const after = await A.evaluate(() => JSON.parse(localStorage.getItem('expediente-nocturno:v1')));
+  const after = await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')));
   assert(after.badges.length === 2, 'dos chapas');
   assert(after.assigned.length === 2, 'otro caso nuevo asignado');
   console.log('Segundo caso nuevo', after.assigned[0].ref.id, JSON.stringify(after.assigned[0].ref.gen));
@@ -373,7 +373,7 @@ try {
   const legend = buildCase(legRef, 'es');
   console.log(`Leyenda: «${legend.title}» · ${legend.tasks.length} tareas · tipos: ${[...new Set(legend.tasks.map((t) => t.kind))].join(', ')}`);
   await A.evaluate((ref) => {
-    const k = 'expediente-nocturno:v1';
+    const k = 'murdercase:v1';
     const d = JSON.parse(localStorage.getItem(k));
     d.assigned.unshift({ ref, from: ref, createdAt: Date.now() });
     localStorage.setItem(k, JSON.stringify(d));
@@ -386,7 +386,7 @@ try {
   await shot(A, 'logros');
 
   // ================= 4. La cuenta guarda el progreso =================
-  const badgesA = await A.evaluate(() => JSON.parse(localStorage.getItem('expediente-nocturno:v1')).badges.length);
+  const badgesA = await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')).badges.length);
   await A.waitForTimeout(1500); // deja terminar la sincronización
   const ctxC = await browser.newContext(phone);
   const C = await ctxC.newPage();
@@ -412,7 +412,7 @@ try {
   await C.locator('[data-act="logout"]').click();
   await confirmOk(C);
   await C.locator('.auth-card').waitFor();
-  const wiped = await C.evaluate(() => JSON.parse(localStorage.getItem('expediente-nocturno:v1')).badges.length);
+  const wiped = await C.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')).badges.length);
   assert(wiped === 0, 'al cerrar sesión el móvil olvida el progreso');
   console.log(`Cuenta: ${badgesA} chapas recuperadas en otro móvil; la sesión sobrevive a recargar.`);
 

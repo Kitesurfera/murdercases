@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AssignedCase, BadgeEntry, LastRoom, Profile, SyncData } from '../game/account';
 import { LANGS, type Lang } from '../game/types';
+import { migrateKey } from './keys';
 
 export type { AssignedCase, BadgeEntry, Profile } from '../game/account';
 
@@ -14,7 +15,7 @@ export interface LocalData {
   lastRoom?: LastRoom;
 }
 
-const KEY = 'expediente-nocturno:v1';
+const KEY = 'murdercase:v1';
 
 function randomId() {
   const c = (globalThis as any).crypto;
@@ -32,6 +33,7 @@ function fresh(): LocalData {
 }
 
 function load(): LocalData {
+  migrateKey('expediente-nocturno:v1', KEY);
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fresh();

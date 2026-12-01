@@ -23,9 +23,9 @@ const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' });
   await ctx.addInitScript((id) => {
-    localStorage.setItem('expediente-nocturno:session', '{"guest":true}');
-    if (!localStorage.getItem('expediente-nocturno:v1'))
-      localStorage.setItem('expediente-nocturno:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+    localStorage.setItem('murdercase:session', '{"guest":true}');
+    if (!localStorage.getItem('murdercase:v1'))
+      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
   }, A);
   const page = await ctx.newPage();
   const errors = [];

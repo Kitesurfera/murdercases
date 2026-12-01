@@ -78,7 +78,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
     prevOpen.current = now;
   }, [openIds]);
 
-  const briefKey = `en:briefed:${state.code}`;
+  const briefKey = `mc:briefed:${state.code}`;
   const [briefing, setBriefing] = useState(() => {
     try {
       return !localStorage.getItem(briefKey);

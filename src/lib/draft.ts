@@ -3,7 +3,9 @@
 // tarea, para que recargar la página o volver a la app te deje exactamente donde estabas.
 import { createContext, useContext, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 
-const PREFIX = 'en:draft:';
+const PREFIX = 'mc:draft:';
+/** Prefijo de cuando la app se llamaba «Expediente Nocturno»: esos borradores se borran. */
+const OLD_PREFIX = 'en:draft:';
 const TTL = 24 * 3600_000;
 
 /** Ámbito de los borradores: el código de sala, o «sala:tarea» dentro de una tarea. */
@@ -48,7 +50,8 @@ export function purgeDrafts() {
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
-      if (k?.startsWith(PREFIX)) read(k);
+      if (k?.startsWith(OLD_PREFIX)) localStorage.removeItem(k);
+      else if (k?.startsWith(PREFIX)) read(k);
     }
   } catch {
     /* nada */

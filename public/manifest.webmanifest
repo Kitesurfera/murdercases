@@ -1,6 +1,6 @@
 {
-  "name": "Expediente Nocturno",
-  "short_name": "Expediente",
+  "name": "Murdercase",
+  "short_name": "Murdercase",
   "description": "Juego cooperativo de casos de asesinato: cada móvil, un especialista.",
   "start_url": "/",
   "display": "standalone",

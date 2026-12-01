@@ -184,7 +184,7 @@ function CasesTab() {
         {shown.map((it) => (
           <button key={it.ref.id} className="folder" onClick={() => setOpen(it)}>
             <div className="folder-tab">
-              {s.cases.file} {it.ref.gen ? it.ref.id.slice(4, 9).toUpperCase() : '4127'}
+              {s.cases.file} {it.ref.gen ? it.ref.id.slice(4, 9).toUpperCase() : fileNo(it.ref.id)}
             </div>
             <div className="folder-body">
               <div className="folder-emoji">{it.c.emoji}</div>
@@ -230,6 +230,14 @@ function CasesTab() {
       <CaseSheet item={open} onClose={() => setOpen(null)} />
     </>
   );
+}
+
+/** Número de expediente fijo para cada caso escrito a mano (el tutorial conserva el suyo). */
+function fileNo(id: string) {
+  if (id === 'ascensor-7') return '4127';
+  let h = 7;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9000;
+  return String(1000 + h);
 }
 
 function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => void }) {
