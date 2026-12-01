@@ -25,6 +25,15 @@ const shot = async (page, name) => {
   await page.waitForTimeout(400); // deja terminar las animaciones de entrada
   await page.screenshot({ path: `${SHOTS}${String(++shotN).padStart(2, '0')}-${name}.png` });
 };
+/** Entra en la partida: espera la cabecera y cierra el informe inicial. */
+async function enterPlay(page) {
+  await page.locator('.play-head').waitFor();
+  await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+}
+async function confirmOk(page) {
+  await page.locator('[data-act="confirm-ok"]').click();
+}
+
 function assert(cond, msg) {
   if (!cond) throw new Error(`ASSERT: ${msg}`);
 }
@@ -178,6 +187,7 @@ async function accuse(A, c) {
   await A.locator('.accuse .option', { hasText: pick(c.methods, c.solution.methodId).label }).click();
   await A.locator('.accuse .option', { hasText: pick(c.motives, c.solution.motiveId).label }).click();
   await A.getByRole('button', { name: /Presentar la acusación/ }).click();
+  await confirmOk(A);
 }
 
 /** A abre la sala desde la ficha del caso ya visible, B se une, A acusa. */
@@ -192,7 +202,8 @@ async function playFromSheet(A, B, c, tag) {
   await A.locator('.role-card', { hasText: 'Inspector/a jefe' }).click();
   await A.locator('.role-card.mine', { hasText: 'Inspector/a jefe' }).waitFor();
   await A.getByRole('button', { name: /Empezar la investigación/ }).click();
-  await B.locator('.play-head').waitFor();
+  await enterPlay(A);
+  await enterPlay(B);
   await solveAll(A, B, c);
   console.log(`${tag}: todas las tareas resueltas`);
   await A.getByRole('button', { name: /Tablón/ }).click();
@@ -239,8 +250,8 @@ try {
   await A.locator('.role-card.mine', { hasText: 'Inspector/a jefe' }).waitFor();
   await shot(A, 'sala-espera');
   await B.getByRole('button', { name: /Empezar la investigación/ }).click();
-  await A.locator('.play-head').waitFor();
-  await B.locator('.play-head').waitFor();
+  await enterPlay(A);
+  await enterPlay(B);
 
   // Ayudas progresivas: B pide dos niveles en una tarea con ayudas (si no hay ninguna abierta, lee un documento antes).
   let hinted = false;
@@ -255,8 +266,10 @@ try {
         if (!t?.hints?.length) continue;
         await B.locator(`.task-card[data-task="${id}"]`).click();
         await B.locator('[data-act="hint"]').click();
+        await confirmOk(B);
         await B.locator('.hint-box p').first().waitFor();
         await B.locator('[data-act="hint"]').click();
+        await confirmOk(B);
         await B.locator('.hint-box p').nth(1).waitFor();
         await shot(B, 'ayudas');
         await B.locator('.sheet .icon-btn').click();

@@ -7,6 +7,9 @@ import '@fontsource/courier-prime/latin.css';
 import '@fontsource/permanent-marker/latin.css';
 import './styles.css';
 import { App } from './App';
+import { installAudioUnlock } from './lib/sfx';
+
+installAudioUnlock();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -29,6 +29,18 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 
 Idiomas: español, inglés, francés y portugués (en **Ajustes**). La interfaz, el tutorial y los casos generados están traducidos.
 
+### Detalles pensados para jugar con el móvil en la mano
+
+- **Informe inicial**: al empezar, cada móvil muestra el parte del caso tecleado a máquina y la misión de sus roles.
+- **Tareas ordenadas**: primero las abiertas, luego las bloqueadas (con quién tiene que desbloquearlas) y las resueltas plegadas. La misión del rol se pliega sola tras la primera tarea resuelta. Cada chip de rol y la pestaña **Tareas** muestran cuántas quedan abiertas.
+- **Avisos**: cuando otro jugador desbloquea una tarea tuya, sale un aviso con sonido.
+- **Sonidos** sintetizados (sin archivos): teclas, aciertos, errores, pistas, sello… Sirven de respuesta en el iPhone, donde Safari no vibra. Se apagan en **Ajustes**.
+- **Volver a la sala**: si se cierra la app o se bloquea el móvil, la portada ofrece volver a la partida en curso.
+- **Confirmaciones propias** (pedir ayuda, ver la solución, acusar), con el aspecto del juego en vez del diálogo del sistema.
+- **iPhone a pantalla completa**: respeta la isla dinámica y la barra de inicio, botones de al menos 44 px, y una versión compacta en horizontal. Se puede añadir a la pantalla de inicio.
+- **Pantalla compartida** ajustada a la tele: cabe entera en 720p y 1080p, sin desplazamiento.
+- **Accesibilidad**: contraste AA, etiquetas para lectores de pantalla y movimiento reducido si el sistema lo pide.
+
 ## Realidad aumentada
 
 Safari en iPhone **no soporta WebXR**, que es el estándar de RA en la web, y 8th Wall cerró en 2026. Se valoraron todas las alternativas:
@@ -81,6 +93,12 @@ npm test
 npm run e2e
 ```
 
+```bash
+npm run audit
+```
+
+`npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
+
 `npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, el caso nuevo que asigna la central y un caso Leyenda con todos los minijuegos. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
 
 ## Despliegue en Vercel
@@ -118,7 +136,9 @@ src/ar/orientation.ts    Matemática del giroscopio (W3C) y permisos de iOS
 src/ar/ArLens.tsx        Lente RA a pantalla completa
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/ar/DioramaView.tsx   model-viewer: AR Quick Look / WebXR / 3D
-src/ui/                  Chapas SVG, fichas policiales, documentos, modales
+src/ui/                  Chapas SVG, fichas policiales, documentos, modales y confirmaciones
+src/lib/sfx.ts           Efectos de sonido con Web Audio
+e2e/                     Partidas completas, lente RA y auditoría de pantallas
 src/i18n/strings.ts      Textos de la interfaz (4 idiomas)
 ```
 
@@ -133,4 +153,5 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 3 | Minijuegos por rol: autopsia, huellas, cifrados, interrogatorios con nervios, CCTV fotograma a fotograma | ✅ |
 | 4 | Realidad aumentada en iPhone y Android: lente con cámara y giroscopio (luz UV) y maqueta 3D en la mesa (AR Quick Look / WebXR) | ✅ |
 | 5 | Casos escritos a mano: *El último brindis*, *El chef no sale de la cocina*, *La función debe continuar*, *La maldición de la sala 12*, *Carnaval*, *Faro de Punta Negra*, *Código Medianoche*, *Cinta VHS, 1987* | ⏳ |
-| 6 | Pulido: sonido ambiente, modo sin conexión, más idiomas | ⏳ |
+| — | Pulido de usabilidad: informe inicial, avisos, sonidos, volver a la sala, horizontal, tele, accesibilidad | ✅ |
+| 6 | Sonido ambiente, modo sin conexión, más idiomas | ⏳ |

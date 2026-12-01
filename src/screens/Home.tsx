@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BUILTIN_REFS, UPCOMING, buildCase } from '../game/catalog';
-import { LANGS, type Case, type CaseRef, type Difficulty, type Lang } from '../game/types';
+import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
 import { useT, formatDuration } from '../i18n';
 import { LANG_NAMES } from '../i18n/strings';
 import { health, sendAction } from '../lib/api';
 import { navigate, query, usePath } from '../lib/router';
 import { RANK_THRESHOLDS, local, rankIndex, useLocal, type BadgeEntry } from '../lib/storage';
 import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
-import { Sheet, Toasts, toast } from '../ui/Kit';
+import { Overlays, Sheet, askConfirm, toast } from '../ui/Kit';
 
 type Tab = 'cases' | 'achievements' | 'settings';
 
@@ -38,7 +38,49 @@ export function Home() {
           </button>
         ))}
       </nav>
-      <Toasts />
+      <Overlays />
+    </div>
+  );
+}
+
+/** Si cerraste la app en mitad de una partida, un atajo para volver. */
+function ResumeBanner() {
+  const { s, lang } = useT();
+  const { lastRoom, profile } = useLocal();
+  const [info, setInfo] = useState<{ code: string; title: string; emoji: string } | null>(null);
+  useEffect(() => {
+    if (!lastRoom || Date.now() - lastRoom.at > 8 * 3600_000) return;
+    let alive = true;
+    fetch(`/api/game?code=${lastRoom.code}`)
+      .then((r) => r.json() as Promise<PollResponse>)
+      .then((j) => {
+        if (!alive) return;
+        const st = j.state;
+        if (!st || st.phase === 'ended' || !st.players.some((p) => p.id === profile.playerId)) {
+          local.setLastRoom(null);
+          return;
+        }
+        const c = buildCase(st.caseRef, lang);
+        if (c) setInfo({ code: st.code, title: c.title, emoji: c.emoji });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [lastRoom?.code, lang]);
+  if (!info) return null;
+  return (
+    <div className="resume">
+      <span className="big-emoji">{info.emoji}</span>
+      <div className="resume-main">
+        <div className="muted small">{s.join.resumeTitle}</div>
+        <b>
+          {info.title} · {info.code}
+        </b>
+      </div>
+      <button className="btn btn-primary btn-sm" data-act="resume" onClick={() => navigate(`/room/${info.code}`)}>
+        {s.join.resume}
+      </button>
     </div>
   );
 }
@@ -117,10 +159,11 @@ function CasesTab() {
 
   return (
     <>
+      <ResumeBanner />
       <JoinBox />
       <div className="chips" role="tablist">
         {([0, 1, 2, 3, 4] as const).map((d) => (
-          <button key={d} className={`chip ${filter === d ? 'active' : ''}`} onClick={() => setFilter(d)}>
+          <button key={d} role="tab" aria-selected={filter === d} className={`chip ${filter === d ? 'active' : ''}`} onClick={() => setFilter(d)}>
             {d === 0 ? s.cases.all : s.diff[d]}
           </button>
         ))}
@@ -382,6 +425,17 @@ function SettingsTab() {
         </div>
       </section>
       <section>
+        <h3>{s.settings.sound}</h3>
+        <div className="seg">
+          <button className={profile.sound ? 'active' : ''} onClick={() => local.setProfile({ sound: true })}>
+            🔊 {s.settings.on}
+          </button>
+          <button className={!profile.sound ? 'active' : ''} onClick={() => local.setProfile({ sound: false })}>
+            🔇 {s.settings.off}
+          </button>
+        </div>
+      </section>
+      <section>
         <h3>{s.settings.server}</h3>
         <p className="muted">
           {storage === 'redis' ? `🟢 ${s.settings.storageRedis}` : storage === 'memory' ? `🟡 ${s.settings.storageMemory}` : '…'}
@@ -390,8 +444,8 @@ function SettingsTab() {
       <section>
         <button
           className="btn btn-danger"
-          onClick={() => {
-            if (confirm(s.settings.resetConfirm)) local.reset();
+          onClick={async () => {
+            if (await askConfirm(s.settings.resetConfirm, { danger: true, ok: s.settings.reset })) local.reset();
           }}
         >
           {s.settings.reset}

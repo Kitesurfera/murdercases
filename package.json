@@ -12,7 +12,8 @@
     "test": "vitest run",
     "e2e": "node e2e/playthrough.mjs",
     "e2e:ar": "node e2e/ar-lens.mjs",
-    "dev:https": "HTTPS=1 vite --host"
+    "dev:https": "HTTPS=1 vite --host",
+    "audit": "node e2e/audit.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"
@@ -36,6 +37,7 @@
     "@types/three": "^0.183.1",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "axe-core": "^4.14.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rng } from '../game/rng';
 import { useT } from '../i18n';
-import { buzz } from '../ui/Kit';
+import { buzz, feedback } from '../ui/Kit';
 import { angleTo, basisFromEuler, dirFrom, headingOf, project, screenAngle, smooth, type Basis } from './orientation';
 
 export interface LensItem {
@@ -150,7 +150,7 @@ export function ArLens({
     const el = elRefs.current.get(id);
     if (foundRef.current.includes(id) || el?.dataset.lit !== '1') return;
     setFlash((n) => n + 1);
-    buzz([40, 30, 60]);
+    feedback('shutter', [40, 30, 60]);
     onFind(id);
   };
 

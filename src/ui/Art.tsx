@@ -36,7 +36,7 @@ export function DiffPips({ level, label }: { level: Difficulty; label?: string }
 }
 
 /** Silueta de ficha policial. No revela rasgos físicos que sean pistas (pelo, altura…). */
-export function Mugshot({ seed, name, size = 84, marked }: { seed: number; name?: string; size?: number; marked?: 'cleared' | 'suspect' }) {
+export function Mugshot({ seed, name, label, size = 84, marked }: { seed: number; name?: string; label?: string; size?: number; marked?: 'cleared' | 'suspect' }) {
   const hairStyles = [
     'M30 34 Q50 14 70 34 L70 40 Q50 30 30 40 Z',
     'M28 40 Q30 14 50 16 Q70 14 72 40 L72 62 L66 62 L66 38 Q50 28 34 38 L34 62 L28 62 Z',
@@ -49,7 +49,7 @@ export function Mugshot({ seed, name, size = 84, marked }: { seed: number; name?
   const id = useId();
   return (
     <div className={`mugshot ${marked ?? ''}`} style={{ width: size }}>
-      <svg viewBox="0 0 100 110" width={size} height={size * 1.1} role="img" aria-label={name ?? ''}>
+      <svg viewBox="0 0 100 110" width={size} height={size * 1.1} {...(name || label ? { role: 'img', 'aria-label': name ?? label } : { 'aria-hidden': true })}>
         <defs>
           <linearGradient id={`${id}-bg`} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor={tint} />

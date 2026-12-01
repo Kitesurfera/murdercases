@@ -1,4 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useT } from '../i18n';
+import { sfx, type Sfx } from '../lib/sfx';
 import { local } from '../lib/storage';
 
 export function Sheet({ open, onClose, children, title, wide }: { open: boolean; onClose: () => void; children: ReactNode; title?: ReactNode; wide?: boolean }) {
@@ -19,11 +21,11 @@ export function Sheet({ open, onClose, children, title, wide }: { open: boolean;
       <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
           <div className="sheet-title">{title}</div>
-          <button className="icon-btn" onClick={onClose} aria-label="close">
-            ✕
-          </button>
+          <CloseButton onClick={onClose} />
         </div>
-        <div className="sheet-body">{children}</div>
+        <div className="sheet-body" tabIndex={0}>
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -60,6 +62,81 @@ export function Toasts() {
       ))}
     </div>
   );
+}
+
+function CloseButton({ onClick }: { onClick: () => void }) {
+  const { s } = useT();
+  return (
+    <button className="icon-btn" onClick={onClick} aria-label={s.play.close} data-act="close">
+      ✕
+    </button>
+  );
+}
+
+// ---------- Confirmación con la estética del juego (en vez de confirm() nativo) ----------
+
+type Ask = { id: number; text: string; danger?: boolean; ok?: string; resolve: (v: boolean) => void };
+let askId = 0;
+const askListeners = new Set<(a: Ask) => void>();
+
+export function askConfirm(text: string, opts: { danger?: boolean; ok?: string } = {}): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (!askListeners.size) return resolve(window.confirm(text));
+    const a = { id: ++askId, text, resolve, ...opts };
+    askListeners.forEach((l) => l(a));
+  });
+}
+
+function ConfirmHost() {
+  const { s } = useT();
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const okRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const l = (a: Ask) => setAsk(a);
+    askListeners.add(l);
+    return () => {
+      askListeners.delete(l);
+    };
+  }, []);
+  useEffect(() => {
+    if (ask) okRef.current?.focus();
+  }, [ask]);
+  if (!ask) return null;
+  const done = (v: boolean) => {
+    ask.resolve(v);
+    setAsk(null);
+  };
+  return (
+    <div className="confirm-backdrop" onClick={() => done(false)}>
+      <div className="confirm paper" role="alertdialog" aria-modal aria-label={ask.text} onClick={(e) => e.stopPropagation()}>
+        <p>{ask.text}</p>
+        <div className="row">
+          <button className="btn btn-ghost confirm-cancel" data-act="confirm-cancel" onClick={() => done(false)}>
+            {s.common.cancel}
+          </button>
+          <button ref={okRef} className={`btn ${ask.danger ? 'btn-danger' : 'btn-primary'}`} style={{ flex: 1 }} data-act="confirm-ok" onClick={() => done(true)}>
+            {ask.ok ?? s.common.ok}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Avisos + confirmaciones: se monta una vez por pantalla. */
+export function Overlays() {
+  return (
+    <>
+      <Toasts />
+      <ConfirmHost />
+    </>
+  );
+}
+
+/** Respuesta física y sonora: vibra donde se puede (Android) y suena (también en iPhone). */
+export function feedback(kind: Sfx, pattern?: number | number[]) {
+  sfx(kind);
+  if (pattern !== undefined) buzz(pattern);
 }
 
 export function buzz(pattern: number | number[]) {

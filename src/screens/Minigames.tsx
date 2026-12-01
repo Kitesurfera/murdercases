@@ -5,7 +5,7 @@ import type { BodyTask, BodyZone, Case, CipherTask, FramesTask, InterviewTask, P
 import { useT } from '../i18n';
 import { Mugshot } from '../ui/Art';
 import { Fingerprint } from '../ui/Fingerprint';
-import { buzz } from '../ui/Kit';
+import { feedback } from '../ui/Kit';
 
 type Submit<T> = (a: T) => Promise<boolean>;
 
@@ -42,7 +42,7 @@ export function BodyExam({ task, solved, onSubmit }: { task: BodyTask; solved: b
   const open = (z: BodyZone) => {
     setCurrent(z);
     if (!examined.includes(z)) setExamined((xs) => [...xs, z]);
-    buzz(10);
+    feedback('tap', 10);
   };
   const toggle = (z: BodyZone) => !solved && setMarked((xs) => (xs.includes(z) ? xs.filter((x) => x !== z) : [...xs, z]));
   const submit = async () => {
@@ -343,7 +343,8 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
     setSeq(next);
     const r = simulateInterview(task, next);
     if (r.ok || r.failed) {
-      buzz(r.ok ? [30, 40, 60] : [200, 80, 200]);
+      if (r.ok) feedback('success', [30, 40, 60]);
+      else feedback('error', [200, 80, 200]);
       await onSubmit(next);
     }
   };

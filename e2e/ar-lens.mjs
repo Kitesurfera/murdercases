@@ -33,6 +33,7 @@ try {
   }, A);
   await page.goto(`${BASE}/room/${code}`);
   await page.locator('.play-head').waitFor();
+  await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
   await page.locator('.role-chips .chip', { hasText: 'Criminalista' }).click();
 
   // Abrir el maletín con el código que indique la propia tarea (el e2e lo lee del caso con Vite).

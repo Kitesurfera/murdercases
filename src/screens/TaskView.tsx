@@ -6,7 +6,7 @@ import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { Mugshot } from '../ui/Art';
 import { DocView } from '../ui/Doc';
-import { Sheet, buzz, toast } from '../ui/Kit';
+import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
 import { ArLens } from '../ar/ArLens';
 import { Loading } from '../ui/Kit';
@@ -31,9 +31,9 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
       toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
       return false;
     }
-    if (r.correct) buzz([30, 40, 60]);
+    if (r.correct) feedback('success', [30, 40, 60]);
     else {
-      buzz([120, 60, 120]);
+      feedback('error', [120, 60, 120]);
       if (task.kind !== 'search' && task.kind !== 'interview') toast(s.play.wrong, 'bad');
     }
     return !!r.correct;
@@ -41,7 +41,7 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
   const askHint = async () => {
     const isSolution = level + 1 > written.length;
     const pts = isSolution ? SOLUTION_COST : HINT_COST;
-    if (!confirm(f(isSolution ? s.play.solutionConfirm : s.play.hintCostConfirm, { pts }))) return;
+    if (!(await askConfirm(f(isSolution ? s.play.solutionConfirm : s.play.hintCostConfirm, { pts })))) return;
     const r = await act({ type: 'hint', taskId: task.id });
     if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
   };
@@ -347,7 +347,7 @@ function SearchScene({ task, solved, reveal, onComplete }: { task: SearchTask; s
                 if (isFound || lit) return;
                 setFound((xs) => [...xs, it.id]);
                 setFlash((n) => n + 1);
-                buzz(40);
+                feedback('shutter', 40);
               }}
             >
               <span className="ev-emoji">{it.emoji}</span>
@@ -387,7 +387,7 @@ function Order({ task, solved, onSubmit }: { task: OrderTask; solved: boolean; o
   const tap = (id: string) => {
     if (solved) return;
     setSeq((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
-    buzz(15);
+    feedback('tap', 15);
   };
   const submit = async () => {
     setBusy(true);

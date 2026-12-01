@@ -1065,6 +1065,29 @@ h4 {
 .mission-head b {
   font-weight: 400;
 }
+summary.mission-head {
+  cursor: pointer;
+  list-style: none;
+  min-height: 40px;
+}
+summary.mission-head::-webkit-details-marker {
+  display: none;
+}
+.mission-more {
+  margin-left: auto;
+  font-family: var(--font-type);
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mission-more::after {
+  content: '▾';
+  transition: transform 0.2s;
+}
+.mission[open] .mission-more::after {
+  transform: rotate(180deg);
+}
 .task-list {
   list-style: none;
   padding: 0;
@@ -2717,4 +2740,319 @@ h4 {
   bottom: 12px;
   translate: -50% 0;
   white-space: nowrap;
+}
+
+/* ---------- Pulido: táctil, zonas seguras, accesibilidad ---------- */
+button,
+a,
+input,
+select,
+label {
+  touch-action: manipulation;
+}
+.chip {
+  min-height: 44px;
+}
+.btn-sm {
+  min-height: 42px;
+}
+.zone {
+  width: 44px;
+  height: 44px;
+}
+.tag-tutorial {
+  background: #2457d6;
+}
+.paper .muted,
+.speech .muted,
+.finding .muted {
+  color: #5f5340;
+}
+/* Barra de estado del iPhone (app en pantalla de inicio) y laterales en horizontal */
+.hero {
+  padding-top: calc(34px + env(safe-area-inset-top));
+}
+.mini-head,
+.play-head {
+  padding-top: calc(10px + env(safe-area-inset-top));
+}
+.tv-head {
+  padding-top: calc(16px + env(safe-area-inset-top));
+}
+.app {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.tv {
+  padding-left: max(24px, env(safe-area-inset-left));
+  padding-right: max(24px, env(safe-area-inset-right));
+}
+.sheet {
+  max-height: calc(94dvh - env(safe-area-inset-top));
+}
+.toasts {
+  top: calc(12px + env(safe-area-inset-top));
+}
+/* Acción principal fija en la sala de espera */
+.sticky-cta {
+  position: sticky;
+  bottom: 0;
+  margin: 18px -16px 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(#0b0d1000, #0b0d10 30%);
+  z-index: 5;
+}
+/* Confirmación */
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: #000c;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  animation: fade 0.15s;
+}
+.confirm {
+  width: min(100%, 380px);
+  animation: stamp 0.25s ease-out;
+  transform: rotate(-0.6deg);
+}
+.confirm p {
+  font-size: 1.05rem;
+  margin-bottom: 16px;
+}
+.confirm .btn-ghost {
+  color: var(--paper-ink);
+  border-color: #0003;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Pulido: informe inicial, contadores, tareas resueltas, banner de partida ---------- */
+.briefing {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  background: #000d;
+  display: grid;
+  place-items: center;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  animation: fade 0.2s;
+}
+.briefing-card {
+  width: min(100%, 520px);
+  position: relative;
+  padding: 20px 18px 16px;
+  transform: rotate(-0.4deg);
+}
+.briefing-stamp {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  font-family: var(--font-head);
+  letter-spacing: 0.12em;
+  color: var(--red);
+  border: 3px solid var(--red);
+  border-radius: 6px;
+  padding: 2px 8px;
+  transform: rotate(8deg);
+  opacity: 0.8;
+}
+.briefing-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.briefing-head h2 {
+  font-size: 2rem;
+  line-height: 1;
+}
+.briefing-text {
+  white-space: pre-wrap;
+  display: grid;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  cursor: pointer;
+}
+.briefing-text > span {
+  grid-area: 1 / 1;
+}
+.briefing-text .ghost {
+  visibility: hidden;
+}
+.briefing-roles:not(.shown) {
+  visibility: hidden;
+}
+.briefing-roles.shown {
+  animation: fade 0.4s;
+}
+.caret {
+  animation: pulse 0.8s infinite;
+}
+.briefing-roles {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 6px;
+  animation: rise 0.3s;
+}
+.briefing-role {
+  border-left: 4px solid var(--red);
+  padding: 4px 10px;
+  background: #0000000d;
+}
+.briefing-role p {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+}
+.chip-count {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--red);
+  color: #fff;
+  margin-left: 2px;
+}
+.dot-badge.calm {
+  background: var(--tape);
+  color: #111;
+}
+.done-tasks summary {
+  cursor: pointer;
+  font-family: var(--font-head);
+  letter-spacing: 0.05em;
+  font-size: 1.1rem;
+  color: var(--ink-dim);
+  padding: 6px 0;
+}
+.resume {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: linear-gradient(90deg, #2a1216, var(--panel));
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.resume .big-emoji {
+  font-size: 2rem;
+}
+.resume-main {
+  flex: 1;
+  min-width: 0;
+}
+.resume-main b {
+  font-family: var(--font-head);
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+  font-weight: 400;
+}
+
+/* ---------- Móvil en horizontal: todo más compacto y aprovechando el ancho ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --tabbar-h: 46px;
+  }
+  .app {
+    max-width: 920px;
+  }
+  .tabbar button {
+    flex-direction: row;
+    gap: 8px;
+    max-width: 200px;
+  }
+  .tabbar .dot-badge {
+    position: static;
+  }
+  .hero {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  .brand {
+    font-size: 2.4rem;
+  }
+  .tagline {
+    margin: 4px auto 10px;
+  }
+  .play-head {
+    padding-top: calc(6px + env(safe-area-inset-top));
+    padding-bottom: 6px;
+  }
+  .play-sub {
+    padding-top: 4px;
+  }
+  .role-chips {
+    padding-top: 6px;
+  }
+  .task-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .task-list li {
+    margin: 0;
+  }
+  .sheet-backdrop {
+    align-items: stretch;
+  }
+  .sheet {
+    max-width: 920px;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .sheet-head {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .sheet-title {
+    font-size: 1.3rem;
+  }
+  .briefing-card {
+    width: min(100%, 720px);
+  }
+}
+
+/* Pantalla compartida durante la partida: cabe entera en la tele, sin desplazamiento.
+   La radio ocupa el hueco que quede y se desvanece por abajo; el QR siempre visible. */
+@media (min-width: 901px) {
+  .tv:has(.tv-play) {
+    height: 100dvh;
+  }
+  .tv-play {
+    min-height: 0;
+  }
+  .tv-play > * {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .tv-aside {
+    overflow: hidden;
+  }
+  .tv-aside .section {
+    margin: 14px 0 6px;
+  }
+  .tv-aside .radio {
+    flex: 1 1 auto;
+    min-height: 60px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 75%, transparent);
+    mask-image: linear-gradient(#000 75%, transparent);
+  }
+  .tv-mini-join {
+    flex: none;
+  }
 }

@@ -1,0 +1,230 @@
+// Auditoría de usabilidad y accesibilidad: recorre todas las pantallas en varios tamaños de iPhone,
+// en horizontal y en la tele. Detecta desbordamientos horizontales, botones pequeños para el dedo,
+// errores de consola y fallos de accesibilidad (axe-core). Genera e2e/shots/audit/report.md.
+// Uso: arranca `npm run dev` y luego `npm run audit` (VIEWPORTS=se,i15 para limitar).
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createServer } from 'vite';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const AXE = require.resolve('axe-core/axe.min.js');
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
+const OUT = new URL('./shots/audit/', import.meta.url).pathname;
+mkdirSync(OUT, { recursive: true });
+
+const VIEWPORTS = {
+  se: { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true },
+  i15: { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true },
+  max: { viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true },
+  land: { viewport: { width: 852, height: 393 }, isMobile: true, hasTouch: true },
+};
+const only = process.env.VIEWPORTS?.split(',');
+
+const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'silent' });
+const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
+const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
+const { taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
+
+const post = async (body) =>
+  (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+const ROLES = ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist'];
+const ME = 'audit-player-a';
+
+async function room(caseRef, { start = true, solveUntil = 0, accuse = false } = {}) {
+  const c = await post({ playerId: ME, action: { type: 'create', caseRef, name: 'Ana' } });
+  const code = c.state.code;
+  await post({ code, playerId: 'audit-player-b', action: { type: 'join', name: 'Bea' } });
+  if (!start) return code;
+  for (const r of ROLES) await post({ code, playerId: ME, action: { type: 'role', role: r, take: true } });
+  await post({ code, playerId: ME, action: { type: 'start' } });
+  const k = buildCase(caseRef, 'es');
+  let state = (await post({ code, playerId: ME, action: { type: 'ping' } })).state;
+  let solved = 0;
+  for (let round = 0; round < 12 && solved < solveUntil; round++) {
+    for (const t of k.tasks) {
+      if (solved >= solveUntil || taskStatus(k, state, t) !== 'open') continue;
+      const answer = t.kind === 'search' ? t.scene.items.map((i) => i.id) : t.kind === 'read' ? undefined : t.answer;
+      const r = await post({ code, playerId: ME, action: { type: 'solve', taskId: t.id, answer } });
+      if (r.correct) {
+        state = r.state;
+        solved++;
+      }
+    }
+  }
+  if (accuse) await post({ code, playerId: ME, action: { type: 'accuse', ...k.solution } });
+  return code;
+}
+
+const issues = [];
+const note = (vp, screen, kind, detail) => issues.push({ vp, screen, kind, detail });
+
+async function check(page, vp, screen) {
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: `${OUT}${vp}-${screen}.png` });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (overflow > 1) note(vp, screen, 'overflow', `${overflow}px de desbordamiento horizontal`);
+  const small = await page.evaluate(() => {
+    const out = [];
+    const scope = document.querySelector('.ar-lens') ?? document.querySelector('.sheet') ?? document;
+    for (const el of scope.querySelectorAll('button, a[href], input, select, [role="button"]')) {
+      const r = el.getBoundingClientRect();
+      const st = getComputedStyle(el);
+      if (r.width === 0 || r.height === 0 || st.visibility === 'hidden' || st.opacity === '0') continue;
+      if (r.bottom < 0 || r.top > innerHeight) continue;
+      if (el.closest('.alphabet, .ar-lens')) continue;
+      if (r.width < 40 || r.height < 40) {
+        const label = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('data-act') || el.className).trim().slice(0, 30);
+        out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} «${label}» ${Math.round(r.width)}×${Math.round(r.height)}`);
+      }
+    }
+    return [...new Set(out)];
+  });
+  for (const s of small) note(vp, screen, 'tap', s);
+  await page.addScriptTag({ path: AXE });
+  const axe = await page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] }, resultTypes: ['violations'] });
+    return r.violations.map((v) => ({ id: v.id, n: v.nodes.length, sample: v.nodes[0]?.target?.join(' ') ?? '' }));
+  });
+  for (const v of axe) note(vp, screen, `axe:${v.id}`, `${v.n} nodos (p. ej. ${v.sample})`);
+}
+
+const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+try {
+  const tutorial = { id: 'ascensor-7' };
+  const genP = similarParams({ difficulty: 4, minutes: 90 }, 'audit-leyenda');
+  const legend = { id: `gen-${genP.seed.toString(36)}`, gen: genP };
+  const lobby = await room(tutorial, { start: false });
+  const joinOnly = (await post({ playerId: 'audit-other', action: { type: 'create', caseRef: tutorial, name: 'Otro' } })).state.code;
+  const fresh = await room(tutorial);
+  const mid = await room(tutorial, { solveUntil: 13 });
+  const ended = await room(tutorial, { solveUntil: 99, accuse: true });
+  const leg = await room(legend);
+  const tutorialCase = buildCase(tutorial, 'es');
+  const legendCase = buildCase(legend, 'es');
+
+  for (const [vp, opts] of Object.entries(VIEWPORTS)) {
+    if (only && !only.includes(vp)) continue;
+    const ctx = await browser.newContext({ ...opts, deviceScaleFactor: 1, locale: 'es-ES', permissions: ['camera', 'accelerometer', 'gyroscope'] });
+    await ctx.addInitScript((id) => {
+      if (!localStorage.getItem('expediente-nocturno:v1'))
+        localStorage.setItem(
+          'expediente-nocturno:v1',
+          JSON.stringify({
+            profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: true },
+            badges: [{ room: 'ABCD', caseRef: { id: 'ascensor-7' }, difficulty: 1, minutes: 25, stars: 3, timeMs: 900000, hints: 1, mistakes: 0, roles: ['inspector'], team: ['Ana', 'Bea'], solvedAt: Date.now(), score: 2400 }],
+            assigned: [],
+          }),
+        );
+    }, ME);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('dialog', (d) => d.dismiss());
+
+    await page.goto(BASE);
+    await page.locator('.folder').first().waitFor();
+    await check(page, vp, '01-inicio');
+    await page.goto(`${BASE}/?tab=achievements`);
+    await check(page, vp, '02-logros');
+    await page.goto(`${BASE}/?tab=settings`);
+    await check(page, vp, '03-ajustes');
+    await page.goto(BASE);
+    await page.locator('.folder').first().click();
+    await check(page, vp, '04-ficha-caso');
+    await page.goto(`${BASE}/join/${joinOnly}`);
+    await page.locator('.join-gate').waitFor();
+    await check(page, vp, '05-unirse');
+    await page.goto(`${BASE}/room/${lobby}`);
+    await page.locator('.lobby').waitFor();
+    await check(page, vp, '06-sala-espera');
+
+    await page.goto(`${BASE}/room/${fresh}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await check(page, vp, '07-juego-tareas');
+    // Una hoja por cada tipo de tarea del tutorial
+    const seen = new Set();
+    await page.goto(`${BASE}/room/${mid}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    for (const role of ROLES) {
+      const chip = page.locator('.role-chips .chip').nth(ROLES.indexOf(role));
+      await chip.click();
+      // Las resueltas van plegadas en «Resueltas»: se despliegan para auditar también sus hojas.
+      await page.locator('details.done-tasks').evaluateAll((els) => els.forEach((e) => (e.open = true)));
+      for (const id of await page.locator('.task-card:not(.locked)').evaluateAll((els) => els.map((e) => e.getAttribute('data-task')))) {
+        const t = tutorialCase.tasks.find((x) => x.id === id);
+        if (!t || seen.has(`sheet-${t.kind}`)) continue;
+        seen.add(`sheet-${t.kind}`);
+        await page.locator(`.task-card[data-task="${id}"]`).click();
+        if (t.kind === 'diorama') await page.waitForFunction(() => document.querySelector('model-viewer')?.loaded, null, { timeout: 30000 }).catch(() => {});
+        await check(page, vp, `10-tarea-${t.kind}`);
+        await page.locator('.sheet .icon-btn').click();
+      }
+    }
+    await page.getByRole('button', { name: /Tablón/ }).click();
+    await check(page, vp, '11-tablon');
+    await page.locator('.board-seg button').nth(1).click();
+    await check(page, vp, '12-cronologia');
+    await page.getByRole('button', { name: /Radio/ }).click();
+    await check(page, vp, '13-radio');
+    await page.getByRole('button', { name: /Acusar/ }).click();
+    await check(page, vp, '14-acusar');
+    await page.locator('.play-head .icon-btn').click();
+    await check(page, vp, '15-equipo');
+    await page.locator('.sheet .icon-btn').click();
+
+    // Minijuegos del caso Leyenda (sin resolver)
+    await page.goto(`${BASE}/room/${leg}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    for (const kind of ['prints', 'cipher', 'frames', 'match', 'body', 'interview']) {
+      const t = legendCase.tasks.find((x) => x.kind === kind && !(x.requires ?? []).length);
+      if (!t) continue;
+      await page.locator('.role-chips .chip').nth(ROLES.indexOf(t.role)).click();
+      const card = page.locator(`.task-card[data-task="${t.id}"]`);
+      if (!(await card.isEnabled())) continue;
+      await card.click();
+      await check(page, vp, `16-leyenda-${kind}`);
+      await page.locator('.sheet .icon-btn').click();
+    }
+
+    await page.goto(`${BASE}/room/${ended}`);
+    await page.locator('.result').waitFor();
+    await check(page, vp, '20-resultado');
+
+    for (const e of errors) note(vp, 'consola', 'error', e.slice(0, 160));
+    await ctx.close();
+  }
+
+  // Pantalla compartida
+  const tvCtx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, locale: 'es-ES' });
+  const tv = await tvCtx.newPage();
+  for (const [code, name] of [[lobby, 'tv-espera'], [mid, 'tv-juego'], [ended, 'tv-resultado']]) {
+    await tv.goto(`${BASE}/tv/${code}`);
+    await tv.locator('.tv-head').waitFor();
+    await check(tv, 'tv', name);
+  }
+  await tvCtx.close();
+
+  const byKind = {};
+  for (const i of issues) (byKind[i.kind] ??= []).push(i);
+  let md = `# Auditoría (${new Date().toISOString()})\n\n${issues.length} incidencias\n\n`;
+  for (const [kind, list] of Object.entries(byKind).sort()) {
+    md += `## ${kind} (${list.length})\n\n`;
+    const uniq = new Map();
+    for (const i of list) {
+      const key = `${i.screen}: ${i.detail}`;
+      uniq.set(key, [...(uniq.get(key) ?? []), i.vp]);
+    }
+    for (const [k, vps] of uniq) md += `- ${k} [${vps.join(', ')}]\n`;
+    md += '\n';
+  }
+  writeFileSync(`${OUT}report.md`, md);
+  console.log(md.slice(0, 6000));
+} finally {
+  await browser.close();
+  await vite.close();
+}

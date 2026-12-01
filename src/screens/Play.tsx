@@ -7,7 +7,8 @@ import type { Strings } from '../i18n/strings';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
-import { Sheet, buzz, toast } from '../ui/Kit';
+import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
+import { sfx } from '../lib/sfx';
 import { TaskSheet } from './TaskView';
 
 type Act = ReturnType<typeof useRoom>['act'];
@@ -36,7 +37,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
       const fresh = board.slice(seen.current).filter((b) => b.by !== profile.playerId);
       if (fresh.length) {
         toast(`📌 ${s.play.newBoardClue}`, 'info');
-        buzz([20, 30, 20]);
+        feedback('clue', [20, 30, 20]);
         if (tab !== 'board') setUnseenBoard((n) => n + fresh.length);
       }
       seen.current = board.length;
@@ -53,11 +54,44 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
       const last = state.accusations[state.accusations.length - 1];
       if (!last.correct) {
         toast(s.accuse.rejected, 'bad');
-        buzz([200, 100, 200]);
+        feedback('stamp', [200, 100, 200]);
       }
       accCount.current = state.accusations.length;
     }
   }, [state.accusations.length]);
+
+  // Tareas pendientes de mis roles (para contadores y avisos de desbloqueo).
+  const openMine = c.tasks.filter((t) => myRoles.includes(t.role) && taskStatus(c, state, t) === 'open');
+  const openIds = openMine.map((t) => t.id).join(',');
+  const prevOpen = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const now = new Set(openMine.map((t) => t.id));
+    if (prevOpen.current) {
+      const fresh = openMine.filter((t) => !prevOpen.current!.has(t.id) && (t.requires ?? []).length > 0);
+      if (fresh.length) {
+        toast(`🔓 ${f(s.play.unlocked, { task: fresh.map((t) => t.title).join(', ') })}`, 'good');
+        feedback('unlock', [30, 30, 30]);
+      }
+    }
+    prevOpen.current = now;
+  }, [openIds]);
+
+  const briefKey = `en:briefed:${state.code}`;
+  const [briefing, setBriefing] = useState(() => {
+    try {
+      return !localStorage.getItem(briefKey);
+    } catch {
+      return false;
+    }
+  });
+  const closeBriefing = () => {
+    try {
+      localStorage.setItem(briefKey, '1');
+    } catch {
+      /* sin almacenamiento */
+    }
+    setBriefing(false);
+  };
 
   const solvedCount = Object.keys(state.solved).length;
   const task = openTask ? findTask(c, openTask) ?? null : null;
@@ -84,6 +118,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
             {myRoles.map((r) => (
               <button key={r} className={`chip ${role === r ? 'active' : ''}`} onClick={() => setRole(r)}>
                 <RoleIcon role={r} /> {s.roles[r]}
+                {openMine.some((t) => t.role === r) && <i className="chip-count">{openMine.filter((t) => t.role === r).length}</i>}
               </button>
             ))}
           </div>
@@ -103,11 +138,13 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
             <span className="tab-ico">{t === 'tasks' ? '🗒️' : t === 'board' ? '📌' : t === 'radio' ? '📻' : '⚖️'}</span>
             <span>{s.play[t]}</span>
             {t === 'board' && unseenBoard > 0 && <i className="dot-badge">{unseenBoard}</i>}
+            {t === 'tasks' && openMine.length > 0 && <i className="dot-badge calm">{openMine.length}</i>}
           </button>
         ))}
       </nav>
 
       <TaskSheet task={task} c={c} state={state} act={act} onClose={() => setOpenTask(null)} />
+      {briefing && <Briefing c={c} roles={myRoles} onClose={closeBriefing} />}
       <TeamSheet open={team} onClose={() => setTeam(false)} state={state} act={act} />
     </div>
   );
@@ -131,7 +168,7 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
   const ownerName = (r: RoleId) => state.players.find((p) => p.roles.includes(r))?.name;
   return (
     <div className="tasks-view">
-      <details className="brief" open={Object.keys(state.solved).length === 0}>
+      <details className="brief">
         <summary>📁 {s.play.briefing}</summary>
         <div className="paper">
           {c.intro.map((p, i) => (
@@ -139,15 +176,21 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
           ))}
         </div>
       </details>
-      <div className="mission">
-        <div className="mission-head">
+      {/* La misión se pliega sola en cuanto el rol resuelve su primera tarea: deja sitio a la lista. */}
+      <details className="mission" open={!tasks.some((t) => state.solved[t.id])} key={role}>
+        <summary className="mission-head">
           <RoleIcon role={role} /> <b>{s.roles[role]}</b>
-        </div>
+          <span className="mission-more muted small">{s.play.mission}</span>
+        </summary>
         <p>{c.roleBriefs[role]}</p>
-      </div>
+      </details>
 
-      <ul className="task-list">
-        {tasks.map((t) => {
+      {(() => {
+        const rank = { open: 0, locked: 1, solved: 2 } as const;
+        const sorted = [...tasks].sort((a, b) => rank[taskStatus(c, state, a)] - rank[taskStatus(c, state, b)]);
+        const active = sorted.filter((t) => taskStatus(c, state, t) !== 'solved');
+        const done = sorted.filter((t) => taskStatus(c, state, t) === 'solved');
+        const card = (t: (typeof tasks)[number]) => {
           const st = taskStatus(c, state, t);
           const needs = (t.requires ?? [])
             .filter((r) => !state.solved[r])
@@ -168,8 +211,19 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
               </button>
             </li>
           );
-        })}
-      </ul>
+        };
+        return (
+          <>
+            <ul className="task-list">{active.map(card)}</ul>
+            {done.length > 0 && (
+              <details className="done-tasks" open={active.length === 0}>
+                <summary>✔ {f(s.play.solvedSection, { n: done.length })}</summary>
+                <ul className="task-list">{done.map(card)}</ul>
+              </details>
+            )}
+          </>
+        );
+      })()}
 
       <section className="private">
         <h3>🔒 {s.play.private}</h3>
@@ -191,6 +245,64 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
   );
 }
 
+/** Informe inicial: el caso a máquina de escribir y la misión de cada rol del jugador. */
+function Briefing({ c, roles, onClose }: { c: Case; roles: RoleId[]; onClose: () => void }) {
+  const { s } = useT();
+  const full = c.intro.join('\n\n');
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (n >= full.length) return;
+    const t = setTimeout(() => {
+      setN((x) => Math.min(full.length, x + 2));
+      if (n % 9 === 0) sfx('type');
+    }, 22);
+    return () => clearTimeout(t);
+  }, [n, full.length]);
+  const done = n >= full.length;
+  return (
+    <div className="briefing" role="dialog" aria-modal aria-label={s.play.briefingTitle}>
+      <div className="briefing-card paper">
+        <div className="briefing-stamp">TOP SECRET</div>
+        <div className="briefing-head">
+          <span className="big-emoji">{c.emoji}</span>
+          <div>
+            <div className="muted small">{s.play.briefingTitle}</div>
+            <h2>{c.title}</h2>
+          </div>
+        </div>
+        {/* El texto completo, invisible, reserva el alto: la tarjeta no da saltos mientras se teclea. */}
+        <div className="briefing-text" onClick={() => setN(full.length)} aria-label={full}>
+          <span className="ghost" aria-hidden>
+            {full}
+          </span>
+          <span className="typed" aria-hidden>
+            {full.slice(0, n)}
+            {!done && <span className="caret">▍</span>}
+          </span>
+        </div>
+        <p className="muted small" style={{ visibility: done ? 'hidden' : 'visible' }}>
+          {s.play.briefingSkip}
+        </p>
+        {roles.length > 0 && (
+          <div className={`briefing-roles ${done ? 'shown' : ''}`} aria-hidden={!done}>
+            {roles.map((r) => (
+              <div key={r} className="briefing-role">
+                <b>
+                  <RoleIcon role={r} /> {s.roles[r]}
+                </b>
+                <p>{c.roleBriefs[r]}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        <button className="btn btn-primary btn-block" data-act="briefing-ok" onClick={onClose}>
+          🔦 {s.play.briefingGo}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function SuspectRow({ c, state, act, big }: { c: Case; state: RoomState; act?: Act; big?: boolean }) {
   const { s } = useT();
   const cycle = (id: string) => {
@@ -202,7 +314,7 @@ export function SuspectRow({ c, state, act, big }: { c: Case; state: RoomState; 
   return (
     <div className={`suspects ${big ? 'big' : ''}`}>
       <div className="suspect victim">
-        <Mugshot seed={c.victim.avatar} size={big ? 110 : 76} />
+        <Mugshot seed={c.victim.avatar} label={c.victim.name} size={big ? 110 : 76} />
         <b>{c.victim.name}</b>
         <span className="muted small">✝ {s.play.victim}</span>
       </div>
@@ -210,7 +322,7 @@ export function SuspectRow({ c, state, act, big }: { c: Case; state: RoomState; 
         const m = state.marks[x.id];
         return (
           <button key={x.id} className="suspect" onClick={() => cycle(x.id)} disabled={!act}>
-            <Mugshot seed={x.avatar} size={big ? 110 : 76} marked={m} />
+            <Mugshot seed={x.avatar} label={x.name} size={big ? 110 : 76} marked={m} />
             <b>{x.name}</b>
             <span className="muted small">{x.role}</span>
             <span className={`mark mark-${m ?? 'none'}`}>{m === 'cleared' ? s.play.cleared : m === 'suspect' ? s.play.suspect : s.play.unmarked}</span>
@@ -342,7 +454,7 @@ function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState;
 
   const submit = async () => {
     if (!who || !how || !why) return toast(s.accuse.incomplete, 'bad');
-    if (!confirm(s.accuse.confirm)) return;
+    if (!(await askConfirm(s.accuse.confirm, { danger: true, ok: s.accuse.submit }))) return;
     setBusy(true);
     const r = await act({ type: 'accuse', suspectId: who, methodId: how, motiveId: why });
     setBusy(false);
@@ -360,7 +472,7 @@ function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState;
       <div className="pick-suspects">
         {c.suspects.map((x) => (
           <button key={x.id} className={`suspect ${who === x.id ? 'picked' : ''}`} disabled={!isInspector} onClick={() => setWho(x.id)}>
-            <Mugshot seed={x.avatar} size={70} marked={state.marks[x.id]} />
+            <Mugshot seed={x.avatar} label={x.name} size={70} marked={state.marks[x.id]} />
             <b>{x.name}</b>
           </button>
         ))}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildCase } from '../game/catalog';
 import { similarParams } from '../game/gen';
 import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState, type ScoreBreakdown } from '../game/types';
@@ -7,7 +7,7 @@ import { health, useRoom } from '../lib/api';
 import { navigate } from '../lib/router';
 import { local, useLocal } from '../lib/storage';
 import { Chapa, DiffPips, Mugshot, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
-import { Loading, Toasts, toast } from '../ui/Kit';
+import { Loading, Overlays, feedback, toast } from '../ui/Kit';
 import { Play } from './Play';
 
 export function Room({ code }: { code: string }) {
@@ -17,15 +17,28 @@ export function Room({ code }: { code: string }) {
   const { state, error } = room;
   const c = useMemo(() => (state ? buildCase(state.caseRef, lang) : undefined), [state?.caseRef, lang]);
 
-  // Las URLs /join/XXXX pasan a /room/XXXX en cuanto el jugador está dentro.
   const me = state?.players.find((p) => p.id === profile.playerId);
+
+  // Recordar la sala para poder volver desde el inicio (y olvidarla cuando termina).
+  useEffect(() => {
+    if (me && state && state.phase !== 'ended') local.setLastRoom(code);
+    if (state?.phase === 'ended' || error === 'not-found') local.setLastRoom(null);
+  }, [!!me, state?.phase, error, code]);
+
+  // Las URLs /join/XXXX pasan a /room/XXXX en cuanto el jugador está dentro.
   useEffect(() => {
     if (me && location.pathname.startsWith('/join/')) navigate(`/room/${code}`, true);
   }, [me, code]);
 
-  // Al cambiar de fase (espera → juego → resultado), volver arriba.
+  // Al cambiar de fase (espera → juego → resultado): volver arriba y sonar.
+  const prevPhase = useRef(state?.phase);
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (state && prevPhase.current && prevPhase.current !== state.phase) {
+      if (state.phase === 'playing') feedback('siren', [60, 60, 60]);
+      if (state.phase === 'ended') feedback('stamp', [80, 40, 200]);
+    }
+    prevPhase.current = state?.phase;
   }, [state?.phase]);
 
   useEffect(() => {
@@ -65,7 +78,7 @@ export function Room({ code }: { code: string }) {
       ) : (
         <Result state={state} c={c} />
       )}
-      <Toasts />
+      <Overlays />
     </>
   );
 }
@@ -235,14 +248,6 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
             🎲 {s.lobby.auto}
           </button>
           <button
-            className="btn btn-primary btn-big"
-            disabled={state.players.length < MIN_PLAYERS}
-            onClick={() => run(act({ type: 'start' }))}
-          >
-            🚨 {s.lobby.start}
-          </button>
-          {state.players.length < MIN_PLAYERS && <p className="muted small center">{s.lobby.needPlayers}</p>}
-          <button
             className="btn btn-link"
             onClick={async () => {
               await act({ type: 'leave' });
@@ -250,6 +255,12 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
             }}
           >
             {s.lobby.leave}
+          </button>
+        </div>
+        <div className="sticky-cta">
+          {state.players.length < MIN_PLAYERS && <p className="muted small center">{s.lobby.needPlayers}</p>}
+          <button className="btn btn-primary btn-big btn-block" disabled={state.players.length < MIN_PLAYERS} onClick={() => run(act({ type: 'start' }))}>
+            🚨 {s.lobby.start}
           </button>
         </div>
       </div>
@@ -417,7 +428,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
         <div className="paper story">
           <h3>{s.result.story}</h3>
           <div className="story-culprit">
-            <Mugshot seed={culprit.avatar} size={72} />
+            <Mugshot seed={culprit.avatar} label={culprit.name} size={72} />
             <div>
               <b>{culprit.name}</b>
               <div className="muted small">

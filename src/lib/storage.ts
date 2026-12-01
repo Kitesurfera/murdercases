@@ -7,6 +7,7 @@ export interface Profile {
   name: string;
   lang: Lang;
   vibrate: boolean;
+  sound: boolean;
 }
 
 export interface BadgeEntry {
@@ -34,6 +35,7 @@ export interface LocalData {
   profile: Profile;
   badges: BadgeEntry[];
   assigned: AssignedCase[];
+  lastRoom?: { code: string; at: number };
 }
 
 const KEY = 'expediente-nocturno:v1';
@@ -50,7 +52,7 @@ function detectLang(): Lang {
 }
 
 function fresh(): LocalData {
-  return { profile: { playerId: randomId(), name: '', lang: detectLang(), vibrate: true }, badges: [], assigned: [] };
+  return { profile: { playerId: randomId(), name: '', lang: detectLang(), vibrate: true, sound: true }, badges: [], assigned: [] };
 }
 
 function load(): LocalData {
@@ -63,6 +65,7 @@ function load(): LocalData {
       profile: { ...base.profile, ...(d.profile ?? {}) },
       badges: Array.isArray(d.badges) ? d.badges : [],
       assigned: Array.isArray(d.assigned) ? d.assigned : [],
+      lastRoom: d.lastRoom,
     };
   } catch {
     return fresh();
@@ -105,6 +108,11 @@ export const local = {
     data = { ...data, assigned: [a, ...data.assigned] };
     save();
     return true;
+  },
+  setLastRoom(code: string | null) {
+    if ((data.lastRoom?.code ?? null) === code) return;
+    data = { ...data, lastRoom: code ? { code, at: Date.now() } : undefined };
+    save();
   },
   reset() {
     const keep = data.profile;

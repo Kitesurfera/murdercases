@@ -81,7 +81,7 @@ export function Tv({ code }: { code: string }) {
 
       {state.phase === 'playing' && (
         <div className="tv-play">
-          <section className="tv-board">
+          <section className="tv-board" tabIndex={0} aria-label={s.play.board}>
             <SuspectRow c={c} state={state} big />
             <ClueBoard c={c} state={state} big />
           </section>
