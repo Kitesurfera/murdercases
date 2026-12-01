@@ -2,6 +2,7 @@ import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
 import { ascensor7 } from './cases/ascensor7.js';
 import { chefCocina } from './cases/chefCocina.js';
 import { funcionContinuar } from './cases/funcionContinuar.js';
+import { sala12 } from './cases/sala12.js';
 import { ultimoBrindis } from './cases/ultimoBrindis.js';
 import { generateCase } from './gen/index.js';
 
@@ -10,6 +11,7 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'ultimo-brindis': ultimoBrindis,
   'chef-cocina': chefCocina,
   'funcion-continuar': funcionContinuar,
+  'sala-12': sala12,
 };
 
 const cache = new Map<string, Case>();
@@ -42,11 +44,6 @@ export interface UpcomingCase {
 
 /** Casos escritos a mano que llegarán en la fase de contenido. */
 export const UPCOMING: UpcomingCase[] = [
-  {
-    id: 'sala-12', emoji: '🏺', difficulty: 2, minutes: 50,
-    title: { es: 'La maldición de la sala 12', en: 'The Curse of Room 12', fr: 'La malédiction de la salle 12', pt: 'A maldição da sala 12' },
-    tagline: { es: 'Una conservadora muerta en la exposición egipcia.', en: 'A curator found dead in the Egyptian exhibition.', fr: 'Une conservatrice morte dans l’exposition égyptienne.', pt: 'Uma conservadora morta na exposição egípcia.' },
-  },
   {
     id: 'carnaval', emoji: '🎭', difficulty: 3, minutes: 60,
     title: { es: 'Carnaval', en: 'Carnival', fr: 'Carnaval', pt: 'Carnaval' },
