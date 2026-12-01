@@ -3,6 +3,7 @@ import { ascensor7 } from './cases/ascensor7.js';
 import { carnaval } from './cases/carnaval.js';
 import { chefCocina } from './cases/chefCocina.js';
 import { codigoMedianoche } from './cases/codigoMedianoche.js';
+import { vhs1987 } from './cases/vhs1987.js';
 import { funcionContinuar } from './cases/funcionContinuar.js';
 import { puntaNegra } from './cases/puntaNegra.js';
 import { sala12 } from './cases/sala12.js';
@@ -18,6 +19,7 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   carnaval,
   'punta-negra': puntaNegra,
   'codigo-medianoche': codigoMedianoche,
+  'vhs-1987': vhs1987,
 };
 
 const cache = new Map<string, Case>();
@@ -49,10 +51,4 @@ export interface UpcomingCase {
 }
 
 /** Casos escritos a mano que llegarán en la fase de contenido. */
-export const UPCOMING: UpcomingCase[] = [
-  {
-    id: 'vhs-1987', emoji: '📼', difficulty: 4, minutes: 90,
-    title: { es: 'Cinta VHS, 1987', en: 'VHS Tape, 1987', fr: 'Cassette VHS, 1987', pt: 'Cassete VHS, 1987' },
-    tagline: { es: 'Un caso archivado se reabre gracias a ADN nuevo.', en: 'A cold case reopens thanks to new DNA.', fr: 'Une affaire classée rouverte grâce à un nouvel ADN.', pt: 'Um caso arquivado reaberto graças a ADN novo.' },
-  },
-];
+export const UPCOMING: UpcomingCase[] = [];

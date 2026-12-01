@@ -123,6 +123,7 @@ export type BodyMarkKind =
   | 'gunshot' // orificio de bala
   | 'chemical' // veneno: manchas en el abdomen, labios y uñas azulados
   | 'ligature' // surco en el cuello y petequias
+  | 'throttle' // estrangulamiento a mano: hematomas de dedos a los lados del cuello y petequias
   | 'fracture' // pierna fracturada
   | 'drag' // rozaduras en los talones: lo arrastraron
   | 'defense' // cortes de defensa en los antebrazos

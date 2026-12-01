@@ -237,7 +237,7 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
 
       {/* cabeza */}
       <g transform={HEAD_T}>
-        <Head f={f} uid={`${uid}h`} closed petechiae={!!(has('ligature') || hypoxia)} />
+        <Head f={f} uid={`${uid}h`} closed petechiae={!!(has('ligature') || has('throttle') || hypoxia)} />
         {contusion && !contusion.back && (
           <g>
             <ellipse cx={50 + sx(contusion.side) * (f.fw - 3.5)} cy={41} rx={5.4} ry={4.6} fill={`url(#${uid}-bruise)`} />
@@ -253,6 +253,16 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
         <g fill="none" strokeLinecap="round">
           <path d={d`M${CX - nk - 0.3} 19.7 Q${CX} 20.9 ${CX + nk + 0.3} 19.5`} stroke="#6b3a3a" strokeWidth={0.8} opacity={0.9} />
           <path d={d`M${CX - nk - 0.2} 19.4 Q${CX} 20.5 ${CX + nk + 0.2} 19.2`} stroke="#3f1c1c" strokeWidth={0.25} opacity={0.9} />
+        </g>
+      )}
+      {has('throttle') && (
+        <g>
+          {/* pulgar a un lado, yemas de los dedos al otro */}
+          <ellipse cx={CX + nk - 0.9} cy={19.6} rx={0.85} ry={0.7} fill={`url(#${uid}-bruise)`} opacity={0.95} />
+          {[18.6, 19.9, 21.1].map((y, i) => (
+            <ellipse key={i} cx={CX - nk + 0.7 + i * 0.12} cy={y} rx={0.6} ry={0.48} fill={`url(#${uid}-bruise)`} opacity={0.9} />
+          ))}
+          <path d={d`M${CX - nk + 1.4} 19.2 l0.5 0.3 M${CX + nk - 1.8} 20.3 l0.6 -0.2`} stroke="#6b2a2a" strokeWidth={0.18} strokeLinecap="round" opacity={0.7} />
         </g>
       )}
       {stab && (

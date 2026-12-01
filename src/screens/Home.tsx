@@ -208,8 +208,8 @@ function CasesTab() {
       </div>
       {!assigned.length && <p className="muted small">{s.cases.noGenerated}</p>}
 
-      <h2 className="section">{s.cases.upcoming}</h2>
-      <div className="folders">
+      {upcoming.length > 0 && <h2 className="section">{s.cases.upcoming}</h2>}
+      {upcoming.length > 0 && <div className="folders">
         {upcoming.map((u) => (
           <div key={u.id} className="folder locked" aria-disabled>
             <div className="folder-tab">🔒 {s.cases.comingSoon}</div>
@@ -226,7 +226,7 @@ function CasesTab() {
             </div>
           </div>
         ))}
-      </div>
+      </div>}
       <CaseSheet item={open} onClose={() => setOpen(null)} />
     </>
   );

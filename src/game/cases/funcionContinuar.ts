@@ -11,7 +11,7 @@ export function funcionContinuar(lang: Lang): Case {
     id: 'funcion-continuar',
     title: T('La función debe continuar', 'The Show Must Go On', 'Le spectacle doit continuer', 'O espetáculo tem de continuar'),
     tagline: T('Un actor muere en escena. El arma de atrezo era real.', 'An actor dies on stage. The prop gun was real.', 'Un acteur meurt sur scène. L’arme d’accessoire était réelle.', 'Um ator morre em palco. A arma de adereço era verdadeira.'),
-    emoji: '🎭',
+    emoji: '🎟️',
     place: T('Teatro Alcázar, Madrid', 'Alcázar Theatre, Madrid', 'Théâtre Alcázar, Madrid', 'Teatro Alcázar, Madrid'),
     difficulty: 2,
     minutes: 45,

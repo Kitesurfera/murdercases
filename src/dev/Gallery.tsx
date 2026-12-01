@@ -40,6 +40,7 @@ const CASES: [string, Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>, Body
   ['apuñalamiento', { gender: 'm', avatar: 333, age: 38, outfit: 'casual' }, [{ zone: 'chest', kind: 'stab', side: 'L' }, { zone: 'pocket', kind: 'keys' }, { zone: 'hands', kind: 'nails' }]],
   ['veneno', { gender: 'f', avatar: 404, age: 45, outfit: 'suit' }, [{ zone: 'abdomen', kind: 'chemical' }, { zone: 'pocket', kind: 'keys' }, { zone: 'arms', kind: 'tattoo', side: 'L' }]],
   ['estrangulamiento', { gender: 'm', avatar: 555, age: 70, outfit: 'suit' }, [{ zone: 'neck', kind: 'ligature' }, { zone: 'pocket', kind: 'keys' }, { zone: 'abdomen', kind: 'scar', side: 'R' }]],
+  ['estrangulada a mano (VHS)', { gender: 'f', avatar: 438, age: 19, outfit: 'artist' }, [{ zone: 'neck', kind: 'throttle' }, { zone: 'hands', kind: 'nails' }, { zone: 'arms', kind: 'tattoo', side: 'L' }, { zone: 'pocket', kind: 'effects' }]],
   ['caída', { gender: 'f', avatar: 616, age: 29, outfit: 'sport' }, [{ zone: 'legs', kind: 'fracture', side: 'R' }, { zone: 'pocket', kind: 'keys' }, { zone: 'hands', kind: 'nails' }]],
 ];
 

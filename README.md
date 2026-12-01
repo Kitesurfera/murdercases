@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **Fase 4 terminada**: realidad aumentada que funciona en el iPhone desde Safari, sin apps. Ver [Realidad aumentada](#realidad-aumentada) y la [hoja de ruta](#hoja-de-ruta).
+> Estado: **Fase 5 terminada**: nueve casos escritos a mano, del tutorial a la Leyenda, además de los generados. Ver [Casos escritos a mano](#casos-escritos-a-mano) y la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -46,7 +46,23 @@ Idiomas: español, inglés, francés y portugués (en **Ajustes**). La interfaz,
 
 - **Cada personaje tiene su retrato** de ficha policial, dibujado al vuelo a partir de su semilla: forma de la cara, ojos, nariz, boca, peinado, barba, arrugas según la edad, gafas, pendientes y ropa de su oficio (chef con gorro, capitana con gorra, médico con fonendo, técnico con cascos…). Son infinitos, como los casos. En el interrogatorio, la cara reacciona a los nervios (sudor, cejas) y se enfada al pedir abogado.
 - **Los retratos no chivan pistas**: el pelo es siempre oscuro (foto en blanco y negro), la cabeza está siempre a la misma altura y nadie sale fumando, porque color de pelo, estatura y tabaco son pistas de los casos.
-- **La autopsia muestra a la víctima del caso** en una mesa de acero vista desde arriba: su misma cara, piel y peinado, con la palidez y las livideces de la muerte, etiqueta en el pie y bandeja con sus efectos personales. Lleva dibujado exactamente lo que dicen los hallazgos: golpe en la sien (del lado correcto, o en la nuca), puñalada, surco y petequias de estrangulamiento, labios y uñas azulados por veneno, pierna fracturada, sangre bajo las uñas, y los señuelos (cicatriz de apendicitis, tatuaje de brújula, reloj parado en el tutorial). La víctima aparece en blanco y negro con crespón.
+- **La autopsia muestra a la víctima del caso** en una mesa de acero vista desde arriba: su misma cara, piel y peinado, con la palidez y las livideces de la muerte, etiqueta en el pie y bandeja con sus efectos personales. Lleva dibujado exactamente lo que dicen los hallazgos: golpe en la sien (del lado correcto, o en la nuca), puñalada, surco y petequias de estrangulamiento (con lazo, o huellas de dedos si fue a mano), labios y uñas azulados por veneno, pierna fracturada, sangre bajo las uñas, y los señuelos (cicatriz de apendicitis, tatuaje de brújula, reloj parado en el tutorial). La víctima aparece en blanco y negro con crespón.
+
+## Casos escritos a mano
+
+Además de los casos generados, hay nueve casos con historia propia, en los cuatro idiomas. Cada uno tiene su víctima en la mesa de autopsias, sus retratos y algún giro que no sale en los generados.
+
+| Caso | Dificultad | Tiempo | Lo que lo hace distinto |
+|---|---|---|---|
+| 🛗 *Ascensor 7* | Novato | 25 min | Tutorial: un poco de cada rol |
+| 🥂 *El último brindis* | Novato | 25 min | Una copa envenenada en una boda en una bodega: la toxicología dice cuándo se bebió el veneno |
+| 🔪 *El chef no sale de la cocina* | Detective | 35 min | Cámara frigorífica cerrada por dentro, y una sartén recién fregada… salvo el mango |
+| 🎟️ *La función debe continuar* | Detective | 45 min | Un actor muere en escena: el arma de atrezo era real; balística y libro de regiduría |
+| 🏺 *La maldición de la sala 12* | Detective | 50 min | Una «maldición» en la exposición egipcia: vitrina rota, cuaderno cifrado y registro de alarmas |
+| 🎭 *Carnaval* | Experto | 60 min | Baile de máscaras: los disfraces tapan las caras y el marcapasos de la víctima da la hora |
+| 🗼 *Faro de Punta Negra* | Experto | 60 min | Isla aislada por la tormenta: el ritmo de la luz del faro, una cámara de fototrampeo y el libro del farero |
+| 🤖 *Código Medianoche* | Experto | 75 min | La IA de la empresa es testigo: sus grabaciones de voz y el sistema de extinción de la sala de servidores |
+| 📼 *Cinta VHS, 1987* | Leyenda | 90 min | Caso archivado que se reabre: ADN nuevo de muestras de 1987, la cinta de vídeo de una verbena y las mentiras de seis testigos |
 
 ## Realidad aumentada
 
@@ -145,7 +161,7 @@ server/store.ts          Upstash Redis por REST con compare-and-set, o memoria
 src/game/types.ts        Tipos compartidos cliente/servidor
 src/game/engine.ts       Estado de tareas, pistas, ayudas, cronología, validación de casos
 src/game/score.ts        Puntuación por rol y distinciones
-src/game/cases/          Casos escritos a mano (tutorial «Ascensor 7»)
+src/game/cases/          Casos escritos a mano (tutorial y los ocho de la fase 5)
 src/game/gen/            Generador de casos con semilla
   skeleton.ts            Lógica neutra: culpable único, coartadas, pruebas por rol
   render.ts              Esqueleto → caso jugable
@@ -179,6 +195,6 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 2 | Cronología en el tablón, ayudas progresivas, puntuación por rol, registro de llamadas en casos generados | ✅ |
 | 3 | Minijuegos por rol: autopsia, huellas, cifrados, interrogatorios con nervios, CCTV fotograma a fotograma | ✅ |
 | 4 | Realidad aumentada en iPhone y Android: lente con cámara y giroscopio (luz UV) y maqueta 3D en la mesa (AR Quick Look / WebXR) | ✅ |
-| 5 | Casos escritos a mano: *El último brindis*, *El chef no sale de la cocina*, *La función debe continuar*, *La maldición de la sala 12*, *Carnaval*, *Faro de Punta Negra*, *Código Medianoche*, *Cinta VHS, 1987* | ⏳ |
+| 5 | Casos escritos a mano: *El último brindis*, *El chef no sale de la cocina*, *La función debe continuar*, *La maldición de la sala 12*, *Carnaval*, *Faro de Punta Negra*, *Código Medianoche*, *Cinta VHS, 1987* | ✅ |
 | — | Pulido de usabilidad: informe inicial, avisos, sonidos, volver a la sala, horizontal, tele, accesibilidad | ✅ |
 | 6 | Sonido ambiente, modo sin conexión, más idiomas | ⏳ |
