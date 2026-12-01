@@ -120,6 +120,7 @@ export type BodyZone = (typeof BODY_ZONES)[number];
 export type BodyMarkKind =
   | 'contusion' // golpe: hematoma y herida
   | 'stab' // herida punzante
+  | 'gunshot' // orificio de bala
   | 'chemical' // veneno: manchas en el abdomen, labios y uñas azulados
   | 'ligature' // surco en el cuello y petequias
   | 'fracture' // pierna fracturada

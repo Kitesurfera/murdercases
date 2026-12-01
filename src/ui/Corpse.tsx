@@ -261,6 +261,19 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
           <path d={d`M${CX + sx(stab.side) * 5.2} 29.8 q${sx(stab.side) * 1.5} 1.6 ${sx(stab.side) * 2.6} 4.8`} stroke="#6b1418" strokeWidth={0.45} fill="none" opacity={0.85} strokeLinecap="round" />
         </g>
       )}
+      {has('gunshot') &&
+        (() => {
+          const g = has('gunshot')!;
+          const x = CX + sx(g.side) * 4.2;
+          return (
+            <g>
+              <circle cx={x} cy={28.6} r={1.8} fill={`url(#${uid}-bruise)`} opacity={0.55} />
+              <circle cx={x} cy={28.6} r={0.85} fill="none" stroke="#6b2a2a" strokeWidth={0.35} opacity={0.85} />
+              <circle cx={x} cy={28.6} r={0.5} fill="#1c0506" />
+              <path d={d`M${x + sx(g.side) * 0.4} 29 q${sx(g.side) * 1.2} 1.4 ${sx(g.side) * 2.2} 3.6`} stroke="#6b1418" strokeWidth={0.35} fill="none" opacity={0.75} strokeLinecap="round" />
+            </g>
+          );
+        })()}
       {chemical && (
         <g opacity={0.22}>
           <ellipse cx={CX - 2.4} cy={42} rx={3.4} ry={2.2} fill="#55643f" />
