@@ -1,5 +1,6 @@
 import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
 import { ascensor7 } from './cases/ascensor7.js';
+import { carnaval } from './cases/carnaval.js';
 import { chefCocina } from './cases/chefCocina.js';
 import { funcionContinuar } from './cases/funcionContinuar.js';
 import { sala12 } from './cases/sala12.js';
@@ -12,6 +13,7 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'chef-cocina': chefCocina,
   'funcion-continuar': funcionContinuar,
   'sala-12': sala12,
+  carnaval,
 };
 
 const cache = new Map<string, Case>();
@@ -44,11 +46,6 @@ export interface UpcomingCase {
 
 /** Casos escritos a mano que llegarán en la fase de contenido. */
 export const UPCOMING: UpcomingCase[] = [
-  {
-    id: 'carnaval', emoji: '🎭', difficulty: 3, minutes: 60,
-    title: { es: 'Carnaval', en: 'Carnival', fr: 'Carnaval', pt: 'Carnaval' },
-    tagline: { es: 'Todos llevaban máscara. Seis testigos, seis versiones.', en: 'Everyone wore a mask. Six witnesses, six stories.', fr: 'Tout le monde portait un masque. Six témoins, six versions.', pt: 'Todos usavam máscara. Seis testemunhas, seis versões.' },
-  },
   {
     id: 'punta-negra', emoji: '🗼', difficulty: 3, minutes: 60,
     title: { es: 'Faro de Punta Negra', en: 'Black Point Lighthouse', fr: 'Le phare de la Pointe Noire', pt: 'Farol da Ponta Negra' },

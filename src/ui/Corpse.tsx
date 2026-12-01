@@ -328,6 +328,13 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
           );
         })()}
 
+      {has('defense') && (
+        <g stroke="#7a1a1f" strokeWidth={0.32} opacity={0.85} strokeLinecap="round">
+          {([-1, 1] as const).map((s) => (
+            <path key={s} d={d`M${CX + s * (sh + 2.2)} 46.5 l${s * 1.3} 1 M${CX + s * (sh + 2.5)} 49 l${s * 1.2} 0.7 M${CX + s * (sh + 2.4)} 51.4 l${s * 1.1} 1.1`} />
+          ))}
+        </g>
+      )}
       {has('drag') && (
         <g stroke="#8a3f33" strokeWidth={0.28} opacity={0.75} strokeLinecap="round">
           {([-1, 1] as const).map((s) => (
