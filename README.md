@@ -41,6 +41,12 @@ Idiomas: español, inglés, francés y portugués (en **Ajustes**). La interfaz,
 - **Pantalla compartida** ajustada a la tele: cabe entera en 720p y 1080p, sin desplazamiento.
 - **Accesibilidad**: contraste AA, etiquetas para lectores de pantalla y movimiento reducido si el sistema lo pide.
 
+### Retratos y autopsia
+
+- **Cada personaje tiene su retrato** de ficha policial, dibujado al vuelo a partir de su semilla: forma de la cara, ojos, nariz, boca, peinado, barba, arrugas según la edad, gafas, pendientes y ropa de su oficio (chef con gorro, capitana con gorra, médico con fonendo, técnico con cascos…). Son infinitos, como los casos. En el interrogatorio, la cara reacciona a los nervios (sudor, cejas) y se enfada al pedir abogado.
+- **Los retratos no chivan pistas**: el pelo es siempre oscuro (foto en blanco y negro), la cabeza está siempre a la misma altura y nadie sale fumando, porque color de pelo, estatura y tabaco son pistas de los casos.
+- **La autopsia muestra a la víctima del caso** en una mesa de acero vista desde arriba: su misma cara, piel y peinado, con la palidez y las livideces de la muerte, etiqueta en el pie y bandeja con sus efectos personales. Lleva dibujado exactamente lo que dicen los hallazgos: golpe en la sien (del lado correcto, o en la nuca), puñalada, surco y petequias de estrangulamiento, labios y uñas azulados por veneno, pierna fracturada, sangre bajo las uñas, y los señuelos (cicatriz de apendicitis, tatuaje de brújula, reloj parado en el tutorial). La víctima aparece en blanco y negro con crespón.
+
 ## Realidad aumentada
 
 Safari en iPhone **no soporta WebXR**, que es el estándar de RA en la web, y 8th Wall cerró en 2026. Se valoraron todas las alternativas:
@@ -103,14 +109,22 @@ npm run audit
 
 ## Despliegue en Vercel
 
-Vercel no admite servidores de WebSockets permanentes, así que el servidor del juego es una **función de Vercel** (`api/game.ts`). El estado de cada sala se guarda en **Upstash Redis**, y los móviles se sincronizan consultando cada 1,5 s.
+Vercel no admite servidores de WebSockets permanentes, así que el servidor del juego son dos **funciones de Vercel** (`api/game.ts` para las salas y `api/account.ts` para las cuentas). El estado de cada sala se guarda en **Upstash Redis**, y los móviles se sincronizan consultando cada 1,5 s.
 
 1. Importa el repositorio en [vercel.com/new](https://vercel.com/new). Detecta Vite solo (también está en `vercel.json`).
 2. En el proyecto: **Storage → Create Database → Upstash for Redis** (plan gratuito) y conéctala al proyecto. Vercel añade solas las variables `KV_REST_API_URL` y `KV_REST_API_TOKEN`; también valen `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`.
 3. **Redeploy** para que la función lea las variables.
 4. Comprueba **Ajustes → Servidor** en la app: debe decir «Conectado a la base de datos».
 
-Sin Redis la app funciona, pero cada función de Vercel tendría su propia memoria y las salas se perderían: la sala de espera lo avisa.
+**Sin Redis, en Vercel se pierde todo al recargar**: cada recarga puede caer en otra instancia de la función, con su propia memoria, y la sala o la cuenta «desaparecen». Por eso, si la app detecta que está en Vercel sin base de datos, muestra un aviso rojo en la portada y en la pantalla de acceso, y no deja crear cuentas (se perderían). En local (`npm run dev`) la memoria basta para probar.
+
+### Cuentas
+
+Al abrir la app se pide **crear una cuenta o entrar** (nombre de detective y contraseña). La cuenta guarda en Redis las chapas, los casos asignados, el perfil y la partida en curso, y cada móvil se sincroniza solo: al abrir la app, tras cada cambio y al volver a primer plano. Las dos copias se **fusionan** (no se pisan), así que se puede jugar desde varios móviles. La cuenta también fija el identificador de jugador: al recargar o cambiar de móvil vuelves a la sala con tus mismos roles.
+
+- Contraseñas con PBKDF2-SHA256 (120.000 iteraciones) y sal propia; sesiones de 180 días; 10 intentos fallidos bloquean el inicio de sesión 15 minutos.
+- «Jugar sin cuenta» sigue disponible (el progreso queda solo en ese navegador). La pantalla compartida de la tele no pide cuenta.
+- Cerrar sesión deja el móvil limpio para otra persona; el progreso sigue en la cuenta.
 
 **Consumo:** cada móvil abierto hace una lectura de Redis cada 1,5 s mientras la pestaña está visible (≈ 2.400 por hora y jugador). Con 6 móviles y una tele son unas 17.000 por hora de partida; revisa los límites de tu plan de Upstash.
 
@@ -138,6 +152,11 @@ src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/ar/DioramaView.tsx   model-viewer: AR Quick Look / WebXR / 3D
 src/ui/                  Chapas SVG, fichas policiales, documentos, modales y confirmaciones
 src/lib/sfx.ts           Efectos de sonido con Web Audio
+src/lib/account.ts       Sesión y sincronización del progreso con la cuenta
+server/account.ts        Cuentas: registro, acceso, sesiones y fusión del progreso
+src/ui/face.ts           Rasgos deterministas de cada personaje
+src/ui/Portrait.tsx      Retrato de ficha policial (ropa según el oficio)
+src/ui/Corpse.tsx        Cadáver en la mesa de autopsias con las marcas del caso
 e2e/                     Partidas completas, lente RA y auditoría de pantallas
 src/i18n/strings.ts      Textos de la interfaz (4 idiomas)
 ```

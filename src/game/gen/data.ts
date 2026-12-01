@@ -1,4 +1,5 @@
 // Datos neutros (sin idioma) para el generador de casos.
+import type { Outfit } from '../types.js';
 
 export const FEMALE = [
   'Lucía', 'Clara', 'Marta', 'Inés', 'Sofía', 'Irene', 'Julia', 'Nora', 'Alba', 'Vera', 'Olivia', 'Adela',
@@ -40,6 +41,18 @@ export const SETTING_DIORAMA: Record<SettingId, { palette: [string, string, stri
   train: { palette: ['#4a3b30', '#7a6a55', '#2b2a3a'], props: ['bed', 'table'] },
   lodge: { palette: ['#6b4a2e', '#a88b6a', '#7a2a1a'], props: ['sofa', 'table', 'crate'] },
   studio: { palette: ['#2a2d33', '#3c4250', '#2f6bff'], props: ['desk', 'crate', 'table'] },
+};
+
+/** Ropa de los retratos: `rels` en el orden de las relaciones de cada escenario, `occ` en el de los oficios de la víctima. */
+export const SETTING_OUTFITS: Record<SettingId, { rels: Outfit[]; occ: Outfit[] }> = {
+  hotel: { rels: ['suit', 'casual', 'chef', 'suit', 'suit', 'evening'], occ: ['suit', 'artist', 'suit'] },
+  yacht: { rels: ['uniform', 'casual', 'suit', 'evening', 'sailor', 'evening'], occ: ['suit', 'evening', 'casual'] },
+  mansion: { rels: ['casual', 'suit', 'butler', 'doctor', 'casual', 'artist'], occ: ['suit', 'artist', 'artist'] },
+  theater: { rels: ['evening', 'artist', 'worker', 'suit', 'artist', 'smock'], occ: ['evening', 'artist', 'suit'] },
+  museum: { rels: ['suit', 'press', 'evening', 'press', 'suit', 'artist'], occ: ['suit', 'smock', 'suit'] },
+  train: { rels: ['casual', 'guard', 'uniform', 'suit', 'casual', 'press'], occ: ['suit', 'suit', 'artist'] },
+  lodge: { rels: ['sport', 'sport', 'chef', 'photo', 'sport', 'doctor'], occ: ['sport', 'suit', 'sport'] },
+  studio: { rels: ['suit', 'casual', 'press', 'press', 'worker', 'casual'], occ: ['suit', 'press', 'suit'] },
 };
 
 export const METHODS = ['blunt', 'stab', 'poison', 'strangle', 'fall'] as const;

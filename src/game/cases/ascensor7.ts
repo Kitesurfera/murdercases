@@ -88,6 +88,8 @@ export function ascensor7(lang: Lang): Case {
       name: names.victor,
       gender: 'm',
       avatar: 7,
+      age: 52,
+      outfit: 'suit',
       role: t({
         es: 'Director financiero, 52 años',
         en: 'Chief financial officer, 52',
@@ -107,6 +109,8 @@ export function ascensor7(lang: Lang): Case {
         name: names.elena,
         gender: 'f',
         avatar: 11,
+        age: 34,
+        outfit: 'suit',
         role: t({ es: 'Contable', en: 'Accountant', fr: 'Comptable', pt: 'Contabilista' }),
         bio: t({
           es: 'Ocho años en la empresa. Metódica, puntual y harta de que no la asciendan.',
@@ -120,6 +124,8 @@ export function ascensor7(lang: Lang): Case {
         name: names.tomas,
         gender: 'm',
         avatar: 23,
+        age: 58,
+        outfit: 'uniform',
         role: t({ es: 'Vigilante nocturno', en: 'Night guard', fr: 'Gardien de nuit', pt: 'Vigilante noturno' }),
         bio: t({
           es: 'Encontró el cadáver. Veinte años de guardias en la torre; conoce cada rincón.',
@@ -133,6 +139,8 @@ export function ascensor7(lang: Lang): Case {
         name: names.carla,
         gender: 'f',
         avatar: 31,
+        age: 49,
+        outfit: 'evening',
         role: t({ es: 'Socia fundadora', en: 'Founding partner', fr: 'Associée fondatrice', pt: 'Sócia fundadora' }),
         bio: t({
           es: 'Fundó Navesur con Víctor. Elegante, brillante y siempre con prisa.',
@@ -491,6 +499,12 @@ export function ascensor7(lang: Lang): Case {
           { id: 'pocket', label: t({ es: 'Bolsillos', en: 'Pockets', fr: 'Poches', pt: 'Bolsos' }), finding: t({ es: 'Un pañuelo, unas monedas y las llaves de casa.', en: 'A handkerchief, some coins and his house keys.', fr: 'Un mouchoir, quelques pièces et les clés de chez lui.', pt: 'Um lenço, umas moedas e as chaves de casa.' }) },
         ],
         answer: ['head', 'arms'],
+        marks: [
+          { zone: 'head', kind: 'contusion', side: 'R' },
+          { zone: 'arms', kind: 'watch', side: 'L' },
+          { zone: 'abdomen', kind: 'scar', side: 'R' },
+          { zone: 'pocket', kind: 'effects' },
+        ],
         hints: [
           t({ es: 'No todo lo raro tiene que ver con el crimen: una cicatriz antigua no cuenta.', en: 'Not everything odd is linked to the crime: an old scar doesn’t count.', fr: 'Tout ce qui est étrange n’est pas lié au crime : une vieille cicatrice ne compte pas.', pt: 'Nem tudo o que é estranho tem a ver com o crime: uma cicatriz antiga não conta.' }),
           t({ es: 'Hay dos hallazgos relevantes: la herida y algo que marca la hora.', en: 'There are two relevant findings: the wound and something that marks the time.', fr: 'Il y a deux constatations pertinentes : la plaie et quelque chose qui indique l’heure.', pt: 'Há duas conclusões relevantes: a ferida e algo que marca a hora.' }),

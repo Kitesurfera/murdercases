@@ -428,7 +428,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
         <div className="paper story">
           <h3>{s.result.story}</h3>
           <div className="story-culprit">
-            <Mugshot seed={culprit.avatar} label={culprit.name} size={72} />
+            <Mugshot person={culprit} label={culprit.name} size={72} />
             <div>
               <b>{culprit.name}</b>
               <div className="muted small">

@@ -116,6 +116,28 @@ export interface MatchTask extends TaskBase {
 export const BODY_ZONES = ['head', 'neck', 'chest', 'abdomen', 'arms', 'hands', 'legs', 'pocket'] as const;
 export type BodyZone = (typeof BODY_ZONES)[number];
 
+/** Lo que se ve dibujado sobre el cadáver. Cada marca corresponde al hallazgo escrito de su zona. */
+export type BodyMarkKind =
+  | 'contusion' // golpe: hematoma y herida
+  | 'stab' // herida punzante
+  | 'chemical' // veneno: manchas en el abdomen, labios y uñas azulados
+  | 'ligature' // surco en el cuello y petequias
+  | 'fracture' // pierna fracturada
+  | 'nails' // sangre bajo las uñas
+  | 'scar' // cicatriz antigua (señuelo)
+  | 'tattoo' // tatuaje antiguo (señuelo)
+  | 'watch' // reloj roto en la muñeca
+  | 'keys' // efectos personales: cartera y llavero con etiqueta
+  | 'effects'; // efectos personales: pañuelo, monedas y llaves
+export interface BodyMark {
+  zone: BodyZone;
+  kind: BodyMarkKind;
+  /** Lado del cuerpo de la víctima (su derecha o su izquierda). */
+  side?: 'L' | 'R';
+  /** Herida en la parte de atrás. */
+  back?: boolean;
+}
+
 /** Autopsia: tocar zonas del cuerpo y marcar los hallazgos relacionados con el crimen. */
 export interface BodyTask extends TaskBase {
   kind: 'body';
@@ -123,6 +145,8 @@ export interface BodyTask extends TaskBase {
   regions: { id: BodyZone; label: string; finding: string }[];
   /** Zonas con hallazgos relevantes. */
   answer: BodyZone[];
+  /** Marcas visibles en la ilustración del cadáver. */
+  marks?: BodyMark[];
 }
 
 export type PrintPattern = 'arch' | 'tented' | 'loop' | 'whorl' | 'double';
@@ -245,13 +269,34 @@ export interface Clue {
   tod?: boolean;
 }
 
+/** Ropa del retrato, según el oficio o la relación con la víctima. */
+export type Outfit =
+  | 'suit'
+  | 'evening'
+  | 'casual'
+  | 'chef'
+  | 'uniform'
+  | 'sailor'
+  | 'butler'
+  | 'doctor'
+  | 'artist'
+  | 'worker'
+  | 'sport'
+  | 'press'
+  | 'guard'
+  | 'photo'
+  | 'smock';
+
 export interface Person {
   id: string;
   name: string;
   role: string;
   bio: string;
   gender: 'f' | 'm';
+  /** Semilla del retrato (y número de la ficha policial). */
   avatar: number;
+  age?: number;
+  outfit?: Outfit;
 }
 
 export interface GenParams {

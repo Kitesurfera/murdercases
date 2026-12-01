@@ -66,7 +66,7 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
         {task.kind === 'confront' && <Confront task={task} c={c} state={state} solved={solved} onSubmit={solve} />}
         {task.kind === 'order' && <Order task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'match' && <Match task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'body' && <BodyExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'body' && <BodyExam task={task} victim={c.victim} solved={solved} onSubmit={solve} />}
         {task.kind === 'prints' && <PrintsCompare task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'cipher' && <CipherWheel task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'frames' && <FramesViewer task={task} solved={solved} onSubmit={solve} />}
@@ -214,7 +214,7 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
   return (
     <div className="confront">
       <div className="interview">
-        <Mugshot seed={suspect.avatar} name={suspect.name} size={96} />
+        <Mugshot person={suspect} name={suspect.name} size={96} />
         <div className="speech">
           <div className="muted small">{s.play.statement}</div>
           <p>{task.statement}</p>

@@ -35,49 +35,7 @@ export function DiffPips({ level, label }: { level: Difficulty; label?: string }
   );
 }
 
-/** Silueta de ficha policial. No revela rasgos físicos que sean pistas (pelo, altura…). */
-export function Mugshot({ seed, name, label, size = 84, marked }: { seed: number; name?: string; label?: string; size?: number; marked?: 'cleared' | 'suspect' }) {
-  const hairStyles = [
-    'M30 34 Q50 14 70 34 L70 40 Q50 30 30 40 Z',
-    'M28 40 Q30 14 50 16 Q70 14 72 40 L72 62 L66 62 L66 38 Q50 28 34 38 L34 62 L28 62 Z',
-    'M32 36 Q50 18 68 36 Q72 24 50 18 Q28 24 32 36 Z M44 14 a8 7 0 1 0 12 0 a8 7 0 1 0 -12 0',
-    'M31 38 Q50 22 69 38 Q66 30 50 28 Q34 30 31 38 Z',
-    'M28 38 q4 -18 22 -20 q18 2 22 20 q-6 -6 -10 -4 q-4 -6 -12 -4 q-8 -2 -12 4 q-4 -2 -10 4 Z',
-  ];
-  const hair = hairStyles[seed % hairStyles.length];
-  const tint = ['#2a3340', '#33302a', '#2c2a36', '#2b3430', '#36302f'][Math.floor(seed / 5) % 5];
-  const id = useId();
-  return (
-    <div className={`mugshot ${marked ?? ''}`} style={{ width: size }}>
-      <svg viewBox="0 0 100 110" width={size} height={size * 1.1} {...(name || label ? { role: 'img', 'aria-label': name ?? label } : { 'aria-hidden': true })}>
-        <defs>
-          <linearGradient id={`${id}-bg`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor={tint} />
-            <stop offset="1" stopColor="#111418" />
-          </linearGradient>
-        </defs>
-        <rect width="100" height="110" fill={`url(#${id}-bg)`} />
-        {[20, 35, 50, 65, 80, 95].map((y) => (
-          <g key={y}>
-            <line x1="0" x2="100" y1={y} y2={y} stroke="#ffffff22" strokeWidth="0.6" />
-            <line x1="0" x2="8" y1={y} y2={y} stroke="#ffffff55" strokeWidth="0.8" />
-          </g>
-        ))}
-        <path d="M18 110 Q20 76 50 74 Q80 76 82 110 Z" fill="#06080a" />
-        <rect x="43" y="58" width="14" height="18" fill="#06080a" />
-        <ellipse cx="50" cy="44" rx="18" ry="22" fill="#06080a" />
-        <path d={hair} fill="#06080a" />
-        <rect x="26" y="88" width="48" height="14" rx="1.5" fill="#d8d2c2" />
-        <text x="50" y="98.5" textAnchor="middle" fontSize="8" fontFamily="Courier Prime, monospace" fill="#111">
-          {String(seed % 9000 + 1000)}
-        </text>
-      </svg>
-      {name && <div className="mugshot-name">{name}</div>}
-      {marked === 'cleared' && <div className="mug-x" aria-hidden />}
-      {marked === 'suspect' && <div className="mug-ring" aria-hidden />}
-    </div>
-  );
-}
+export { Mugshot } from './Portrait';
 
 const METALS: Record<Difficulty, { a: string; b: string; edge: string; text: string }> = {
   1: { a: '#e0a66b', b: '#7a4a1f', edge: '#4a2a0f', text: '#2a1606' },

@@ -4,13 +4,17 @@
 export interface Store {
   kind: 'redis' | 'memory';
   get(key: string): Promise<string | null>;
-  /** Crea la clave solo si no existe. */
+  /** Crea la clave solo si no existe. `ttlSec = 0`: no caduca. */
   create(key: string, value: string, ttlSec: number): Promise<boolean>;
   /** Compare-and-set: escribe `next` solo si el valor actual es exactamente `prev`. */
   cas(key: string, prev: string, next: string, ttlSec: number): Promise<boolean>;
+  del(key: string): Promise<void>;
+  /** Suma 1 y devuelve el total; la cuenta caduca a los `ttlSec` del primer incremento. */
+  incr(key: string, ttlSec: number): Promise<number>;
 }
 
-const CAS_LUA = `if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3])) return 1 else return 0 end`;
+const CAS_LUA = `if redis.call('GET', KEYS[1]) == ARGV[1] then if tonumber(ARGV[3]) > 0 then redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3])) else redis.call('SET', KEYS[1], ARGV[2]) end return 1 else return 0 end`;
+const INCR_LUA = `local n = redis.call('INCR', KEYS[1]) if n == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end return n`;
 
 function redisStore(url: string, token: string): Store {
   const call = async (args: (string | number)[]) => {
@@ -30,10 +34,16 @@ function redisStore(url: string, token: string): Store {
       return typeof r === 'string' ? r : null;
     },
     async create(key, value, ttl) {
-      return (await call(['SET', key, value, 'EX', ttl, 'NX'])) === 'OK';
+      return (await call(ttl > 0 ? ['SET', key, value, 'EX', ttl, 'NX'] : ['SET', key, value, 'NX'])) === 'OK';
     },
     async cas(key, prev, next, ttl) {
       return Number(await call(['EVAL', CAS_LUA, 1, key, prev, next, ttl])) === 1;
+    },
+    async del(key) {
+      await call(['DEL', key]);
+    },
+    async incr(key, ttl) {
+      return Number(await call(['EVAL', INCR_LUA, 1, key, ttl]));
     },
   };
 }
@@ -59,14 +69,23 @@ function memoryStore(): Store {
     },
     async create(key, value, ttl) {
       if (alive(key)) return false;
-      map.set(key, { value, expires: Date.now() + ttl * 1000 });
+      map.set(key, { value, expires: ttl > 0 ? Date.now() + ttl * 1000 : Infinity });
       return true;
     },
     async cas(key, prev, next, ttl) {
       const e = alive(key);
       if (!e || e.value !== prev) return false;
-      map.set(key, { value: next, expires: Date.now() + ttl * 1000 });
+      map.set(key, { value: next, expires: ttl > 0 ? Date.now() + ttl * 1000 : Infinity });
       return true;
+    },
+    async del(key) {
+      map.delete(key);
+    },
+    async incr(key, ttl) {
+      const e = alive(key);
+      const n = (e ? Number(e.value) : 0) + 1;
+      map.set(key, { value: String(n), expires: e ? e.expires : Date.now() + ttl * 1000 });
+      return n;
     },
   };
 }

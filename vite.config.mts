@@ -37,6 +37,16 @@ function apiDevPlugin(): Plugin {
           res.end('dev api error');
         }
       });
+      server.middlewares.use('/api/account', async (req, res) => {
+        try {
+          const mod = await server.ssrLoadModule('/server/account.ts');
+          await send(res, await mod.handleAccount(await toRequest(req)));
+        } catch (e) {
+          console.error(e);
+          res.statusCode = 500;
+          res.end('dev api error');
+        }
+      });
     },
   };
 }

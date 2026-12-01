@@ -1,7 +1,7 @@
-import type { Block, BodyZone, Case, Clue, Frame, Option, Person, PrintPattern, Task } from '../types.js';
+import type { Block, BodyMark, BodyZone, Case, Clue, Frame, Option, Person, PrintPattern, Task } from '../types.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
-import { METHODS, SETTING_DIORAMA, SETTING_META, WEAPON_EMOJI, type Dim } from './data.js';
+import { METHODS, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
 import type { Skeleton, SSuspect } from './skeleton.js';
 import type { GenText } from './text/types.js';
 
@@ -170,6 +170,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
                 : T.body.normal[z],
     })),
     answer: relevant,
+    marks: bodyMarks(s.method, s.wound, mainZone, decoyZone, relevant.includes('hands'), s.victim.avatar),
     hints: [T.body.hint1, T.body.hint2(relevant.length)],
     reveals: [add('c-keytag', T.autopsy.clueKeyTag(s.codes.keyTag), true)],
   });
@@ -730,6 +731,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     name: x.name,
     gender: x.g,
     avatar: x.avatar,
+    age: x.age,
+    outfit: SETTING_OUTFITS[s.setting].rels[x.rel],
     role: rel(x),
     bio: '',
   }));
@@ -745,7 +748,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     minutes: s.p.minutes,
     intro: [...st.intro({ victim: v.name, vg: v.g, occ: victimOcc, time: time(s.found), spot: st.spot, foundBy: st.foundBy }), T.introEnd(sus.length)],
     roleBriefs: T.roleBriefs,
-    victim: { id: 'victim', name: v.name, gender: v.g, avatar: v.avatar, role: victimOcc, bio: '' },
+    victim: { id: 'victim', name: v.name, gender: v.g, avatar: v.avatar, age: v.age, outfit: SETTING_OUTFITS[s.setting].occ[s.victim.occ], role: victimOcc, bio: '' },
     suspects: persons,
     methods: methodOptions,
     motives: motiveOptions,
@@ -763,4 +766,27 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     tasks,
     clues,
   };
+}
+
+/** Lo que se dibuja sobre el cadáver: solo lo que dicen los hallazgos (sin tirar más dados: no altera casos ya asignados). */
+function bodyMarks(
+  method: MethodId,
+  wound: { side: 'L' | 'R'; front: boolean } | undefined,
+  mainZone: BodyZone,
+  decoyZone: 'abdomen' | 'arms',
+  nails: boolean,
+  avatar: number,
+): BodyMark[] {
+  const side = wound?.side ?? (avatar % 2 ? 'L' : 'R');
+  const main: Record<MethodId, BodyMark> = {
+    blunt: { zone: 'head', kind: 'contusion', side, back: wound ? !wound.front : false },
+    stab: { zone: 'chest', kind: 'stab', side },
+    poison: { zone: 'abdomen', kind: 'chemical' },
+    strangle: { zone: 'neck', kind: 'ligature' },
+    fall: { zone: 'legs', kind: 'fracture', side },
+  };
+  const marks: BodyMark[] = [main[method], { zone: 'pocket', kind: 'keys' }];
+  if (nails) marks.push({ zone: 'hands', kind: 'nails' });
+  if (decoyZone !== mainZone) marks.push(decoyZone === 'abdomen' ? { zone: 'abdomen', kind: 'scar', side: 'R' } : { zone: 'arms', kind: 'tattoo', side: (avatar >> 1) % 2 ? 'L' : 'R' });
+  return marks;
 }

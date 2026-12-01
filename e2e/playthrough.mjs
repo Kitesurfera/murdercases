@@ -231,6 +231,17 @@ try {
   // ================= 1. Tutorial =================
   const tutorial = buildCase({ id: 'ascensor-7' }, 'es');
   await A.goto(BASE);
+  // Acceso: A crea una cuenta (su progreso se guardará en el servidor); B jugará sin cuenta
+  const user = `Ana ${Date.now().toString(36)}`;
+  await A.locator('.auth-card').waitFor();
+  await shot(A, 'registro');
+  await A.locator('input[name="username"]').fill(user);
+  await A.locator('input[name="password"]').fill('secreto-1');
+  await A.locator('input[name="password2"]').fill('secreto-2');
+  await A.locator('[data-act="auth-submit"]').click();
+  await A.locator('.auth-error').waitFor();
+  await A.locator('input[name="password2"]').fill('secreto-1');
+  await A.locator('[data-act="auth-submit"]').click();
   await A.locator('.folder').first().waitFor();
   await shot(A, 'inicio');
   await A.locator('.folder', { hasText: 'Ascensor 7' }).click();
@@ -242,6 +253,7 @@ try {
 
   await TV.goto(`${BASE}/tv/${code}`);
   await B.goto(`${BASE}/join/${code}`);
+  await B.locator('[data-act="guest"]').click();
   await B.locator('.join-gate input').fill('Bea');
   await B.getByRole('button', { name: /Entrar en la sala/ }).click();
   await B.waitForURL(/\/room\//);
@@ -345,6 +357,37 @@ try {
   await A.getByRole('button', { name: /Ver mis logros/ }).click();
   await A.locator('.badge-btn').nth(2).waitFor();
   await shot(A, 'logros');
+
+  // ================= 4. La cuenta guarda el progreso =================
+  const badgesA = await A.evaluate(() => JSON.parse(localStorage.getItem('expediente-nocturno:v1')).badges.length);
+  await A.waitForTimeout(1500); // deja terminar la sincronización
+  const ctxC = await browser.newContext(phone);
+  const C = await ctxC.newPage();
+  C.on('pageerror', (e) => errors.push(e.message));
+  await C.goto(BASE);
+  await C.locator('[data-act="mode-login"]').click();
+  await C.locator('input[name="username"]').fill(user.toUpperCase());
+  await C.locator('input[name="password"]').fill('clave-mala');
+  await C.locator('[data-act="auth-submit"]').click();
+  await C.locator('.auth-error').waitFor();
+  await C.locator('input[name="password"]').fill('secreto-1');
+  await C.locator('[data-act="auth-submit"]').click();
+  await C.locator('.folder').first().waitFor();
+  await C.goto(`${BASE}/?tab=achievements`);
+  await C.locator('.badge-btn').nth(badgesA - 1).waitFor();
+  const badgesC = await C.locator('.badge-btn').count();
+  assert(badgesC === badgesA, `chapas en el móvil nuevo: ${badgesC}, esperadas ${badgesA}`);
+  await C.reload();
+  await C.locator('.badge-btn').first().waitFor();
+  await C.goto(`${BASE}/?tab=settings`);
+  await C.locator('[data-act="account-name"]').waitFor();
+  await shot(C, 'cuenta');
+  await C.locator('[data-act="logout"]').click();
+  await confirmOk(C);
+  await C.locator('.auth-card').waitFor();
+  const wiped = await C.evaluate(() => JSON.parse(localStorage.getItem('expediente-nocturno:v1')).badges.length);
+  assert(wiped === 0, 'al cerrar sesión el móvil olvida el progreso');
+  console.log(`Cuenta: ${badgesA} chapas recuperadas en otro móvil; la sesión sobrevive a recargar.`);
 
   assert(errors.length === 0, `errores de página: ${errors.join(' | ')}`);
   console.log('OK: tres partidas completas.');

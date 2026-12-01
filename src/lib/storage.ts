@@ -1,41 +1,17 @@
 // Perfil, chapas y casos asignados: viven en este dispositivo (localStorage).
 import { useSyncExternalStore } from 'react';
-import { LANGS, type CaseRef, type Difficulty, type Lang, type RoleId } from '../game/types';
+import type { AssignedCase, BadgeEntry, LastRoom, Profile, SyncData } from '../game/account';
+import { LANGS, type Lang } from '../game/types';
 
-export interface Profile {
-  playerId: string;
-  name: string;
-  lang: Lang;
-  vibrate: boolean;
-  sound: boolean;
-}
-
-export interface BadgeEntry {
-  room: string;
-  caseRef: CaseRef;
-  difficulty: Difficulty;
-  minutes: number;
-  stars: number;
-  timeMs: number;
-  hints: number;
-  mistakes: number;
-  roles: RoleId[];
-  team: string[];
-  solvedAt: number;
-  score?: number;
-}
-
-export interface AssignedCase {
-  ref: CaseRef;
-  from: CaseRef;
-  createdAt: number;
-}
+export type { AssignedCase, BadgeEntry, Profile } from '../game/account';
 
 export interface LocalData {
   profile: Profile;
+  /** Cuándo se cambió el perfil por última vez (para sincronizar con la cuenta). */
+  profileAt: number;
   badges: BadgeEntry[];
   assigned: AssignedCase[];
-  lastRoom?: { code: string; at: number };
+  lastRoom?: LastRoom;
 }
 
 const KEY = 'expediente-nocturno:v1';
@@ -52,7 +28,7 @@ function detectLang(): Lang {
 }
 
 function fresh(): LocalData {
-  return { profile: { playerId: randomId(), name: '', lang: detectLang(), vibrate: true, sound: true }, badges: [], assigned: [] };
+  return { profile: { playerId: randomId(), name: '', lang: detectLang(), vibrate: true, sound: true }, profileAt: 0, badges: [], assigned: [] };
 }
 
 function load(): LocalData {
@@ -63,6 +39,7 @@ function load(): LocalData {
     const base = fresh();
     return {
       profile: { ...base.profile, ...(d.profile ?? {}) },
+      profileAt: typeof d.profileAt === 'number' ? d.profileAt : 0,
       badges: Array.isArray(d.badges) ? d.badges : [],
       assigned: Array.isArray(d.assigned) ? d.assigned : [],
       lastRoom: d.lastRoom,
@@ -94,7 +71,7 @@ export const local = {
     return () => listeners.delete(l);
   },
   setProfile(p: Partial<Profile>) {
-    data = { ...data, profile: { ...data.profile, ...p } };
+    data = { ...data, profile: { ...data.profile, ...p }, profileAt: Date.now() };
     save();
   },
   addBadge(b: BadgeEntry): boolean {
@@ -110,13 +87,40 @@ export const local = {
     return true;
   },
   setLastRoom(code: string | null) {
-    if ((data.lastRoom?.code ?? null) === code) return;
-    data = { ...data, lastRoom: code ? { code, at: Date.now() } : undefined };
+    if ((data.lastRoom?.code || null) === code) return;
+    data = { ...data, lastRoom: { code: code ?? '', at: Date.now() } };
     save();
   },
+  /** Borra chapas y casos, pero no el perfil. */
   reset() {
     const keep = data.profile;
-    data = { ...fresh(), profile: keep };
+    data = { ...fresh(), profile: keep, profileAt: data.profileAt };
+    save();
+  },
+  /** Cerrar sesión: el dispositivo vuelve a estar limpio (otra persona puede usarlo). */
+  wipe() {
+    const lang = data.profile.lang;
+    data = fresh();
+    data.profile.lang = lang;
+    save();
+  },
+  /** Lo que se sincroniza con la cuenta. */
+  syncData(): SyncData {
+    const { playerId: _id, ...profile } = data.profile;
+    return { profile: { ...profile, at: data.profileAt }, badges: data.badges, assigned: data.assigned, ...(data.lastRoom ? { lastRoom: data.lastRoom } : {}) };
+  },
+  /** Aplica el progreso de la cuenta (ya fusionado) y el playerId de la cuenta. */
+  applyAccount(playerId: string, d: SyncData) {
+    const { at, ...profile } = d.profile;
+    const next: LocalData = {
+      profile: { ...data.profile, ...profile, lang: (LANGS as readonly string[]).includes(profile.lang) ? (profile.lang as Lang) : data.profile.lang, playerId },
+      profileAt: at,
+      badges: d.badges,
+      assigned: d.assigned,
+      ...(d.lastRoom ? { lastRoom: d.lastRoom } : {}),
+    };
+    if (JSON.stringify(next) === JSON.stringify(data)) return;
+    data = next;
     save();
   },
 };

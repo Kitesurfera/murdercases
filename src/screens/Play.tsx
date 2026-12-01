@@ -316,7 +316,7 @@ export function SuspectRow({ c, state, act, big }: { c: Case; state: RoomState; 
   return (
     <div className={`suspects ${big ? 'big' : ''}`}>
       <div className="suspect victim">
-        <Mugshot seed={c.victim.avatar} label={c.victim.name} size={big ? 110 : 76} />
+        <Mugshot person={c.victim} victim label={c.victim.name} size={big ? 110 : 76} />
         <b>{c.victim.name}</b>
         <span className="muted small">✝ {s.play.victim}</span>
       </div>
@@ -324,7 +324,7 @@ export function SuspectRow({ c, state, act, big }: { c: Case; state: RoomState; 
         const m = state.marks[x.id];
         return (
           <button key={x.id} className="suspect" onClick={() => cycle(x.id)} disabled={!act}>
-            <Mugshot seed={x.avatar} label={x.name} size={big ? 110 : 76} marked={m} />
+            <Mugshot person={x} label={x.name} size={big ? 110 : 76} marked={m} />
             <b>{x.name}</b>
             <span className="muted small">{x.role}</span>
             <span className={`mark mark-${m ?? 'none'}`}>{m === 'cleared' ? s.play.cleared : m === 'suspect' ? s.play.suspect : s.play.unmarked}</span>
@@ -474,7 +474,7 @@ function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState;
       <div className="pick-suspects">
         {c.suspects.map((x) => (
           <button key={x.id} className={`suspect ${who === x.id ? 'picked' : ''}`} disabled={!isInspector} onClick={() => setWho(x.id)}>
-            <Mugshot seed={x.avatar} label={x.name} size={70} marked={state.marks[x.id]} />
+            <Mugshot person={x} label={x.name} size={70} marked={state.marks[x.id]} />
             <b>{x.name}</b>
           </button>
         ))}

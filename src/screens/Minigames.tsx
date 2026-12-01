@@ -1,9 +1,10 @@
 // Minijuegos de la fase 3: autopsia, huellas, cifrado, cámara fotograma a fotograma e interrogatorio.
 import { useState } from 'react';
 import { caesar, simulateInterview } from '../game/engine';
-import type { BodyTask, BodyZone, Case, CipherTask, FramesTask, InterviewTask, PrintsTask } from '../game/types';
+import type { BodyTask, BodyZone, Case, CipherTask, FramesTask, InterviewTask, Person, PrintsTask } from '../game/types';
 import { useT } from '../i18n';
 import { Mugshot } from '../ui/Art';
+import { Corpse, corpseZones } from '../ui/Corpse';
 import { Fingerprint } from '../ui/Fingerprint';
 import { feedback } from '../ui/Kit';
 
@@ -11,27 +12,7 @@ type Submit<T> = (a: T) => Promise<boolean>;
 
 // ---------------------------------------------------------------- Autopsia
 
-const ZONE_POS: Record<BodyZone, { x: number; y: number }[]> = {
-  head: [{ x: 50, y: 10 }],
-  neck: [{ x: 50, y: 20 }],
-  chest: [{ x: 50, y: 31 }],
-  abdomen: [{ x: 50, y: 44 }],
-  arms: [
-    { x: 30, y: 33 },
-    { x: 70, y: 33 },
-  ],
-  hands: [
-    { x: 22, y: 52 },
-    { x: 78, y: 52 },
-  ],
-  legs: [
-    { x: 44, y: 76 },
-    { x: 56, y: 76 },
-  ],
-  pocket: [{ x: 60, y: 56 }],
-};
-
-export function BodyExam({ task, solved, onSubmit }: { task: BodyTask; solved: boolean; onSubmit: Submit<BodyZone[]> }) {
+export function BodyExam({ task, victim, solved, onSubmit }: { task: BodyTask; victim: Person; solved: boolean; onSubmit: Submit<BodyZone[]> }) {
   const { s, f } = useT();
   const [examined, setExamined] = useState<BodyZone[]>(solved ? task.regions.map((r) => r.id) : []);
   const [marked, setMarked] = useState<BodyZone[]>(solved ? task.answer : []);
@@ -39,6 +20,7 @@ export function BodyExam({ task, solved, onSubmit }: { task: BodyTask; solved: b
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
   const region = task.regions.find((r) => r.id === current);
+  const zones = corpseZones(victim);
   const open = (z: BodyZone) => {
     setCurrent(z);
     if (!examined.includes(z)) setExamined((xs) => [...xs, z]);
@@ -57,21 +39,18 @@ export function BodyExam({ task, solved, onSubmit }: { task: BodyTask; solved: b
   return (
     <div className="body-exam">
       <p className="lock-prompt">{task.prompt}</p>
+      <div className="victim-card">
+        <Mugshot person={victim} label={victim.name} size={52} victim />
+        <div>
+          <div className="muted small">† {s.play.victim}</div>
+          <b>{victim.name}</b>
+          <div className="muted small">{victim.role}</div>
+        </div>
+      </div>
       <div className={`morgue ${shake ? 'shake' : ''}`}>
-        <svg viewBox="0 0 100 100" className="body-svg" aria-hidden>
-          <rect x="6" y="2" width="88" height="96" rx="6" className="slab" />
-          <g className="body-shape">
-            <circle cx="50" cy="10" r="6.5" />
-            <rect x="47" y="15" width="6" height="6" rx="2" />
-            <path d="M36 21 Q50 18 64 21 L66 50 Q50 54 34 50 Z" />
-            <path d="M36 22 Q29 24 27 32 L21 50 Q20 54 23 54 L30 36 Z" />
-            <path d="M64 22 Q71 24 73 32 L79 50 Q80 54 77 54 L70 36 Z" />
-            <path d="M35 50 Q50 55 65 50 L63 92 Q58 95 54 92 L51 62 L49 62 L46 92 Q42 95 37 92 Z" />
-          </g>
-          <path d="M34 50 Q50 54 66 50 L66 58 Q50 62 34 58 Z" className="sheet-cloth" />
-        </svg>
+        <Corpse victim={victim} marks={task.marks} tag={String((victim.avatar % 9000) + 1000)} />
         {task.regions.flatMap((r) =>
-          (ZONE_POS[r.id] ?? []).map((p, i) => (
+          (zones[r.id] ?? []).map((p, i) => (
             <button
               key={`${r.id}-${i}`}
               data-zone={r.id}
@@ -353,7 +332,7 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
   return (
     <div className="interview-task">
       <div className="interview">
-        <Mugshot seed={suspect.avatar} name={suspect.name} size={86} />
+        <Mugshot person={suspect} name={suspect.name} size={86} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} />
         <div className="nerves">
           <div className="nerves-head">
             <span>{s.play.nerves}</span>

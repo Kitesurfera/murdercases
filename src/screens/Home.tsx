@@ -3,6 +3,7 @@ import { BUILTIN_REFS, UPCOMING, buildCase } from '../game/catalog';
 import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
 import { useT, formatDuration } from '../i18n';
 import { LANG_NAMES } from '../i18n/strings';
+import { logout, showAuth, useServerHealth, useSession } from '../lib/account';
 import { health, sendAction } from '../lib/api';
 import { navigate, query, usePath } from '../lib/router';
 import { RANK_THRESHOLDS, local, rankIndex, useLocal, type BadgeEntry } from '../lib/storage';
@@ -26,6 +27,7 @@ export function Home() {
         <Tape text={s.brand.toUpperCase()} tilt={-2} />
       </header>
       <main className="page">
+        <NoDbWarning />
         {tab === 'cases' && <CasesTab />}
         {tab === 'achievements' && <AchievementsTab />}
         {tab === 'settings' && <SettingsTab />}
@@ -43,13 +45,21 @@ export function Home() {
   );
 }
 
+/** En Vercel sin base de datos, cada recarga puede caer en otra instancia sin la partida: se avisa claramente. */
+function NoDbWarning() {
+  const { s } = useT();
+  const h = useServerHealth();
+  if (!h?.hosted || h.persistent) return null;
+  return <p className="notice bad">⚠️ {s.auth.noDb}</p>;
+}
+
 /** Si cerraste la app en mitad de una partida, un atajo para volver. */
 function ResumeBanner() {
   const { s, lang } = useT();
   const { lastRoom, profile } = useLocal();
   const [info, setInfo] = useState<{ code: string; title: string; emoji: string } | null>(null);
   useEffect(() => {
-    if (!lastRoom || Date.now() - lastRoom.at > 8 * 3600_000) return;
+    if (!lastRoom?.code || Date.now() - lastRoom.at > 8 * 3600_000) return;
     let alive = true;
     fetch(`/api/game?code=${lastRoom.code}`)
       .then((r) => r.json() as Promise<PollResponse>)
@@ -67,7 +77,7 @@ function ResumeBanner() {
     return () => {
       alive = false;
     };
-  }, [lastRoom?.code, lang]);
+  }, [lastRoom?.code, lang, profile.playerId]);
   if (!info) return null;
   return (
     <div className="resume">
@@ -385,15 +395,51 @@ function BadgeSheet({ badge, onClose }: { badge: BadgeEntry | null; onClose: () 
   );
 }
 
+function AccountSection() {
+  const { s, f } = useT();
+  const session = useSession();
+  return (
+    <section className="account-box">
+      <h3>{s.auth.account}</h3>
+      {session.token ? (
+        <>
+          <p>
+            🪪 <b data-act="account-name">{f(s.auth.signedAs, { name: session.user ?? '' })}</b>
+          </p>
+          <p className="muted small">{s.auth.synced}</p>
+          <button
+            className="btn btn-ghost"
+            data-act="logout"
+            onClick={async () => {
+              if (await askConfirm(s.auth.logoutConfirm, { ok: s.auth.logout })) await logout();
+            }}
+          >
+            {s.auth.logout}
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="muted small">{s.auth.guestNow}</p>
+          <button className="btn btn-primary" data-act="to-auth" onClick={showAuth}>
+            🪪 {s.auth.createOrLogin}
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
 function SettingsTab() {
   const { s } = useT();
   const { profile } = useLocal();
+  const session = useSession();
   const [storage, setStorage] = useState<string | null>(null);
   useEffect(() => {
     health().then(setStorage);
   }, []);
   return (
     <div className="settings">
+      <AccountSection />
       <section>
         <h3>{s.settings.language}</h3>
         <div className="seg">
@@ -441,16 +487,18 @@ function SettingsTab() {
           {storage === 'redis' ? `🟢 ${s.settings.storageRedis}` : storage === 'memory' ? `🟡 ${s.settings.storageMemory}` : '…'}
         </p>
       </section>
-      <section>
-        <button
-          className="btn btn-danger"
-          onClick={async () => {
-            if (await askConfirm(s.settings.resetConfirm, { danger: true, ok: s.settings.reset })) local.reset();
-          }}
-        >
-          {s.settings.reset}
-        </button>
-      </section>
+      {!session.token && (
+        <section>
+          <button
+            className="btn btn-danger"
+            onClick={async () => {
+              if (await askConfirm(s.settings.resetConfirm, { danger: true, ok: s.settings.reset })) local.reset();
+            }}
+          >
+            {s.settings.reset}
+          </button>
+        </section>
+      )}
       <p className="muted small center">
         {s.brand} · {s.settings.about}
       </p>

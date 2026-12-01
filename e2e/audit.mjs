@@ -107,6 +107,7 @@ try {
     if (only && !only.includes(vp)) continue;
     const ctx = await browser.newContext({ ...opts, deviceScaleFactor: 1, locale: 'es-ES', permissions: ['camera', 'accelerometer', 'gyroscope'] });
     await ctx.addInitScript((id) => {
+      if (!sessionStorage.getItem('audit-auth')) localStorage.setItem('expediente-nocturno:session', '{"guest":true}');
       if (!localStorage.getItem('expediente-nocturno:v1'))
         localStorage.setItem(
           'expediente-nocturno:v1',
@@ -123,6 +124,16 @@ try {
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('dialog', (d) => d.dismiss());
 
+    // Pantalla de acceso
+    await page.goto(BASE);
+    await page.evaluate(() => {
+      sessionStorage.setItem('audit-auth', '1');
+      localStorage.removeItem('expediente-nocturno:session');
+    });
+    await page.reload();
+    await page.locator('.auth-card').waitFor();
+    await check(page, vp, '00-acceso');
+    await page.evaluate(() => sessionStorage.removeItem('audit-auth'));
     await page.goto(BASE);
     await page.locator('.folder').first().waitFor();
     await check(page, vp, '01-inicio');

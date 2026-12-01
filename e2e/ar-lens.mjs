@@ -29,6 +29,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((id) => {
+    localStorage.setItem('expediente-nocturno:session', '{"guest":true}');
     localStorage.setItem('expediente-nocturno:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false }, badges: [], assigned: [] }));
   }, A);
   await page.goto(`${BASE}/room/${code}`);
