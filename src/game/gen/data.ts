@@ -30,6 +30,18 @@ export const SETTING_META: Record<SettingId, { emoji: string; bg: [string, strin
   studio: { emoji: '📺', bg: ['#1f2433', '#07080c'], props: ['spot'], decoys: ['🎤', '🎬', '📼'] },
 };
 
+/** Maqueta 3D: colores (suelo, paredes, acento) y muebles por escenario. */
+export const SETTING_DIORAMA: Record<SettingId, { palette: [string, string, string]; props: ('bed' | 'table' | 'sofa' | 'desk' | 'shelf' | 'crate')[] }> = {
+  hotel: { palette: ['#7a5a43', '#d9cbb3', '#7b2d3a'], props: ['bed', 'table'] },
+  yacht: { palette: ['#a07a52', '#e6e2d6', '#1f4e79'], props: ['sofa', 'table'] },
+  mansion: { palette: ['#5b3a24', '#3f4a3a', '#8b1e2d'], props: ['desk', 'shelf'] },
+  theater: { palette: ['#3a2a22', '#6b1e24', '#d4af37'], props: ['table', 'crate'] },
+  museum: { palette: ['#8c8478', '#d7d2c6', '#3d2f1f'], props: ['crate', 'table', 'shelf'] },
+  train: { palette: ['#4a3b30', '#7a6a55', '#2b2a3a'], props: ['bed', 'table'] },
+  lodge: { palette: ['#6b4a2e', '#a88b6a', '#7a2a1a'], props: ['sofa', 'table', 'crate'] },
+  studio: { palette: ['#2a2d33', '#3c4250', '#2f6bff'], props: ['desk', 'crate', 'table'] },
+};
+
 export const METHODS = ['blunt', 'stab', 'poison', 'strangle', 'fall'] as const;
 export type MethodId = (typeof METHODS)[number];
 

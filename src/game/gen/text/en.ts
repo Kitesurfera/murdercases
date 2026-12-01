@@ -297,7 +297,7 @@ export const en: GenText = {
     reported: (time, by) => `${time}, ${by}`,
     victim: (name, age, occ) => `${name}, ${age}, ${occ}`,
     suspects: (l) => `People present with access to the scene: ${l}.`,
-    tip: 'Clues with a padlock 🔒 are only visible to you. The CSI needs the case file number: say it out loud.',
+    tip: 'Clues with a padlock 🔒 are only visible to you. Open the 3D model: the CSI needs the seal number for the evidence kit.',
     clueSuspects: (l) => `Suspects: ${l}.`,
     clueCaseNo: (no) => `Case file number: ${no}.`,
   },
@@ -344,9 +344,9 @@ export const en: GenText = {
   },
   locker: {
     title: 'Evidence kit',
-    lock: 'KIT · CASE FILE NO.',
-    prompt: 'The kit opens with the case file number.',
-    hint: 'The inspector has the file number in the initial report.',
+    lock: 'KIT · SEAL NO.',
+    prompt: 'The kit opens with the police seal number. The inspector will find it on the 3D model of the scene.',
+    hint: 'The inspector has the 3D model: the seal is stuck on the outside.',
   },
   scene: {
     title: 'Crime scene',
@@ -444,7 +444,7 @@ export const en: GenText = {
   hint2: {
     cause: (f) => `Reread the key finding (“${f}”) and find the cause in the manual that fits.`,
     lab: 'It’s the 4-digit number on the sample tag: the CSI has it among their private clues.',
-    locker: 'Look for “File no.” in the inspector’s initial report: it’s a 4-digit number.',
+    locker: 'It’s a 4-digit number on the police tape at the back of the model.',
     scene: (n) => `There are ${n} things. Sweep the light slowly along the corners and close to the floor.`,
     phone: 'Day and month, two digits each: 5 March would be 0503.',
     safe: 'It’s the 3-digit number on the key tag: the pathologist has it among their private clues.',
@@ -477,6 +477,14 @@ export const en: GenText = {
     hint1: 'The archivist has everyone’s phone number in the ID records.',
     hint2: 'Ask the archivist to read the numbers out loud and compare them with each call.',
     clue: (name, v, t) => `${name} called ${v} at ${t}.`,
+  },
+  diorama: {
+    title: '3D scene model',
+    prompt: 'Forensics rebuilt the scene as a scale model. Place it on your table in augmented reality (or turn it with your finger) and find the police seal number.',
+    lock: 'SEAL NO.',
+    hint1: 'Walk around the model: the seal isn’t inside the room.',
+    hint2: 'It’s on the police tape stuck to the back of the rear wall.',
+    clue: (seal) => `Police seal no. ${seal}. The CSI needs it to open the evidence kit.`,
   },
   body: {
     title: 'Autopsy',

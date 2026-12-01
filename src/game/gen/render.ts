@@ -1,7 +1,7 @@
 import type { Block, BodyZone, Case, Clue, Frame, Option, Person, PrintPattern, Task } from '../types.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
-import { METHODS, SETTING_META, WEAPON_EMOJI, type Dim } from './data.js';
+import { METHODS, SETTING_DIORAMA, SETTING_META, WEAPON_EMOJI, type Dim } from './data.js';
 import type { Skeleton, SSuspect } from './skeleton.js';
 import type { GenText } from './text/types.js';
 
@@ -69,7 +69,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     kind: 'read',
     icon: '📋',
     title: T.brief.title,
-    reveals: [add('c-suspects', T.brief.clueSuspects(suspectList)), add('c-caseno', T.brief.clueCaseNo(s.codes.caseNo), true)],
+    reveals: [add('c-suspects', T.brief.clueSuspects(suspectList))],
     doc: {
       style: 'report',
       title: T.brief.docTitle(s.codes.caseNo),
@@ -91,6 +91,32 @@ function renderRaw(s: Skeleton, T: GenText): Case {
 
   events.push({ at: s.found, label: T.timeline.ev.found(st.foundBy), req: 'g-brief' });
   events.push({ at: s.tod, label: T.timeline.ev.tod(v.name), req: 'g-tod' });
+
+  // ---------- Inspector: maqueta 3D (RA) con el precinto que abre el maletín del criminalista ----------
+  let seal = String(r2.range(1000, 9899));
+  while ([s.codes.caseNo, s.codes.sample].includes(seal)) seal = String(r2.range(1000, 9899));
+  const plate = String(r2.range(10, 99) * (r2.bool() ? 10 : 1) + r2.int(10));
+  tasks.push({
+    id: 'g-diorama',
+    role: 'inspector',
+    kind: 'diorama',
+    icon: '🧊',
+    title: T.diorama.title,
+    prompt: T.diorama.prompt,
+    lock: T.diorama.lock,
+    scene: {
+      kind: 'room',
+      seed: s.p.seed ^ 0xd10,
+      palette: SETTING_DIORAMA[s.setting].palette,
+      props: SETTING_DIORAMA[s.setting].props,
+      tents: 3 + s.p.difficulty,
+      seal,
+      plate: plate === seal ? '13' : plate,
+    },
+    answer: seal,
+    hints: [T.diorama.hint1, T.diorama.hint2],
+    reveals: [add('c-seal', T.diorama.clue(seal), true)],
+  });
 
   // ---------- Forense ----------
   const ambient = 18 + (s.p.seed % 5);
@@ -221,7 +247,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     title: T.locker.title,
     lock: T.locker.lock,
     prompt: T.locker.prompt,
-    answer: s.codes.caseNo,
+    answer: seal,
     hints: [T.locker.hint, T.hint2.locker],
     reveals: [],
   });

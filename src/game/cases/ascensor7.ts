@@ -189,10 +189,10 @@ export function ascensor7(lang: Lang): Case {
           pt: 'Depois das 21h só estavam no edifício Elena Ríos (contabilista), Tomás Vidal (vigilante) e Carla Montero (sócia fundadora).',
         }),
       },
-      'c-caseno': {
-        id: 'c-caseno',
+      'c-seal': {
+        id: 'c-seal',
         private: true,
-        text: t({ es: 'Número de expediente: 4127.', en: 'Case file number: 4127.', fr: 'Numéro de dossier : 4127.', pt: 'Número do processo: 4127.' }),
+        text: t({ es: 'Precinto policial nº 7318. El criminalista lo necesita para abrir su maletín.', en: 'Police seal no. 7318. The CSI needs it to open the evidence kit.', fr: 'Scellé de police n° 7318. La police scientifique en a besoin pour ouvrir sa mallette.', pt: 'Selo policial n.º 7318. O perito criminal precisa dele para abrir a mala.' }),
       },
       'c-tod': {
         id: 'c-tod',
@@ -376,12 +376,36 @@ export function ascensor7(lang: Lang): Case {
     tasks: [
       // ---------------- INSPECTOR ----------------
       {
+        id: 't-i0',
+        role: 'inspector',
+        kind: 'diorama',
+        icon: '🧊',
+        title: t({ es: 'Maqueta 3D del ascensor', en: '3D model of the elevator', fr: 'Maquette 3D de l’ascenseur', pt: 'Maqueta 3D do elevador' }),
+        prompt: t({ es: 'La científica ha reconstruido el ascensor en una maqueta. Colócala en tu mesa con la realidad aumentada (o gírala con el dedo) y encuentra el número del precinto policial.', en: 'Forensics rebuilt the elevator as a scale model. Place it on your table in augmented reality (or turn it with your finger) and find the police seal number.', fr: 'La police scientifique a reconstitué l’ascenseur en maquette. Posez-la sur votre table en réalité augmentée (ou faites-la tourner du doigt) et trouvez le numéro du scellé.', pt: 'A polícia científica reconstruiu o elevador numa maqueta. Coloca-a na tua mesa em realidade aumentada (ou roda-a com o dedo) e encontra o número do selo policial.' }),
+        lock: t({ es: 'PRECINTO Nº', en: 'SEAL NO.', fr: 'SCELLÉ N°', pt: 'SELO N.º' }),
+        scene: {
+          kind: 'elevator',
+          seed: 7,
+          palette: ['#6a737e', '#9aa4af', '#c9a227'],
+          props: [],
+          tents: 3,
+          seal: '7318',
+          plate: '13',
+        },
+        answer: '7318',
+        hints: [
+          t({ es: 'Rodea la maqueta: el precinto no está dentro del ascensor. El 13 es la planta, no el precinto.', en: 'Walk around the model: the seal isn’t inside the elevator. 13 is the floor, not the seal.', fr: 'Faites le tour de la maquette : le scellé n’est pas dans l’ascenseur. Le 13 est l’étage, pas le scellé.', pt: 'Dá a volta à maqueta: o selo não está dentro do elevador. O 13 é o andar, não o selo.' }),
+          t({ es: 'Está en la cinta policial pegada por detrás de la pared del fondo.', en: 'It’s on the police tape stuck to the back of the rear wall.', fr: 'Il est sur le ruban de police collé derrière le mur du fond.', pt: 'Está na fita policial colada atrás da parede do fundo.' }),
+        ],
+        reveals: ['c-seal'],
+      },
+      {
         id: 't-i1',
         role: 'inspector',
         kind: 'read',
         icon: '📋',
         title: t({ es: 'Parte de guardia', en: 'Duty report', fr: 'Rapport de garde', pt: 'Relatório de turno' }),
-        reveals: ['c-suspects', 'c-caseno'],
+        reveals: ['c-suspects'],
         doc: {
           style: 'report',
           title: t({ es: 'PARTE DE GUARDIA · EXP. 4127', en: 'DUTY REPORT · FILE 4127', fr: 'RAPPORT DE GARDE · DOSSIER 4127', pt: 'RELATÓRIO DE TURNO · PROC. 4127' }),
@@ -416,10 +440,10 @@ export function ascensor7(lang: Lang): Case {
             {
               t: 'tip',
               text: t({
-                es: 'Las pistas con candado 🔒 solo las ves tú. El criminalista necesita el número de expediente: díselo en voz alta.',
-                en: 'Clues with a padlock 🔒 are only visible to you. The CSI needs the case file number: say it out loud.',
-                fr: 'Les indices avec un cadenas 🔒 ne sont visibles que par vous. La police scientifique a besoin du numéro de dossier : dites-le à voix haute.',
-                pt: 'As pistas com cadeado 🔒 só tu as vês. O perito criminal precisa do número do processo: diz-lho em voz alta.',
+                es: 'Las pistas con candado 🔒 solo las ves tú. Abre la maqueta 3D del ascensor: el criminalista necesita el número del precinto. Díselo en voz alta.',
+                en: 'Clues with a padlock 🔒 are only visible to you. Open the 3D model of the elevator: the CSI needs the seal number. Say it out loud.',
+                fr: 'Les indices avec un cadenas 🔒 ne sont visibles que par vous. Ouvrez la maquette 3D de l’ascenseur : la police scientifique a besoin du numéro du scellé. Dites-le à voix haute.',
+                pt: 'As pistas com cadeado 🔒 só tu as vês. Abre a maqueta 3D do elevador: o perito criminal precisa do número do selo. Diz-lho em voz alta.',
               }),
             },
           ],
@@ -593,22 +617,17 @@ export function ascensor7(lang: Lang): Case {
         kind: 'code',
         icon: '🧰',
         title: t({ es: 'Maletín de pruebas', en: 'Evidence kit', fr: 'Mallette à indices', pt: 'Mala de provas' }),
-        lock: t({ es: 'MALETÍN · EXPEDIENTE Nº', en: 'KIT · CASE FILE NO.', fr: 'MALLETTE · DOSSIER N°', pt: 'MALA · PROCESSO N.º' }),
+        lock: t({ es: 'MALETÍN · Nº DE PRECINTO', en: 'KIT · SEAL NO.', fr: 'MALLETTE · SCELLÉ N°', pt: 'MALA · SELO N.º' }),
         prompt: t({
-          es: 'El maletín se abre con el número de expediente del caso.',
-          en: 'The kit opens with the case file number.',
-          fr: 'La mallette s’ouvre avec le numéro de dossier.',
-          pt: 'A mala abre-se com o número do processo.',
+          es: 'El maletín se abre con el número del precinto policial. El inspector lo encontrará en la maqueta 3D del ascensor.',
+          en: 'The kit opens with the police seal number. The inspector will find it on the 3D model of the elevator.',
+          fr: 'La mallette s’ouvre avec le numéro du scellé de police. L’inspecteur le trouvera sur la maquette 3D de l’ascenseur.',
+          pt: 'A mala abre-se com o número do selo policial. O inspetor vai encontrá-lo na maqueta 3D do elevador.',
         }),
-        answer: '4127',
+        answer: '7318',
         hints: [
-          t({
-          es: 'El inspector tiene el número en su parte de guardia.',
-          en: 'The inspector has the number in the duty report.',
-          fr: 'L’inspecteur a le numéro dans son rapport de garde.',
-          pt: 'O inspetor tem o número no relatório de turno.',
-        }),
-          t({ es: 'Es un número de cuatro cifras que aparece en el título del parte de guardia.', en: 'It’s a four-digit number in the title of the duty report.', fr: 'C’est un nombre à quatre chiffres qui figure dans le titre du rapport de garde.', pt: 'É um número de quatro dígitos que aparece no título do relatório de turno.' }),
+          t({ es: 'El inspector tiene la maqueta 3D del ascensor: el precinto está pegado por fuera.', en: 'The inspector has the 3D model of the elevator: the seal is stuck on the outside.', fr: 'L’inspecteur a la maquette 3D de l’ascenseur : le scellé est collé à l’extérieur.', pt: 'O inspetor tem a maqueta 3D do elevador: o selo está colado por fora.' }),
+          t({ es: 'Es un número de cuatro cifras en la cinta policial de la parte trasera de la maqueta.', en: 'It’s a four-digit number on the police tape at the back of the model.', fr: 'C’est un nombre à quatre chiffres sur le ruban de police, à l’arrière de la maquette.', pt: 'É um número de quatro dígitos na fita policial da parte de trás da maqueta.' }),
         ],
         reveals: [],
       },

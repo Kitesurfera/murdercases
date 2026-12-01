@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
 import { HINT_COST, SOLUTION_COST } from '../game/score';
 import type { Case, ChoiceTask, CodeTask, ConfrontTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
@@ -8,6 +8,10 @@ import { Mugshot } from '../ui/Art';
 import { DocView } from '../ui/Doc';
 import { Sheet, buzz, toast } from '../ui/Kit';
 import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
+import { ArLens } from '../ar/ArLens';
+import { Loading } from '../ui/Kit';
+const DioramaView = lazy(() => import('../ar/DioramaView'));
+import { arLensCapable, requestMotionPermission } from '../ar/orientation';
 
 type Act = ReturnType<typeof useRoom>['act'];
 
@@ -47,6 +51,16 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
       <div className={`task task-${task.kind}`} data-task={task.id}>
         {task.kind === 'read' && <DocView doc={task.doc} />}
         {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'diorama' && (
+          <>
+            <p className="lock-prompt">{task.prompt}</p>
+            <Suspense fallback={<Loading />}>
+              <DioramaView spec={task.scene} arLabel={s.play.arDioramaBtn} alt={task.title} />
+            </Suspense>
+            <p className="muted small center">{s.play.dioramaHint}</p>
+            <CodeLock task={{ lock: task.lock, prompt: '', answer: task.answer }} solved={solved} onSubmit={solve} />
+          </>
+        )}
         {task.kind === 'choice' && <Choice task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'search' && <SearchScene task={task} solved={solved} reveal={showSolution} onComplete={(ids) => solve(ids)} />}
         {task.kind === 'confront' && <Confront task={task} c={c} state={state} solved={solved} onSubmit={solve} />}
@@ -107,7 +121,7 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
   );
 }
 
-function CodeLock({ task, solved, onSubmit }: { task: CodeTask; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
+function CodeLock({ task, solved, onSubmit }: { task: Pick<CodeTask, 'lock' | 'prompt' | 'answer'>; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
   const { s } = useT();
   const len = task.answer.length;
   const [value, setValue] = useState(solved ? task.answer : '');
@@ -127,7 +141,7 @@ function CodeLock({ task, solved, onSubmit }: { task: CodeTask; solved: boolean;
   };
   return (
     <div className={`lock ${solved ? 'open' : ''}`}>
-      <p className="lock-prompt">{task.prompt}</p>
+      {task.prompt && <p className="lock-prompt">{task.prompt}</p>}
       <div className="lock-device">
         <div className="lock-label">{task.lock}</div>
         <div className={`lock-screen ${shake ? 'shake' : ''}`}>
@@ -259,8 +273,16 @@ function SearchScene({ task, solved, reveal, onComplete }: { task: SearchTask; s
   const [found, setFound] = useState<string[]>(solved ? all : []);
   const [pos, setPos] = useState({ x: 50, y: 40 });
   const [flash, setFlash] = useState(0);
+  const [ar, setAr] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
+  const canAr = useMemo(() => arLensCapable() || /[?&]ar=1/.test(location.search), []);
+  const openAr = async () => {
+    // El permiso de movimiento tiene que pedirse dentro del propio toque.
+    if ((await requestMotionPermission()) !== 'granted') return toast(s.play.arDenied, 'bad');
+    setAr(true);
+  };
+  const seed = useMemo(() => task.scene.items.reduce((a, it) => a + it.x * 31 + it.y * 7, task.id.length), [task]);
 
   useEffect(() => {
     if (!solved && found.length === all.length && !sent.current) {
@@ -274,10 +296,36 @@ function SearchScene({ task, solved, reveal, onComplete }: { task: SearchTask; s
     setPos({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
   };
   const lit = solved || found.length === all.length;
+  useEffect(() => {
+    if (!ar || !lit) return;
+    const t = setTimeout(() => setAr(false), 1200);
+    return () => clearTimeout(t);
+  }, [ar, lit]);
 
   return (
     <div className="search">
       <p className="lock-prompt">{task.prompt}</p>
+      {canAr && !lit && (
+        <>
+          <button className="btn btn-primary btn-block ar-btn" data-act="ar" onClick={openAr}>
+            📱 {s.play.arLensBtn}
+          </button>
+          <p className="muted small center">{s.play.arOr}</p>
+        </>
+      )}
+      {ar && (
+        <ArLens
+          seed={seed}
+          items={task.scene.items}
+          found={found}
+          onFind={(id) => setFound((xs) => (xs.includes(id) ? xs : [...xs, id]))}
+          onClose={() => setAr(false)}
+          onFail={(why) => {
+            setAr(false);
+            toast(why === 'camera' ? s.play.arDenied : s.play.arNoGyro, 'bad');
+          }}
+        />
+      )}
       <div
         ref={ref}
         className={`scene ${lit ? 'lit' : ''}`}

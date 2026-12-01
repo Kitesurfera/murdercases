@@ -198,6 +198,14 @@ export interface GenText {
     hint2: string;
     clue: (name: string, victim: string, time: string) => string;
   };
+  diorama: {
+    title: string;
+    prompt: string;
+    lock: string;
+    hint1: string;
+    hint2: string;
+    clue: (seal: string) => string;
+  };
   body: {
     title: string;
     prompt: string;

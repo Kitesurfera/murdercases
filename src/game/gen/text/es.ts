@@ -306,7 +306,7 @@ export const es: GenText = {
     reported: (time, by) => `${time}, ${by}`,
     victim: (name, age, occ) => `${name}, ${age} años, ${occ}`,
     suspects: (list) => `Personas presentes con acceso al lugar: ${list}.`,
-    tip: 'Las pistas con candado 🔒 solo las ves tú. El número de expediente le sirve al criminalista: díselo en voz alta.',
+    tip: 'Las pistas con candado 🔒 solo las ves tú. Abre la maqueta 3D: el criminalista necesita el número del precinto para su maletín.',
     clueSuspects: (list) => `Sospechosos: ${list}.`,
     clueCaseNo: (no) => `Número de expediente: ${no}.`,
   },
@@ -354,9 +354,9 @@ export const es: GenText = {
   },
   locker: {
     title: 'Maletín de pruebas',
-    lock: 'MALETÍN · EXPEDIENTE Nº',
-    prompt: 'El maletín se abre con el número de expediente.',
-    hint: 'El inspector tiene el número de expediente en el parte inicial.',
+    lock: 'MALETÍN · Nº DE PRECINTO',
+    prompt: 'El maletín se abre con el número del precinto policial. El inspector lo encontrará en la maqueta 3D de la escena.',
+    hint: 'El inspector tiene la maqueta 3D: el precinto está pegado por fuera.',
   },
   scene: {
     title: 'Escena del crimen',
@@ -456,7 +456,7 @@ export const es: GenText = {
   hint2: {
     cause: (f) => `Relee el hallazgo principal («${f}») y busca en el manual la causa que encaja.`,
     lab: 'Es el número de 4 cifras de la etiqueta de la muestra: el criminalista lo tiene en sus pistas privadas.',
-    locker: 'Busca «Expediente» en el parte inicial del inspector: es un número de 4 cifras.',
+    locker: 'Es un número de 4 cifras en la cinta policial de la parte trasera de la maqueta.',
     scene: (n) => `Hay ${n} cosas. Pasa la luz por las esquinas y cerca del suelo, sin prisa.`,
     phone: 'Día y mes con dos cifras cada uno: el 5 de marzo sería 0503.',
     safe: 'Es el número de 3 cifras de la etiqueta de la llave: el forense lo tiene en sus pistas privadas.',
@@ -489,6 +489,14 @@ export const es: GenText = {
     hint1: 'El archivista tiene los teléfonos de todos en las fichas de filiación.',
     hint2: 'Pide al archivista que lea los teléfonos en voz alta y compáralos con cada llamada.',
     clue: (name, v, t) => `${name} llamó a ${v} a las ${t}.`,
+  },
+  diorama: {
+    title: 'Maqueta 3D de la escena',
+    prompt: 'La científica ha reconstruido la escena en una maqueta. Colócala en tu mesa con la realidad aumentada (o gírala con el dedo) y encuentra el número del precinto policial.',
+    lock: 'PRECINTO Nº',
+    hint1: 'Rodea la maqueta: el precinto no está dentro de la habitación.',
+    hint2: 'Está en la cinta policial pegada por detrás de la pared del fondo.',
+    clue: (seal) => `Precinto policial nº ${seal}. El criminalista lo necesita para abrir su maletín.`,
   },
   body: {
     title: 'Autopsia',

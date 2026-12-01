@@ -56,6 +56,7 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'read':
       return true;
     case 'code':
+    case 'diorama':
       return typeof answer === 'string' && normalizeCode(answer) === normalizeCode(task.answer);
     case 'choice':
       return answer === task.answer;
@@ -161,6 +162,7 @@ export function solutionText(c: Case, task: Task): string {
     case 'search':
       return '';
     case 'code':
+    case 'diorama':
       return task.answer;
     case 'choice':
       return task.options.find((o) => o.id === task.answer)?.label ?? '';
@@ -288,6 +290,7 @@ export function validateCase(c: Case): string[] {
     }
     if ((t.kind === 'prints' || t.kind === 'frames') && !t.options.some((o) => o.id === t.answer)) errors.push(`${t.id} answer not in options`);
     if (t.kind === 'prints' && t.options.find((o) => o.id === t.answer)!.spec.pattern !== t.latent.pattern) errors.push(`${t.id} latent mismatch`);
+    if (t.kind === 'diorama' && (t.scene.seal !== t.answer || t.scene.plate === t.answer)) errors.push(`${t.id} diorama seal mismatch`);
     if (t.kind === 'cipher' && caesar(t.cipher, Number(t.answer)) === t.cipher) errors.push(`${t.id} zero shift`);
     if (t.kind === 'interview') {
       if (!simulateInterview(t, t.answer).ok) errors.push(`${t.id} interview answer fails`);

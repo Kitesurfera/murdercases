@@ -192,7 +192,34 @@ export interface InterviewTask extends TaskBase {
   answer: string[];
 }
 
+export type DioramaProp = 'bed' | 'table' | 'sofa' | 'desk' | 'shelf' | 'crate';
+
+/** Maqueta 3D de la escena (generada en el móvil) para ver en realidad aumentada. */
+export interface DioramaSpec {
+  kind: 'elevator' | 'room';
+  seed: number;
+  /** Colores: suelo, paredes, acento. */
+  palette: [string, string, string];
+  props: DioramaProp[];
+  /** Número de marcadores de pruebas. */
+  tents: number;
+  /** Número del precinto policial (pegado por detrás de la pared del fondo). */
+  seal: string;
+  /** Número señuelo visible dentro (habitación, planta…). */
+  plate: string;
+}
+
+/** Encontrar un número rodeando la maqueta en RA (AR Quick Look en iPhone, WebXR en Android, 3D en ordenador). */
+export interface DioramaTask extends TaskBase {
+  kind: 'diorama';
+  prompt: string;
+  lock: string;
+  scene: DioramaSpec;
+  answer: string;
+}
+
 export type Task =
+  | DioramaTask
   | ReadTask
   | CodeTask
   | ChoiceTask

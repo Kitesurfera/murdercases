@@ -2569,3 +2569,152 @@ h4 {
   display: grid;
   gap: 8px;
 }
+
+/* ---------- Fase 4: lente de realidad aumentada ---------- */
+.ar-lens {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #000;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.ar-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.35) brightness(0.55) contrast(1.15);
+}
+.ar-uv {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #7b2cff00 0, #3a0a7a55 30%, #07021acc 75%);
+  mix-blend-mode: multiply;
+}
+.ar-beam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34vh;
+  height: 34vh;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #b98cff38 0, #8a4dff22 45%, #0000 70%);
+  box-shadow: 0 0 0 2px #c9a8ff55 inset;
+}
+.ar-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 76px;
+  height: 76px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #a4ffef55 0, #39f3ff22 40%, #0000 70%);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.ar-emoji {
+  font-size: 2.4rem;
+  filter: drop-shadow(0 0 10px #7ff9ff) drop-shadow(0 0 22px #b06bff);
+}
+.ar-anchor.found {
+  background: none;
+}
+.ar-anchor.found .ar-emoji {
+  filter: grayscale(0.3) drop-shadow(0 0 6px #f2c230);
+}
+.ar-arrow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--tape);
+  font-size: 1.4rem;
+  opacity: 0;
+  pointer-events: none;
+  text-shadow: 0 0 6px #000;
+}
+.ar-top,
+.ar-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  text-shadow: 0 1px 3px #000;
+  z-index: 2;
+}
+.ar-top {
+  top: 0;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  justify-content: space-between;
+  font-family: var(--font-head);
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
+  background: linear-gradient(#000a, #0000);
+}
+.ar-bottom {
+  bottom: 0;
+  flex-direction: column;
+  align-items: stretch;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(#0000, #000c);
+  font-size: 0.92rem;
+}
+.ar-bottom p {
+  margin: 0;
+  text-align: center;
+}
+.ar-signal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-head);
+  letter-spacing: 0.08em;
+}
+.ar-signal .progress {
+  flex: 1;
+}
+.ar-signal .progress i {
+  background: linear-gradient(90deg, #39f3ff, #b06bff);
+  transition: none;
+}
+.ar-btn {
+  margin-bottom: 4px;
+}
+
+/* ---------- Fase 4: maqueta 3D ---------- */
+.diorama {
+  margin: 6px 0;
+}
+.diorama-viewer {
+  display: block;
+  width: 100%;
+  height: 340px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 40%, #2a313b, #0d0f12 75%);
+  --poster-color: transparent;
+}
+.diorama-loading {
+  display: grid;
+  place-items: center;
+  color: var(--ink-dim);
+}
+.ar-diorama-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  translate: -50% 0;
+  white-space: nowrap;
+}

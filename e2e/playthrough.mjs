@@ -20,6 +20,7 @@ const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' };
 
 let shotN = 0;
+let dioramaChecked = false;
 const shot = async (page, name) => {
   await page.waitForTimeout(400); // deja terminar las animaciones de entrada
   await page.screenshot({ path: `${SHOTS}${String(++shotN).padStart(2, '0')}-${name}.png` });
@@ -39,6 +40,37 @@ async function solveTask(page, task, label) {
       for (const d of task.answer) await sheet.locator('.keypad button', { hasText: new RegExp(`^${d}$`) }).click();
       await sheet.locator('.k-ok').click();
       break;
+    case 'diorama': {
+      // La maqueta se genera en el móvil y model-viewer la carga (en el iPhone, AR Quick Look).
+      await page.waitForFunction(() => document.querySelector('model-viewer')?.loaded === true, null, { timeout: 30000 }).catch(async (e) => {
+        console.log('model-viewer:', await page.evaluate(() => {
+          const mv = document.querySelector('model-viewer');
+          return mv ? { src: String(mv.src).slice(0, 30), loaded: mv.loaded, visible: mv.modelIsVisible, rect: JSON.stringify(mv.getBoundingClientRect()) } : 'none';
+        }));
+        throw e;
+      });
+      if (!dioramaChecked) {
+        dioramaChecked = true;
+        const usdz = await page.evaluate(async () => {
+          const { USDZExporter } = await import('/node_modules/three/examples/jsm/exporters/USDZExporter.js');
+          const out = await new USDZExporter().parseAsync(window.__diorama);
+          return out.byteLength;
+        });
+        assert(usdz > 10000, `USDZ generado (${usdz} bytes)`);
+        console.log(`Maqueta: USDZ para AR Quick Look generado en el navegador (${Math.round(usdz / 1024)} KB)`);
+        await shot(page, `${label}-maqueta`);
+        // Girar la maqueta para ver la parte de atrás, donde está el precinto.
+        await page.evaluate(() => {
+          const mv = document.querySelector('model-viewer');
+          mv.cameraOrbit = '180deg 70deg 0.8m';
+          mv.jumpCameraToGoal();
+        });
+        await shot(page, `${label}-maqueta-detras`);
+      }
+      for (const d of task.answer) await sheet.locator('.keypad button', { hasText: new RegExp(`^${d}$`) }).click();
+      await sheet.locator('.k-ok').click();
+      break;
+    }
     case 'choice':
       await sheet.locator(`[data-opt="${task.answer}"]`).click();
       break;

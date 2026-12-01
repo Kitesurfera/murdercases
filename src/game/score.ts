@@ -13,6 +13,7 @@ const TASK_POINTS: Record<Task['kind'], number> = {
   cipher: 130,
   frames: 120,
   interview: 140,
+  diorama: 130,
 };
 export const MISTAKE_COST = 25;
 export const HINT_COST = 30;

@@ -307,7 +307,7 @@ export const pt: GenText = {
     reported: (time, by) => `${time}, ${by}`,
     victim: (name, age, occ) => `${name}, ${age} anos, ${occ}`,
     suspects: (l) => `Pessoas presentes com acesso ao local: ${l}.`,
-    tip: 'As pistas com cadeado 🔒 só tu as vês. O perito criminal precisa do número do processo: diz-lho em voz alta.',
+    tip: 'As pistas com cadeado 🔒 só tu as vês. Abre a maqueta 3D: o perito criminal precisa do número do selo para a mala.',
     clueSuspects: (l) => `Suspeitos: ${l}.`,
     clueCaseNo: (no) => `Número do processo: ${no}.`,
   },
@@ -355,9 +355,9 @@ export const pt: GenText = {
   },
   locker: {
     title: 'Mala de provas',
-    lock: 'MALA · PROCESSO N.º',
-    prompt: 'A mala abre-se com o número do processo.',
-    hint: 'O inspetor tem o número do processo no relatório inicial.',
+    lock: 'MALA · SELO N.º',
+    prompt: 'A mala abre-se com o número do selo policial. O inspetor vai encontrá-lo na maqueta 3D da cena.',
+    hint: 'O inspetor tem a maqueta 3D: o selo está colado por fora.',
   },
   scene: {
     title: 'Cena do crime',
@@ -457,7 +457,7 @@ export const pt: GenText = {
   hint2: {
     cause: (f) => `Relê a conclusão principal («${f}») e procura no manual a causa que encaixa.`,
     lab: 'É o número de 4 dígitos da etiqueta da amostra: o perito criminal tem-no nas pistas privadas.',
-    locker: 'Procura «Processo» no relatório inicial do inspetor: é um número de 4 dígitos.',
+    locker: 'É um número de 4 dígitos na fita policial da parte de trás da maqueta.',
     scene: (n) => `São ${n} coisas. Passa a luz pelos cantos e perto do chão, sem pressa.`,
     phone: 'Dia e mês com dois dígitos cada: 5 de março seria 0503.',
     safe: 'É o número de 3 dígitos da etiqueta da chave: o médico legista tem-no nas pistas privadas.',
@@ -490,6 +490,14 @@ export const pt: GenText = {
     hint1: 'O arquivista tem o telefone de toda a gente nas fichas de identificação.',
     hint2: 'Pede ao arquivista que leia os números em voz alta e compara-os com cada chamada.',
     clue: (name, v, t) => `${name} ligou a ${v} às ${t}.`,
+  },
+  diorama: {
+    title: 'Maqueta 3D da cena',
+    prompt: 'A polícia científica reconstruiu a cena numa maqueta. Coloca-a na tua mesa em realidade aumentada (ou roda-a com o dedo) e encontra o número do selo policial.',
+    lock: 'SELO N.º',
+    hint1: 'Dá a volta à maqueta: o selo não está dentro da sala.',
+    hint2: 'Está na fita policial colada atrás da parede do fundo.',
+    clue: (seal) => `Selo policial n.º ${seal}. O perito criminal precisa dele para abrir a mala.`,
   },
   body: {
     title: 'Autópsia',

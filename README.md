@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **Fase 3 terminada** (minijuegos por rol: autopsia, huellas, cifrado, cámara fotograma a fotograma e interrogatorios). Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **Fase 4 terminada**: realidad aumentada que funciona en el iPhone desde Safari, sin apps. Ver [Realidad aumentada](#realidad-aumentada) y la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -13,9 +13,9 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 
 | Rol | Qué hace |
 |---|---|
-| 🎖️ Inspector/a jefe | Lee el parte, **reconstruye la noche** (ordena los hechos y desbloquea la cronología) y hace la **acusación final** (2 intentos) |
+| 🎖️ Inspector/a jefe | Examina la **maqueta 3D en RA** (encuentra el precinto que abre el maletín del criminalista), **reconstruye la noche** y hace la **acusación final** (2 intentos) |
 | 🔬 Forense | **Autopsia interactiva** (marcar lo relevante sobre el cuerpo), hora de la muerte, mano del agresor, laboratorio y **comparación de huellas** |
-| 🔦 Criminalista | Abre su maletín con un código y rastrea la escena **a oscuras con la linterna** |
+| 🔦 Criminalista | Abre su maletín con el precinto y rastrea la escena con la **lente RA** (cámara + giroscopio, luz ultravioleta) o a oscuras en pantalla |
 | 🎙️ Interrogador/a | **Entrevistas con preguntas** (si los nervios llegan a 100, piden un abogado) y **careos**: presenta la prueba que desmonta una mentira |
 | 💻 Analista digital | Desbloquea el móvil, revisa las cámaras **fotograma a fotograma** (y lee estaturas en el marco de la puerta), descifra **notas con la rueda de César** y empareja el **registro de llamadas** |
 | 🗂️ Archivista | Fichas de todos: datos que solo ve quien tiene este rol |
@@ -28,6 +28,38 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros** y la central asigna **un caso nuevo de dificultad y duración parecidas**. Es un caso generado: el mismo para todo el equipo.
 
 Idiomas: español, inglés, francés y portugués (en **Ajustes**). La interfaz, el tutorial y los casos generados están traducidos.
+
+## Realidad aumentada
+
+Safari en iPhone **no soporta WebXR**, que es el estándar de RA en la web, y 8th Wall cerró en 2026. Se valoraron todas las alternativas:
+
+| Opción | iPhone | Por qué sí o por qué no |
+|---|---|---|
+| WebXR | ❌ | Safari iOS no lo implementa |
+| 8th Wall | ❌ | No admite proyectos nuevos y cierra del todo en febrero de 2027 |
+| App Clips (Variant Launch, Zappar) | ✅ | De pago o con marca de agua y lanzan una mini-app aparte |
+| SDK comerciales (Zappar, Blippar) | ✅ | Licencia y cuenta |
+| Marcadores impresos (MindAR, AR.js) | ✅ | Hay que imprimir; TensorFlow pesa; seguimiento irregular. Queda para más adelante |
+| **AR Quick Look** (USDZ de Apple) | ✅ | **Elegida**: ARKit nativo, gratis, desde Safari |
+| **Cámara + giroscopio** (propio) | ✅ | **Elegida**: gratis, sin dependencias y totalmente interactiva |
+
+Se usan las dos elegidas, porque se complementan:
+
+1. **Lente RA del criminalista** (`src/ar/`). Es la cámara trasera con un filtro ultravioleta. Las pruebas de la escena se reparten a 360° alrededor del jugador, que gira sobre sí mismo con el móvil. Una prueba solo brilla dentro del haz central; se toca para fotografiarla. Un medidor de «señal» y la vibración avisan cuando hay una cerca. Usa el giroscopio (3 grados de libertad): detecta giros, no desplazamientos. Si no hay cámara, giroscopio o permiso, se sigue con la escena a oscuras en pantalla.
+2. **Maqueta 3D del inspector.** El móvil genera una maqueta de la escena a escala de mesa (50 cm) con three.js. model-viewer la abre con **AR Quick Look** en iPhone (convierte el GLB a USDZ en el propio móvil), con WebXR en Android y, si no hay RA, como 3D que se gira con el dedo. El número del precinto que abre el maletín del criminalista está en la cinta policial pegada **detrás** de la pared del fondo, así que hay que rodear la maqueta. Hay un número señuelo dentro.
+
+**Requisitos en el iPhone:**
+- HTTPS. En Vercel ya lo hay; en local, `npm run dev:https` y aceptar el certificado de prueba.
+- Safari, con el permiso de movimiento y orientación, que se pide al tocar «Buscar con la cámara».
+- Permiso de cámara.
+
+AR Quick Look necesita iOS 12 o superior; las maquetas generadas al vuelo funcionan de forma fiable desde iOS 17.5.
+
+```bash
+npm run e2e:ar
+```
+
+Esta prueba simula la lente en Chromium con una cámara falsa y eventos de giroscopio sintéticos. El e2e principal comprueba además que la maqueta se exporta a USDZ en el navegador.
 
 ## Desarrollo local
 
@@ -82,6 +114,10 @@ src/game/gen/            Generador de casos con semilla
 src/screens/             Inicio, sala, juego, tareas y pantalla compartida
 src/screens/Minigames.tsx  Autopsia, huellas, cifrado, cámara e interrogatorio
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
+src/ar/orientation.ts    Matemática del giroscopio (W3C) y permisos de iOS
+src/ar/ArLens.tsx        Lente RA a pantalla completa
+src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
+src/ar/DioramaView.tsx   model-viewer: AR Quick Look / WebXR / 3D
 src/ui/                  Chapas SVG, fichas policiales, documentos, modales
 src/i18n/strings.ts      Textos de la interfaz (4 idiomas)
 ```
@@ -95,6 +131,6 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 1 | Base, multijugador, sala con QR, roles, tutorial, chapas y casos generados | ✅ |
 | 2 | Cronología en el tablón, ayudas progresivas, puntuación por rol, registro de llamadas en casos generados | ✅ |
 | 3 | Minijuegos por rol: autopsia, huellas, cifrados, interrogatorios con nervios, CCTV fotograma a fotograma | ✅ |
-| 4 | Realidad aumentada **mixta**: escena en la mesa con WebXR en Android; marcadores imprimibles y vista 3D con giroscopio en iPhone; linterna UV; kit de pruebas en PDF | ⏳ |
+| 4 | Realidad aumentada en iPhone y Android: lente con cámara y giroscopio (luz UV) y maqueta 3D en la mesa (AR Quick Look / WebXR) | ✅ |
 | 5 | Casos escritos a mano: *El último brindis*, *El chef no sale de la cocina*, *La función debe continuar*, *La maldición de la sala 12*, *Carnaval*, *Faro de Punta Negra*, *Código Medianoche*, *Cinta VHS, 1987* | ⏳ |
 | 6 | Pulido: sonido ambiente, modo sin conexión, más idiomas | ⏳ |

@@ -307,7 +307,7 @@ export const fr: GenText = {
     reported: (time, by) => `${time}, ${by}`,
     victim: (name, age, occ) => `${name}, ${age} ans, ${occ}`,
     suspects: (l) => `Personnes présentes ayant accès aux lieux : ${l}.`,
-    tip: 'Les indices avec un cadenas 🔒 ne sont visibles que par vous. La police scientifique a besoin du numéro de dossier : dites-le à voix haute.',
+    tip: 'Les indices avec un cadenas 🔒 ne sont visibles que par vous. Ouvrez la maquette 3D : la police scientifique a besoin du numéro du scellé pour sa mallette.',
     clueSuspects: (l) => `Suspects : ${l}.`,
     clueCaseNo: (no) => `Numéro de dossier : ${no}.`,
   },
@@ -355,9 +355,9 @@ export const fr: GenText = {
   },
   locker: {
     title: 'Mallette à indices',
-    lock: 'MALLETTE · DOSSIER N°',
-    prompt: 'La mallette s’ouvre avec le numéro de dossier.',
-    hint: 'L’inspecteur a le numéro de dossier dans le rapport initial.',
+    lock: 'MALLETTE · SCELLÉ N°',
+    prompt: 'La mallette s’ouvre avec le numéro du scellé de police. L’inspecteur le trouvera sur la maquette 3D de la scène.',
+    hint: 'L’inspecteur a la maquette 3D : le scellé est collé à l’extérieur.',
   },
   scene: {
     title: 'Scène de crime',
@@ -457,7 +457,7 @@ export const fr: GenText = {
   hint2: {
     cause: (f) => `Relisez la constatation principale (« ${f} ») et cherchez la cause qui correspond dans le manuel.`,
     lab: 'C’est le numéro à 4 chiffres de l’étiquette de l’échantillon : la police scientifique l’a dans ses indices privés.',
-    locker: 'Cherchez « Dossier » dans le rapport initial de l’inspecteur : c’est un nombre à 4 chiffres.',
+    locker: 'C’est un nombre à 4 chiffres sur le ruban de police, à l’arrière de la maquette.',
     scene: (n) => `Il y a ${n} éléments. Passez la lumière dans les coins et près du sol, sans vous presser.`,
     phone: 'Jour et mois, deux chiffres chacun : le 5 mars donnerait 0503.',
     safe: 'C’est le numéro à 3 chiffres de l’étiquette de la clé : le médecin légiste l’a dans ses indices privés.',
@@ -490,6 +490,14 @@ export const fr: GenText = {
     hint1: 'L’archiviste a le téléphone de chacun dans les fiches signalétiques.',
     hint2: 'Demandez à l’archiviste de lire les numéros à voix haute et comparez-les à chaque appel.',
     clue: (name, v, t) => `${name} a appelé ${v} à ${t}.`,
+  },
+  diorama: {
+    title: 'Maquette 3D de la scène',
+    prompt: 'La police scientifique a reconstitué la scène en maquette. Posez-la sur votre table en réalité augmentée (ou faites-la tourner du doigt) et trouvez le numéro du scellé.',
+    lock: 'SCELLÉ N°',
+    hint1: 'Faites le tour de la maquette : le scellé n’est pas dans la pièce.',
+    hint2: 'Il est sur le ruban de police collé derrière le mur du fond.',
+    clue: (seal) => `Scellé de police n° ${seal}. La police scientifique en a besoin pour ouvrir sa mallette.`,
   },
   body: {
     title: 'Autopsie',

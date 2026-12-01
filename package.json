@@ -10,7 +10,9 @@
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "e2e": "node e2e/playthrough.mjs"
+    "e2e": "node e2e/playthrough.mjs",
+    "e2e:ar": "node e2e/ar-lens.mjs",
+    "dev:https": "HTTPS=1 vite --host"
   },
   "engines": {
     "node": ">=22.12 <25"
@@ -20,15 +22,19 @@
     "@fontsource/courier-prime": "^5.3.0",
     "@fontsource/permanent-marker": "^5.3.0",
     "@fontsource/special-elite": "^5.3.0",
+    "@google/model-viewer": "^4.4.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.183.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.183.1",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
