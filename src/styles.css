@@ -3829,3 +3829,34 @@ body.with-notes-fab::after {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ---------- Campañas especiales de temporada (fase 11) ---------- */
+.campaign.special {
+  border-color: #c9a227;
+  background:
+    radial-gradient(circle at 100% 0, #c9a22733, #0000 55%),
+    radial-gradient(circle at 0 100%, #1f6b4a33, #0000 60%),
+    linear-gradient(180deg, #141a16, var(--panel));
+}
+.campaign.special .campaign-kicker {
+  color: #e8c860;
+}
+.campaign.closed {
+  border-style: dashed;
+  border-color: var(--line);
+  background: linear-gradient(180deg, #15161a, var(--panel));
+}
+.campaign.closed .campaign-head h2 {
+  color: var(--ink-dim);
+}
+.season-line {
+  margin: -2px 0 10px;
+  font-size: 0.88rem;
+  font-family: var(--font-type);
+}
+.season-line.open {
+  color: #e8c860;
+}
+.season-line.closed {
+  color: var(--ink-dim);
+}

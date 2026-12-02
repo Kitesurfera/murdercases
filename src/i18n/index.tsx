@@ -21,3 +21,17 @@ export function formatDuration(ms: number): string {
   const ss = String(sec).padStart(2, '0');
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
+
+export type CampaignStrings = Strings['campaigns']['relojero'];
+
+/** Textos propios de una campaña (nombre, expediente…). */
+export function campaignText(s: Strings, id: string): CampaignStrings {
+  return (s.campaigns as Record<string, CampaignStrings>)[id] ?? s.campaigns.relojero;
+}
+
+const LOCALES: Record<Lang, string> = { es: 'es-ES', en: 'en-GB', fr: 'fr-FR', pt: 'pt-PT', it: 'it-IT', de: 'de-DE' };
+
+/** «7 de enero», «7 January», «7. Januar»… */
+export function formatDay(d: Date, lang: Lang): string {
+  return new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'long' }).format(d);
+}

@@ -10,6 +10,7 @@ import { createServer } from 'vite';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
+const BASE_IS_REMOTE = !!process.env.BASE_URL;
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
 
@@ -27,7 +28,7 @@ if (LANG !== 'es') {
 // CARDS=1 (con CASES=…): partida con tarjetas impresas; una cámara simulada enseña cada tarjeta.
 const CARDS = process.env.CARDS === '1';
 const { caseCards } = await vite.ssrLoadModule('/src/game/cards.ts');
-const { nextChapter } = await vite.ssrLoadModule('/src/game/campaign.ts');
+const { nextChapter, campaignOf } = await vite.ssrLoadModule('/src/game/campaign.ts');
 const QRCode = createRequire(import.meta.url)('qrcode');
 /** Sustituye la cámara por un lienzo que pinta la tarjeta que diga `window.__showCard(dataUrl)`, algo girada. */
 // Voz simulada (fase 10): apunta lo que se dice (texto, voz, tono) en window.__spoken; cada frase «dura» 10 ms.
@@ -385,8 +386,8 @@ async function playFromSheet(A, B, c, tag) {
     } else {
       assert(!(await A.locator('[data-act="next-chapter"]').count()), 'el último capítulo no tiene siguiente');
       await A.goto(`${BASE}/?tab=achievements`);
-      await A.locator('[data-medal="won"]').waitFor();
-      await shot(A, 'campana-medalla');
+      await A.locator(`[data-medal-campaign="${c.campaign.id}"][data-medal="won"]`).waitFor();
+      await shot(A, `${c.campaign.id}-medalla`);
     }
   }
 }
@@ -422,11 +423,28 @@ try {
         [name, id, LANG],
       );
     if (CARDS) for (const p of [A, B]) await p.addInitScript(fakeCamera);
+    const seasonChecked = new Set();
     for (const id of ids) {
       const c = buildCase({ id }, LANG);
       assert(c, `caso desconocido: ${id}`);
       assert(!c.onlyLang, `«${id}» no está traducido a ${LANG}`);
       console.log(`«${c.title}» · ${c.tasks.length} tareas · tipos: ${[...new Set(c.tasks.map((t) => t.kind))].join(', ')}`);
+      // Campañas de temporada: fuera de sus fechas el capítulo sale cerrado; luego se juega «en temporada»
+      // (la fecha se fija con localStorage «mc:today», que la app solo lee en desarrollo).
+      const season = c.campaign ? campaignOf(id)?.season : undefined;
+      if (season && !BASE_IS_REMOTE) {
+        const ymd = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        const start = new Date(2026, season.from[0] - 1, season.from[1]);
+        if (!A.url().startsWith(BASE)) await A.goto(BASE);
+        if (!seasonChecked.has(c.campaign.id)) {
+          await A.evaluate((d) => localStorage.setItem('mc:today', d), ymd(new Date(start.getTime() - 86_400_000)));
+          await A.goto(`${BASE}/?open=${id}`);
+          await A.locator('.case-sheet [data-season-closed]').waitFor();
+          assert(!(await A.getByRole('button', { name: new RegExp(esc(S.cases.openRoom)) }).count()), `${id}: se puede abrir fuera de temporada`);
+          seasonChecked.add(c.campaign.id);
+        }
+        await A.evaluate((d) => localStorage.setItem('mc:today', d), ymd(new Date(start.getTime() + 5 * 86_400_000)));
+      }
       const next = c.campaign ? nextChapter(id) : null;
       if (next) {
         // El capítulo siguiente sigue cerrado hasta resolver este.

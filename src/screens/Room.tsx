@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildCase } from '../game/catalog';
 import { similarParams } from '../game/gen';
 import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState, type ScoreBreakdown } from '../game/types';
-import { formatDuration, useT } from '../i18n';
+import { campaignText, formatDuration, useT } from '../i18n';
 import { health, useRoom } from '../lib/api';
 import { DraftScope } from '../lib/draft';
 import { navigate } from '../lib/router';
@@ -13,7 +13,7 @@ import { Play } from './Play';
 import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
 import { cardsUrl } from './CardSheet';
-import { nextChapter } from '../game/campaign';
+import { campaignOf, nextChapter } from '../game/campaign';
 import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
 import { ListenButton } from '../ui/Listen';
@@ -489,7 +489,9 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
 
         {campaign && r.solved && (
           <div className="campaign-result" data-campaign-result>
-            <div className="campaign-kicker">🕰️ {s.campaign.newClue}</div>
+            <div className="campaign-kicker">
+              {campaignOf(c.id)?.emoji} {campaignText(s, campaign.id).newClue}
+            </div>
             <p className="paper">{c.campaign!.dossier}</p>
             {nextCh ? (
               <div className="folder new-case">
@@ -503,7 +505,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
                 </div>
               </div>
             ) : (
-              <p className="good">🏅 {s.campaign.done}</p>
+              <p className="good">🏅 {campaignText(s, campaign.id).done}</p>
             )}
           </div>
         )}

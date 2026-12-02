@@ -1,4 +1,5 @@
 import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
+import { CHAPTER_IDS } from './campaign.js';
 import { ascensor7 } from './cases/ascensor7.js';
 import { carnaval } from './cases/carnaval.js';
 import { chefCocina } from './cases/chefCocina.js';
@@ -17,6 +18,10 @@ import { relojero2 } from './cases/relojero2.js';
 import { relojero3 } from './cases/relojero3.js';
 import { relojero4 } from './cases/relojero4.js';
 import { relojero5 } from './cases/relojero5.js';
+import { belenista1 } from './cases/belenista1.js';
+import { belenista2 } from './cases/belenista2.js';
+import { belenista3 } from './cases/belenista3.js';
+import { belenista4 } from './cases/belenista4.js';
 import { generateCase } from './gen/index.js';
 import { dictFor, localizeCase, onDicts } from './i18n.js';
 
@@ -41,6 +46,11 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'relojero-3': relojero3,
   'relojero-4': relojero4,
   'relojero-5': relojero5,
+  // Campaña especial de Navidad «El Belenista» (escrita en español; solo se juega en su temporada)
+  'belenista-1': belenista1,
+  'belenista-2': belenista2,
+  'belenista-3': belenista3,
+  'belenista-4': belenista4,
 };
 
 /** Idiomas que cada caso trae escritos en su propio archivo (el resto sale de los diccionarios). */
@@ -54,6 +64,10 @@ const NATIVE: Record<string, readonly Lang[]> = {
   'relojero-3': ['es'],
   'relojero-4': ['es'],
   'relojero-5': ['es'],
+  'belenista-1': ['es'],
+  'belenista-2': ['es'],
+  'belenista-3': ['es'],
+  'belenista-4': ['es'],
 };
 const NATIVE_DEFAULT: readonly Lang[] = ['es', 'en', 'fr', 'pt'];
 
@@ -92,12 +106,8 @@ export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
 /** Casos escritos a mano, en el orden en que aparecen (incluidos los capítulos de la campaña). */
 export const BUILTIN_REFS: CaseRef[] = Object.keys(BUILTIN).map((id) => ({ id }));
 
-/** Campaña «La firma del Relojero»: capítulos en orden. Se juegan desde su sección, no desde la lista de casos. */
-export const CAMPAIGN = { id: 'relojero', chapters: ['relojero-1', 'relojero-2', 'relojero-3', 'relojero-4', 'relojero-5'] } as const;
-export const CAMPAIGN_REFS: CaseRef[] = CAMPAIGN.chapters.map((id) => ({ id }));
-
-/** Casos sueltos de la lista «Casos disponibles» (sin los capítulos de la campaña). */
-export const CATALOG_REFS: CaseRef[] = BUILTIN_REFS.filter((r) => !(CAMPAIGN.chapters as readonly string[]).includes(r.id));
+/** Casos sueltos de la lista «Casos disponibles». Los capítulos de las campañas se juegan desde su sección (ver campaign.ts). */
+export const CATALOG_REFS: CaseRef[] = BUILTIN_REFS.filter((r) => !CHAPTER_IDS.has(r.id));
 
 export interface UpcomingCase {
   id: string;

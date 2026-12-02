@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CAMPAIGN, CAMPAIGN_REFS, CATALOG_REFS, UPCOMING, buildCase } from '../game/catalog';
-import { chapterStatuses, type ChapterStatus } from '../game/campaign';
+import { CATALOG_REFS, UPCOMING, buildCase } from '../game/catalog';
+import { CAMPAIGNS, campaignOpen, chapterStatuses, seasonInfo, type CampaignDef, type ChapterStatus } from '../game/campaign';
 import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
-import { useT, formatDuration } from '../i18n';
+import { useT, formatDuration, campaignText, formatDay } from '../i18n';
+import { today } from '../lib/today';
 import { LANG_NAMES } from '../i18n/strings';
 import { logout, showAuth, useServerHealth, useSession } from '../lib/account';
 import { health, sendAction, useOnline } from '../lib/api';
@@ -155,6 +156,7 @@ interface ListItem {
   /** Capítulo de la campaña (1…n) y su estado. */
   chapter?: number;
   status?: ChapterStatus;
+  campaign?: CampaignDef;
 }
 
 function CasesTab() {
@@ -178,11 +180,29 @@ function CasesTab() {
     }
     return out;
   }, [badges, assigned, lang]);
-  const chapters: ListItem[] = useMemo(() => {
+  // Campañas: primero las especiales que están en temporada, luego las normales y al final las especiales cerradas.
+  const day = today();
+  const dayKey = day.toDateString();
+  const campaigns = useMemo(() => {
     const solvedIds = new Set(badges.map((b) => b.caseRef.id));
-    const st = chapterStatuses(solvedIds);
-    return CAMPAIGN_REFS.map((ref, i) => ({ ref, c: buildCase(ref, lang)!, solved: st[i] === 'solved', isNew: false, chapter: i + 1, status: st[i] }));
-  }, [badges, lang]);
+    const rank = (d: CampaignDef) => (d.season ? (campaignOpen(d, day) ? 0 : 2) : 1);
+    return [...CAMPAIGNS]
+      .sort((a, b) => rank(a) - rank(b))
+      .map((def) => {
+        const st = chapterStatuses(def, solvedIds);
+        const items: ListItem[] = def.chapters.map((id, i) => ({
+          ref: { id },
+          c: buildCase({ id }, lang)!,
+          solved: st[i] === 'solved',
+          isNew: false,
+          chapter: i + 1,
+          status: st[i],
+          campaign: def,
+        }));
+        return { def, items: items.filter((it) => it.c) };
+      });
+  }, [badges, lang, dayKey]);
+  const chapters = useMemo(() => campaigns.flatMap((x) => x.items), [campaigns]);
 
   const path = usePath();
   useEffect(() => {
@@ -201,7 +221,9 @@ function CasesTab() {
       <OfflineBanner />
       <ResumeBanner />
       <JoinBox />
-      <CampaignBlock chapters={chapters} onOpen={setOpen} />
+      {campaigns.map(({ def, items }) => (
+        <CampaignBlock key={def.id} def={def} chapters={items} onOpen={setOpen} />
+      ))}
       <div className="chips" role="tablist">
         {([0, 1, 2, 3, 4] as const).map((d) => (
           <button key={d} role="tab" aria-selected={filter === d} className={`chip ${filter === d ? 'active' : ''}`} onClick={() => setFilter(d)}>
@@ -264,79 +286,104 @@ function CasesTab() {
   );
 }
 
-/** Campaña: capítulos en orden (cada uno abre el siguiente) y el expediente del villano, que crece con cada uno. */
-function CampaignBlock({ chapters, onOpen }: { chapters: ListItem[]; onOpen: (it: ListItem) => void }) {
+/** Una campaña: capítulos en orden (cada uno abre el siguiente) y el expediente del villano, que crece con cada uno.
+ *  Las especiales solo se juegan en su temporada: fuera de ella se ven cerradas, con la cuenta atrás. */
+function CampaignBlock({ def, chapters, onOpen }: { def: CampaignDef; chapters: ListItem[]; onOpen: (it: ListItem) => void }) {
   const { s, f } = useT();
+  const txt = campaignText(s, def.id);
   const done = chapters.filter((c) => c.solved).length;
   const m = chapters.length;
+  const season = def.season ? seasonInfo(def.season, today()) : null;
+  const closed = !!season && !season.open;
   return (
-    <section className="campaign" data-campaign={CAMPAIGN.id}>
+    <section className={`campaign ${def.season ? 'special' : ''} ${closed ? 'closed' : ''}`} data-campaign={def.id} data-season={season ? (season.open ? 'open' : 'closed') : undefined}>
       <div className="campaign-head">
-        <span className="campaign-kicker">📕 {s.campaign.title}</span>
-        <h2>{s.campaign.name}</h2>
-        <p>{s.campaign.pitch}</p>
-        <div className="campaign-progress">
-          <div className="progress">
-            <i style={{ width: `${(done / m) * 100}%` }} />
+        <span className="campaign-kicker">
+          {def.emoji} {def.season ? s.campaign.special : s.campaign.title}
+        </span>
+        <h2>{txt.name}</h2>
+        <p>{txt.pitch}</p>
+        {season && <SeasonLine info={season} />}
+        {(!closed || done > 0) && (
+          <div className="campaign-progress">
+            <div className="progress">
+              <i style={{ width: `${(done / m) * 100}%` }} />
+            </div>
+            <span>{f(s.campaign.progress, { n: done, m })}</span>
           </div>
-          <span>{f(s.campaign.progress, { n: done, m })}</span>
-        </div>
+        )}
       </div>
-      <ol className="chapters">
-        {chapters.map((it) => {
-          const locked = it.status === 'locked';
-          return (
-            <li key={it.ref.id}>
-              <button className={`chapter ${it.status}`} data-chapter={it.chapter} disabled={locked} onClick={() => onOpen(it)}>
-                <span className="chapter-n">{it.chapter}</span>
-                <span className="chapter-emoji" aria-hidden>
-                  {locked ? '🔒' : it.c.emoji}
-                </span>
-                <span className="chapter-main">
-                  <b>{it.c.title}</b>
-                  <span className="small">
-                    {locked ? f(s.campaign.locked, { n: it.chapter! - 1 }) : `${s.diff[it.c.difficulty]} · ⏱ ${f(s.cases.minutes, { n: it.c.minutes })}`}
+      {!closed && (
+        <ol className="chapters">
+          {chapters.map((it) => {
+            const locked = it.status === 'locked';
+            return (
+              <li key={it.ref.id}>
+                <button className={`chapter ${it.status}`} data-chapter={it.chapter} data-case={it.ref.id} disabled={locked} onClick={() => onOpen(it)}>
+                  <span className="chapter-n">{it.chapter}</span>
+                  <span className="chapter-emoji" aria-hidden>
+                    {locked ? '🔒' : it.c.emoji}
                   </span>
-                </span>
-                {it.solved && <span className="tag tag-solved">✔</span>}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      <details className="dossier">
-        <summary>
-          🕰️ {s.campaign.dossier} · {done}/{m}
-        </summary>
-        <p className="muted small">{s.campaign.dossierHint}</p>
-        <ol>
-          {chapters.map((it) => (
-            <li key={it.ref.id} className={it.solved ? '' : 'muted'}>
-              {it.solved ? it.c.campaign!.dossier : `⚙️ ${s.campaign.unknown}`}
-            </li>
-          ))}
+                  <span className="chapter-main">
+                    <b>{it.c.title}</b>
+                    <span className="small">
+                      {locked ? f(s.campaign.locked, { n: it.chapter! - 1 }) : `${s.diff[it.c.difficulty]} · ⏱ ${f(s.cases.minutes, { n: it.c.minutes })}`}
+                    </span>
+                  </span>
+                  {it.solved && <span className="tag tag-solved">✔</span>}
+                </button>
+              </li>
+            );
+          })}
         </ol>
-      </details>
+      )}
+      {(!closed || done > 0) && (
+        <details className="dossier">
+          <summary>
+            {def.emoji} {txt.dossier} · {done}/{m}
+          </summary>
+          <p className="muted small">{s.campaign.dossierHint}</p>
+          <ol>
+            {chapters.map((it) => (
+              <li key={it.ref.id} className={it.solved ? '' : 'muted'}>
+                {it.solved ? it.c.campaign!.dossier : `❔ ${s.campaign.unknown}`}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
     </section>
   );
 }
 
-/** Logros: medalla de la campaña (o el progreso hacia ella). */
-function CampaignMedal() {
+/** «Solo hasta el 7 de enero» / «Vuelve el 1 de diciembre · Faltan 12 días». */
+function SeasonLine({ info }: { info: ReturnType<typeof seasonInfo> }) {
+  const { s, f, lang } = useT();
+  const date = formatDay(info.date, lang);
+  return (
+    <p className={`season-line ${info.open ? 'open' : 'closed'}`} data-season-line>
+      {info.open ? (info.days === 0 ? `⏳ ${s.campaign.lastDay}` : `⏳ ${f(s.campaign.until, { date })}`) : `🔒 ${f(s.campaign.back, { date })} · ${info.days === 1 ? s.campaign.inDay : f(s.campaign.inDays, { n: info.days })}`}
+    </p>
+  );
+}
+
+/** Logros: la medalla de cada campaña (o el progreso hacia ella). */
+function CampaignMedal({ def }: { def: CampaignDef }) {
   const { s, f } = useT();
   const { badges } = useLocal();
   const solvedIds = new Set(badges.map((b) => b.caseRef.id));
-  const st = chapterStatuses(solvedIds);
+  const st = chapterStatuses(def, solvedIds);
   const done = st.filter((x) => x === 'solved').length;
   const all = done === st.length;
+  const txt = campaignText(s, def.id);
   return (
-    <div className={`campaign-medal ${all ? 'won' : ''}`} data-medal={all ? 'won' : 'pending'}>
+    <div className={`campaign-medal ${all ? 'won' : ''}`} data-medal={all ? 'won' : 'pending'} data-medal-campaign={def.id}>
       <span className="medal-icon" aria-hidden>
-        {all ? '🏅' : '🕰️'}
+        {all ? '🏅' : def.emoji}
       </span>
       <div>
-        <b>{all ? s.campaign.medal : s.campaign.name}</b>
-        <div className="small">{all ? s.campaign.done : f(s.campaign.progress, { n: done, m: st.length })}</div>
+        <b>{all ? `${s.campaign.medal} · ${txt.name}` : txt.name}</b>
+        <div className="small">{all ? txt.done : f(s.campaign.progress, { n: done, m: st.length })}</div>
       </div>
     </div>
   );
@@ -359,6 +406,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   const online = useOnline();
   if (!item) return null;
   const c = item.c;
+  const seasonClosed = !!item.campaign && !campaignOpen(item.campaign, today());
   const fromTitle = item.from ? buildCase(item.from, lang)?.title : undefined;
 
   const solo = () => {
@@ -389,7 +437,11 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
           <span>⏱ {f(s.cases.minutes, { n: c.minutes })}</span>
           <span>👥 {s.cases.players}</span>
         </div>
-        {item.chapter && <p className="campaign-line">📕 {f(s.campaign.chapterOf, { n: item.chapter, m: CAMPAIGN.chapters.length })}</p>}
+        {item.campaign && (
+          <p className="campaign-line">
+            {item.campaign.emoji} {campaignText(s, item.campaign.id).name} · {f(s.campaign.chapterOf, { n: item.chapter!, m: item.campaign.chapters.length })}
+          </p>
+        )}
         <p className="place">📍 {c.place}</p>
         {c.onlyLang && c.onlyLang !== lang && <p className="muted small">🇪🇸 {s.cases.onlyEs}</p>}
         {fromTitle && <p className="muted small">↳ {f(s.cases.fromCase, { title: fromTitle })}</p>}
@@ -398,7 +450,11 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
             <p key={i}>{p}</p>
           ))}
         </div>
-        {item.status === 'locked' ? (
+        {seasonClosed ? (
+          <p className="notice" data-season-closed>
+            🔒 {f(s.campaign.closed, { date: formatDay(seasonInfo(item.campaign!.season!, today()).date, lang) })}
+          </p>
+        ) : item.status === 'locked' ? (
           <p className="notice" data-locked>
             🔒 {f(s.campaign.locked, { n: item.chapter! - 1 })}
           </p>
@@ -467,7 +523,9 @@ function AchievementsTab() {
           </>
         )}
       </div>
-      <CampaignMedal />
+      {CAMPAIGNS.map((def) => (
+        <CampaignMedal key={def.id} def={def} />
+      ))}
       {badges.length === 0 ? (
         <div className="empty">
           <Chapa level={1} emoji="❔" title="?" stars={0} serial="----" size={120} />
