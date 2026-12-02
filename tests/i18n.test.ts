@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { BUILTIN_REFS, buildCase, caseHasLang } from '../src/game/catalog';
+import { validateCase } from '../src/game/engine';
+import { caseTexts, dictFor, localizeCase, registerDicts, type CaseText, type Dict } from '../src/game/i18n';
+import { LANGS, type Lang } from '../src/game/types';
+
+// Todos los diccionarios (en la app se cargan por idioma bajo demanda).
+const mods = import.meta.glob<{ default: Record<string, Dict> }>('../src/game/cases/i18n/*/index.ts', { eager: true });
+for (const [path, m] of Object.entries(mods)) registerDicts(path.split('/').at(-2) as Lang, m.default);
+
+describe('traducciones de los casos escritos a mano', () => {
+  for (const ref of BUILTIN_REFS) {
+    for (const lang of LANGS) {
+      const dict = dictFor(lang, ref.id);
+      it.skipIf(!dict)(`${ref.id} · ${lang}: sin huecos ni sobrantes`, () => {
+        const es = buildCase(ref, 'es')!;
+        const misses: CaseText[] = [];
+        const tr = localizeCase(es, dict!, misses);
+        // Ningún texto sin traducir
+        expect(misses.map((m) => `${m.hash} ${m.text}`)).toEqual([]);
+        // Ninguna traducción de un texto que ya no existe (se cambió el español)
+        const known = new Set(caseTexts(es).map((t) => t.hash));
+        expect(Object.keys(dict!).filter((k) => !known.has(k))).toEqual([]);
+        // Las traducciones no se dejan nada a medias
+        for (const v of Object.values(dict!)) expect(v.trim().length).toBeGreaterThan(0);
+        // El caso traducido sigue siendo resoluble y es el que da el catálogo
+        expect(validateCase(tr)).toEqual([]);
+        expect(caseHasLang(ref.id, lang)).toBe(true);
+        expect(buildCase(ref, lang)!.onlyLang).toBeUndefined();
+      });
+    }
+  }
+});
