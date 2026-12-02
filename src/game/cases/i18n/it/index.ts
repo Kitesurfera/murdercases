@@ -1,12 +1,16 @@
 // Diccionarios del italiano para los casos escritos a mano (se carga entero al elegir el idioma).
 import type { Dict } from '../../../i18n.js';
+import ascensor7 from './ascensor-7.js';
 import jaqueMate from './jaque-mate.js';
+import ultimoBrindis from './ultimo-brindis.js';
 import ultimoTren from './ultimo-tren.js';
 import ventisca from './ventisca.js';
 import vientoLevante from './viento-levante.js';
 
 const dicts: Record<string, Dict> = {
+  "ascensor-7": ascensor7,
   "jaque-mate": jaqueMate,
+  "ultimo-brindis": ultimoBrindis,
   "ultimo-tren": ultimoTren,
   "ventisca": ventisca,
   "viento-levante": vientoLevante,
