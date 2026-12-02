@@ -70,13 +70,16 @@ async function solveTask(page, task, label) {
       });
       if (!dioramaChecked) {
         dioramaChecked = true;
-        const usdz = await page.evaluate(async () => {
-          const { USDZExporter } = await import('/node_modules/three/examples/jsm/exporters/USDZExporter.js');
-          const out = await new USDZExporter().parseAsync(window.__diorama);
-          return out.byteLength;
-        });
-        assert(usdz > 10000, `USDZ generado (${usdz} bytes)`);
-        console.log(`Maqueta: USDZ para AR Quick Look generado en el navegador (${Math.round(usdz / 1024)} KB)`);
+        // El exportador USDZ se importa desde node_modules: solo existe con el servidor de desarrollo.
+        if (!process.env.BASE_URL) {
+          const usdz = await page.evaluate(async () => {
+            const { USDZExporter } = await import('/node_modules/three/examples/jsm/exporters/USDZExporter.js');
+            const out = await new USDZExporter().parseAsync(window.__diorama);
+            return out.byteLength;
+          });
+          assert(usdz > 10000, `USDZ generado (${usdz} bytes)`);
+          console.log(`Maqueta: USDZ para AR Quick Look generado en el navegador (${Math.round(usdz / 1024)} KB)`);
+        }
         await shot(page, `${label}-maqueta`);
         // Girar la maqueta para ver la parte de atrás, donde está el precinto.
         await page.evaluate(() => {
