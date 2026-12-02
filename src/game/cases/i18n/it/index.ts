@@ -9,6 +9,7 @@ import jaqueMate from './jaque-mate.js';
 import puntaNegra from './punta-negra.js';
 import relojero1 from './relojero-1.js';
 import relojero2 from './relojero-2.js';
+import relojero3 from './relojero-3.js';
 import sala12 from './sala-12.js';
 import ultimoBrindis from './ultimo-brindis.js';
 import ultimoTren from './ultimo-tren.js';
@@ -26,6 +27,7 @@ const dicts: Record<string, Dict> = {
   "punta-negra": puntaNegra,
   "relojero-1": relojero1,
   "relojero-2": relojero2,
+  "relojero-3": relojero3,
   "sala-12": sala12,
   "ultimo-brindis": ultimoBrindis,
   "ultimo-tren": ultimoTren,
