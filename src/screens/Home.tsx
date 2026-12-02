@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BUILTIN_REFS, UPCOMING, buildCase } from '../game/catalog';
+import { CAMPAIGN, CAMPAIGN_REFS, CATALOG_REFS, UPCOMING, buildCase } from '../game/catalog';
+import { chapterStatuses, type ChapterStatus } from '../game/campaign';
 import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
 import { useT, formatDuration } from '../i18n';
 import { LANG_NAMES } from '../i18n/strings';
@@ -149,6 +150,9 @@ interface ListItem {
   from?: CaseRef;
   solved: boolean;
   isNew: boolean;
+  /** Capítulo de la campaña (1…n) y su estado. */
+  chapter?: number;
+  status?: ChapterStatus;
 }
 
 function CasesTab() {
@@ -160,7 +164,7 @@ function CasesTab() {
   const items: ListItem[] = useMemo(() => {
     const solvedIds = new Set(badges.map((b) => b.caseRef.id));
     const out: ListItem[] = [];
-    for (const ref of BUILTIN_REFS) {
+    for (const ref of CATALOG_REFS) {
       const c = buildCase(ref, lang);
       if (c) out.push({ ref, c, solved: solvedIds.has(ref.id), isNew: false });
     }
@@ -172,15 +176,20 @@ function CasesTab() {
     }
     return out;
   }, [badges, assigned, lang]);
+  const chapters: ListItem[] = useMemo(() => {
+    const solvedIds = new Set(badges.map((b) => b.caseRef.id));
+    const st = chapterStatuses(solvedIds);
+    return CAMPAIGN_REFS.map((ref, i) => ({ ref, c: buildCase(ref, lang)!, solved: st[i] === 'solved', isNew: false, chapter: i + 1, status: st[i] }));
+  }, [badges, lang]);
 
   const path = usePath();
   useEffect(() => {
     const id = query(path).get('open');
     if (!id) return;
-    const it = items.find((i) => i.ref.id === id);
+    const it = items.find((i) => i.ref.id === id) ?? chapters.find((i) => i.ref.id === id);
     if (it) setOpen(it);
     navigate('/', true);
-  }, [path, items]);
+  }, [path, items, chapters]);
 
   const shown = items.filter((i) => !filter || i.c.difficulty === filter);
   const upcoming = UPCOMING.filter((u) => !filter || u.difficulty === filter);
@@ -190,6 +199,7 @@ function CasesTab() {
       <OfflineBanner />
       <ResumeBanner />
       <JoinBox />
+      <CampaignBlock chapters={chapters} onOpen={setOpen} />
       <div className="chips" role="tablist">
         {([0, 1, 2, 3, 4] as const).map((d) => (
           <button key={d} role="tab" aria-selected={filter === d} className={`chip ${filter === d ? 'active' : ''}`} onClick={() => setFilter(d)}>
@@ -252,6 +262,84 @@ function CasesTab() {
   );
 }
 
+/** Campaña: capítulos en orden (cada uno abre el siguiente) y el expediente del villano, que crece con cada uno. */
+function CampaignBlock({ chapters, onOpen }: { chapters: ListItem[]; onOpen: (it: ListItem) => void }) {
+  const { s, f } = useT();
+  const done = chapters.filter((c) => c.solved).length;
+  const m = chapters.length;
+  return (
+    <section className="campaign" data-campaign={CAMPAIGN.id}>
+      <div className="campaign-head">
+        <span className="campaign-kicker">📕 {s.campaign.title}</span>
+        <h2>{s.campaign.name}</h2>
+        <p>{s.campaign.pitch}</p>
+        <div className="campaign-progress">
+          <div className="progress">
+            <i style={{ width: `${(done / m) * 100}%` }} />
+          </div>
+          <span>{f(s.campaign.progress, { n: done, m })}</span>
+        </div>
+      </div>
+      <ol className="chapters">
+        {chapters.map((it) => {
+          const locked = it.status === 'locked';
+          return (
+            <li key={it.ref.id}>
+              <button className={`chapter ${it.status}`} data-chapter={it.chapter} disabled={locked} onClick={() => onOpen(it)}>
+                <span className="chapter-n">{it.chapter}</span>
+                <span className="chapter-emoji" aria-hidden>
+                  {locked ? '🔒' : it.c.emoji}
+                </span>
+                <span className="chapter-main">
+                  <b>{it.c.title}</b>
+                  <span className="small">
+                    {locked ? f(s.campaign.locked, { n: it.chapter! - 1 }) : `${s.diff[it.c.difficulty]} · ⏱ ${f(s.cases.minutes, { n: it.c.minutes })}`}
+                  </span>
+                </span>
+                {it.solved && <span className="tag tag-solved">✔</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <details className="dossier">
+        <summary>
+          🕰️ {s.campaign.dossier} · {done}/{m}
+        </summary>
+        <p className="muted small">{s.campaign.dossierHint}</p>
+        <ol>
+          {chapters.map((it) => (
+            <li key={it.ref.id} className={it.solved ? '' : 'muted'}>
+              {it.solved ? it.c.campaign!.dossier : `⚙️ ${s.campaign.unknown}`}
+            </li>
+          ))}
+        </ol>
+      </details>
+    </section>
+  );
+}
+
+/** Logros: medalla de la campaña (o el progreso hacia ella). */
+function CampaignMedal() {
+  const { s, f } = useT();
+  const { badges } = useLocal();
+  const solvedIds = new Set(badges.map((b) => b.caseRef.id));
+  const st = chapterStatuses(solvedIds);
+  const done = st.filter((x) => x === 'solved').length;
+  const all = done === st.length;
+  return (
+    <div className={`campaign-medal ${all ? 'won' : ''}`} data-medal={all ? 'won' : 'pending'}>
+      <span className="medal-icon" aria-hidden>
+        {all ? '🏅' : '🕰️'}
+      </span>
+      <div>
+        <b>{all ? s.campaign.medal : s.campaign.name}</b>
+        <div className="small">{all ? s.campaign.done : f(s.campaign.progress, { n: done, m: st.length })}</div>
+      </div>
+    </div>
+  );
+}
+
 /** Número de expediente fijo para cada caso escrito a mano (el tutorial conserva el suyo). */
 function fileNo(id: string) {
   if (id === 'ascensor-7') return '4127';
@@ -299,6 +387,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
           <span>⏱ {f(s.cases.minutes, { n: c.minutes })}</span>
           <span>👥 {s.cases.players}</span>
         </div>
+        {item.chapter && <p className="campaign-line">📕 {f(s.campaign.chapterOf, { n: item.chapter, m: CAMPAIGN.chapters.length })}</p>}
         <p className="place">📍 {c.place}</p>
         {c.onlyLang && c.onlyLang !== lang && <p className="muted small">🇪🇸 {s.cases.onlyEs}</p>}
         {fromTitle && <p className="muted small">↳ {f(s.cases.fromCase, { title: fromTitle })}</p>}
@@ -307,6 +396,12 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
             <p key={i}>{p}</p>
           ))}
         </div>
+        {item.status === 'locked' ? (
+          <p className="notice" data-locked>
+            🔒 {f(s.campaign.locked, { n: item.chapter! - 1 })}
+          </p>
+        ) : (
+          <>
         <label className="field">
           <span>{s.join.yourName}</span>
           <input value={name} onChange={(e) => setName(e.target.value.slice(0, 20))} placeholder="Sam Spade" maxLength={20} />
@@ -323,6 +418,8 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
           📱 {s.offline.solo}
         </button>
         <p className="muted small">{s.offline.soloHint}</p>
+          </>
+        )}
       </div>
     </Sheet>
   );
@@ -368,6 +465,7 @@ function AchievementsTab() {
           </>
         )}
       </div>
+      <CampaignMedal />
       {badges.length === 0 ? (
         <div className="empty">
           <Chapa level={1} emoji="❔" title="?" stars={0} serial="----" size={120} />

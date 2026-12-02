@@ -12,6 +12,11 @@ import { funcionContinuar } from './cases/funcionContinuar.js';
 import { puntaNegra } from './cases/puntaNegra.js';
 import { sala12 } from './cases/sala12.js';
 import { ultimoBrindis } from './cases/ultimoBrindis.js';
+import { relojero1 } from './cases/relojero1.js';
+import { relojero2 } from './cases/relojero2.js';
+import { relojero3 } from './cases/relojero3.js';
+import { relojero4 } from './cases/relojero4.js';
+import { relojero5 } from './cases/relojero5.js';
 import { generateCase } from './gen/index.js';
 import { dictFor, localizeCase, onDicts } from './i18n.js';
 
@@ -30,6 +35,12 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'jaque-mate': jaqueMate,
   'viento-levante': vientoLevante,
   ventisca: ventisca,
+  // Campaña «La firma del Relojero» (escrita en español)
+  'relojero-1': relojero1,
+  'relojero-2': relojero2,
+  'relojero-3': relojero3,
+  'relojero-4': relojero4,
+  'relojero-5': relojero5,
 };
 
 /** Idiomas que cada caso trae escritos en su propio archivo (el resto sale de los diccionarios). */
@@ -38,6 +49,11 @@ const NATIVE: Record<string, readonly Lang[]> = {
   'jaque-mate': ['es'],
   'viento-levante': ['es'],
   ventisca: ['es'],
+  'relojero-1': ['es'],
+  'relojero-2': ['es'],
+  'relojero-3': ['es'],
+  'relojero-4': ['es'],
+  'relojero-5': ['es'],
 };
 const NATIVE_DEFAULT: readonly Lang[] = ['es', 'en', 'fr', 'pt'];
 
@@ -73,8 +89,15 @@ export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
   return c;
 }
 
-/** Casos escritos a mano, en el orden en que aparecen. */
+/** Casos escritos a mano, en el orden en que aparecen (incluidos los capítulos de la campaña). */
 export const BUILTIN_REFS: CaseRef[] = Object.keys(BUILTIN).map((id) => ({ id }));
+
+/** Campaña «La firma del Relojero»: capítulos en orden. Se juegan desde su sección, no desde la lista de casos. */
+export const CAMPAIGN = { id: 'relojero', chapters: ['relojero-1', 'relojero-2', 'relojero-3', 'relojero-4', 'relojero-5'] } as const;
+export const CAMPAIGN_REFS: CaseRef[] = CAMPAIGN.chapters.map((id) => ({ id }));
+
+/** Casos sueltos de la lista «Casos disponibles» (sin los capítulos de la campaña). */
+export const CATALOG_REFS: CaseRef[] = BUILTIN_REFS.filter((r) => !(CAMPAIGN.chapters as readonly string[]).includes(r.id));
 
 export interface UpcomingCase {
   id: string;

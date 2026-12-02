@@ -13,6 +13,7 @@ import { Play } from './Play';
 import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
 import { cardsUrl } from './CardSheet';
+import { nextChapter } from '../game/campaign';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -410,6 +411,9 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
   const culprit = c.suspects.find((x) => x.id === c.solution.suspectId)!;
   const last = state.accusations[state.accusations.length - 1];
   const label = (list: { id: string; label: string }[], id?: string) => list.find((x) => x.id === id)?.label ?? '—';
+  const campaign = c.campaign;
+  const nextChId = campaign ? nextChapter(c.id) : null;
+  const nextCh = nextChId ? buildCase({ id: nextChId }, lang) : undefined;
 
   const body = (
       <div className={`result ${r.solved ? 'win' : 'lose'}`}>
@@ -475,6 +479,27 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
           ))}
         </div>
 
+        {campaign && r.solved && (
+          <div className="campaign-result" data-campaign-result>
+            <div className="campaign-kicker">🕰️ {s.campaign.newClue}</div>
+            <p className="paper">{c.campaign!.dossier}</p>
+            {nextCh ? (
+              <div className="folder new-case">
+                <div className="folder-tab">📕 {f(s.campaign.chapter, { n: c.campaign!.chapter + 1 })}</div>
+                <div className="folder-body">
+                  <div className="folder-emoji">{nextCh.emoji}</div>
+                  <div className="folder-main">
+                    <div className="folder-title">{nextCh.title}</div>
+                    <div className="folder-sub">{nextCh.tagline}</div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="good">🏅 {s.campaign.done}</p>
+            )}
+          </div>
+        )}
+
         {next && (
           <div className="folder new-case">
             <div className="folder-tab">📨 {s.result.newCase}</div>
@@ -490,8 +515,13 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
 
         {!tv && (
           <div className="result-actions">
+            {nextChId && r.solved && (
+              <button className="btn btn-primary btn-block" data-act="next-chapter" onClick={() => navigate(`/?open=${nextChId}`)}>
+                📕 {s.campaign.next}
+              </button>
+            )}
             {next && (
-              <button className="btn btn-primary btn-block" onClick={() => navigate(`/?open=${nextRef.id}`)}>
+              <button className={`btn ${nextChId ? 'btn-ghost' : 'btn-primary'} btn-block`} onClick={() => navigate(`/?open=${nextRef.id}`)}>
                 {s.result.playNew}
               </button>
             )}

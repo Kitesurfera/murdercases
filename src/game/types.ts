@@ -334,6 +334,8 @@ export interface Case {
   onlyLang?: Lang;
   /** Ambiente sonoro; si falta, lluvia. */
   ambience?: Ambience;
+  /** Capítulo de una campaña: se desbloquea al resolver el anterior y añade una pista al expediente del villano. */
+  campaign?: { id: string; chapter: number; dossier: string };
   intro: string[];
   roleBriefs: Record<RoleId, string>;
   victim: Person;
