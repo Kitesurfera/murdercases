@@ -665,7 +665,7 @@ export function ascensor7(lang: Lang): Case {
           items: [
             { id: 'shoe', emoji: '👠', x: 26, y: 80, label: t({ es: 'Huella de tacón, talla 38', en: 'Heel print, size 38', fr: 'Empreinte de talon, pointure 38', pt: 'Pegada de salto, tamanho 38' }) },
             { id: 'anchor', emoji: '⚓', x: 74, y: 66, label: t({ es: 'Pisapapeles con forma de ancla', en: 'Anchor-shaped paperweight', fr: 'Presse-papiers en forme d’ancre', pt: 'Pisa-papéis em forma de âncora' }) },
-            { id: 'trail', emoji: '🩸', x: 52, y: 90, label: t({ es: 'Gotas de sangre hacia la salida', en: 'Blood drops towards the exit', fr: 'Gouttes de sang vers la sortie', pt: 'Gotas de sangue em direção à saída' }) },
+            { id: 'trail', emoji: '🩸', x: 52, y: 90, uv: true, label: t({ es: 'Gotas de sangre hacia la salida', en: 'Blood drops towards the exit', fr: 'Gouttes de sang vers la sortie', pt: 'Gotas de sangue em direção à saída' }) },
           ],
         },
         hints: [

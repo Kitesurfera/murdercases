@@ -59,6 +59,13 @@ try {
     page.evaluate(([a, b]) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: a, beta: b, gamma: 0 })), [alpha, beta]);
   for (let i = 0; i < 6; i++) await orient(0, 80);
   await page.waitForTimeout(300);
+  // Rastros de luminol: con la luz normal no se ven; con la ultravioleta, sí.
+  const uvIds = scene.scene.items.filter((it) => it.uv).map((it) => it.id);
+  if (uvIds.length) {
+    assert((await page.locator(`.ar-anchor[data-item="${uvIds[0]}"]`).evaluate((e) => e.style.opacity)) === '0', 'el rastro de luminol no se ve sin luz UV');
+    await page.locator('.ar-lens [data-act="uv"]').click();
+    await page.locator('.ar-lens.uv-on').waitFor();
+  }
   let shot = false;
   for (const beta of [84, 74, 64, 54, 92]) {
     for (let alpha = 0; alpha < 360; alpha += 5) {

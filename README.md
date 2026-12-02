@@ -194,6 +194,12 @@ Se usan las dos elegidas, porque se complementan:
 
 AR Quick Look necesita iOS 12 o superior; las maquetas generadas al vuelo funcionan de forma fiable desde iOS 17.5.
 
+### Luminol (luz ultravioleta)
+
+Algunas pruebas, como un rastro de sangre limpiado o el mango de un arma lavada, **no se ven con la luz normal**. El criminalista tiene un botón **🟣 Luz UV** en la escena, en la lente RA y en el lector de tarjetas: al encenderlo, el haz de la linterna se vuelve violeta, lo demás se apaga y los rastros brillan. Mientras quede alguno por revelar, una línea avisa de que hay rastros que a simple vista no se ven, sin decir dónde. Con tarjetas impresas, la tarjeta de un rastro dice «A simple vista, nada. ¿Y con luz UV?» hasta que se enciende.
+
+En un caso se marca con `uv: true` en el objeto de la escena (`SearchItem`). El tutorial (*Ascensor 7*) enseña la luz con el rastro del pasillo, y *Ventisca* la usa en el mango del hacha.
+
 ```bash
 npm run e2e:ar
 ```
@@ -208,7 +214,11 @@ Es opcional: al abrir la sala, cualquiera puede activar **«Partida con tarjetas
 2. El criminalista toca **Escanear tarjetas** y apunta el móvil a cada tarjeta que encuentra. La prueba aparece **pegada encima de la tarjeta, en perspectiva**, y la sigue al moverla. Si es de despiste, pone «Aquí no hay nada»; si es de otro caso, lo dice.
 3. **Sin impresora**, la hoja se puede abrir en la tele, un portátil u otro móvil (trae un QR para abrirla) y escanear las tarjetas desde la pantalla. Si la cámara falla, «Jugar esta escena sin tarjetas» vuelve a la escena de siempre. La última ayuda dice en qué tarjetas están las pruebas que faltan.
 
+**Objetos 3D sobre la tarjeta.** Encima de cada tarjeta aparece además una peana de la que sube un haz de luz, con la prueba flotando arriba en una insignia que siempre mira al móvil (se lee desde cualquier ángulo) y el cono amarillo numerado de la policía científica. No es un dibujo plano: al rodear la tarjeta con el móvil, la peana, el haz y el cono se ven desde otro lado. El color del aro dice qué es: amarillo, prueba; verde, ya encontrada; gris, despiste u otra escena; rojo, otro caso; violeta, rastro que solo se ve con luz UV.
+
 Por dentro (`src/ar/CardScanner.tsx`, `src/game/cards.ts`): la cámara trasera se lee unas 14 veces por segundo con **jsQR** (unos 130 KB, solo se descarga al abrir el lector) sobre un fotograma reducido. Con las cuatro esquinas del QR se calcula una homografía (`src/ar/homography.ts`) que se aplica como `matrix3d` de CSS a la capa con la prueba. Funciona en el Safari del iPhone y sin conexión.
+
+Para el objeto 3D, `src/ar/pose.ts` saca la posición y la orientación de la tarjeta de esa misma homografía (K⁻¹·H = λ·[r1 r2 t], con una focal estimada de la cámara del móvil) y `src/ar/card3d.ts` dibuja la escena con three.js sobre un lienzo transparente, con una cámara del mismo campo de visión. Si el navegador no tiene WebGL, queda la capa plana de siempre. Las pruebas de `tests/pose.test.ts` comprueban que la pose recupera la orientación y que las esquinas reproyectadas caen donde estaban.
 
 ```bash
 CASES=all CARDS=1 npm run e2e
@@ -345,6 +355,8 @@ src/ar/ArLens.tsx        Lente RA a pantalla completa
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/ar/DioramaView.tsx   model-viewer: AR Quick Look / WebXR / 3D
 src/ar/CardScanner.tsx   Lector de tarjetas impresas (jsQR + homografía)
+src/ar/pose.ts           Pose 3D de la tarjeta a partir de su homografía
+src/ar/card3d.ts         Objeto 3D sobre la tarjeta (three.js)
 src/game/cards.ts        Tarjetas de cada caso: números, QR y despistes
 src/screens/CardSheet.tsx  Hoja A4 de tarjetas para imprimir
 src/ui/                  Chapas SVG, fichas policiales, documentos, modales y confirmaciones
@@ -384,6 +396,6 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 9 | Campaña de cinco capítulos con un villano que se repite | ✅ |
 | 10 | Narración por voz: parte y resolución, interrogatorios y pistas nuevas | ✅ |
 | 11 | Varias campañas con temporada y la campaña de Navidad «El Belenista» | ✅ |
-| 12 | Realidad aumentada: objetos 3D sobre las tarjetas y luminol | ⏳ |
+| 12 | Realidad aumentada: objetos 3D sobre las tarjetas y luminol | ✅ |
 | 13 | Campaña de San Valentín y dos campañas nuevas de cinco capítulos | ⏳ |
 | 14 | Realidad aumentada: la escena del crimen a tamaño real | ⏳ |

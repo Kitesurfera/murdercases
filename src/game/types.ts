@@ -76,6 +76,8 @@ export interface SearchItem {
   x: number;
   y: number;
   label: string;
+  /** Rastro que solo se ve con luz ultravioleta (luminol): sangre limpiada, fluidos… */
+  uv?: boolean;
 }
 
 export interface SearchTask extends TaskBase {

@@ -79,6 +79,9 @@ const fakeSpeech = (voices) => {
 const { pickVoice, splitForSpeech } = await vite.ssrLoadModule('/src/lib/voice.ts');
 const spoken = (p) => p.evaluate(() => window.__spoken);
 
+let cards3dLogged = false;
+let uvSeen = false;
+
 const fakeCamera = () => {
   let img = null;
   window.__showCard = (url) => {
@@ -170,6 +173,18 @@ async function scanCards(page, task, label) {
   }
   for (const k of cards.filter((x) => x.taskId === task.id)) {
     await show(k);
+    // Rastro de luminol: sin luz ultravioleta la tarjeta parece vacía; con ella, aparece la prueba.
+    if (task.scene.items.find((it) => it.id === k.itemId)?.uv) {
+      assert((await scanner.getAttribute('data-kind')) === 'uv-hidden', 'el rastro de luminol no se ve sin luz UV');
+      await scanner.locator('[data-act="uv"]').click();
+      await page.locator('.card-scanner.uv-on[data-kind="evidence"], .card-scanner.uv-on[data-kind="found"]').waitFor({ timeout: 8000 });
+      await shot(page, `${label}-tarjeta-luminol`);
+    }
+    if (!cards3dLogged && (await scanner.getAttribute('data-3d')) === '1') {
+      cards3dLogged = true;
+      await page.waitForFunction(() => Number(document.querySelector('.card-scanner')?.dataset.pose) > 0, null, { timeout: 5000 });
+      console.log(`Tarjetas: la prueba se levanta en 3D sobre la tarjeta (WebGL; distancia estimada ${await scanner.getAttribute('data-pose')} lados de QR)`);
+    }
     await shot(page, `${label}-tarjeta-${k.n}`);
   }
   await page.evaluate(() => window.__showCard(null));
@@ -229,8 +244,27 @@ async function solveTask(page, task, label) {
         await scanCards(page, task, label);
         break;
       }
-      const n = await sheet.locator('.evidence').count();
-      for (let i = 0; i < n; i++) await sheet.locator('.evidence').nth(i).click({ force: true });
+      // Primero lo que se ve con la linterna; luego, con luz ultravioleta, los rastros de luminol.
+      const uvItems = task.scene.items.filter((it) => it.uv);
+      for (const it of task.scene.items.filter((x) => !x.uv)) {
+        const el = sheet.locator(`.evidence[data-item="${it.id}"]`);
+        if (!(await el.evaluate((e) => e.classList.contains('found')))) await el.click({ force: true });
+      }
+      if (uvItems.length) {
+        const pending = [];
+        for (const it of uvItems) if (!(await sheet.locator(`.evidence.found[data-item="${it.id}"]`).count())) pending.push(it);
+        if (pending.length) {
+          assert(!(await sheet.locator(`.evidence[data-item="${pending[0].id}"]:not(.hinted)`).count()), 'el rastro de luminol no se ve sin luz UV');
+          await sheet.locator('[data-act="uv"]').click();
+          await sheet.locator('.scene.uv').waitFor();
+          // La linterna UV, sobre el rastro.
+          const box = await sheet.locator('.scene').boundingBox();
+          await page.mouse.move(box.x + (box.width * pending[0].x) / 100, box.y + (box.height * pending[0].y) / 100);
+          await shot(page, `${label}-luminol`);
+          for (const it of pending) await sheet.locator(`.evidence[data-item="${it.id}"]`).click({ force: true });
+          uvSeen = true;
+        }
+      }
       await shot(page, `${label}-escena`);
       break;
     }
@@ -540,6 +574,7 @@ try {
 
   await solveAll(A, B, tutorial);
   console.log('Tutorial: todas las tareas resueltas');
+  assert(uvSeen, 'el tutorial enseña la luz ultravioleta (luminol)');
 
   // Voz: la tele anuncia las pistas nuevas; en los interrogatorios y careos, cada sospechoso habla con su voz.
   const tvSaid = (await spoken(TV)).map((x) => x.text);

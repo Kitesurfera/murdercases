@@ -322,6 +322,9 @@ function SearchScene({
   const [pos, setPos] = useState({ x: 50, y: 40 });
   const [flash, setFlash] = useState(0);
   const [ar, setAr] = useState(false);
+  // Luz ultravioleta (luminol): saca los rastros que a simple vista no se ven.
+  const [uvOn, setUvOn] = useState(false);
+  const hasUv = task.scene.items.some((i) => i.uv);
   const ref = useRef<HTMLDivElement>(null);
   const sent = useRef(false);
   const canAr = useMemo(() => arLensCapable() || /[?&]ar=1/.test(location.search), []);
@@ -344,6 +347,12 @@ function SearchScene({
     setPos({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
   };
   const lit = solved || found.length === all.length;
+  const uvLeft = task.scene.items.some((i) => i.uv && !found.includes(i.id));
+  const uvButton = !lit ? (
+    <button type="button" className={`btn btn-ghost uv-btn ${uvOn ? 'on' : ''}`} data-act="uv" aria-pressed={uvOn} onClick={() => setUvOn((v) => !v)}>
+      🟣 {uvOn ? s.uv.off : s.uv.on}
+    </button>
+  ) : null;
   useEffect(() => {
     if (!ar || !lit) return;
     const t = setTimeout(() => setAr(false), 1200);
@@ -367,6 +376,8 @@ function SearchScene({
             setScanning(false);
             toast(s.cards.denied, 'bad');
           }}
+          uv={uvOn}
+          onUv={setUvOn}
         />
       </Suspense>
     ) : null;
@@ -383,6 +394,7 @@ function SearchScene({
           <span>🃏 {s.cards.badge}</span>
           <span className="count">{f(s.play.found, { n: found.length, m: all.length })}</span>
         </div>
+        {hasUv && uvLeft && <p className="muted small uv-hint">🟣 {s.uv.hint}</p>}
         {reveal && missing.length > 0 && <p className="notice">{f(s.cards.solution, { list: missing.join(', ') })}</p>}
         {found.length > 0 && (
           <ol className="found-list">
@@ -425,6 +437,8 @@ function SearchScene({
           seed={seed}
           items={task.scene.items}
           found={found}
+          uv={uvOn}
+          onUv={setUvOn}
           onFind={(id) => setFound((xs) => (xs.includes(id) ? xs : [...xs, id]))}
           onClose={() => setAr(false)}
           onFail={(why) => {
@@ -435,7 +449,7 @@ function SearchScene({
       )}
       <div
         ref={ref}
-        className={`scene ${lit ? 'lit' : ''}`}
+        className={`scene ${lit ? 'lit' : ''} ${uvOn && !lit ? 'uv' : ''}`}
         style={{ background: `linear-gradient(180deg, ${task.scene.bg[0]}, ${task.scene.bg[1]})`, ['--lx' as any]: `${pos.x}%`, ['--ly' as any]: `${pos.y}%` }}
         onPointerMove={move}
         onPointerDown={move}
@@ -443,11 +457,13 @@ function SearchScene({
         <SceneProps props={task.scene.props} />
         {task.scene.items.map((it, i) => {
           const isFound = found.includes(it.id);
+          // Los rastros de luminol solo aparecen con la luz ultravioleta (o con la última ayuda).
+          if (it.uv && !uvOn && !isFound && !lit && !reveal) return null;
           return (
             <button
               key={it.id}
               data-item={it.id}
-              className={`evidence ${isFound ? 'found' : ''} ${reveal && !isFound ? 'hinted' : ''}`}
+              className={`evidence ${isFound ? 'found' : ''} ${reveal && !isFound ? 'hinted' : ''} ${it.uv ? 'uv-item' : ''}`}
               style={{ left: `${it.x}%`, top: `${it.y}%` }}
               aria-label={isFound ? it.label : '?'}
               onClick={() => {
@@ -465,6 +481,8 @@ function SearchScene({
         {!lit && <div className="darkness" />}
         {flash > 0 && <div key={flash} className="camera-flash" />}
       </div>
+      {uvButton}
+      {hasUv && uvLeft && !lit && <p className="muted small uv-hint">🟣 {s.uv.hint}</p>}
       <div className="search-status">
         {lit ? <b className="good">📸 {s.play.allFound}</b> : <span>🔦 {s.play.flashlight}</span>}
         <span className="count">{f(s.play.found, { n: found.length, m: all.length })}</span>

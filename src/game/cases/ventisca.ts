@@ -438,7 +438,7 @@ export function ventisca(): Case {
           bg: ['#3b2f24', '#0c0907'],
           props: ['frame', 'curtain'],
           items: [
-            { id: 'axe', emoji: '⛏️', x: 16, y: 46, label: 'Piolet del refugio con sangre limpiada con nieve' },
+            { id: 'axe', emoji: '⛏️', x: 16, y: 46, uv: true, label: 'Piolet del refugio con sangre limpiada con nieve' },
             { id: 'case', emoji: '📷', x: 60, y: 80, label: 'Funda de cámara con doble fondo' },
             { id: 'map', emoji: '🗺️', x: 86, y: 30, label: 'Mapa del collado con el paso a Francia' },
           ],

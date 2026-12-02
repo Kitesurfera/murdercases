@@ -391,6 +391,14 @@ const es = {
     elapsed: 'Tiempo',
     estimate: 'Estimado: ~{n} min',
   },
+  uv: {
+    on: 'Luz UV',
+    off: 'Luz normal',
+    hint: 'Hay rastros que a simple vista no se ven: prueba con la luz ultravioleta.',
+    nothing: 'A simple vista, nada',
+    tryUv: '¿Y con luz UV?',
+    lit: 'Luminol',
+  },
   voice: {
     newClue: 'Nueva pista: {text}',
     listen: 'Escuchar',
@@ -808,6 +816,14 @@ const en: Strings = {
     elapsed: 'Time',
     estimate: 'Estimate: ~{n} min',
   },
+  uv: {
+    on: 'UV light',
+    off: 'Normal light',
+    hint: 'Some traces can’t be seen with the naked eye: try the ultraviolet light.',
+    nothing: 'Nothing to the naked eye',
+    tryUv: 'What about under UV?',
+    lit: 'Luminol',
+  },
   voice: {
     newClue: 'New clue: {text}',
     listen: 'Listen',
@@ -1222,6 +1238,14 @@ const fr: Strings = {
     joinAt: 'Allez sur {url} ou scannez le code',
     elapsed: 'Temps',
     estimate: 'Estimation : ~{n} min',
+  },
+  uv: {
+    on: 'Lumière UV',
+    off: 'Lumière normale',
+    hint: 'Certaines traces ne se voient pas à l’œil nu : essayez la lumière ultraviolette.',
+    nothing: 'Rien à l’œil nu',
+    tryUv: 'Et à la lumière UV ?',
+    lit: 'Luminol',
   },
   voice: {
     newClue: 'Nouvel indice : {text}',
@@ -1638,6 +1662,14 @@ const pt: Strings = {
     elapsed: 'Tempo',
     estimate: 'Estimativa: ~{n} min',
   },
+  uv: {
+    on: 'Luz UV',
+    off: 'Luz normal',
+    hint: 'Há vestígios que não se veem a olho nu: experimenta a luz ultravioleta.',
+    nothing: 'A olho nu, nada',
+    tryUv: 'E com luz UV?',
+    lit: 'Luminol',
+  },
   voice: {
     newClue: 'Nova pista: {text}',
     listen: 'Ouvir',
@@ -2053,6 +2085,14 @@ const it: Strings = {
     elapsed: 'Tempo',
     estimate: 'Stima: ~{n} min',
   },
+  uv: {
+    on: 'Luce UV',
+    off: 'Luce normale',
+    hint: 'Ci sono tracce che a occhio nudo non si vedono: prova la luce ultravioletta.',
+    nothing: 'A occhio nudo, niente',
+    tryUv: 'E con la luce UV?',
+    lit: 'Luminol',
+  },
   voice: {
     newClue: 'Nuovo indizio: {text}',
     listen: 'Ascolta',
@@ -2467,6 +2507,14 @@ const de: Strings = {
     joinAt: 'Geh auf {url} oder scanne den Code',
     elapsed: 'Zeit',
     estimate: 'Schätzung: ~{n} Min.',
+  },
+  uv: {
+    on: 'UV-Licht',
+    off: 'Normales Licht',
+    hint: 'Manche Spuren sieht man mit bloßem Auge nicht: Versuch es mit UV-Licht.',
+    nothing: 'Mit bloßem Auge nichts',
+    tryUv: 'Und unter UV-Licht?',
+    lit: 'Luminol',
   },
   voice: {
     newClue: 'Neuer Hinweis: {text}',

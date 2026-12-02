@@ -3860,3 +3860,69 @@ body.with-notes-fab::after {
 .season-line.closed {
   color: var(--ink-dim);
 }
+
+/* ---------- Luz ultravioleta y tarjetas en 3D (fase 12) ---------- */
+.uv-btn.on {
+  background: #3b2a7a;
+  border-color: #7b5cff;
+  color: #fff;
+}
+.search > .uv-btn {
+  width: 100%;
+  margin-top: 10px;
+}
+.uv-hint {
+  margin: 6px 0 0;
+}
+/* Luz ultravioleta: el haz es violeta, lo normal se apaga y el luminol brilla. */
+.scene.uv .darkness {
+  background: radial-gradient(circle at var(--lx) var(--ly), #6a4cff47 0, #6a4cff38 54px, #0a0614f2 96px, #05030a 160px);
+}
+.scene.uv .scene-props,
+.scene.uv .evidence:not(.uv-item) .ev-emoji {
+  filter: grayscale(1) brightness(0.55);
+}
+.scene.uv .evidence.uv-item .ev-emoji {
+  filter: drop-shadow(0 0 10px #8f7bff) drop-shadow(0 0 4px #c9bcff);
+}
+.uv-on .ar-video,
+.uv-on .card-video {
+  filter: grayscale(1) brightness(0.55) sepia(1) hue-rotate(205deg) saturate(3.5) contrast(1.2);
+}
+.uv-on .ar-anchor.uv-item .ar-emoji {
+  filter: drop-shadow(0 0 12px #8f7bff) drop-shadow(0 0 4px #c9bcff);
+}
+.card-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Con 3D, la tarjeta solo se marca con el borde: la prueba se levanta encima y el texto va abajo. */
+.has-3d .card-overlay {
+  z-index: 0;
+  background: radial-gradient(circle, #10141b55 0, #10141b22 70%, transparent 100%);
+}
+.has-3d .card-ov-emoji,
+.has-3d .card-ov-label {
+  display: none;
+}
+.card-gl {
+  z-index: 1;
+}
+.ar-bottom .card-seen {
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+.ar-bottom .card-seen.kind-evidence,
+.ar-bottom .card-seen.kind-found {
+  color: var(--tape);
+}
+.ar-top .uv-btn {
+  margin-left: auto;
+  margin-right: 8px;
+  min-height: 44px;
+}

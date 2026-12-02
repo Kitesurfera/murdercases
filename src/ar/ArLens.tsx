@@ -8,6 +8,8 @@ export interface LensItem {
   id: string;
   emoji: string;
   label: string;
+  /** Solo se ve con la luz ultravioleta. */
+  uv?: boolean;
 }
 
 const BEAM = 12; // radio del haz de luz ultravioleta, en grados (coincide con el círculo dibujado)
@@ -20,6 +22,8 @@ export function ArLens({
   seed,
   items,
   found,
+  uv = false,
+  onUv,
   onFind,
   onClose,
   onFail,
@@ -27,6 +31,9 @@ export function ArLens({
   seed: number;
   items: LensItem[];
   found: string[];
+  /** Luz ultravioleta encendida: aparecen los rastros de luminol. */
+  uv?: boolean;
+  onUv?: (on: boolean) => void;
   onFind: (id: string) => void;
   onClose: () => void;
   onFail: (reason: 'camera' | 'gyro') => void;
@@ -41,6 +48,8 @@ export function ArLens({
   const signalRef = useRef<HTMLDivElement>(null);
   const foundRef = useRef(found);
   foundRef.current = found;
+  const uvRef = useRef(uv);
+  uvRef.current = uv;
   const [flash, setFlash] = useState(0);
   const [ready, setReady] = useState(false);
 
@@ -112,12 +121,14 @@ export function ArLens({
         const p = project(d, b, w, h);
         const ang = angleTo(b, d);
         const isFound = foundRef.current.includes(a.id);
-        if (!isFound) nearest = Math.min(nearest, ang);
+        // Sin luz ultravioleta, los rastros de luminol no se ven (ni cuentan para la señal).
+        const hidden = !!a.uv && !uvRef.current && !isFound;
+        if (!isFound && !hidden) nearest = Math.min(nearest, ang);
         const el = elRefs.current.get(a.id);
         if (el) {
-          const glow = isFound ? 1 : Math.max(0, Math.min(1, (BEAM - ang) / 8));
+          const glow = isFound ? 1 : hidden ? 0 : Math.max(0, Math.min(1, (BEAM - ang) / 8));
           el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -50%) scale(${0.8 + glow * 0.4})`;
-          el.style.opacity = p.onScreen ? String(isFound ? 0.9 : 0.04 + glow * 0.96) : '0';
+          el.style.opacity = p.onScreen && !hidden ? String(isFound ? 0.9 : 0.04 + glow * 0.96) : '0';
           el.dataset.lit = glow > 0.5 ? '1' : '0';
           if (!isFound && glow > 0.5 && lastBeep !== a.id) {
             lastBeep = a.id;
@@ -155,7 +166,7 @@ export function ArLens({
   };
 
   return (
-    <div className="ar-lens" ref={rootRef} role="dialog" aria-label="AR">
+    <div className={`ar-lens ${uv ? 'uv-on' : ''}`} ref={rootRef} role="dialog" aria-label="AR">
       <video ref={videoRef} className="ar-video" playsInline muted autoPlay />
       <div className="ar-uv" />
       <div className="ar-beam" />
@@ -168,7 +179,7 @@ export function ArLens({
             ref={(el) => {
               if (el) elRefs.current.set(a.id, el);
             }}
-            className={`ar-anchor ${n >= 0 ? 'found' : ''}`}
+            className={`ar-anchor ${n >= 0 ? 'found' : ''} ${a.uv ? 'uv-item' : ''}`}
             onClick={() => tap(a.id)}
             aria-label={n >= 0 ? a.label : '?'}
           >
@@ -193,6 +204,11 @@ export function ArLens({
         <span>
           🔦 {f(s.play.found, { n: found.length, m: items.length })}
         </span>
+        {onUv && (
+          <button type="button" className={`btn btn-ghost btn-sm uv-btn ${uv ? 'on' : ''}`} data-act="uv" aria-pressed={uv} onClick={() => onUv(!uv)}>
+            🟣 {uv ? s.uv.off : s.uv.on}
+          </button>
+        )}
         <button className="icon-btn" onClick={onClose} aria-label={s.play.arClose}>
           ✕
         </button>
