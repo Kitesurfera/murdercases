@@ -5,6 +5,7 @@ import relojero1 from './relojero-1.js';
 import relojero2 from './relojero-2.js';
 import relojero3 from './relojero-3.js';
 import relojero4 from './relojero-4.js';
+import relojero5 from './relojero-5.js';
 import ultimoTren from './ultimo-tren.js';
 import ventisca from './ventisca.js';
 import vientoLevante from './viento-levante.js';
@@ -15,6 +16,7 @@ const dicts: Record<string, Dict> = {
   "relojero-2": relojero2,
   "relojero-3": relojero3,
   "relojero-4": relojero4,
+  "relojero-5": relojero5,
   "ultimo-tren": ultimoTren,
   "ventisca": ventisca,
   "viento-levante": vientoLevante,
