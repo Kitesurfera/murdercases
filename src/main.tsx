@@ -9,11 +9,13 @@ import './styles.css';
 import { App } from './App';
 import { startAccountSync } from './lib/account';
 import { purgeDrafts } from './lib/draft';
+import { purgeNotes } from './lib/notes';
 import { installAudioUnlock } from './lib/sfx';
 
 installAudioUnlock();
 startAccountSync();
 purgeDrafts();
+purgeNotes();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

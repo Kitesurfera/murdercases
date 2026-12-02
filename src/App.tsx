@@ -7,6 +7,7 @@ import { Auth } from './screens/Auth';
 import { Home } from './screens/Home';
 import { Room } from './screens/Room';
 import { Tv } from './screens/Tv';
+import { NotesFab } from './ui/Notes';
 
 const Gallery = import.meta.env.DEV ? lazy(() => import('./dev/Gallery')) : null;
 
@@ -30,7 +31,18 @@ export function App() {
   // La tele es una pantalla compartida: no pide cuenta.
   if ((m = match(path, '/tv/:code'))) return <Tv code={m.code.toUpperCase()} />;
   // Registro o inicio de sesión antes de nada (también al entrar por un QR: después sigue a la sala).
-  if (!session.token && !session.guest) return <Auth />;
+  if (!session.token && !session.guest)
+    return (
+      <>
+        <Auth />
+        <NotesFab />
+      </>
+    );
   if ((m = match(path, '/join/:code')) || (m = match(path, '/room/:code'))) return <Room code={m.code.toUpperCase()} />;
-  return <Home />;
+  return (
+    <>
+      <Home />
+      <NotesFab />
+    </>
+  );
 }

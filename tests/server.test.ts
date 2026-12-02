@@ -135,3 +135,37 @@ describe('game server (memory store)', () => {
     expect(s.players).toHaveLength(6);
   });
 });
+
+describe('notas del equipo', () => {
+  beforeEach(() => setStore(undefined));
+
+  it('cualquier jugador comparte notas; solo su autor las borra', async () => {
+    const A = 'player-notes-a';
+    const B = 'player-notes-b';
+    const created = await post({ playerId: A, action: { type: 'create', caseRef: { id: 'ascensor-7' }, name: 'Ana' } });
+    const code = created.state!.code;
+    await post({ code, playerId: B, action: { type: 'join', name: 'Bea' } });
+
+    expect((await post({ code, playerId: A, action: { type: 'note', text: '   ' } })).error).toBe('bad-request');
+    const r1 = await post({ code, playerId: A, action: { type: 'note', text: '  PIN del móvil: 1984  ' } });
+    expect(r1.ok).toBe(true);
+    const note = r1.state!.notes![0];
+    expect(note).toMatchObject({ by: A, text: 'PIN del móvil: 1984' });
+    const r2 = await post({ code, playerId: B, action: { type: 'note', text: 'x'.repeat(500) } });
+    expect(r2.state!.notes![1].text.length).toBe(280);
+
+    // Bea no puede borrar la nota de Ana; Ana sí.
+    expect((await post({ code, playerId: B, action: { type: 'unnote', id: note.id } })).error).toBe('bad-request');
+    const r3 = await post({ code, playerId: A, action: { type: 'unnote', id: note.id } });
+    expect(r3.state!.notes!.map((n) => n.by)).toEqual([B]);
+
+    // Alguien de fuera de la sala no puede escribir.
+    expect((await post({ code, playerId: 'player-notes-x', action: { type: 'note', text: 'hola' } })).error).toBe('not-in-room');
+
+    // Como mucho 60: se van las más antiguas.
+    for (let i = 0; i < 65; i++) await post({ code, playerId: A, action: { type: 'note', text: `nota ${i}` } });
+    const last = (await poll(code)).state!.notes!;
+    expect(last.length).toBe(60);
+    expect(last.at(-1)!.text).toBe('nota 64');
+  });
+});

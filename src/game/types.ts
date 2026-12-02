@@ -428,7 +428,20 @@ export interface RoomState {
   accusations: Accusation[];
   log: LogEntry[];
   result?: GameResult;
+  /** Notas que cualquier jugador comparte con el equipo (herramienta «Notas»). */
+  notes?: TeamNote[];
 }
+
+export interface TeamNote {
+  id: string;
+  by: string;
+  text: string;
+  at: number;
+}
+
+/** Límites de las notas del equipo. */
+export const NOTE_MAX_CHARS = 280;
+export const NOTES_MAX = 60;
 
 export type Action =
   | { type: 'create'; caseRef: CaseRef; name?: string; tv?: boolean }
@@ -442,7 +455,9 @@ export type Action =
   | { type: 'solve'; taskId: string; answer?: string | string[] | Record<string, string> }
   | { type: 'hint'; taskId: string }
   | { type: 'mark'; suspectId: string; mark: Mark | null }
-  | { type: 'accuse'; suspectId: string; methodId: string; motiveId: string };
+  | { type: 'accuse'; suspectId: string; methodId: string; motiveId: string }
+  | { type: 'note'; text: string }
+  | { type: 'unnote'; id: string };
 
 export interface ActionRequest {
   code?: string;

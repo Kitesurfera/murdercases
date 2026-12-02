@@ -10,6 +10,7 @@ import { local, useLocal } from '../lib/storage';
 import { Chapa, DiffPips, Mugshot, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
 import { Loading, Overlays, feedback, toast } from '../ui/Kit';
 import { Play } from './Play';
+import { NotesFab } from '../ui/Notes';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -64,6 +65,7 @@ export function Room({ code }: { code: string }) {
     return (
       <Shell>
         <Loading label={room.offline ? s.errors.network : undefined} />
+        <NotesFab />
       </Shell>
     );
 
@@ -81,6 +83,7 @@ export function Room({ code }: { code: string }) {
       ) : (
         <Result state={state} c={c} />
       )}
+      <NotesFab room={{ code, state, me, act: room.act }} />
       <Overlays />
     </>
   );

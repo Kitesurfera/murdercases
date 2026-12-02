@@ -15,7 +15,8 @@
     "dev:https": "HTTPS=1 vite --host",
     "audit": "node e2e/audit.mjs",
     "e2e:reload": "node e2e/reload.mjs",
-    "e2e:cases": "CASES=all node e2e/playthrough.mjs"
+    "e2e:cases": "CASES=all node e2e/playthrough.mjs",
+    "e2e:notes": "node e2e/notes.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

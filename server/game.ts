@@ -14,6 +14,8 @@ import {
 } from '../src/game/engine.js';
 import {
   MAX_PLAYERS,
+  NOTES_MAX,
+  NOTE_MAX_CHARS,
   MIN_PLAYERS,
   ROLE_IDS,
   type Action,
@@ -207,6 +209,20 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       if (action.mark === null) delete s.marks[action.suspectId];
       else if (action.mark === 'cleared' || action.mark === 'suspect') s.marks[action.suspectId] = action.mark;
       else fail('bad-request');
+      break;
+    }
+    case 'note': {
+      // Cualquier jugador puede dejar una nota para el equipo, en cualquier fase.
+      const text = typeof action.text === 'string' ? action.text.replace(/\s+$/g, '').trim().slice(0, NOTE_MAX_CHARS) : '';
+      if (!text) fail('bad-request');
+      const notes = [...(s.notes ?? []), { id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, by: playerId, text, at: now }];
+      s.notes = notes.slice(-NOTES_MAX);
+      break;
+    }
+    case 'unnote': {
+      const note = (s.notes ?? []).find((n) => n.id === action.id) ?? fail('bad-request');
+      if (note.by !== playerId) fail('bad-request');
+      s.notes = s.notes!.filter((n) => n.id !== action.id);
       break;
     }
     case 'accuse': {

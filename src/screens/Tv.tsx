@@ -6,6 +6,7 @@ import { navigate } from '../lib/router';
 import { DiffPips, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
 import { Loading } from '../ui/Kit';
 import { ClueBoard, RadioView, SuspectRow, Timeline } from './Play';
+import { TeamNotesBoard } from '../ui/Notes';
 import { Result } from './Room';
 
 /** Pantalla compartida (tele / portátil): QR para unirse, cronómetro, tablón y radio. */
@@ -84,6 +85,7 @@ export function Tv({ code }: { code: string }) {
           <section className="tv-board" tabIndex={0} aria-label={s.play.board}>
             <SuspectRow c={c} state={state} big />
             <ClueBoard c={c} state={state} big />
+            <TeamNotesBoard state={state} />
           </section>
           <aside className="tv-aside">
             <div className="tv-progress">

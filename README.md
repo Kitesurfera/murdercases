@@ -42,6 +42,14 @@ Idiomas: español, inglés, francés y portugués (en **Ajustes**). La interfaz,
 - **Pantalla compartida** ajustada a la tele: cabe entera en 720p y 1080p, sin desplazamiento.
 - **Accesibilidad**: contraste AA, etiquetas para lectores de pantalla y movimiento reducido si el sistema lo pide.
 
+### Notas
+
+Un botón flotante **📝 Notas** está en todas las pantallas (menos en la tele):
+
+- **Mías**: un bloc de papel rayado para apuntar PINs, horas o sospechas. Solo lo ves tú y se guarda en el móvil, uno general y otro para cada sala; sobrevive a recargar.
+- **Equipo** (dentro de una sala): notas que ve todo el mundo en la sala, con el nombre y el color de quien las escribe. Cada cual borra las suyas. Cuando un compañero comparte algo, el botón muestra un globo con las nuevas. La pantalla compartida enseña las últimas.
+- El botón **se arrastra** arriba o abajo si tapa algo, y recuerda dónde lo dejaste.
+
 ### Retratos y autopsia
 
 - **Cada personaje tiene su retrato** de ficha policial, dibujado al vuelo a partir de su semilla: forma de la cara, ojos, nariz, boca, peinado, barba, arrugas según la edad, gafas, pendientes y ropa de su oficio (chef con gorro, capitana con gorra, médico con fonendo, técnico con cascos…). Son infinitos, como los casos. En el interrogatorio, la cara reacciona a los nervios (sudor, cejas) y se enfada al pedir abogado.
@@ -130,6 +138,12 @@ npm run e2e:reload
 
 `npm run e2e:reload` deja a medias un interrogatorio y una autopsia, cambia de pestaña, recarga y comprueba que todo sigue igual.
 
+```bash
+npm run e2e:notes
+```
+
+`npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
+
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
 
 `npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, el caso nuevo que asigna la central y un caso Leyenda con todos los minijuegos. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
@@ -181,6 +195,8 @@ src/ui/                  Chapas SVG, fichas policiales, documentos, modales y co
 src/lib/sfx.ts           Efectos de sonido con Web Audio
 src/lib/account.ts       Sesión y sincronización del progreso con la cuenta
 src/lib/draft.ts         Trabajo a medias de cada tarea, a salvo de recargas
+src/lib/notes.ts         Bloc personal de la herramienta «Notas»
+src/ui/Notes.tsx         Botón flotante «Notas» y notas del equipo
 server/account.ts        Cuentas: registro, acceso, sesiones y fusión del progreso
 src/ui/face.ts           Rasgos deterministas de cada personaje
 src/ui/Portrait.tsx      Retrato de ficha policial (ropa según el oficio)
