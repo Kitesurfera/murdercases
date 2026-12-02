@@ -134,13 +134,14 @@ export function caesar(text: string, shift: number): string {
   return text.replace(/[A-Z]/g, (ch) => String.fromCharCode(((ch.charCodeAt(0) - 65 + k) % 26) + 65));
 }
 
-/** Mayúsculas sin tildes ni signos raros (para cifrar en cualquier idioma). */
+/** Mayúsculas sin tildes ni signos raros (para cifrar en cualquier idioma). Conserva apóstrofos y guiones («L'AUBE», «SEGUNDA-FEIRA»). */
 export function plainLetters(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’‘`´]/g, "'")
     .toUpperCase()
-    .replace(/[^A-Z0-9 .,:]/g, '');
+    .replace(/[^A-Z0-9 .,:'-]/g, '');
 }
 
 // ---------- Ayudas progresivas ----------

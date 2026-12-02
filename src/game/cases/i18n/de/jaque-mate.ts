@@ -228,7 +228,7 @@ const dict: Dict = {
   "uxe7yw": "«… Bruno hat eine berührte Figur reklamiert. Ich habe die Uhren angehalten und bin hingegangen, ja. Ich habe es vergessen, das ist Routine: Das mache ich zwanzigmal pro Turnier.»",
   "zutn51": "Gibt es irgendeinen Beleg dafür, dass die Schiedsrichter an Brett 1 waren?",
   "1wmxouz": "Nimm die Pause am elektronischen Brett um 18:29 Uhr.",
-  "1j22csg": "Die Schiedsrichterin lässt sich für manipulierte Partien bezahlen. Am Montag erzähle ich dem Verband alles.",
+  "1j22csg": "Die Schiedsrichterin laesst sich fuer manipulierte Partien bezahlen. Am Montag erzaehle ich dem Verband alles.",
 };
 
 export default dict;

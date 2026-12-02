@@ -270,7 +270,7 @@ const dict: Dict = {
   "nkumzo": "«… Ich bin um 02:40 Uhr hinaus, ja. Es hatte aufgehört zu schneien, und ich wollte die Sterne fotografieren. Jon war nicht … Na gut, ich habe ihn von Weitem gesehen, beim Generator. Es ging ihm gut. Er hat gelebt!»",
   "1jr1y8p": "Von wem sind die scharfen Spuren im Schnee?",
   "1b4qmi2": "Nimm die Zuordnung der Stiefel aus dem Schuhraum.",
-  "18m7ur7": "Die gestohlene Jungfrau von Santa Elena ist in der Tasche des Fotografen. Im Morgengrauen verständige ich die Guardia Civil über Funk.",
+  "18m7ur7": "Die gestohlene Jungfrau von Santa Elena ist in der Tasche des Fotografen. Im Morgengrauen verstaendige ich die Guardia Civil ueber Funk.",
 };
 
 export default dict;

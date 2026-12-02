@@ -4,6 +4,7 @@ import ascensor7 from './ascensor-7.js';
 import chefCocina from './chef-cocina.js';
 import funcionContinuar from './funcion-continuar.js';
 import jaqueMate from './jaque-mate.js';
+import sala12 from './sala-12.js';
 import ultimoBrindis from './ultimo-brindis.js';
 import ultimoTren from './ultimo-tren.js';
 import ventisca from './ventisca.js';
@@ -14,6 +15,7 @@ const dicts: Record<string, Dict> = {
   "chef-cocina": chefCocina,
   "funcion-continuar": funcionContinuar,
   "jaque-mate": jaqueMate,
+  "sala-12": sala12,
   "ultimo-brindis": ultimoBrindis,
   "ultimo-tren": ultimoTren,
   "ventisca": ventisca,
