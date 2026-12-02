@@ -1,7 +1,7 @@
 // Tipos compartidos por el cliente (React) y el servidor (función de Vercel).
 // Nada de este archivo puede depender del DOM.
 
-export const LANGS = ['es', 'en', 'fr', 'pt'] as const;
+export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
 export type Lang = (typeof LANGS)[number];
 
 export const ROLE_IDS = ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist'] as const;
@@ -9,8 +9,8 @@ export type RoleId = (typeof ROLE_IDS)[number];
 
 export type Difficulty = 1 | 2 | 3 | 4;
 
-/** Texto en los cuatro idiomas (para contenido escrito a mano). */
-export type L = Record<Lang, string>;
+/** Texto escrito a mano en los cuatro idiomas originales; los demás salen de los diccionarios (game/i18n). */
+export type L = { es: string; en: string; fr: string; pt: string } & Partial<Record<Lang, string>>;
 
 export type Block =
   | { t: 'p'; text: string }

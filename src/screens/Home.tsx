@@ -11,6 +11,7 @@ import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
 import { Overlays, Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { audioState, isIOS, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
 import { createLocalRoom, isLocalCode, loadLocalRoom } from '../lib/localRoom';
+import { ensureCaseLang } from '../lib/caseDicts';
 
 type Tab = 'cases' | 'achievements' | 'settings';
 
@@ -533,7 +534,7 @@ function SettingsTab() {
         <h3>{s.settings.language}</h3>
         <div className="seg">
           {LANGS.map((l: Lang) => (
-            <button key={l} className={profile.lang === l ? 'active' : ''} onClick={() => local.setProfile({ lang: l })}>
+            <button key={l} className={profile.lang === l ? 'active' : ''} onClick={() => ensureCaseLang(l).then(() => local.setProfile({ lang: l }))}>
               {LANG_NAMES[l]}
             </button>
           ))}

@@ -1,7 +1,7 @@
 import { caesar, plainLetters } from '../engine.js';
 import type { Case } from '../types.js';
 
-/** «Jaque mate» — Detective, 40 min. Solo en español por ahora. */
+/** «Jaque mate» — Detective, 40 min. Escrito en español; las traducciones están en cases/i18n. */
 export function jaqueMate(): Case {
   const n = { elena: 'Elena Morcillo', bruno: 'Bruno Requena', marta: 'Marta Iglesias', joaquin: 'Joaquín Salas', rafa: 'Rafa Ortuño' };
   const h = (cm: number) => (cm / 100).toFixed(2).replace('.', ',');
@@ -10,7 +10,6 @@ export function jaqueMate(): Case {
 
   return {
     id: 'jaque-mate',
-    onlyLang: 'es',
     title: 'Jaque mate',
     tagline: 'La campeona cayó sobre el tablero en la ronda 7. Su reloj seguía corriendo.',
     emoji: '♟️',

@@ -1,6 +1,6 @@
 import type { Case } from '../types.js';
 
-/** «Último tren a Coruña» — Novato, 25 min. Solo en español por ahora. */
+/** «Último tren a Coruña» — Novato, 25 min. Escrito en español; las traducciones están en cases/i18n. */
 export function ultimoTren(): Case {
   const n = { german: 'Germán Ochoa', paco: 'Paco Lamas', lucia: 'Lucía Ferreiro', irene: 'Irene Sanz' };
   const h = (cm: number) => (cm / 100).toFixed(2).replace('.', ',');
@@ -8,7 +8,6 @@ export function ultimoTren(): Case {
 
   return {
     id: 'ultimo-tren',
-    onlyLang: 'es',
     title: 'Último tren a Coruña',
     tagline: 'Coche cama 4, compartimento 12. El joyero no llegó a Galicia.',
     emoji: '🚂',

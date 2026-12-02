@@ -1,6 +1,6 @@
 import type { Case } from '../types.js';
 
-/** «Viento de levante» — Experto, 60 min. Solo en español por ahora. */
+/** «Viento de levante» — Experto, 60 min. Escrito en español; las traducciones están en cases/i18n. */
 export function vientoLevante(): Case {
   const n = { nerea: 'Nerea Lozano', sergio: 'Sergio Vidal', carla: 'Carla Mendoza', toni: 'Toni Ruiz', ines: 'Inés Navarro', marco: 'Marco Bianchi' };
   const h = (cm: number) => (cm / 100).toFixed(2).replace('.', ',');
@@ -8,7 +8,6 @@ export function vientoLevante(): Case {
 
   return {
     id: 'viento-levante',
-    onlyLang: 'es',
     title: 'Viento de levante',
     tagline: 'La favorita de la Copa del Estrecho no pudo soltar su cometa.',
     emoji: '🪁',

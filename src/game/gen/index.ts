@@ -8,8 +8,10 @@ import { es } from './text/es.js';
 import { en } from './text/en.js';
 import { fr } from './text/fr.js';
 import { pt } from './text/pt.js';
+import { it } from './text/it.js';
+import { de } from './text/de.js';
 
-const PACKS: Record<Lang, GenText> = { es, en, fr, pt };
+const PACKS: Record<Lang, GenText> = { es, en, fr, pt, it, de };
 
 /** Hora (minutos desde medianoche) con el formato de cada idioma: 21:50, 21 h 50, 21h50. */
 export function formatClock(min: number, lang: Lang): string {

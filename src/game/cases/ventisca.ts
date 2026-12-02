@@ -1,7 +1,7 @@
 import { caesar, plainLetters } from '../engine.js';
 import type { Case } from '../types.js';
 
-/** «Ventisca en el refugio» — Leyenda, 95 min. Solo en español por ahora. */
+/** «Ventisca en el refugio» — Leyenda, 95 min. Escrito en español; las traducciones están en cases/i18n. */
 export function ventisca(): Case {
   const n = {
     jon: 'Jon Arrieta',
@@ -19,7 +19,6 @@ export function ventisca(): Case {
 
   return {
     id: 'ventisca',
-    onlyLang: 'es',
     title: 'Ventisca en el refugio',
     tagline: 'Seis montañeros aislados por la nieve. El guarda no volvió del generador.',
     emoji: '🏔️',

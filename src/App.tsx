@@ -8,10 +8,18 @@ import { Home } from './screens/Home';
 import { Room } from './screens/Room';
 import { Tv } from './screens/Tv';
 import { NotesFab } from './ui/Notes';
+import { useCaseDicts } from './lib/caseDicts';
 
 const Gallery = import.meta.env.DEV ? lazy(() => import('./dev/Gallery')) : null;
 
 export function App() {
+  const { profile } = useLocal();
+  // Al llegar traducciones de casos (cambio de idioma), se vuelve a montar todo con los textos nuevos.
+  const dicts = useCaseDicts(profile.lang);
+  return <Routes key={dicts} />;
+}
+
+function Routes() {
   const path = usePath();
   const { profile } = useLocal();
   const session = useSession();

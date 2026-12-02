@@ -12,6 +12,8 @@ import { purgeDrafts } from './lib/draft';
 import { purgeNotes } from './lib/notes';
 import { purgeLocalRooms } from './lib/localRoom';
 import { installAudioUnlock } from './lib/sfx';
+import { ensureCaseLang } from './lib/caseDicts';
+import { local } from './lib/storage';
 
 installAudioUnlock();
 startAccountSync();
@@ -24,8 +26,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// Las traducciones de los casos del idioma elegido, antes de pintar nada (son locales: no esperan a la red).
+ensureCaseLang(local.get().profile.lang).finally(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );

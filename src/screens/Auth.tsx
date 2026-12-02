@@ -7,6 +7,7 @@ import { login, playAsGuest, register, useServerHealth } from '../lib/account';
 import { local } from '../lib/storage';
 import { Siren, Tape } from '../ui/Art';
 import { feedback } from '../ui/Kit';
+import { ensureCaseLang } from '../lib/caseDicts';
 
 export function Auth() {
   const { s, lang } = useT();
@@ -111,7 +112,7 @@ export function Auth() {
         <p className="muted small center">{s.auth.guestNote}</p>
         <div className="chips center auth-langs">
           {LANGS.map((l) => (
-            <button key={l} className={`chip ${lang === l ? 'active' : ''}`} onClick={() => local.setProfile({ lang: l })}>
+            <button key={l} className={`chip ${lang === l ? 'active' : ''}`} onClick={() => ensureCaseLang(l).then(() => local.setProfile({ lang: l }))}>
               {LANG_NAMES[l]}
             </button>
           ))}

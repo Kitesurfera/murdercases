@@ -13,6 +13,7 @@ import { puntaNegra } from './cases/puntaNegra.js';
 import { sala12 } from './cases/sala12.js';
 import { ultimoBrindis } from './cases/ultimoBrindis.js';
 import { generateCase } from './gen/index.js';
+import { dictFor, localizeCase, onDicts } from './i18n.js';
 
 const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'ascensor-7': ascensor7,
@@ -24,14 +25,39 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'punta-negra': puntaNegra,
   'codigo-medianoche': codigoMedianoche,
   'vhs-1987': vhs1987,
-  // Solo en español por ahora
+  // Escritos en español; los demás idiomas, con diccionario (src/game/cases/i18n)
   'ultimo-tren': ultimoTren,
   'jaque-mate': jaqueMate,
   'viento-levante': vientoLevante,
   ventisca: ventisca,
 };
 
+/** Idiomas que cada caso trae escritos en su propio archivo (el resto sale de los diccionarios). */
+const NATIVE: Record<string, readonly Lang[]> = {
+  'ultimo-tren': ['es'],
+  'jaque-mate': ['es'],
+  'viento-levante': ['es'],
+  ventisca: ['es'],
+};
+const NATIVE_DEFAULT: readonly Lang[] = ['es', 'en', 'fr', 'pt'];
+
 const cache = new Map<string, Case>();
+// Si llegan diccionarios nuevos (el cliente los carga por idioma), los casos se vuelven a construir.
+onDicts(() => cache.clear());
+
+function builtin(id: string, lang: Lang): Case {
+  const make = BUILTIN[id];
+  if ((NATIVE[id] ?? NATIVE_DEFAULT).includes(lang)) return make(lang);
+  const base = make('es');
+  const dict = dictFor(lang, id);
+  // Sin traducción a este idioma (todavía): se juega en español y la ficha lo avisa.
+  return dict ? localizeCase(base, dict) : { ...base, onlyLang: 'es' };
+}
+
+/** ¿Está este caso traducido (o escrito) en este idioma? */
+export function caseHasLang(id: string, lang: Lang): boolean {
+  return (NATIVE[id] ?? NATIVE_DEFAULT).includes(lang) || !!dictFor(lang, id);
+}
 
 export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
   const key = `${ref.id}|${ref.gen ? JSON.stringify(ref.gen) : ''}|${lang}`;
@@ -39,7 +65,7 @@ export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
   if (hit) return hit;
   let c: Case | undefined;
   if (ref.gen) c = generateCase(ref.gen, lang);
-  else if (BUILTIN[ref.id]) c = BUILTIN[ref.id](lang);
+  else if (BUILTIN[ref.id]) c = builtin(ref.id, lang);
   if (c) {
     if (cache.size > 64) cache.clear();
     cache.set(key, c);
