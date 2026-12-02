@@ -3,6 +3,7 @@ import type { Dict } from '../../../i18n.js';
 import belenista1 from './belenista-1.js';
 import belenista2 from './belenista-2.js';
 import belenista3 from './belenista-3.js';
+import belenista4 from './belenista-4.js';
 import jaqueMate from './jaque-mate.js';
 import relojero1 from './relojero-1.js';
 import relojero2 from './relojero-2.js';
@@ -17,6 +18,7 @@ const dicts: Record<string, Dict> = {
   "belenista-1": belenista1,
   "belenista-2": belenista2,
   "belenista-3": belenista3,
+  "belenista-4": belenista4,
   "jaque-mate": jaqueMate,
   "relojero-1": relojero1,
   "relojero-2": relojero2,
