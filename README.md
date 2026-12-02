@@ -76,6 +76,27 @@ Además de los casos generados, hay trece casos con historia propia. Cada uno ti
 | 🪁 *Viento de levante* | Experto | 60 min | Kitesurf en Tarifa: un quick release relleno de resina y un reloj GPS que «navega» 45 minutos sin moverse de una boya |
 | 🏔️ *Ventisca en el refugio* | Leyenda | 95 min | Refugio aislado por la nieve: la hora a la que dejó de nevar data las huellas, y las botas del botero dicen de quién son |
 
+## Campaña: «La firma del Relojero»
+
+Cinco capítulos que se juegan en orden. En cada escena del crimen aparece un engranaje de latón numerado: alguien vende asesinatos cronometrados al minuto y los firma. Cada capítulo es un caso completo, con su culpable, pero al resolverlo se añade una pista al **expediente del Relojero**. En el último capítulo el archivista tiene el expediente entero y el equipo lo cruza con los sospechosos para descubrir quién es.
+
+| Capítulo | Dificultad | Tiempo | Dónde | Lo que añade al expediente |
+|---|---|---|---|---|
+| 1 · *El primer engranaje* | Novato | 25 min | Fallas de Valencia | Restaura relojes antiguos |
+| 2 · *Bulerías para un muerto* | Detective | 35 min | Sacromonte (Granada) | Voz grave con acento gallego |
+| 3 · *Acero de Toledo* | Detective | 45 min | Toledo | Le falta la última falange del meñique izquierdo |
+| 4 · *Banca rota* | Experto | 60 min | Casino de Santander | Mide entre 1,85 y 1,90 m |
+| 5 · *La hora del Relojero* | Leyenda | 90 min | Madrid | Quién es |
+
+- La campaña tiene su propio bloque en la pestaña **Casos**, con el expediente desplegable. Los capítulos no salen en la lista normal.
+- Un capítulo se abre al resolver el anterior. Cuenta lo resuelto en el móvil que abre la sala (o en su cuenta).
+- Al terminar un capítulo, la pantalla de resultado enseña la pista nueva y el botón **Siguiente capítulo**. Al cerrar el quinto, **Logros** enseña la medalla de la campaña.
+- Está en los seis idiomas.
+
+```bash
+CASES=relojero-1,relojero-2,relojero-3,relojero-4,relojero-5 npm run e2e
+```
+
 ## Sonido
 
 Todo el sonido se sintetiza en el aparato con Web Audio: no hay archivos que descargar.
@@ -258,7 +279,8 @@ server/store.ts          Upstash Redis por REST con compare-and-set, o memoria
 src/game/types.ts        Tipos compartidos cliente/servidor
 src/game/engine.ts       Estado de tareas, pistas, ayudas, cronología, validación de casos
 src/game/score.ts        Puntuación por rol y distinciones
-src/game/cases/          Casos escritos a mano (tutorial, fases 5 y 6)
+src/game/cases/          Casos escritos a mano (tutorial, fases 5 y 6, campaña: relojero1…5)
+src/game/campaign.ts     Campaña: capítulos abiertos, siguiente capítulo y medalla
   i18n/<idioma>/         Diccionarios de traducción de cada caso
 src/game/i18n.ts         Traducción de casos: huellas de texto y localizeCase
 src/lib/caseDicts.ts     Carga del diccionario del idioma elegido
@@ -307,5 +329,5 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 6 | Sonido en iPhone y ambiente de cada caso, modo sin conexión, herramienta «Notas», cuatro casos nuevos (en español) | ✅ |
 | 7 | Los cuatro casos nuevos traducidos; italiano y alemán en toda la app (interfaz, casos generados y los trece casos escritos a mano) | ✅ |
 | 8 | Tarjetas impresas con realidad aumentada para las pruebas de la escena (opcional) | ✅ |
-| 9 | Campaña de cinco capítulos con un villano que se repite | ⏳ |
+| 9 | Campaña de cinco capítulos con un villano que se repite | ✅ |
 | 10 | Narración por voz: parte y resolución, interrogatorios y pistas nuevas | ⏳ |

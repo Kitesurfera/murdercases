@@ -27,6 +27,7 @@ if (LANG !== 'es') {
 // CARDS=1 (con CASES=…): partida con tarjetas impresas; una cámara simulada enseña cada tarjeta.
 const CARDS = process.env.CARDS === '1';
 const { caseCards } = await vite.ssrLoadModule('/src/game/cards.ts');
+const { nextChapter } = await vite.ssrLoadModule('/src/game/campaign.ts');
 const QRCode = createRequire(import.meta.url)('qrcode');
 /** Sustituye la cámara por un lienzo que pinta la tarjeta que diga `window.__showCard(dataUrl)`, algo girada. */
 const fakeCamera = () => {
@@ -322,6 +323,24 @@ async function playFromSheet(A, B, c, tag) {
   await A.locator('.result.win').waitFor();
   await A.locator('.score').scrollIntoViewIfNeeded();
   await shot(A, `${tag}-puntuacion`);
+  if (c.campaign) {
+    // Capítulo de la campaña: la pista nueva del expediente y el botón al siguiente capítulo, que ya está abierto.
+    const box = A.locator('[data-campaign-result]');
+    await box.scrollIntoViewIfNeeded();
+    assert((await box.innerText()).includes(c.campaign.dossier), `${tag}: falta la pista del expediente`);
+    await shot(A, `${tag}-expediente`);
+    const next = nextChapter(tag);
+    if (next) {
+      await A.locator('[data-act="next-chapter"]').click();
+      await A.locator('.case-sheet', { hasText: buildCase({ id: next }, LANG).intro[0].slice(0, 40) }).waitFor();
+      assert(!(await A.locator('.case-sheet [data-locked]').count()), `${next} sigue bloqueado`);
+    } else {
+      assert(!(await A.locator('[data-act="next-chapter"]').count()), 'el último capítulo no tiene siguiente');
+      await A.goto(`${BASE}/?tab=achievements`);
+      await A.locator('[data-medal="won"]').waitFor();
+      await shot(A, 'campana-medalla');
+    }
+  }
 }
 
 const browser = await chromium.launch();
@@ -359,6 +378,12 @@ try {
       assert(c, `caso desconocido: ${id}`);
       assert(!c.onlyLang, `«${id}» no está traducido a ${LANG}`);
       console.log(`«${c.title}» · ${c.tasks.length} tareas · tipos: ${[...new Set(c.tasks.map((t) => t.kind))].join(', ')}`);
+      const next = c.campaign ? nextChapter(id) : null;
+      if (next) {
+        // El capítulo siguiente sigue cerrado hasta resolver este.
+        await A.goto(`${BASE}/?open=${next}`);
+        await A.locator('.case-sheet [data-locked]').waitFor();
+      }
       await A.goto(`${BASE}/?open=${id}`);
       await playFromSheet(A, B, c, id);
     }
