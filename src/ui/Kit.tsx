@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
-import { sfx, type Sfx } from '../lib/sfx';
+import { sfx, type Sfx, isIOS } from '../lib/sfx';
 import { local } from '../lib/storage';
 
 export function Sheet({ open, onClose, children, title, wide }: { open: boolean; onClose: () => void; children: ReactNode; title?: ReactNode; wide?: boolean }) {
@@ -142,9 +142,39 @@ export function feedback(kind: Sfx, pattern?: number | number[]) {
 export function buzz(pattern: number | number[]) {
   if (!local.get().profile.vibrate) return;
   try {
-    navigator.vibrate?.(pattern);
+    if (typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+      return;
+    }
   } catch {
     /* sin vibración */
+  }
+  if (isIOS) haptic(Array.isArray(pattern) ? Math.min(3, Math.ceil(pattern.length / 2)) : 1);
+}
+
+/**
+ * iPhone: Safari no tiene navigator.vibrate, pero un interruptor HTML (<input type=checkbox switch>, Safari 17.4+)
+ * da un toque del motor háptico al cambiar. Se crea uno invisible, se pulsa y se quita. Funciona mejor dentro
+ * de un gesto del jugador; en los iOS que ya no lo permiten, simplemente no hace nada.
+ */
+function haptic(times: number) {
+  for (let i = 0; i < times; i++) {
+    setTimeout(() => {
+      try {
+        const label = document.createElement('label');
+        label.ariaHidden = 'true';
+        label.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.setAttribute('switch', '');
+        label.appendChild(input);
+        document.body.appendChild(label);
+        label.click();
+        label.remove();
+      } catch {
+        /* nada */
+      }
+    }, i * 120);
   }
 }
 

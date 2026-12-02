@@ -43,6 +43,8 @@ describe('casos escritos a mano', () => {
         // La hora de la muerte se marca en la cronología
         expect(Object.values(c.clues).filter((x) => x.tod && typeof x.time === 'number').length).toBe(1);
         expect(JSON.stringify(c)).not.toMatch(/undefined|\[object /);
+        // Cada caso suena a algo
+        expect(c.ambience).toBeTruthy();
       }
       expect(UPCOMING.some((u) => u.id === ref.id)).toBe(false);
     });
@@ -65,6 +67,7 @@ describe('generator', () => {
           expect(c.timelineTask).toBe('g-timeline');
           expect(c.tasks.filter((t) => t.role === 'inspector').length).toBeGreaterThanOrEqual(2);
           expect(c.clues['c-tod'].tod).toBe(true);
+          expect(c.ambience).toBeTruthy();
         }
       }
     });

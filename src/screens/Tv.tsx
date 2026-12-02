@@ -4,7 +4,10 @@ import { formatDuration, useT } from '../i18n';
 import { useRoom } from '../lib/api';
 import { navigate } from '../lib/router';
 import { DiffPips, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
-import { Loading } from '../ui/Kit';
+import { Loading, feedback } from '../ui/Kit';
+import { useAmbience } from '../lib/ambient';
+import { audioState } from '../lib/sfx';
+import { useLocal } from '../lib/storage';
 import { ClueBoard, RadioView, SuspectRow, Timeline } from './Play';
 import { TeamNotesBoard } from '../ui/Notes';
 import { Result } from './Room';
@@ -19,6 +22,10 @@ export function Tv({ code }: { code: string }) {
     const t = setInterval(() => tick((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, []);
+
+  // La tele pone el ambiente del caso, más fuerte que los móviles.
+  const { profile } = useLocal();
+  useAmbience(state && c && state.phase !== 'ended' ? (c.ambience ?? 'rain') : null, 1);
 
   if (error === 'not-found')
     return (
@@ -43,6 +50,11 @@ export function Tv({ code }: { code: string }) {
         <span className="tv-case">
           {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
         </span>
+        {profile.sound && audioState() !== 'running' && (
+          <button className="btn tv-sound" data-act="tv-sound" onClick={() => feedback('unlock')}>
+            🔊 {s.tv.soundOn}
+          </button>
+        )}
         {state.phase === 'playing' && (
           <span className={`timer big ${now() - state.startedAt! > c.minutes * 60_000 ? 'over' : ''}`}>⏱ {formatDuration(now() - state.startedAt!)}</span>
         )}

@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **Fase 5 terminada**: nueve casos escritos a mano, del tutorial a la Leyenda, además de los generados. Ver [Casos escritos a mano](#casos-escritos-a-mano) y la [hoja de ruta](#hoja-de-ruta).
+> Estado: **Fase 6 terminada**: sonido que funciona en el iPhone (también con el interruptor de silencio), ambiente sonoro de cada caso y modo sin conexión. Ver [Sonido](#sonido), [Sin conexión](#sin-conexión) y la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -76,6 +76,29 @@ Además de los casos generados, hay trece casos con historia propia. Cada uno ti
 | 🪁 *Viento de levante* 🇪🇸 | Experto | 60 min | Kitesurf en Tarifa: un quick release relleno de resina y un reloj GPS que «navega» 45 minutos sin moverse de una boya |
 | 🏔️ *Ventisca en el refugio* 🇪🇸 | Leyenda | 95 min | Refugio aislado por la nieve: la hora a la que dejó de nevar data las huellas, y las botas del botero dicen de quién son |
 
+## Sonido
+
+Todo el sonido se sintetiza en el aparato con Web Audio: no hay archivos que descargar.
+
+- **Efectos** al tocar, acertar, fallar, encontrar pistas o abrir candados.
+- **Ambiente de cada caso**, con una base de música negra muy suave: lluvia y truenos lejanos, mar y gaviotas, viento con rachas, murmullo de gente y copas, zumbido de máquinas, el traqueteo del tren o una sala en silencio con un reloj. En los casos generados depende del escenario. Suena en la sala y, más fuerte, en la pantalla compartida (que muestra **🔊 Activar sonido** hasta que alguien la toca, porque los navegadores no dejan sonar sin un gesto). Todos los ambientes están igualados a un volumen parecido.
+- **Ajustes**: sonido sí/no, ambiente sí/no, **Probar sonido** y, en iPhone, **Con el iPhone en silencio: Sonar igual / Callar**.
+
+Lo que hace falta para que suene bien en el iPhone (Safari y app añadida a la pantalla de inicio):
+
+| Problema | Solución |
+|---|---|
+| Web Audio no suena hasta que tocas la pantalla | El audio se crea y se reanuda en cada toque |
+| Con el interruptor lateral en silencio, iOS calla Web Audio (lo trata como sonido «ambiente») | `navigator.audioSession.type = 'playback'` (Safari 16.4+), que lo trata como un vídeo; en iOS más antiguos, un `<audio>` silencioso en bucle. Con «Callar» se respeta el interruptor |
+| Al volver de segundo plano, sobre todo en la app de inicio, el audio se queda «interrupted» o mudo | Se suspende al salir, se reanuda al volver y, si no responde, se rehace en el siguiente toque (con su ambiente) |
+| Safari no vibra (`navigator.vibrate` no existe) | Un interruptor HTML (`<input type="checkbox" switch>`) da un toque del motor háptico (iOS 17.4–26.4; en versiones más nuevas Apple lo limitó y no hace nada) |
+
+## Sin conexión
+
+- La primera visita guarda la app entera en el móvil (service worker generado al compilar, con la lista de todos los archivos). Después **abre sin red**, también desde la pantalla de inicio.
+- **📱 Jugar solo en este móvil** (en la ficha de cada caso): la sala vive en el teléfono, con la misma lógica que el servidor, y el jugador lleva los seis papeles. Sirve sin conexión, para practicar o para pasarse el móvil. La partida sobrevive a recargar, aparece como «Partida en curso» en el inicio y da su chapa al resolverla.
+- Sin red, la app lo avisa y desactiva abrir salas de varios móviles (necesitan el servidor).
+
 ## Realidad aumentada
 
 Safari en iPhone **no soporta WebXR**, que es el estándar de RA en la web, y 8th Wall cerró en 2026. Se valoraron todas las alternativas:
@@ -142,6 +165,22 @@ npm run e2e:reload
 npm run e2e:notes
 ```
 
+```bash
+npm run e2e:audio
+```
+
+`npm run e2e:audio` emula lo que importa de un iPhone (sesión de audio, sin `navigator.vibrate`, un audio que se queda «interrupted») y comprueba que suena con el interruptor de silencio, que vibra, que pone el ambiente del caso y que se recupera.
+
+```bash
+npm run build && npx vite preview --host 127.0.0.1 --port 4173
+```
+
+```bash
+npm run e2e:offline
+```
+
+`npm run e2e:offline` (con la versión compilada) guarda la app, corta la red, recarga, juega un caso en el móvil y comprueba que sigue tras recargar sin red.
+
 `npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
@@ -192,10 +231,12 @@ src/ar/ArLens.tsx        Lente RA a pantalla completa
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/ar/DioramaView.tsx   model-viewer: AR Quick Look / WebXR / 3D
 src/ui/                  Chapas SVG, fichas policiales, documentos, modales y confirmaciones
-src/lib/sfx.ts           Efectos de sonido con Web Audio
 src/lib/account.ts       Sesión y sincronización del progreso con la cuenta
 src/lib/draft.ts         Trabajo a medias de cada tarea, a salvo de recargas
 src/lib/notes.ts         Bloc personal de la herramienta «Notas»
+src/lib/sfx.ts           Audio: efectos, preferencias y todo lo de iPhone (silencio, segundo plano)
+src/lib/ambient.ts       Ambientes sonoros sintetizados de cada caso
+src/lib/localRoom.ts     Partidas en un solo móvil (sin servidor ni conexión)
 src/ui/Notes.tsx         Botón flotante «Notas» y notas del equipo
 server/account.ts        Cuentas: registro, acceso, sesiones y fusión del progreso
 src/ui/face.ts           Rasgos deterministas de cada personaje
@@ -217,4 +258,5 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 4 | Realidad aumentada en iPhone y Android: lente con cámara y giroscopio (luz UV) y maqueta 3D en la mesa (AR Quick Look / WebXR) | ✅ |
 | 5 | Casos escritos a mano: *El último brindis*, *El chef no sale de la cocina*, *La función debe continuar*, *La maldición de la sala 12*, *Carnaval*, *Faro de Punta Negra*, *Código Medianoche*, *Cinta VHS, 1987* | ✅ |
 | — | Pulido de usabilidad: informe inicial, avisos, sonidos, volver a la sala, horizontal, tele, accesibilidad | ✅ |
-| 6 | Sonido ambiente, modo sin conexión, más idiomas | ⏳ |
+| 6 | Sonido en iPhone y ambiente de cada caso, modo sin conexión, herramienta «Notas», cuatro casos nuevos (en español) | ✅ |
+| 7 | Traducir los casos nuevos y más idiomas | ⏳ |

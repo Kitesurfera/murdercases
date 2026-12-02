@@ -1,5 +1,5 @@
 // Datos neutros (sin idioma) para el generador de casos.
-import type { Outfit } from '../types.js';
+import type { Ambience, Outfit } from '../types.js';
 
 export const FEMALE = [
   'Lucía', 'Clara', 'Marta', 'Inés', 'Sofía', 'Irene', 'Julia', 'Nora', 'Alba', 'Vera', 'Olivia', 'Adela',
@@ -29,6 +29,18 @@ export const SETTING_META: Record<SettingId, { emoji: string; bg: [string, strin
   train: { emoji: '🚂', bg: ['#2b2a3a', '#09090f'], props: ['window'], decoys: ['🎫', '🧳', '☕'] },
   lodge: { emoji: '🏔️', bg: ['#22323a', '#070b0d'], props: ['window'], decoys: ['🧤', '🎿', '🫖'] },
   studio: { emoji: '📺', bg: ['#1f2433', '#07080c'], props: ['spot'], decoys: ['🎤', '🎬', '📼'] },
+};
+
+/** Ambiente sonoro de cada escenario. */
+export const SETTING_AMBIENCE: Record<SettingId, Ambience> = {
+  hotel: 'rain',
+  yacht: 'sea',
+  mansion: 'rain',
+  theater: 'crowd',
+  museum: 'night',
+  train: 'train',
+  lodge: 'wind',
+  studio: 'hum',
 };
 
 /** Maqueta 3D: colores (suelo, paredes, acento) y muebles por escenario. */

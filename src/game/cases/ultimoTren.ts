@@ -15,6 +15,7 @@ export function ultimoTren(): Case {
     place: 'Tren nocturno Madrid – A Coruña, coche cama 4',
     difficulty: 1,
     minutes: 25,
+    ambience: 'train',
     intro: [
       'Tren nocturno de Madrid a A Coruña. A las 06:15, la revisora llama al compartimento 12 del coche cama 4 con el café que le habían pedido. Germán Ochoa, joyero, está muerto en el suelo. Su maletín está abierto y vacío.',
       'Llevaba cuarenta diamantes para su tienda de la calle Real. El tren no ha parado desde Ourense. Quien lo hizo sigue a bordo.',

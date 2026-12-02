@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Action, ActionResponse, PollResponse, RoomState } from '../game/types';
 import { local } from './storage';
+import { isLocalCode, loadLocalRoom, localAct } from './localRoom';
 
 const ENDPOINT = '/api/game';
 
@@ -50,6 +51,13 @@ export function useRoom(code: string) {
     rev.current = -1;
     setState(null);
     setError(null);
+    // Partida en este móvil: no hay servidor al que preguntar.
+    if (isLocalCode(code)) {
+      const st = loadLocalRoom(code);
+      if (st) accept(st, Date.now());
+      else setError('not-found');
+      return;
+    }
     const tick = async () => {
       if (!alive) return;
       if (document.visibilityState === 'visible') {
@@ -82,7 +90,7 @@ export function useRoom(code: string) {
 
   const act = useCallback(
     async (action: Action) => {
-      const r = await sendAction(code, action);
+      const r = isLocalCode(code) ? localAct(code, action) : await sendAction(code, action);
       if (r.ok) accept(r.state, r.now);
       return r;
     },
@@ -92,4 +100,19 @@ export function useRoom(code: string) {
   const now = useCallback(() => Date.now() + offset.current, []);
 
   return { state, error, offline, act, now };
+}
+
+/** ¿Hay conexión? (el navegador lo sabe; se actualiza al perderla o recuperarla). */
+export function useOnline(): boolean {
+  const [on, setOn] = useState(() => typeof navigator === 'undefined' || navigator.onLine);
+  useEffect(() => {
+    const u = () => setOn(navigator.onLine);
+    window.addEventListener('online', u);
+    window.addEventListener('offline', u);
+    return () => {
+      window.removeEventListener('online', u);
+      window.removeEventListener('offline', u);
+    };
+  }, []);
+  return on;
 }

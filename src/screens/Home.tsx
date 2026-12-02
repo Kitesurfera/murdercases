@@ -4,11 +4,13 @@ import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollRe
 import { useT, formatDuration } from '../i18n';
 import { LANG_NAMES } from '../i18n/strings';
 import { logout, showAuth, useServerHealth, useSession } from '../lib/account';
-import { health, sendAction } from '../lib/api';
+import { health, sendAction, useOnline } from '../lib/api';
 import { navigate, query, usePath } from '../lib/router';
 import { RANK_THRESHOLDS, local, rankIndex, useLocal, type BadgeEntry } from '../lib/storage';
 import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
-import { Overlays, Sheet, askConfirm, toast } from '../ui/Kit';
+import { Overlays, Sheet, askConfirm, feedback, toast } from '../ui/Kit';
+import { audioState, isIOS, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
+import { createLocalRoom, isLocalCode, loadLocalRoom } from '../lib/localRoom';
 
 type Tab = 'cases' | 'achievements' | 'settings';
 
@@ -53,6 +55,12 @@ function NoDbWarning() {
   return <p className="notice bad">⚠️ {s.auth.noDb}</p>;
 }
 
+function OfflineBanner() {
+  const { s } = useT();
+  if (useOnline()) return null;
+  return <p className="notice offline-notice">📵 {s.offline.banner}</p>;
+}
+
 /** Si cerraste la app en mitad de una partida, un atajo para volver. */
 function ResumeBanner() {
   const { s, lang } = useT();
@@ -60,6 +68,13 @@ function ResumeBanner() {
   const [info, setInfo] = useState<{ code: string; title: string; emoji: string } | null>(null);
   useEffect(() => {
     if (!lastRoom?.code || Date.now() - lastRoom.at > 8 * 3600_000) return;
+    if (isLocalCode(lastRoom.code)) {
+      const st = loadLocalRoom(lastRoom.code);
+      const c = st && st.phase !== 'ended' ? buildCase(st.caseRef, lang) : undefined;
+      if (st && c) setInfo({ code: st.code, title: c.title, emoji: c.emoji });
+      else local.setLastRoom(null);
+      return;
+    }
     let alive = true;
     fetch(`/api/game?code=${lastRoom.code}`)
       .then((r) => r.json() as Promise<PollResponse>)
@@ -171,6 +186,7 @@ function CasesTab() {
 
   return (
     <>
+      <OfflineBanner />
       <ResumeBanner />
       <JoinBox />
       <div className="chips" role="tablist">
@@ -249,10 +265,17 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   const [name, setName] = useState(profile.name);
   const [busy, setBusy] = useState(false);
   useEffect(() => setName(local.get().profile.name), [item]);
+  const online = useOnline();
   if (!item) return null;
   const c = item.c;
   const fromTitle = item.from ? buildCase(item.from, lang)?.title : undefined;
 
+  const solo = () => {
+    const n = name.trim();
+    if (n) local.setProfile({ name: n });
+    const code = createLocalRoom(item.ref, n || s.offline.defaultName);
+    navigate(`/room/${code}`);
+  };
   const create = async (tv: boolean) => {
     const n = name.trim();
     if (!tv && !n) {
@@ -287,13 +310,18 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
           <span>{s.join.yourName}</span>
           <input value={name} onChange={(e) => setName(e.target.value.slice(0, 20))} placeholder="Sam Spade" maxLength={20} />
         </label>
-        <button className="btn btn-primary btn-block" disabled={busy} onClick={() => create(false)}>
+        {!online && <p className="notice">📵 {s.offline.needNet}</p>}
+        <button className="btn btn-primary btn-block" disabled={busy || !online} onClick={() => create(false)}>
           {busy ? s.cases.creating : `🚨 ${s.cases.openRoom}`}
         </button>
-        <button className="btn btn-ghost btn-block" disabled={busy} onClick={() => create(true)}>
+        <button className="btn btn-ghost btn-block" disabled={busy || !online} onClick={() => create(true)}>
           📺 {s.cases.openTv}
         </button>
         <p className="muted small">{s.cases.tvExplain}</p>
+        <button className="btn btn-ghost btn-block" data-act="solo" disabled={busy} onClick={solo}>
+          📱 {s.offline.solo}
+        </button>
+        <p className="muted small">{s.offline.soloHint}</p>
       </div>
     </Sheet>
   );
@@ -441,6 +469,55 @@ function AccountSection() {
   );
 }
 
+function AudioSettings() {
+  const { s } = useT();
+  const prefs = useAudioPrefs();
+  const [test, setTest] = useState<'ok' | 'blocked' | null>(null);
+  return (
+    <>
+      <section>
+        <h3>{s.settings.ambient}</h3>
+        <div className="seg">
+          <button className={prefs.ambient ? 'active' : ''} onClick={() => setAudioPrefs({ ambient: true })}>
+            🌧️ {s.settings.on}
+          </button>
+          <button className={!prefs.ambient ? 'active' : ''} onClick={() => setAudioPrefs({ ambient: false })}>
+            {s.settings.off}
+          </button>
+        </div>
+        <p className="muted small">{s.settings.ambientHint}</p>
+      </section>
+      {isIOS && (
+        <section>
+          <h3>{s.settings.ignoreMute}</h3>
+          <div className="seg">
+            <button className={prefs.ignoreMute ? 'active' : ''} onClick={() => setAudioPrefs({ ignoreMute: true })}>
+              🔔 {s.settings.ignoreMuteOn}
+            </button>
+            <button className={!prefs.ignoreMute ? 'active' : ''} onClick={() => setAudioPrefs({ ignoreMute: false })}>
+              🔕 {s.settings.ignoreMuteOff}
+            </button>
+          </div>
+          <p className="muted small">{s.settings.ignoreMuteHint}</p>
+        </section>
+      )}
+      <section>
+        <button
+          className="btn btn-ghost"
+          data-act="test-sound"
+          onClick={() => {
+            feedback('unlock', [40, 40, 40]);
+            setTimeout(() => setTest(audioState() === 'running' ? 'ok' : 'blocked'), 500);
+          }}
+        >
+          🔊 {s.settings.testSound}
+        </button>
+        {test && <p className="muted small" role="status">{test === 'ok' ? s.settings.testOk : s.settings.testBlocked}</p>}
+      </section>
+    </>
+  );
+}
+
 function SettingsTab() {
   const { s } = useT();
   const { profile } = useLocal();
@@ -493,6 +570,7 @@ function SettingsTab() {
           </button>
         </div>
       </section>
+      {profile.sound && <AudioSettings />}
       <section>
         <h3>{s.settings.server}</h3>
         <p className="muted">

@@ -1,12 +1,74 @@
-// Efectos de sonido sintetizados con Web Audio (sin archivos). Compensan que Safari en iPhone no vibra.
+// Sonido de la app, sintetizado con Web Audio (sin archivos): efectos y ambiente de cada caso.
+//
+// iPhone (Safari y app en la pantalla de inicio), lo que hacemos y por qué:
+// - Web Audio solo suena tras un gesto: el contexto se crea y se reanuda en cada toque.
+// - Por defecto iOS trata Web Audio como sonido «ambiente» y lo silencia con el interruptor de silencio.
+//   Con `navigator.audioSession.type = 'playback'` (Safari 16.4+) suena igual que un vídeo. En iOS más
+//   antiguos, un <audio> silencioso en bucle pasa el audio al canal multimedia (el truco de unmute-ios-audio).
+// - Al volver de segundo plano (sobre todo en la app de la pantalla de inicio) el contexto puede quedarse
+//   «interrupted» o mudo: se reanuda al volver y, si no responde, se rehace en el siguiente toque.
+// - Safari no vibra (no hay navigator.vibrate): ver `haptic()` en Kit.
+import { useEffect, useState } from 'react';
 import { local } from './storage';
 
 export type Sfx = 'tap' | 'type' | 'success' | 'error' | 'clue' | 'unlock' | 'stamp' | 'siren' | 'shutter';
 
+// ---------- Preferencias de audio de este aparato (no viajan con la cuenta: la tele no es el móvil) ----------
+
+export interface AudioPrefs {
+  /** Ambiente sonoro del caso (lluvia, mar, tren…). */
+  ambient: boolean;
+  /** iPhone: sonar aunque el interruptor de silencio esté puesto. */
+  ignoreMute: boolean;
+}
+const PREFS_KEY = 'mc:audio';
+const prefListeners = new Set<() => void>();
+let prefs: AudioPrefs = loadPrefs();
+
+function loadPrefs(): AudioPrefs {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<AudioPrefs>;
+    return { ambient: p.ambient !== false, ignoreMute: p.ignoreMute !== false };
+  } catch {
+    return { ambient: true, ignoreMute: true };
+  }
+}
+
+export function audioPrefs(): AudioPrefs {
+  return prefs;
+}
+
+export function setAudioPrefs(p: Partial<AudioPrefs>) {
+  prefs = { ...prefs, ...p };
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    /* nada */
+  }
+  applySession();
+  prefListeners.forEach((l) => l());
+}
+
+export function useAudioPrefs(): AudioPrefs {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const l = () => bump((n) => n + 1);
+    prefListeners.add(l);
+    return () => void prefListeners.delete(l);
+  }, []);
+  return prefs;
+}
+
+export const isIOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+// ---------- Contexto de audio ----------
+
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+const rebuildListeners = new Set<() => void>();
 
-function audio(): AudioContext | null {
+/** El contexto compartido (efectos y ambiente). Se crea al primer uso; null si el navegador no tiene Web Audio. */
+export function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!ctx) {
     const C = window.AudioContext ?? (window as any).webkitAudioContext;
@@ -16,26 +78,118 @@ function audio(): AudioContext | null {
     master.gain.value = 0.28;
     master.connect(ctx.destination);
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (ctx.state !== 'running' && document.visibilityState === 'visible') ctx.resume().catch(() => {});
   return ctx;
 }
 
-/** iOS solo deja sonar audio tras un gesto: se desbloquea con el primer toque. */
+/** Avisa cuando el contexto se ha rehecho (el ambiente vuelve a montar sus capas). */
+export function onAudioRebuild(l: () => void) {
+  rebuildListeners.add(l);
+  return () => void rebuildListeners.delete(l);
+}
+
+function rebuild() {
+  const old = ctx;
+  ctx = null;
+  master = null;
+  old?.close().catch(() => {});
+  audio();
+  rebuildListeners.forEach((l) => l());
+}
+
+/** Estado del audio, para la prueba de sonido de Ajustes. */
+export function audioState(): string {
+  return ctx?.state ?? 'none';
+}
+
+// iOS: sesión «playback» para saltarse el interruptor de silencio (o el <audio> silencioso en iOS antiguos).
+let silentEl: HTMLAudioElement | null = null;
+function applySession() {
+  const want = prefs.ignoreMute && (local.get().profile.sound || prefs.ambient);
+  const session = (navigator as any).audioSession as { type: string } | undefined;
+  if (session) {
+    try {
+      session.type = want ? 'playback' : 'auto';
+    } catch {
+      /* nada */
+    }
+    return;
+  }
+  if (!isIOS) return;
+  if (want) {
+    if (!silentEl) {
+      silentEl = new Audio(silentWav());
+      silentEl.loop = true;
+      silentEl.setAttribute('x-webkit-airplay', 'deny');
+      (silentEl as any).playsInline = true;
+    }
+    silentEl.play().catch(() => {});
+  } else silentEl?.pause();
+}
+
+/** WAV de medio segundo de silencio (8 kHz, 8 bits), como data URI. */
+function silentWav(): string {
+  const n = 4000;
+  const bytes = new Uint8Array(44 + n);
+  const v = new DataView(bytes.buffer);
+  const str = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF');
+  v.setUint32(4, 36 + n, true);
+  str(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  str(36, 'data');
+  v.setUint32(40, n, true);
+  bytes.fill(128, 44);
+  let bin = '';
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+
+/** Desbloqueo y recuperación: en cada gesto, el audio se reanuda (o se rehace si iOS lo dejó colgado). */
 export function installAudioUnlock() {
   if (typeof window === 'undefined') return;
-  const unlock = () => {
+  let checking = false;
+  const kick = () => {
+    applySession();
     const a = audio();
-    if (a) {
-      // Un buffer vacío "despierta" el audio en Safari.
+    if (!a) return;
+    if (a.state === 'running') {
+      // Un buffer vacío «despierta» el audio en Safari la primera vez.
       const src = a.createBufferSource();
       src.buffer = a.createBuffer(1, 1, 22050);
       src.connect(a.destination);
       src.start(0);
+      return;
     }
-    window.removeEventListener('pointerdown', unlock);
+    if (checking) return;
+    checking = true;
+    a.resume()
+      .catch(() => {})
+      .finally(() => {
+        setTimeout(() => {
+          checking = false;
+          // iOS a veces deja el contexto en «interrupted» o «suspended» y ya no vuelve: se rehace.
+          if (ctx && ctx.state !== 'running' && document.visibilityState === 'visible') rebuild();
+        }, 250);
+      });
   };
-  window.addEventListener('pointerdown', unlock, { passive: true });
+  for (const ev of ['pointerdown', 'touchend', 'keydown'] as const) window.addEventListener(ev, kick, { capture: true, passive: true });
+  const onVisible = () => {
+    if (!ctx) return;
+    if (document.visibilityState === 'hidden') ctx.suspend().catch(() => {});
+    else ctx.resume().catch(() => {});
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('pageshow', onVisible);
 }
+
+// ---------- Efectos ----------
 
 function tone(a: AudioContext, freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.6, glideTo?: number) {
   const o = a.createOscillator();

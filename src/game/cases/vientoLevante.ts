@@ -15,6 +15,7 @@ export function vientoLevante(): Case {
     place: 'Tarifa, playa de Valdevaqueros · Copa del Estrecho de kitesurf',
     difficulty: 3,
     minutes: 60,
+    ambience: 'wind',
     intro: [
       'Final femenina de la Copa del Estrecho, en Tarifa. Levante de 35 nudos. A las 13:41, una racha levanta a Nerea Lozano, la favorita. Tira del quick release para soltar la cometa, como se ha hecho mil veces. No se abre.',
       'La cometa la arrastra trescientos metros por la playa hasta las rocas de Punta Paloma. Cuando llegan las motos de agua, está muerta.',

@@ -15,6 +15,7 @@ export function codigoMedianoche(lang: Lang): Case {
     place: T('Nimbus, distrito 22@, Barcelona', 'Nimbus, 22@ district, Barcelona', 'Nimbus, quartier 22@, Barcelone', 'Nimbus, distrito 22@, Barcelona'),
     difficulty: 3,
     minutes: 75,
+    ambience: 'hum',
     intro: [
       T(
         'Jueves, 00:40. Mañana Nimbus sale a bolsa. Pau, el técnico de guardia, llega corriendo a la oficina tras una alerta: ha saltado el gas de extinción en la sala de servidores.',

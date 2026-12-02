@@ -23,6 +23,7 @@ export function sala12(lang: Lang): Case {
     place: T('Museo Nacional de Antigüedades, Madrid', 'National Museum of Antiquities, Madrid', 'Musée national des Antiquités, Madrid', 'Museu Nacional de Antiguidades, Madrid'),
     difficulty: 2,
     minutes: 50,
+    ambience: 'night',
     intro: [
       T(
         'Lunes, 07:30. La limpiadora entra en la sala 12, la de la exposición «El sueño de Osiris», y suelta el cubo. Junto al sarcófago de la sacerdotisa Meritamón yace la conservadora jefe, Beatriz Navarro.',

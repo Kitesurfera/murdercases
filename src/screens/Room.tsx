@@ -11,6 +11,7 @@ import { Chapa, DiffPips, Mugshot, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Ta
 import { Loading, Overlays, feedback, toast } from '../ui/Kit';
 import { Play } from './Play';
 import { NotesFab } from '../ui/Notes';
+import { useAmbience } from '../lib/ambient';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -20,6 +21,9 @@ export function Room({ code }: { code: string }) {
   const c = useMemo(() => (state ? buildCase(state.caseRef, lang) : undefined), [state?.caseRef, lang]);
 
   const me = state?.players.find((p) => p.id === profile.playerId);
+
+  // Ambiente del caso en la sala de espera (suave) y durante la partida.
+  useAmbience(state && c && me && state.phase !== 'ended' ? (c.ambience ?? 'rain') : null, state?.phase === 'playing' ? 0.6 : 0.4);
 
   // Recordar la sala para poder volver desde el inicio (y olvidarla cuando termina).
   useEffect(() => {

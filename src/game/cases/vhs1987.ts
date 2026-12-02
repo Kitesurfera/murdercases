@@ -26,6 +26,7 @@ export function vhs1987(lang: Lang): Case {
     place: T('Villamar (Asturias), verbena de San Juan de 1987', 'Villamar (Asturias), Midsummer fair, 1987', 'Villamar (Asturies), fête de la Saint-Jean 1987', 'Villamar (Astúrias), arraial de São João de 1987'),
     difficulty: 4,
     minutes: 90,
+    ambience: 'sea',
     intro: [
       T(
         '24 de junio de 1987, 06:30. Unos pescadores sacan del agua, junto a la caseta de botes de Villamar, el cuerpo de Carmen Valdés, 19 años, la voz de Los Aullidos. Horas antes había cantado en la verbena de San Juan.',

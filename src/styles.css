@@ -3363,3 +3363,9 @@ body.with-notes-fab::after {
   display: block;
   height: 64px;
 }
+
+.tv-sound {
+  margin-left: auto;
+  font-size: 1rem;
+  padding: 8px 14px;
+}

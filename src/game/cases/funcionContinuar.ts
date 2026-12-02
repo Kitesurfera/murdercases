@@ -15,6 +15,7 @@ export function funcionContinuar(lang: Lang): Case {
     place: T('Teatro Alcázar, Madrid', 'Alcázar Theatre, Madrid', 'Théâtre Alcázar, Madrid', 'Teatro Alcázar, Madrid'),
     difficulty: 2,
     minutes: 45,
+    ambience: 'crowd',
     intro: [
       T(
         `Sábado, 22:47. Tercer acto de ${play}. Como cada noche, el villano levanta el revólver y dispara. Como cada noche, el protagonista, Julián Mora, cae sobre el escenario.`,

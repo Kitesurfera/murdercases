@@ -275,6 +275,9 @@ export interface Clue {
   tod?: boolean;
 }
 
+/** Ambiente sonoro del caso (sintetizado en el móvil y en la tele). */
+export type Ambience = 'rain' | 'sea' | 'wind' | 'crowd' | 'hum' | 'train' | 'night';
+
 /** Ropa del retrato, según el oficio o la relación con la víctima. */
 export type Outfit =
   | 'suit'
@@ -329,6 +332,8 @@ export interface Case {
   generated?: boolean;
   /** Caso escrito en un solo idioma (aún sin traducir): en los demás se juega en ese. */
   onlyLang?: Lang;
+  /** Ambiente sonoro; si falta, lluvia. */
+  ambience?: Ambience;
   intro: string[];
   roleBriefs: Record<RoleId, string>;
   victim: Person;

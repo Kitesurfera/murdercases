@@ -14,6 +14,7 @@ export function ultimoBrindis(lang: Lang): Case {
     place: T('Bodegas Herrera, Haro (La Rioja)', 'Herrera Winery, Haro (La Rioja)', 'Caves Herrera, Haro (La Rioja)', 'Adegas Herrera, Haro (La Rioja)'),
     difficulty: 1,
     minutes: 25,
+    ambience: 'crowd',
     intro: [
       T(
         'Sábado, 23:05. En el patio de Bodegas Herrera, cien invitados levantan la copa por Lucía y Marcos. El padre de la novia, Ernesto Herrera, brinda con su copa de borde dorado.',

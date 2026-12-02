@@ -22,6 +22,7 @@ export function carnaval(lang: Lang): Case {
     place: T('Palacio de Recaño, Cádiz', 'Recaño Palace, Cádiz', 'Palais de Recaño, Cadix', 'Palácio de Recaño, Cádis'),
     difficulty: 3,
     minutes: 60,
+    ambience: 'crowd',
     intro: [
       T(
         'Sábado de Carnaval, 01:15. En el Palacio de Recaño, doscientos invitados enmascarados bailan bajo las lámparas. El mayordomo entra en la biblioteca con más hielo y encuentra al anfitrión, el naviero Rodrigo Saavedra, en el suelo, con un abrecartas en el costado.',

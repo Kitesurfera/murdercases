@@ -17,6 +17,7 @@ export function jaqueMate(): Case {
     place: 'Torneo Internacional de Linares, salón del casino',
     difficulty: 2,
     minutes: 40,
+    ambience: 'night',
     intro: [
       'Ronda 7 del Torneo de Linares. A las 18:52, la gran maestra Elena Morcillo, campeona de España, se lleva la mano al pecho y cae sobre el tablero. Muere antes de que llegue la ambulancia. Su reloj sigue corriendo.',
       'El médico del torneo no cree que fuera el corazón: tenía los labios y las uñas azules. Junto al tablero, en la mesita de las bebidas, queda su taza de poleo menta.',

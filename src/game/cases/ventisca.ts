@@ -26,6 +26,7 @@ export function ventisca(): Case {
     place: 'Refugio de Ibón Helado, Pirineo aragonés, 2.380 m',
     difficulty: 4,
     minutes: 95,
+    ambience: 'wind',
     intro: [
       'Refugio de Ibón Helado, a 2.380 metros. Una ventisca deja aislados a seis montañeros y a la cocinera. A la 01:35 se apaga el generador y el guarda, Jon Arrieta, sale a arreglarlo.',
       'A las 07:30, la guía lo encuentra muerto al borde del barranco, a treinta metros de la caseta del generador. Parece que se desorientó en la ventisca y murió de frío.',

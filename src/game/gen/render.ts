@@ -1,7 +1,7 @@
 import type { Block, BodyMark, BodyZone, Case, Clue, Frame, Option, Person, PrintPattern, Task } from '../types.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
-import { METHODS, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
+import { METHODS, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
 import type { Skeleton, SSuspect } from './skeleton.js';
 import type { GenText } from './text/types.js';
 
@@ -746,6 +746,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     place: st.name,
     difficulty: s.p.difficulty,
     minutes: s.p.minutes,
+    ambience: SETTING_AMBIENCE[s.setting],
     intro: [...st.intro({ victim: v.name, vg: v.g, occ: victimOcc, time: time(s.found), spot: st.spot, foundBy: st.foundBy }), T.introEnd(sus.length)],
     roleBriefs: T.roleBriefs,
     victim: { id: 'victim', name: v.name, gender: v.g, avatar: v.avatar, age: v.age, outfit: SETTING_OUTFITS[s.setting].occ[s.victim.occ], role: victimOcc, bio: '' },

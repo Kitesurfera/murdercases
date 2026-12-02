@@ -14,6 +14,7 @@ export function puntaNegra(lang: Lang): Case {
     place: T('Isla de Punta Negra, Costa da Morte (Galicia)', 'Black Point Island, Costa da Morte (Galicia)', 'Île de la Pointe Noire, Costa da Morte (Galice)', 'Ilha da Ponta Negra, Costa da Morte (Galiza)'),
     difficulty: 3,
     minutes: 60,
+    ambience: 'sea',
     intro: [
       T(
         'Martes, 06:10. Lleva dos días soplando el temporal y no hay barco hasta mañana. Iria sale de la cabaña a ver a su tío, el farero Anselmo Ferreiro, y lo encuentra en las rocas, al pie del faro.',

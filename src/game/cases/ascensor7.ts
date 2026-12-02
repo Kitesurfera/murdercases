@@ -25,6 +25,7 @@ export function ascensor7(lang: Lang): Case {
     }),
     difficulty: 1,
     minutes: 25,
+    ambience: 'hum',
     intro: [
       t({
         es: 'Martes, 23:40. Llueve sobre la ciudad. El ascensor 7 de la Torre Meridiana lleva dos horas detenido en la planta 13, con las puertas cerradas y la cámara apagada.',

@@ -13,6 +13,7 @@ export function chefCocina(lang: Lang): Case {
     place: T('Restaurante Fuego Lento, Madrid', 'Fuego Lento restaurant, Madrid', 'Restaurant Fuego Lento, Madrid', 'Restaurante Fuego Lento, Madrid'),
     difficulty: 2,
     minutes: 35,
+    ambience: 'hum',
     intro: [
       T(
         'Viernes, 00:40. Al cerrar Fuego Lento, la segunda de cocina encuentra la cámara frigorífica cerrada con el pestillo por dentro. Hay que arrancar la bisagra para entrar.',
