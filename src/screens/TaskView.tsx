@@ -9,6 +9,8 @@ import { Mugshot } from '../ui/Art';
 import { DocView } from '../ui/Doc';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
+import { ListenButton } from '../ui/Listen';
+import { speak, stopSpeaking } from '../lib/voice';
 import { ArLens } from '../ar/ArLens';
 import { Loading } from '../ui/Kit';
 const DioramaView = lazy(() => import('../ar/DioramaView'));
@@ -219,8 +221,22 @@ function Choice({ task, solved, onSubmit }: { task: ChoiceTask; solved: boolean;
 }
 
 function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c: Case; state: RoomState; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
-  const { s } = useT();
+  const { s, lang } = useT();
   const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
+  // En voz alta: la declaración al abrir el careo y la réplica al presentar la prueba buena.
+  const who = { gender: suspect.gender, seed: suspect.name };
+  const spoke = useRef(false);
+  const wasSolved = useRef(solved);
+  useEffect(() => {
+    if (!solved) spoke.current = speak(task.statement, lang, who, { interrupt: true }) || spoke.current;
+    return () => {
+      if (spoke.current) stopSpeaking();
+    };
+  }, []);
+  useEffect(() => {
+    if (solved && !wasSolved.current) spoke.current = speak(task.reply, lang, who, { interrupt: true }) || spoke.current;
+    wasSolved.current = solved;
+  }, [solved]);
   const evidence = boardClues(c, state);
   const [pick, setPick] = useDraft<string | null>('pick', null, !solved);
   const [wrong, setWrong] = useDraft<string[]>('wrong', [], !solved);
@@ -234,6 +250,7 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
           <p>{task.statement}</p>
         </div>
       </div>
+      <ListenButton text={solved ? task.reply : task.statement} spec={who} label={s.voice.repeat} className="btn btn-ghost voice-repeat" />
       {solved ? (
         <div className="speech reply">
           <div className="muted small">{s.play.reply}</div>

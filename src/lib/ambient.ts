@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import type { Ambience } from '../game/types';
 import { audio, audioPrefs, onAudioRebuild, useAudioPrefs } from './sfx';
 import { local, useLocal } from './storage';
+import { onSpeaking } from './voice';
 
 type Add = (stop: () => void) => void;
 
@@ -32,6 +33,19 @@ export function useAmbience(kind: Ambience | null | undefined, level = 1) {
     return () => playAmbience(null);
   }, [kind, level, prefs.ambient, profile.sound]);
 }
+
+// Mientras habla una voz, el ambiente baja para que se entienda (y vuelve poco a poco).
+let duck = 1;
+onSpeaking((on) => {
+  duck = on ? 0.35 : 1;
+  const a = out ? audio() : null;
+  if (!out || !a || !want) return;
+  try {
+    out.gain.setTargetAtTime(VOLUME * TRIM[want.kind] * want.level * duck, a.currentTime, on ? 0.15 : 0.8);
+  } catch {
+    /* nada */
+  }
+});
 
 // Si iOS obliga a rehacer el contexto, las capas viejas mueren con él: se montan de nuevo.
 onAudioRebuild(() => {
@@ -78,7 +92,7 @@ function restart() {
   out = a.createGain();
   out.gain.value = 0.0001;
   out.connect(a.destination);
-  out.gain.setTargetAtTime(VOLUME * TRIM[want!.kind] * want!.level, a.currentTime + 0.1, 1.2);
+  out.gain.setTargetAtTime(VOLUME * TRIM[want!.kind] * want!.level * duck, a.currentTime + 0.1, 1.2);
   const add: Add = (s) => stops.push(s);
   LAYERS[want!.kind](a, out, add);
   pad(a, out, add);

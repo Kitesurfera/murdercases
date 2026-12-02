@@ -20,6 +20,10 @@ export interface AudioPrefs {
   ambient: boolean;
   /** iPhone: sonar aunque el interruptor de silencio esté puesto. */
   ignoreMute: boolean;
+  /** Voces: los sospechosos hablan en los interrogatorios y la tele narra (ver lib/voice). */
+  voice: boolean;
+  /** Este móvil hace de narrador (para jugar sin tele). */
+  narrator: boolean;
 }
 const PREFS_KEY = 'mc:audio';
 const prefListeners = new Set<() => void>();
@@ -28,9 +32,9 @@ let prefs: AudioPrefs = loadPrefs();
 function loadPrefs(): AudioPrefs {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<AudioPrefs>;
-    return { ambient: p.ambient !== false, ignoreMute: p.ignoreMute !== false };
+    return { ambient: p.ambient !== false, ignoreMute: p.ignoreMute !== false, voice: p.voice !== false, narrator: p.narrator === true };
   } catch {
-    return { ambient: true, ignoreMute: true };
+    return { ambient: true, ignoreMute: true, voice: true, narrator: false };
   }
 }
 

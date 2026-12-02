@@ -6,7 +6,9 @@ import { navigate } from '../lib/router';
 import { DiffPips, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
 import { Loading, feedback } from '../ui/Kit';
 import { useAmbience } from '../lib/ambient';
-import { audioState } from '../lib/sfx';
+import { audioState, useAudioPrefs } from '../lib/sfx';
+import { useNarrator } from '../lib/narration';
+import { speechSupported, unlockSpeechNow } from '../lib/voice';
 import { useLocal } from '../lib/storage';
 import { ClueBoard, RadioView, SuspectRow, Timeline } from './Play';
 import { TeamNotesBoard } from '../ui/Notes';
@@ -27,6 +29,13 @@ export function Tv({ code }: { code: string }) {
   // La tele pone el ambiente del caso, más fuerte que los móviles.
   const { profile } = useLocal();
   useAmbience(state && c && state.phase !== 'ended' ? (c.ambience ?? 'rain') : null, 1);
+
+  // La tele es el narrador: lee el parte al empezar, cada pista nueva y el desenlace.
+  const prefs = useAudioPrefs();
+  const voice = profile.sound && prefs.voice && speechSupported();
+  useNarrator(c, state, lang, s, voice);
+  // Chrome no deja hablar hasta que alguien toca la página: el botón de sonido también sirve para eso.
+  const activated = (navigator as any).userActivation?.hasBeenActive ?? true;
 
   if (error === 'not-found')
     return (
@@ -51,8 +60,15 @@ export function Tv({ code }: { code: string }) {
         <span className="tv-case">
           {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
         </span>
-        {profile.sound && audioState() !== 'running' && (
-          <button className="btn tv-sound" data-act="tv-sound" onClick={() => feedback('unlock')}>
+        {profile.sound && (audioState() !== 'running' || (voice && !activated)) && (
+          <button
+            className="btn tv-sound"
+            data-act="tv-sound"
+            onClick={() => {
+              feedback('unlock');
+              unlockSpeechNow();
+            }}
+          >
             🔊 {s.tv.soundOn}
           </button>
         )}

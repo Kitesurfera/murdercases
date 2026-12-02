@@ -12,10 +12,12 @@ import { purgeDrafts } from './lib/draft';
 import { purgeNotes } from './lib/notes';
 import { purgeLocalRooms } from './lib/localRoom';
 import { installAudioUnlock } from './lib/sfx';
+import { installSpeechUnlock } from './lib/voice';
 import { ensureCaseLang } from './lib/caseDicts';
 import { local } from './lib/storage';
 
 installAudioUnlock();
+installSpeechUnlock();
 startAccountSync();
 purgeDrafts();
 purgeNotes();

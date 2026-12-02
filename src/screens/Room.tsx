@@ -14,6 +14,9 @@ import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
 import { cardsUrl } from './CardSheet';
 import { nextChapter } from '../game/campaign';
+import { useAudioPrefs } from '../lib/sfx';
+import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
+import { ListenButton } from '../ui/Listen';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -26,6 +29,10 @@ export function Room({ code }: { code: string }) {
 
   // Ambiente del caso en la sala de espera (suave) y durante la partida.
   useAmbience(state && c && me && state.phase !== 'ended' ? (c.ambience ?? 'rain') : null, state?.phase === 'playing' ? 0.6 : 0.4);
+
+  // Sin tele, el móvil que tenga activado «Narrador en este móvil» lee el parte, las pistas y el desenlace.
+  const prefs = useAudioPrefs();
+  useNarrator(c, state, lang, s, !!me && profile.sound && prefs.voice && prefs.narrator);
 
   // Recordar la sala para poder volver desde el inicio (y olvidarla cuando termina).
   useEffect(() => {
@@ -465,6 +472,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
 
         <div className="paper story">
           <h3>{s.result.story}</h3>
+          {!tv && <ListenButton text={resultSpeech(c, r.solved, s)} spec={NARRATOR} />}
           <div className="story-culprit">
             <Mugshot person={culprit} label={culprit.name} size={72} />
             <div>

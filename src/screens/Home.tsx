@@ -11,6 +11,8 @@ import { RANK_THRESHOLDS, local, rankIndex, useLocal, type BadgeEntry } from '..
 import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
 import { Overlays, Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { audioState, isIOS, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
+import { hasVoiceFor, speak, speechSupported } from '../lib/voice';
+import { NARRATOR } from '../lib/narration';
 import { createLocalRoom, isLocalCode, loadLocalRoom } from '../lib/localRoom';
 import { ensureCaseLang } from '../lib/caseDicts';
 
@@ -569,9 +571,11 @@ function AccountSection() {
 }
 
 function AudioSettings() {
-  const { s } = useT();
+  const { s, lang } = useT();
   const prefs = useAudioPrefs();
   const [test, setTest] = useState<'ok' | 'blocked' | null>(null);
+  const [voiceTest, setVoiceTest] = useState<string | null>(null);
+  const speech = speechSupported();
   return (
     <>
       <section>
@@ -600,7 +604,55 @@ function AudioSettings() {
           <p className="muted small">{s.settings.ignoreMuteHint}</p>
         </section>
       )}
+      {speech && (
+        <section>
+          <h3>{s.settings.voice}</h3>
+          <div className="seg">
+            <button className={prefs.voice ? 'active' : ''} data-act="voice-on" onClick={() => setAudioPrefs({ voice: true })}>
+              🗣️ {s.settings.on}
+            </button>
+            <button className={!prefs.voice ? 'active' : ''} data-act="voice-off" onClick={() => setAudioPrefs({ voice: false })}>
+              {s.settings.off}
+            </button>
+          </div>
+          <p className="muted small">
+            {s.settings.voiceHint}
+            {isIOS && ` ${s.settings.voiceIos}`}
+          </p>
+        </section>
+      )}
+      {speech && prefs.voice && (
+        <section>
+          <h3>{s.settings.narrator}</h3>
+          <div className="seg">
+            <button className={prefs.narrator ? 'active' : ''} data-act="narrator-on" onClick={() => setAudioPrefs({ narrator: true })}>
+              🎙️ {s.settings.on}
+            </button>
+            <button className={!prefs.narrator ? 'active' : ''} data-act="narrator-off" onClick={() => setAudioPrefs({ narrator: false })}>
+              {s.settings.off}
+            </button>
+          </div>
+          <p className="muted small">{s.settings.narratorHint}</p>
+        </section>
+      )}
       <section>
+        {speech && (
+          <button
+            className="btn btn-ghost"
+            data-act="test-voice"
+            onClick={() => {
+              speak(s.settings.voiceSample, lang, NARRATOR, { interrupt: true, force: true });
+              setVoiceTest(hasVoiceFor(lang) ? null : s.settings.noVoices);
+            }}
+          >
+            🗣️ {s.settings.testVoice}
+          </button>
+        )}
+        {voiceTest && (
+          <p className="muted small" role="status">
+            {voiceTest}
+          </p>
+        )}
         <button
           className="btn btn-ghost"
           data-act="test-sound"

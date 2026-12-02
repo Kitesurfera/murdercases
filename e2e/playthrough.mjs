@@ -30,6 +30,54 @@ const { caseCards } = await vite.ssrLoadModule('/src/game/cards.ts');
 const { nextChapter } = await vite.ssrLoadModule('/src/game/campaign.ts');
 const QRCode = createRequire(import.meta.url)('qrcode');
 /** Sustituye la cámara por un lienzo que pinta la tarjeta que diga `window.__showCard(dataUrl)`, algo girada. */
+// Voz simulada (fase 10): apunta lo que se dice (texto, voz, tono) en window.__spoken; cada frase «dura» 10 ms.
+const FAKE_VOICES = [
+  { name: 'Mónica', lang: 'es-ES', localService: true, default: true, voiceURI: 'monica' },
+  { name: 'Jorge', lang: 'es-ES', localService: true, default: false, voiceURI: 'jorge' },
+  { name: 'Daniel', lang: 'en-GB', localService: true, default: false, voiceURI: 'daniel' },
+];
+const fakeSpeech = (voices) => {
+  window.__spoken = [];
+  window.SpeechSynthesisUtterance = class {
+    constructor(text) {
+      Object.assign(this, { text, volume: 1, pitch: 1, rate: 1, voice: null, lang: '' });
+    }
+  };
+  const queue = [];
+  let busy = false;
+  const synth = {
+    speaking: false,
+    pending: false,
+    paused: false,
+    getVoices: () => voices,
+    speak(u) {
+      queue.push(u);
+      if (!busy) next();
+    },
+    cancel() {
+      for (const u of queue.splice(0)) u.onerror?.({ error: 'canceled' });
+    },
+    pause() {},
+    resume() {},
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const next = () => {
+    const u = queue.shift();
+    busy = !!u;
+    synth.speaking = busy;
+    if (!u) return;
+    if (u.volume > 0 && u.text.trim()) window.__spoken.push({ text: u.text, voice: u.voice?.name ?? null, pitch: u.pitch, rate: u.rate });
+    setTimeout(() => {
+      u.onend?.();
+      next();
+    }, 10);
+  };
+  Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+};
+const { pickVoice, splitForSpeech } = await vite.ssrLoadModule('/src/lib/voice.ts');
+const spoken = (p) => p.evaluate(() => window.__spoken);
+
 const fakeCamera = () => {
   let img = null;
   window.__showCard = (url) => {
@@ -352,6 +400,7 @@ try {
   const B = await ctxB.newPage();
   const TV = await ctxTv.newPage();
   for (const p of [A, B]) p.on('dialog', (d) => d.accept());
+  for (const p of [A, B, TV]) await p.addInitScript(fakeSpeech, FAKE_VOICES);
   const errors = [];
   for (const p of [A, B, TV]) p.on('pageerror', (e) => errors.push(e.message));
 
@@ -426,6 +475,10 @@ try {
   await B.getByRole('button', { name: /Empezar la investigación/ }).click();
   await enterPlay(A);
   await enterPlay(B);
+  // Voz: la tele lee el parte con la voz del narrador.
+  await TV.waitForFunction((t) => window.__spoken.some((x) => x.text.includes(t)), tutorial.title);
+  const narrator = pickVoice(FAKE_VOICES, 'es', { narrator: true, seed: 'narrador' });
+  assert((await spoken(TV)).every((x) => x.voice === narrator.voice.name && x.rate === narrator.rate), 'el narrador tiene su voz');
 
   // Ayudas progresivas: B pide dos niveles en una tarea con ayudas (si no hay ninguna abierta, lee un documento antes).
   let hinted = false;
@@ -470,6 +523,21 @@ try {
   await solveAll(A, B, tutorial);
   console.log('Tutorial: todas las tareas resueltas');
 
+  // Voz: la tele anuncia las pistas nuevas; en los interrogatorios y careos, cada sospechoso habla con su voz.
+  const tvSaid = (await spoken(TV)).map((x) => x.text);
+  const clueLines = tvSaid.filter((x) => x.startsWith('Nueva pista:'));
+  assert(clueLines.length >= 3, `la tele anuncia las pistas nuevas (${clueLines.length})`);
+  const phoneSaid = [...(await spoken(A)), ...(await spoken(B))];
+  for (const t of tutorial.tasks.filter((x) => x.kind === 'interview' || x.kind === 'confront')) {
+    const who = tutorial.suspects.find((x) => x.id === t.suspectId);
+    const v = pickVoice(FAKE_VOICES, 'es', { gender: who.gender, seed: who.name });
+    const lines = t.kind === 'interview' ? t.questions.map((q) => q.reply) : [t.statement, t.reply];
+    const heard = phoneSaid.filter((x) => lines.some((l) => splitForSpeech(l)[0] === x.text));
+    assert(heard.length > 0, `${who.name} habla en «${t.title}»`);
+    assert(heard.every((x) => x.voice === v.voice.name && x.pitch === v.pitch), `${who.name} tiene su propia voz`);
+  }
+  console.log(`Voz: parte, ${clueLines.length} pistas en la tele y ${phoneSaid.length} frases de sospechosos en los móviles`);
+
   await A.getByRole('button', { name: /Tablón/ }).click();
   await A.locator('.board-seg button', { hasText: 'Cronología' }).click();
   await A.locator('.timeline li.tod').waitFor();
@@ -482,6 +550,12 @@ try {
   await A.locator('.score').scrollIntoViewIfNeeded();
   await shot(A, 'puntuacion');
   await TV.locator('.result').waitFor({ timeout: 8000 });
+  // Voz: la tele lee el desenlace; en el móvil, el botón «Escuchar» lo lee bajo demanda.
+  await TV.waitForFunction((t) => window.__spoken.some((x) => x.text.includes(t)), STRINGS.es.result.solved);
+  const before = (await spoken(A)).length;
+  await A.locator('.story [data-act="listen"]').click();
+  await A.waitForFunction((n) => window.__spoken.length > n, before);
+  assert((await spoken(A)).slice(before).some((x) => x.text.includes(STRINGS.es.result.solved)), 'Escuchar lee el desenlace');
 
   const localA = await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')));
   const localB = await B.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')));
@@ -525,6 +599,7 @@ try {
   await A.waitForTimeout(1500); // deja terminar la sincronización
   const ctxC = await browser.newContext(phone);
   const C = await ctxC.newPage();
+  await C.addInitScript(fakeSpeech, FAKE_VOICES);
   C.on('pageerror', (e) => errors.push(e.message));
   await C.goto(BASE);
   await C.locator('[data-act="mode-login"]').click();
@@ -543,6 +618,11 @@ try {
   await C.locator('.badge-btn').first().waitFor();
   await C.goto(`${BASE}/?tab=settings`);
   await C.locator('[data-act="account-name"]').waitFor();
+  // Ajustes de voz: probarla, y el narrador del móvil (para jugar sin tele).
+  await C.locator('[data-act="test-voice"]').click();
+  await C.waitForFunction((t) => window.__spoken.some((x) => x.text === t), STRINGS.es.settings.voiceSample);
+  await C.locator('[data-act="narrator-on"]').click();
+  assert(await C.evaluate(() => JSON.parse(localStorage.getItem('mc:audio')).narrator === true), 'narrador activado');
   await shot(C, 'cuenta');
   await C.locator('[data-act="logout"]').click();
   await confirmOk(C);

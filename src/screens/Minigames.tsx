@@ -1,5 +1,5 @@
 // Minijuegos de la fase 3: autopsia, huellas, cifrado, cámara fotograma a fotograma e interrogatorio.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { caesar, simulateInterview } from '../game/engine';
 import type { BodyTask, BodyZone, Case, CipherTask, FramesTask, InterviewTask, Person, PrintsTask } from '../game/types';
 import { useT } from '../i18n';
@@ -8,6 +8,8 @@ import { Mugshot } from '../ui/Art';
 import { Corpse, corpseZones } from '../ui/Corpse';
 import { Fingerprint } from '../ui/Fingerprint';
 import { feedback } from '../ui/Kit';
+import { ListenButton } from '../ui/Listen';
+import { speak, stopSpeaking } from '../lib/voice';
 
 type Submit<T> = (a: T) => Promise<boolean>;
 
@@ -312,8 +314,17 @@ export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; sol
 // ---------------------------------------------------------------- Interrogatorio
 
 export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; c: Case; solved: boolean; onSubmit: Submit<string[]> }) {
-  const { s } = useT();
+  const { s, lang } = useT();
   const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
+  // Cada sospechoso contesta en voz alta con su propia voz (si la voz está activada).
+  const who = { gender: suspect.gender, seed: suspect.name };
+  const spoke = useRef(false);
+  useEffect(
+    () => () => {
+      if (spoke.current) stopSpeaking();
+    },
+    [],
+  );
   // Las preguntas hechas se guardan: recargar ya no devuelve los nervios a cero.
   const [seq, setSeq] = useDraft<string[]>('asked', solved ? task.answer : [], !solved);
   const run = simulateInterview(task, seq);
@@ -323,6 +334,8 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
     const next = [...seq, id];
     setSeq(next);
     const r = simulateInterview(task, next);
+    const reply = task.questions.find((q) => q.id === id)?.reply ?? '';
+    spoke.current = speak(r.failed ? [reply, task.lawyer] : reply, lang, who, { interrupt: true }) || spoke.current;
     if (r.ok || r.failed) {
       if (r.ok) feedback('success', [30, 40, 60]);
       else feedback('error', [200, 80, 200]);
@@ -369,6 +382,14 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
           </div>
         )}
       </div>
+      {run.asked.length > 0 && (
+        <ListenButton
+          text={run.failed && !solved ? task.lawyer : (task.questions.find((q) => q.id === run.asked[run.asked.length - 1])?.reply ?? '')}
+          spec={who}
+          label={s.voice.repeat}
+          className="btn btn-ghost voice-repeat"
+        />
+      )}
       {done ? (
         <p className="good">✔ {s.play.interviewDone}</p>
       ) : run.failed ? (

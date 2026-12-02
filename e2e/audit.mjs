@@ -184,6 +184,11 @@ try {
 
     await page.goto(`${BASE}/room/${fresh}`);
     await page.locator('.play-head').waitFor();
+    // El parte, con su botón «Escuchar».
+    if (await page.locator('.briefing').waitFor({ timeout: 4000 }).then(() => true, () => false)) {
+      await page.locator('.briefing-text').click();
+      await check(page, vp, '07a-parte');
+    }
     await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
     await check(page, vp, '07-juego-tareas');
     // Una hoja por cada tipo de tarea del tutorial

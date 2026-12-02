@@ -11,6 +11,8 @@ import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { sfx } from '../lib/sfx';
 import { TaskSheet } from './TaskView';
+import { ListenButton } from '../ui/Listen';
+import { NARRATOR, briefingSpeech } from '../lib/narration';
 
 type Act = ReturnType<typeof useRoom>['act'];
 type Tab = 'tasks' | 'board' | 'radio' | 'accuse';
@@ -272,8 +274,12 @@ function Briefing({ c, roles, onClose }: { c: Case; roles: RoleId[]; onClose: ()
             <h2>{c.title}</h2>
           </div>
         </div>
+        <div className="briefing-listen">
+          <ListenButton text={[...briefingSpeech(c, s), ...roles.map((r) => `${s.roles[r]}. ${c.roleBriefs[r]}`)]} spec={NARRATOR} />
+        </div>
         {/* El texto completo, invisible, reserva el alto: la tarjeta no da saltos mientras se teclea. */}
-        <div className="briefing-text" onClick={() => setN(full.length)} aria-label={full}>
+        <div className="briefing-text" onClick={() => setN(full.length)}>
+          <span className="sr-only">{full}</span>
           <span className="ghost" aria-hidden>
             {full}
           </span>

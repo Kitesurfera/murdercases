@@ -114,6 +114,31 @@ Lo que hace falta para que suene bien en el iPhone (Safari y app añadida a la p
 | Al volver de segundo plano, sobre todo en la app de inicio, el audio se queda «interrupted» o mudo | Se suspende al salir, se reanuda al volver y, si no responde, se rehace en el siguiente toque (con su ambiente) |
 | Safari no vibra (`navigator.vibrate` no existe) | Un interruptor HTML (`<input type="checkbox" switch>`) da un toque del motor háptico (iOS 17.4–26.4; en versiones más nuevas Apple lo limitó y no hace nada) |
 
+## Voces
+
+Los personajes hablan con las voces que ya trae el aparato (Web Speech API, `speechSynthesis`): no hay audio que descargar y funciona sin conexión.
+
+- **Interrogatorios y careos**: cada respuesta del sospechoso suena en el móvil de quien interroga. En un careo, el sospechoso dice su declaración al abrirlo y su réplica al presentarle la prueba buena. **🔊 Repetir** la vuelve a decir.
+- **Narrador en la tele**: lee el parte al empezar, cada **pista nueva** del tablón («Nueva pista: …») y el **desenlace**. Mientras habla, el ambiente baja.
+- **Sin tele**: en Ajustes, **Narrador en este móvil** hace que un móvil lea lo mismo que la tele. Basta con uno.
+- **🔊 Escuchar** en el parte y en el desenlace de cada móvil, aunque la voz automática esté apagada.
+- **Ajustes**: voces sí/no, narrador en este móvil y **Probar voz**.
+
+Cada personaje tiene su voz. De las voces del idioma, en su variante (es-ES, en-GB, fr-FR, pt-PT, it-IT, de-DE), se elige una de su sexo cuando el nombre de la voz lo dice («Mónica», «Jorge», «Google UK English Male»…). La semilla es su nombre, así que suena igual en todos los móviles. Además, cada personaje tiene su propio tono y velocidad, y si no hay voz de su sexo se corrige con el tono. El narrador va algo más grave y lento (`src/lib/voice.ts`, `src/lib/narration.ts`).
+
+Lo que hay que saber de las voces en cada navegador:
+
+| Problema | Solución |
+|---|---|
+| iPhone: la voz no arranca sin un toque | En el primer toque se dice una frase muda; desde ahí ya puede hablar sola |
+| iPhone: el interruptor de silencio puede callar las voces | A diferencia de Web Audio, no hay forma web de saltárselo. Ajustes lo avisa: hay que quitar el modo silencio |
+| Chrome: no deja hablar a una página que nadie ha tocado | La tele enseña **🔊 Activar sonido** hasta que alguien la toca |
+| Chrome corta las frases de más de unos 15 s | El texto se trocea por frases y se encola |
+| Chrome carga la lista de voces tarde | Se vuelve a leer con `voiceschanged` |
+| No hay voces del idioma | Se lee con la voz que tenga el navegador. «Probar voz» lo avisa |
+
+El e2e sustituye `speechSynthesis` por una voz simulada que apunta lo que se dice y con qué voz. Así comprueba el parte, las pistas y el desenlace en la tele, la voz de cada sospechoso, el botón «Escuchar» y los ajustes.
+
 ## Sin conexión
 
 - La primera visita guarda la app entera en el móvil (service worker generado al compilar, con la lista de todos los archivos). Después **abre sin red**, también desde la pantalla de inicio.
@@ -304,6 +329,9 @@ src/lib/draft.ts         Trabajo a medias de cada tarea, a salvo de recargas
 src/lib/notes.ts         Bloc personal de la herramienta «Notas»
 src/lib/sfx.ts           Audio: efectos, preferencias y todo lo de iPhone (silencio, segundo plano)
 src/lib/ambient.ts       Ambientes sonoros sintetizados de cada caso
+src/lib/voice.ts         Voces: elegir la voz de cada personaje, trocear y decir
+src/lib/narration.ts     Narrador: parte, pistas nuevas y desenlace
+src/ui/Listen.tsx        Botón «Escuchar» / «Parar»
 src/lib/localRoom.ts     Partidas en un solo móvil (sin servidor ni conexión)
 src/ui/Notes.tsx         Botón flotante «Notas» y notas del equipo
 server/account.ts        Cuentas: registro, acceso, sesiones y fusión del progreso
@@ -330,4 +358,4 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 7 | Los cuatro casos nuevos traducidos; italiano y alemán en toda la app (interfaz, casos generados y los trece casos escritos a mano) | ✅ |
 | 8 | Tarjetas impresas con realidad aumentada para las pruebas de la escena (opcional) | ✅ |
 | 9 | Campaña de cinco capítulos con un villano que se repite | ✅ |
-| 10 | Narración por voz: parte y resolución, interrogatorios y pistas nuevas | ⏳ |
+| 10 | Narración por voz: parte y resolución, interrogatorios y pistas nuevas | ✅ |

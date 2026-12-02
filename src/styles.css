@@ -2910,12 +2910,12 @@ label {
   right: 12px;
   font-family: var(--font-head);
   letter-spacing: 0.12em;
-  color: var(--red);
-  border: 3px solid var(--red);
+  /* rojo tinta más oscuro: sobre el papel cumple el contraste AA */
+  color: #b01e2b;
+  border: 3px solid #b01e2b;
   border-radius: 6px;
   padding: 2px 8px;
   transform: rotate(8deg);
-  opacity: 0.8;
 }
 .briefing-head {
   display: flex;
@@ -3798,4 +3798,34 @@ body.with-notes-fab::after {
 }
 .medal-icon {
   font-size: 2rem;
+}
+
+/* ---------- Voz (fase 10) ---------- */
+.listen-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 1rem;
+  flex: none;
+}
+.paper .listen-btn {
+  color: var(--paper-ink);
+  border-color: color-mix(in srgb, var(--paper-ink) 45%, transparent);
+}
+.briefing-listen {
+  margin: -4px 0 12px;
+}
+.story .listen-btn {
+  margin-bottom: 12px;
+}
+.voice-repeat {
+  margin-top: 8px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
