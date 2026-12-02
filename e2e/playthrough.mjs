@@ -15,6 +15,16 @@ mkdirSync(SHOTS, { recursive: true });
 
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'silent' });
 const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
+// E2E_LANG=it (con CASES=…): juega los casos en otro idioma, con los textos de la interfaz de ese idioma.
+const LANG = process.env.E2E_LANG ?? 'es';
+const { STRINGS } = await vite.ssrLoadModule('/src/i18n/strings.ts');
+const S = STRINGS[LANG];
+if (!S) throw new Error(`E2E_LANG desconocido: ${LANG}`);
+if (LANG !== 'es') {
+  const { registerDicts } = await vite.ssrLoadModule('/src/game/i18n.ts');
+  registerDicts(LANG, (await vite.ssrLoadModule(`/src/game/cases/i18n/${LANG}/index.ts`)).default);
+}
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' };
@@ -182,32 +192,32 @@ async function solveAll(A, B, c) {
 
 async function accuse(A, c) {
   const pick = (list, id) => list.find((x) => x.id === id);
-  await A.getByRole('button', { name: /Acusar/ }).click();
+  await A.getByRole('button', { name: new RegExp(esc(S.play.accuse)) }).click();
   await A.locator('.pick-suspects .suspect', { hasText: pick(c.suspects, c.solution.suspectId).name }).click();
   await A.locator('.accuse .option', { hasText: pick(c.methods, c.solution.methodId).label }).click();
   await A.locator('.accuse .option', { hasText: pick(c.motives, c.solution.motiveId).label }).click();
-  await A.getByRole('button', { name: /Presentar la acusación/ }).click();
+  await A.getByRole('button', { name: new RegExp(esc(S.accuse.submit)) }).click();
   await confirmOk(A);
 }
 
 /** A abre la sala desde la ficha del caso ya visible, B se une, A acusa. */
 async function playFromSheet(A, B, c, tag) {
   await A.locator('.case-sheet').waitFor();
-  await A.getByRole('button', { name: /Abrir sala/ }).click();
+  await A.getByRole('button', { name: new RegExp(esc(S.cases.openRoom)) }).click();
   await A.waitForURL(/\/room\/[A-Z]{4}$/);
   const code = A.url().split('/').pop();
   await B.goto(`${BASE}/join/${code}`);
-  await B.getByRole('button', { name: /Entrar en la sala/ }).click();
+  await B.getByRole('button', { name: new RegExp(esc(S.join.enter)) }).click();
   await A.locator('.players li', { hasText: 'Bea' }).waitFor();
-  await A.locator('.role-card', { hasText: 'Inspector/a jefe' }).click();
-  await A.locator('.role-card.mine', { hasText: 'Inspector/a jefe' }).waitFor();
-  await A.getByRole('button', { name: /Empezar la investigación/ }).click();
+  await A.locator('.role-card', { hasText: S.roles.inspector }).click();
+  await A.locator('.role-card.mine', { hasText: S.roles.inspector }).waitFor();
+  await A.getByRole('button', { name: new RegExp(esc(S.lobby.start)) }).click();
   await enterPlay(A);
   await enterPlay(B);
   await solveAll(A, B, c);
   console.log(`${tag}: todas las tareas resueltas`);
-  await A.getByRole('button', { name: /Tablón/ }).click();
-  await A.locator('.board-seg button', { hasText: 'Cronología' }).click();
+  await A.getByRole('button', { name: new RegExp(esc(S.play.board)) }).click();
+  await A.locator('.board-seg button', { hasText: S.play.timelineTab }).click();
   await A.locator('.timeline li.tod').waitFor();
   await shot(A, `${tag}-cronologia`);
   await accuse(A, c);
@@ -232,22 +242,23 @@ try {
   const ONLY = process.env.CASES;
   if (ONLY) {
     const { BUILTIN_REFS } = await vite.ssrLoadModule('/src/game/catalog.ts');
-    const ids = ONLY === 'all' ? BUILTIN_REFS.map((r) => r.id).filter((id) => id !== 'ascensor-7') : ONLY.split(',');
+    const ids = ONLY === 'all' ? BUILTIN_REFS.map((r) => r.id).filter((id) => id !== 'ascensor-7' || LANG !== 'es') : ONLY.split(',');
     for (const [p, name, id] of [
       [A, 'Ana', 'cases-aaaa'],
       [B, 'Bea', 'cases-bbbb'],
     ])
       await p.addInitScript(
-        ([name, id]) => {
+        ([name, id, lang]) => {
           localStorage.setItem('murdercase:session', '{"guest":true}');
           if (!localStorage.getItem('murdercase:v1'))
-            localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: `${id}-${Date.now()}`, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+            localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: `${id}-${Date.now()}`, name, lang, vibrate: false, sound: false }, badges: [], assigned: [] }));
         },
-        [name, id],
+        [name, id, LANG],
       );
     for (const id of ids) {
-      const c = buildCase({ id }, 'es');
+      const c = buildCase({ id }, LANG);
       assert(c, `caso desconocido: ${id}`);
+      assert(!c.onlyLang, `«${id}» no está traducido a ${LANG}`);
       console.log(`«${c.title}» · ${c.tasks.length} tareas · tipos: ${[...new Set(c.tasks.map((t) => t.kind))].join(', ')}`);
       await A.goto(`${BASE}/?open=${id}`);
       await playFromSheet(A, B, c, id);

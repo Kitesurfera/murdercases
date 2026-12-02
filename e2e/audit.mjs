@@ -23,6 +23,14 @@ const only = process.env.VIEWPORTS?.split(',');
 
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'silent' });
 const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
+// AUDIT_LANG=de: audita la interfaz en otro idioma (los textos largos son los que desbordan).
+const LANG = process.env.AUDIT_LANG ?? 'es';
+const S = (await vite.ssrLoadModule('/src/i18n/strings.ts')).STRINGS[LANG];
+if (!S) throw new Error(`AUDIT_LANG desconocido: ${LANG}`);
+if (LANG !== 'es') {
+  const { registerDicts } = await vite.ssrLoadModule('/src/game/i18n.ts');
+  registerDicts(LANG, (await vite.ssrLoadModule(`/src/game/cases/i18n/${LANG}/index.ts`)).default);
+}
 const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 const { taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
 
@@ -100,24 +108,24 @@ try {
   const mid = await room(tutorial, { solveUntil: 13 });
   const ended = await room(tutorial, { solveUntil: 99, accuse: true });
   const leg = await room(legend);
-  const tutorialCase = buildCase(tutorial, 'es');
-  const legendCase = buildCase(legend, 'es');
+  const tutorialCase = buildCase(tutorial, LANG);
+  const legendCase = buildCase(legend, LANG);
 
   for (const [vp, opts] of Object.entries(VIEWPORTS)) {
     if (only && !only.includes(vp)) continue;
     const ctx = await browser.newContext({ ...opts, deviceScaleFactor: 1, locale: 'es-ES', permissions: ['camera', 'accelerometer', 'gyroscope'] });
-    await ctx.addInitScript((id) => {
+    await ctx.addInitScript(([id, lang]) => {
       if (!sessionStorage.getItem('audit-auth')) localStorage.setItem('murdercase:session', '{"guest":true}');
       if (!localStorage.getItem('murdercase:v1'))
         localStorage.setItem(
           'murdercase:v1',
           JSON.stringify({
-            profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: true },
+            profile: { playerId: id, name: 'Ana', lang, vibrate: true },
             badges: [{ room: 'ABCD', caseRef: { id: 'ascensor-7' }, difficulty: 1, minutes: 25, stars: 3, timeMs: 900000, hints: 1, mistakes: 0, roles: ['inspector'], team: ['Ana', 'Bea'], solvedAt: Date.now(), score: 2400 }],
             assigned: [],
           }),
         );
-    }, ME);
+    }, [ME, LANG]);
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -175,13 +183,13 @@ try {
         await page.locator('.sheet .icon-btn').click();
       }
     }
-    await page.getByRole('button', { name: /Tablón/ }).click();
+    await page.getByRole('button', { name: S.play.board }).click();
     await check(page, vp, '11-tablon');
     await page.locator('.board-seg button').nth(1).click();
     await check(page, vp, '12-cronologia');
-    await page.getByRole('button', { name: /Radio/ }).click();
+    await page.getByRole('button', { name: S.play.radio }).click();
     await check(page, vp, '13-radio');
-    await page.getByRole('button', { name: /Acusar/ }).click();
+    await page.getByRole('button', { name: S.play.accuse }).click();
     await check(page, vp, '14-acusar');
     await page.locator('.play-head .icon-btn').click();
     await check(page, vp, '15-equipo');

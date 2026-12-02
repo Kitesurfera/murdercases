@@ -27,7 +27,7 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 9. **Minijuegos**: los casos generados incluyen siempre autopsia y entrevistas, y además uno de estos módulos por nivel de dificultad: huellas, nota cifrada, cámara y registro de llamadas (Leyenda los trae todos).
 10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros** y la central asigna **un caso nuevo de dificultad y duración parecidas**. Es un caso generado: el mismo para todo el equipo.
 
-Idiomas: español, inglés, francés y portugués (en **Ajustes**). La interfaz, el tutorial y los casos generados están traducidos.
+Idiomas: español, inglés, francés, portugués, italiano y alemán (en **Ajustes**). Todo está traducido: la interfaz, los casos generados y los trece casos escritos a mano.
 
 ### Detalles pensados para jugar con el móvil en la mano
 
@@ -58,7 +58,7 @@ Un botón flotante **📝 Notas** está en todas las pantallas (menos en la tele
 
 ## Casos escritos a mano
 
-Además de los casos generados, hay trece casos con historia propia. Cada uno tiene su víctima en la mesa de autopsias, sus retratos y algún giro que no sale en los generados. Los marcados con 🇪🇸 están por ahora solo en español: en los demás idiomas aparecen con la etiqueta «Solo en español» y se juegan en español.
+Además de los casos generados, hay trece casos con historia propia. Cada uno tiene su víctima en la mesa de autopsias, sus retratos y algún giro que no sale en los generados. Todos se pueden jugar en los seis idiomas.
 
 | Caso | Dificultad | Tiempo | Lo que lo hace distinto |
 |---|---|---|---|
@@ -71,10 +71,10 @@ Además de los casos generados, hay trece casos con historia propia. Cada uno ti
 | 🗼 *Faro de Punta Negra* | Experto | 60 min | Isla aislada por la tormenta: el ritmo de la luz del faro, una cámara de fototrampeo y el libro del farero |
 | 🤖 *Código Medianoche* | Experto | 75 min | La IA de la empresa es testigo: sus grabaciones de voz y el sistema de extinción de la sala de servidores |
 | 📼 *Cinta VHS, 1987* | Leyenda | 90 min | Caso archivado que se reabre: ADN nuevo de muestras de 1987, la cinta de vídeo de una verbena y las mentiras de seis testigos |
-| 🚂 *Último tren a Coruña* 🇪🇸 | Novato | 25 min | Un joyero muerto en el coche cama durante los túneles: la cámara del pasillo, una huella en la botella y un aviso de la policía portuguesa |
-| ♟️ *Jaque mate* 🇪🇸 | Detective | 40 min | Veneno en la infusión de la campeona: el tablero electrónico registra quién paró los relojes, y su libreta está cifrada |
-| 🪁 *Viento de levante* 🇪🇸 | Experto | 60 min | Kitesurf en Tarifa: un quick release relleno de resina y un reloj GPS que «navega» 45 minutos sin moverse de una boya |
-| 🏔️ *Ventisca en el refugio* 🇪🇸 | Leyenda | 95 min | Refugio aislado por la nieve: la hora a la que dejó de nevar data las huellas, y las botas del botero dicen de quién son |
+| 🚂 *Último tren a Coruña* | Novato | 25 min | Un joyero muerto en el coche cama durante los túneles: la cámara del pasillo, una huella en la botella y un aviso de la policía portuguesa |
+| ♟️ *Jaque mate* | Detective | 40 min | Veneno en la infusión de la campeona: el tablero electrónico registra quién paró los relojes, y su libreta está cifrada |
+| 🪁 *Viento de levante* | Experto | 60 min | Kitesurf en Tarifa: un quick release relleno de resina y un reloj GPS que «navega» 45 minutos sin moverse de una boya |
+| 🏔️ *Ventisca en el refugio* | Leyenda | 95 min | Refugio aislado por la nieve: la hora a la que dejó de nevar data las huellas, y las botas del botero dicen de quién son |
 
 ## Sonido
 
@@ -181,6 +181,16 @@ npm run e2e:offline
 
 `npm run e2e:offline` (con la versión compilada) guarda la app, corta la red, recarga, juega un caso en el móvil y comprueba que sigue tras recargar sin red.
 
+```bash
+CASES=all E2E_LANG=de npm run e2e
+```
+
+```bash
+AUDIT_LANG=de npm run audit
+```
+
+`CASES=all` juega de principio a fin los casos escritos a mano (o solo los que se listen, `CASES=carnaval,ventisca`), y `E2E_LANG` lo hace en otro idioma, con los botones de ese idioma. `AUDIT_LANG` pasa la auditoría de pantallas en otro idioma: el alemán, con sus palabras largas, es el que más desborda.
+
 `npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
@@ -208,6 +218,20 @@ Al abrir la app se pide **crear una cuenta o entrar** (nombre de detective y con
 
 **Consumo:** cada móvil abierto hace una lectura de Redis cada 1,5 s mientras la pestaña está visible (≈ 2.400 por hora y jugador). Con 6 móviles y una tele son unas 17.000 por hora de partida; revisa los límites de tu plan de Upstash.
 
+## Traducciones
+
+Los casos escritos a mano se escriben en español. Cada traducción es un diccionario por caso e idioma (`src/game/cases/i18n/<idioma>/<caso>.ts`) que asocia la huella de cada texto español (un hash corto) con su traducción. Al cargar un caso, `localizeCase` recorre el caso español y cambia cada texto por el suyo; los identificadores, respuestas y nombres propios no se tocan. Los mensajes cifrados se vuelven a cifrar a partir del texto traducido, con el mismo desplazamiento (en alemán, las diéresis van como ae/oe/ue).
+
+Cada móvil descarga solo el diccionario de su idioma, al abrir la app o al cambiar de idioma. Sin conexión, el modo offline ya los tiene guardados.
+
+Si se cambia un texto español, su hash cambia y `npm test` falla y dice qué texto falta por traducir. Para sacar los textos de un caso:
+
+```bash
+EXTRACT=carnaval OUT=/tmp/i18n npx vitest run tests/i18n-extract.test.ts
+```
+
+Las pruebas exigen además que cada diccionario no tenga huecos ni sobrantes, que el caso traducido siga siendo resoluble y que los trece casos se puedan jugar en los seis idiomas.
+
 ## Estructura
 
 ```
@@ -218,11 +242,14 @@ server/store.ts          Upstash Redis por REST con compare-and-set, o memoria
 src/game/types.ts        Tipos compartidos cliente/servidor
 src/game/engine.ts       Estado de tareas, pistas, ayudas, cronología, validación de casos
 src/game/score.ts        Puntuación por rol y distinciones
-src/game/cases/          Casos escritos a mano (tutorial, fase 5 y los nuevos solo en español)
+src/game/cases/          Casos escritos a mano (tutorial, fases 5 y 6)
+  i18n/<idioma>/         Diccionarios de traducción de cada caso
+src/game/i18n.ts         Traducción de casos: huellas de texto y localizeCase
+src/lib/caseDicts.ts     Carga del diccionario del idioma elegido
 src/game/gen/            Generador de casos con semilla
   skeleton.ts            Lógica neutra: culpable único, coartadas, pruebas por rol
   render.ts              Esqueleto → caso jugable
-  text/{es,en,fr,pt}.ts  Textos y gramática de cada idioma
+  text/{es,en,fr,pt,it,de}.ts  Textos y gramática de cada idioma
 src/screens/             Inicio, sala, juego, tareas y pantalla compartida
 src/screens/Minigames.tsx  Autopsia, huellas, cifrado, cámara e interrogatorio
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -243,7 +270,7 @@ src/ui/face.ts           Rasgos deterministas de cada personaje
 src/ui/Portrait.tsx      Retrato de ficha policial (ropa según el oficio)
 src/ui/Corpse.tsx        Cadáver en la mesa de autopsias con las marcas del caso
 e2e/                     Partidas completas, lente RA y auditoría de pantallas
-src/i18n/strings.ts      Textos de la interfaz (4 idiomas)
+src/i18n/strings.ts      Textos de la interfaz (6 idiomas)
 ```
 
 Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la misma semilla, el mismo caso aparece igual en todos los móviles y en el servidor, en cualquier idioma. `v` es la versión del generador: si cambia su lógica, sube `GEN_VERSION` para no alterar casos ya asignados.
@@ -259,4 +286,4 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 5 | Casos escritos a mano: *El último brindis*, *El chef no sale de la cocina*, *La función debe continuar*, *La maldición de la sala 12*, *Carnaval*, *Faro de Punta Negra*, *Código Medianoche*, *Cinta VHS, 1987* | ✅ |
 | — | Pulido de usabilidad: informe inicial, avisos, sonidos, volver a la sala, horizontal, tele, accesibilidad | ✅ |
 | 6 | Sonido en iPhone y ambiente de cada caso, modo sin conexión, herramienta «Notas», cuatro casos nuevos (en español) | ✅ |
-| 7 | Traducir los casos nuevos y más idiomas | ⏳ |
+| 7 | Los cuatro casos nuevos traducidos; italiano y alemán en toda la app (interfaz, casos generados y los trece casos escritos a mano) | ✅ |
