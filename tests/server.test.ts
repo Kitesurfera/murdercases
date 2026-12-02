@@ -169,3 +169,23 @@ describe('notas del equipo', () => {
     expect(last.at(-1)!.text).toBe('nota 64');
   });
 });
+
+describe('tarjetas impresas', () => {
+  beforeEach(() => setStore(undefined));
+
+  it('se activan y desactivan en la sala de espera, y no durante la partida', async () => {
+    const A = 'player-aaaa';
+    const B = 'player-bbbb';
+    const { state } = await post({ playerId: A, action: { type: 'create', caseRef: { id: 'ascensor-7' }, name: 'Ana' } });
+    const code = state!.code;
+    expect(state!.cards).toBeUndefined();
+    await post({ code, playerId: B, action: { type: 'join', name: 'Bea' } });
+    expect((await post({ code, playerId: B, action: { type: 'options', cards: true } })).state!.cards).toBe(true);
+    expect((await post({ code, playerId: A, action: { type: 'options', cards: false } })).state!.cards).toBeUndefined();
+    expect((await post({ code, playerId: A, action: { type: 'options', cards: 'yes' as unknown as boolean } })).error).toBe('bad-request');
+    await post({ code, playerId: A, action: { type: 'options', cards: true } });
+    expect((await post({ code, playerId: A, action: { type: 'start' } })).state!.cards).toBe(true);
+    expect((await post({ code, playerId: A, action: { type: 'options', cards: false } })).error).toBe('wrong-phase');
+    expect((await poll(code)).state!.cards).toBe(true);
+  });
+});

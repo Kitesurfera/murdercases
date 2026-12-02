@@ -3369,3 +3369,277 @@ body.with-notes-fab::after {
   font-size: 1rem;
   padding: 8px 14px;
 }
+
+/* ---------- Fase 8: tarjetas impresas ---------- */
+.lobby-option {
+  margin: 18px 0 6px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  display: grid;
+  gap: 10px;
+}
+.lobby-option.on {
+  border-style: solid;
+  border-color: var(--tape);
+  background: #f2c2300d;
+}
+.option-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.option-text {
+  display: grid;
+  gap: 4px;
+}
+.sw {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  margin-top: 2px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  transition: background 0.2s;
+}
+.sw i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink-dim);
+  transition: transform 0.2s, background 0.2s;
+}
+.option-switch[aria-checked='true'] .sw {
+  background: var(--tape);
+  border-color: var(--tape);
+}
+.option-switch[aria-checked='true'] .sw i {
+  transform: translateX(18px);
+  background: var(--tape-ink);
+}
+.option-switch:focus-visible .sw {
+  outline: 2px solid var(--tape);
+  outline-offset: 2px;
+}
+
+/* Lector de tarjetas */
+.card-video {
+  filter: saturate(0.6) brightness(0.85);
+}
+.card-aim {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(62vw, 46vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  pointer-events: none;
+  border-radius: 14px;
+  background:
+    linear-gradient(var(--tape), var(--tape)) top left / 28px 3px no-repeat,
+    linear-gradient(var(--tape), var(--tape)) top left / 3px 28px no-repeat,
+    linear-gradient(var(--tape), var(--tape)) top right / 28px 3px no-repeat,
+    linear-gradient(var(--tape), var(--tape)) top right / 3px 28px no-repeat,
+    linear-gradient(var(--tape), var(--tape)) bottom left / 28px 3px no-repeat,
+    linear-gradient(var(--tape), var(--tape)) bottom left / 3px 28px no-repeat,
+    linear-gradient(var(--tape), var(--tape)) bottom right / 28px 3px no-repeat,
+    linear-gradient(var(--tape), var(--tape)) bottom right / 3px 28px no-repeat;
+  opacity: 0.75;
+}
+.card-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  border-radius: 10px;
+  background: radial-gradient(circle, #10141bee 0, #10141bdd 60%, #10141baa 100%);
+  box-shadow: 0 0 0 3px var(--tape), 0 0 30px #f2c23088;
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+  transition: transform 70ms linear, opacity 0.25s;
+  will-change: transform, opacity;
+  z-index: 1;
+}
+.card-ov-emoji {
+  font-size: 92px;
+  line-height: 1;
+  filter: drop-shadow(0 0 12px #f2c230aa);
+}
+.card-ov-label {
+  max-width: 180px;
+  padding: 0 8px;
+  font-family: var(--font-head);
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+.card-overlay.kind-decoy,
+.card-overlay.kind-other,
+.card-overlay.kind-scene {
+  box-shadow: 0 0 0 3px var(--ink-dim);
+}
+.card-overlay.kind-decoy .card-ov-emoji,
+.card-overlay.kind-other .card-ov-emoji,
+.card-overlay.kind-scene .card-ov-emoji {
+  filter: none;
+  opacity: 0.8;
+}
+.card-overlay.kind-found {
+  box-shadow: 0 0 0 3px var(--green);
+}
+.card-banner {
+  font-family: var(--font-head);
+  font-size: 1.4rem;
+  letter-spacing: 0.04em;
+  color: var(--tape);
+  animation: banner-in 0.35s ease-out;
+}
+@keyframes banner-in {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+.search-cards .btn-link {
+  margin-top: 6px;
+}
+
+/* Hoja para imprimir */
+.cards-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: calc(16px + env(safe-area-inset-top)) 16px 32px;
+}
+.cards-head h1 {
+  font-family: var(--font-head);
+  font-weight: normal;
+  letter-spacing: 0.04em;
+  font-size: 1.8rem;
+  margin: 0 0 8px;
+}
+.cards-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.cards-elsewhere {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 18px;
+}
+.cards-elsewhere p {
+  margin: 0;
+}
+.card-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.print-card {
+  background: #fff;
+  color: #000;
+  border: 2px dashed #888;
+  border-radius: 8px;
+  padding: 10px 12px 12px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  break-inside: avoid;
+}
+.pc-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+.pc-top span {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+}
+.print-qr {
+  width: 100%;
+  max-width: 170px;
+  aspect-ratio: 1;
+}
+.print-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pc-n {
+  font-family: var(--font-head);
+  font-size: 2.6rem;
+  line-height: 1;
+}
+.pc-foot {
+  font-size: 0.72rem;
+  text-align: center;
+  line-height: 1.3;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  body.printing-cards {
+    background: #fff !important;
+    color: #000;
+  }
+  body.printing-cards .no-print,
+  body.printing-cards .notes-fab {
+    display: none !important;
+  }
+  body.printing-cards .cards-page {
+    padding: 0;
+    max-width: none;
+  }
+  body.printing-cards .card-sheet {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4mm;
+  }
+  body.printing-cards .print-card {
+    height: 86mm;
+    border-color: #000;
+    border-radius: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.printing-cards .print-qr {
+    max-width: 48mm;
+  }
+}
+.tv-cards {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  color: var(--tape);
+}
+.tv-cards a {
+  color: inherit;
+}

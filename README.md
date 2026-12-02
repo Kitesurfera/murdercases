@@ -109,7 +109,7 @@ Safari en iPhone **no soporta WebXR**, que es el estándar de RA en la web, y 8t
 | 8th Wall | ❌ | No admite proyectos nuevos y cierra del todo en febrero de 2027 |
 | App Clips (Variant Launch, Zappar) | ✅ | De pago o con marca de agua y lanzan una mini-app aparte |
 | SDK comerciales (Zappar, Blippar) | ✅ | Licencia y cuenta |
-| Marcadores impresos (MindAR, AR.js) | ✅ | Hay que imprimir; TensorFlow pesa; seguimiento irregular. Queda para más adelante |
+| Marcadores impresos (MindAR, AR.js) | ✅ | TensorFlow pesa y el seguimiento es irregular. En la fase 8 se usan tarjetas con QR y un lector ligero (ver «Tarjetas impresas») |
 | **AR Quick Look** (USDZ de Apple) | ✅ | **Elegida**: ARKit nativo, gratis, desde Safari |
 | **Cámara + giroscopio** (propio) | ✅ | **Elegida**: gratis, sin dependencias y totalmente interactiva |
 
@@ -130,6 +130,22 @@ npm run e2e:ar
 ```
 
 Esta prueba simula la lente en Chromium con una cámara falsa y eventos de giroscopio sintéticos. El e2e principal comprueba además que la maqueta se exporta a USDZ en el navegador.
+
+## Tarjetas impresas
+
+Es opcional: al abrir la sala, cualquiera puede activar **«Partida con tarjetas impresas»**. Entonces las pruebas de la escena no se buscan en la pantalla, sino en papel:
+
+1. **Imprimir tarjetas** abre una hoja A4 con una tarjeta por prueba y dos de despiste, cada una con un número y un código QR. No llevan nada que destripe el caso, así que da igual quién las recorte y las esconda por la habitación. Las tarjetas son del caso, no de la sala: sirven para volver a jugarlo.
+2. El criminalista toca **Escanear tarjetas** y apunta el móvil a cada tarjeta que encuentra. La prueba aparece **pegada encima de la tarjeta, en perspectiva**, y la sigue al moverla. Si es de despiste, pone «Aquí no hay nada»; si es de otro caso, lo dice.
+3. **Sin impresora**, la hoja se puede abrir en la tele, un portátil u otro móvil (trae un QR para abrirla) y escanear las tarjetas desde la pantalla. Si la cámara falla, «Jugar esta escena sin tarjetas» vuelve a la escena de siempre. La última ayuda dice en qué tarjetas están las pruebas que faltan.
+
+Por dentro (`src/ar/CardScanner.tsx`, `src/game/cards.ts`): la cámara trasera se lee unas 14 veces por segundo con **jsQR** (unos 130 KB, solo se descarga al abrir el lector) sobre un fotograma reducido. Con las cuatro esquinas del QR se calcula una homografía (`src/ar/homography.ts`) que se aplica como `matrix3d` de CSS a la capa con la prueba. Funciona en el Safari del iPhone y sin conexión.
+
+```bash
+CASES=all CARDS=1 npm run e2e
+```
+
+`CARDS=1` juega los casos con tarjetas: una cámara simulada enseña cada tarjeta (algo girada y moviéndose), primero una de despiste y, en los casos con dos escenas, una de la otra escena. Comprueba también la hoja para imprimir.
 
 ## Desarrollo local
 
@@ -257,6 +273,9 @@ src/ar/orientation.ts    Matemática del giroscopio (W3C) y permisos de iOS
 src/ar/ArLens.tsx        Lente RA a pantalla completa
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/ar/DioramaView.tsx   model-viewer: AR Quick Look / WebXR / 3D
+src/ar/CardScanner.tsx   Lector de tarjetas impresas (jsQR + homografía)
+src/game/cards.ts        Tarjetas de cada caso: números, QR y despistes
+src/screens/CardSheet.tsx  Hoja A4 de tarjetas para imprimir
 src/ui/                  Chapas SVG, fichas policiales, documentos, modales y confirmaciones
 src/lib/account.ts       Sesión y sincronización del progreso con la cuenta
 src/lib/draft.ts         Trabajo a medias de cada tarea, a salvo de recargas
@@ -287,3 +306,6 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | — | Pulido de usabilidad: informe inicial, avisos, sonidos, volver a la sala, horizontal, tele, accesibilidad | ✅ |
 | 6 | Sonido en iPhone y ambiente de cada caso, modo sin conexión, herramienta «Notas», cuatro casos nuevos (en español) | ✅ |
 | 7 | Los cuatro casos nuevos traducidos; italiano y alemán en toda la app (interfaz, casos generados y los trece casos escritos a mano) | ✅ |
+| 8 | Tarjetas impresas con realidad aumentada para las pruebas de la escena (opcional) | ✅ |
+| 9 | Campaña de cinco capítulos con un villano que se repite | ⏳ |
+| 10 | Narración por voz: parte y resolución, interrogatorios y pistas nuevas | ⏳ |

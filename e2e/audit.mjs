@@ -39,19 +39,22 @@ const post = async (body) =>
 const ROLES = ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist'];
 const ME = 'audit-player-a';
 
-async function room(caseRef, { start = true, solveUntil = 0, accuse = false } = {}) {
+async function room(caseRef, { start = true, solveUntil = 0, accuse = false, cards = false, untilSearch = false } = {}) {
   const c = await post({ playerId: ME, action: { type: 'create', caseRef, name: 'Ana' } });
   const code = c.state.code;
   await post({ code, playerId: 'audit-player-b', action: { type: 'join', name: 'Bea' } });
+  if (cards) await post({ code, playerId: ME, action: { type: 'options', cards: true } });
   if (!start) return code;
   for (const r of ROLES) await post({ code, playerId: ME, action: { type: 'role', role: r, take: true } });
   await post({ code, playerId: ME, action: { type: 'start' } });
   const k = buildCase(caseRef, 'es');
   let state = (await post({ code, playerId: ME, action: { type: 'ping' } })).state;
   let solved = 0;
-  for (let round = 0; round < 12 && solved < solveUntil; round++) {
+  const searchOpen = () => k.tasks.some((t) => t.kind === 'search' && taskStatus(k, state, t) === 'open');
+  if (untilSearch) solveUntil = 99;
+  for (let round = 0; round < 12 && solved < solveUntil && !(untilSearch && searchOpen()); round++) {
     for (const t of k.tasks) {
-      if (solved >= solveUntil || taskStatus(k, state, t) !== 'open') continue;
+      if (solved >= solveUntil || taskStatus(k, state, t) !== 'open' || (untilSearch && (t.kind === 'search' || searchOpen()))) continue;
       const answer = t.kind === 'search' ? t.scene.items.map((i) => i.id) : t.kind === 'read' ? undefined : t.answer;
       const r = await post({ code, playerId: ME, action: { type: 'solve', taskId: t.id, answer } });
       if (r.correct) {
@@ -106,6 +109,8 @@ try {
   const joinOnly = (await post({ playerId: 'audit-other', action: { type: 'create', caseRef: tutorial, name: 'Otro' } })).state.code;
   const fresh = await room(tutorial);
   const mid = await room(tutorial, { solveUntil: 13 });
+  const cardsLobby = await room(tutorial, { start: false, cards: true });
+  const cardsPlay = await room(tutorial, { cards: true, untilSearch: true });
   const ended = await room(tutorial, { solveUntil: 99, accuse: true });
   const leg = await room(legend);
   const tutorialCase = buildCase(tutorial, LANG);
@@ -158,6 +163,24 @@ try {
     await page.goto(`${BASE}/room/${lobby}`);
     await page.locator('.lobby').waitFor();
     await check(page, vp, '06-sala-espera');
+    // Partida con tarjetas impresas: sala de espera, hoja para imprimir y búsqueda con la cámara.
+    await page.goto(`${BASE}/room/${cardsLobby}`);
+    await page.locator('[data-act="cards-toggle"][aria-checked="true"]').waitFor();
+    await check(page, vp, '06b-sala-tarjetas');
+    await page.goto(`${BASE}/cards?ref=${encodeURIComponent(JSON.stringify(tutorial))}`);
+    await page.locator('.print-qr svg').first().waitFor();
+    await check(page, vp, '06c-hoja-tarjetas');
+    await page.goto(`${BASE}/room/${cardsPlay}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    {
+      const search = tutorialCase.tasks.find((t) => t.kind === 'search');
+      await page.locator('.role-chips .chip').nth(ROLES.indexOf(search.role)).click();
+      await page.locator(`.task-card[data-task="${search.id}"]`).click();
+      await page.locator('[data-act="scan"]').waitFor();
+      await check(page, vp, '06d-busqueda-tarjetas');
+      await page.locator('.sheet .icon-btn').click();
+    }
 
     await page.goto(`${BASE}/room/${fresh}`);
     await page.locator('.play-head').waitFor();

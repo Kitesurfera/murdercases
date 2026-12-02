@@ -12,6 +12,7 @@ import { Loading, Overlays, feedback, toast } from '../ui/Kit';
 import { Play } from './Play';
 import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
+import { cardsUrl } from './CardSheet';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -252,6 +253,29 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
             );
           })}
         </div>
+
+        <section className={`lobby-option ${state.cards ? 'on' : ''}`}>
+          <button
+            role="switch"
+            aria-checked={!!state.cards}
+            className="option-switch"
+            data-act="cards-toggle"
+            onClick={() => run(act({ type: 'options', cards: !state.cards }))}
+          >
+            <span className="sw" aria-hidden>
+              <i />
+            </span>
+            <span className="option-text">
+              <b>🃏 {s.cards.toggle}</b>
+              <span className="muted small">{s.cards.toggleHint}</span>
+            </span>
+          </button>
+          {state.cards && (
+            <a className="btn btn-ghost btn-sm" href={cardsUrl(state.caseRef)} target="_blank" rel="noreferrer" data-act="print-cards">
+              🖨️ {s.cards.print}
+            </a>
+          )}
+        </section>
 
         <div className="lobby-actions">
           <button className="btn btn-ghost" onClick={() => run(act({ type: 'autoAssign' }))}>

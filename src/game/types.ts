@@ -435,6 +435,8 @@ export interface RoomState {
   result?: GameResult;
   /** Notas que cualquier jugador comparte con el equipo (herramienta «Notas»). */
   notes?: TeamNote[];
+  /** Partida con tarjetas impresas: las pruebas de la escena se encuentran escaneando tarjetas escondidas. */
+  cards?: boolean;
 }
 
 export interface TeamNote {
@@ -455,6 +457,7 @@ export type Action =
   | { type: 'rename'; name: string }
   | { type: 'role'; role: RoleId; take: boolean }
   | { type: 'autoAssign' }
+  | { type: 'options'; cards: boolean }
   | { type: 'start' }
   | { type: 'ping' }
   | { type: 'solve'; taskId: string; answer?: string | string[] | Record<string, string> }

@@ -11,6 +11,7 @@ import { useLocal } from '../lib/storage';
 import { ClueBoard, RadioView, SuspectRow, Timeline } from './Play';
 import { TeamNotesBoard } from '../ui/Notes';
 import { Result } from './Room';
+import { cardsUrl } from './CardSheet';
 
 /** Pantalla compartida (tele / portátil): QR para unirse, cronómetro, tablón y radio. */
 export function Tv({ code }: { code: string }) {
@@ -66,6 +67,14 @@ export function Tv({ code }: { code: string }) {
             <Qr value={url} size={300} />
             <div className="code-huge">{state.code}</div>
             <p>{f(s.tv.joinAt, { url: url.replace(/^https?:\/\//, '') })}</p>
+            {state.cards && (
+              <p className="tv-cards" data-cards>
+                🃏 {s.cards.badge} ·{' '}
+                <a href={cardsUrl(state.caseRef)} target="_blank" rel="noreferrer">
+                  {s.cards.print}
+                </a>
+              </p>
+            )}
           </div>
           <div className="tv-side">
             <div className="paper intro">

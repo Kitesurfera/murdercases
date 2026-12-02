@@ -12,6 +12,8 @@ import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from '.
 import { ArLens } from '../ar/ArLens';
 import { Loading } from '../ui/Kit';
 const DioramaView = lazy(() => import('../ar/DioramaView'));
+const CardScanner = lazy(() => import('../ar/CardScanner'));
+import { cardTag, caseCards, cardsOfTask, type CaseCard } from '../game/cards';
 import { arLensCapable, requestMotionPermission } from '../ar/orientation';
 
 type Act = ReturnType<typeof useRoom>['act'];
@@ -25,6 +27,8 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
   const steps = hintSteps(task);
   const written = task.hints ?? [];
   const showSolution = level > written.length;
+  // Sin hook: este componente tiene un return anticipado más arriba. caseCards guarda el resultado por caso.
+  const cards = state.cards ? caseCards(c, state.caseRef) : null;
 
   const solve = async (answer?: string | string[] | Record<string, string>) => {
     const r = await act({ type: 'solve', taskId: task.id, answer });
@@ -64,7 +68,9 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
           </>
         )}
         {task.kind === 'choice' && <Choice task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'search' && <SearchScene task={task} solved={solved} reveal={showSolution} onComplete={(ids) => solve(ids)} />}
+        {task.kind === 'search' && (
+          <SearchScene task={task} solved={solved} reveal={showSolution} cards={cards} tag={cards ? cardTag(state.caseRef) : ''} onComplete={(ids) => solve(ids)} />
+        )}
         {task.kind === 'confront' && <Confront task={task} c={c} state={state} solved={solved} onSubmit={solve} />}
         {task.kind === 'order' && <Order task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'match' && <Match task={task} solved={solved} onSubmit={solve} />}
@@ -92,7 +98,12 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
             ))}
             {showSolution && (
               <p className="solution">
-                <b>🔑 {s.play.solution}:</b> {task.kind === 'search' ? s.play.searchSolution : solutionText(c, task)}
+                <b>🔑 {s.play.solution}:</b>{' '}
+                {task.kind === 'search'
+                  ? cards
+                    ? f(s.cards.solution, { list: cardsOfTask(cards, task.id).join(', ') })
+                    : s.play.searchSolution
+                  : solutionText(c, task)}
               </p>
             )}
             {level < steps && (
@@ -270,10 +281,27 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
 }
 
 /** Escena a oscuras: el dedo mueve una linterna; hay que tocar cada prueba iluminada. */
-function SearchScene({ task, solved, reveal, onComplete }: { task: SearchTask; solved: boolean; reveal: boolean; onComplete: (ids: string[]) => void }) {
+function SearchScene({
+  task,
+  solved,
+  reveal,
+  cards,
+  tag,
+  onComplete,
+}: {
+  task: SearchTask;
+  solved: boolean;
+  reveal: boolean;
+  cards: CaseCard[] | null;
+  tag: string;
+  onComplete: (ids: string[]) => void;
+}) {
   const { s, f } = useT();
   const all = useMemo(() => task.scene.items.map((i) => i.id), [task]);
   const [found, setFound] = useDraft<string[]>('found', solved ? all : [], !solved);
+  // Partida con tarjetas impresas (se puede jugar la escena sin ellas si no hay cámara o tarjetas).
+  const [noCards, setNoCards] = useDraft<boolean>('nocards', false, !solved);
+  const [scanning, setScanning] = useState(false);
   const [pos, setPos] = useState({ x: 50, y: 40 });
   const [flash, setFlash] = useState(0);
   const [ar, setAr] = useState(false);
@@ -305,9 +333,68 @@ function SearchScene({ task, solved, reveal, onComplete }: { task: SearchTask; s
     return () => clearTimeout(t);
   }, [ar, lit]);
 
+  const find = (id: string) => setFound((xs) => (xs.includes(id) ? xs : [...xs, id]));
+  // La cámara de las tarjetas sigue abierta un momento al completar la escena (para ver el «¡todo encontrado!»).
+  const scanner =
+    scanning && cards ? (
+      <Suspense fallback={<Loading />}>
+        <CardScanner
+          tag={tag}
+          cards={cards}
+          taskId={task.id}
+          items={task.scene.items}
+          found={found}
+          onFind={find}
+          onClose={() => setScanning(false)}
+          onFail={() => {
+            setScanning(false);
+            toast(s.cards.denied, 'bad');
+          }}
+        />
+      </Suspense>
+    ) : null;
+  if (cards && !noCards && !lit) {
+    const missing = cards.filter((k) => k.taskId === task.id && k.itemId && !found.includes(k.itemId)).map((k) => k.n);
+    return (
+      <div className="search search-cards">
+        <p className="lock-prompt">{s.cards.searchPrompt}</p>
+        <button className="btn btn-primary btn-block" data-act="scan" onClick={() => setScanning(true)}>
+          📷 {s.cards.scan}
+        </button>
+        {scanner}
+        <div className="search-status">
+          <span>🃏 {s.cards.badge}</span>
+          <span className="count">{f(s.play.found, { n: found.length, m: all.length })}</span>
+        </div>
+        {reveal && missing.length > 0 && <p className="notice">{f(s.cards.solution, { list: missing.join(', ') })}</p>}
+        {found.length > 0 && (
+          <ol className="found-list">
+            {found.map((id) => {
+              const it = task.scene.items.find((x) => x.id === id)!;
+              return (
+                <li key={id}>
+                  {it.emoji} {it.label}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        <button className="btn btn-link" data-act="no-cards" onClick={() => setNoCards(true)}>
+          🔦 {s.cards.useFlashlight}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="search">
+      {scanner}
       <p className="lock-prompt">{task.prompt}</p>
+      {cards && !lit && (
+        <button className="btn btn-link" data-act="use-cards" onClick={() => setNoCards(false)}>
+          🃏 {s.cards.useCards}
+        </button>
+      )}
       {canAr && !lit && (
         <>
           <button className="btn btn-primary btn-block ar-btn" data-act="ar" onClick={openAr}>

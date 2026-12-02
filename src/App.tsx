@@ -7,6 +7,7 @@ import { Auth } from './screens/Auth';
 import { Home } from './screens/Home';
 import { Room } from './screens/Room';
 import { Tv } from './screens/Tv';
+import { CardSheet } from './screens/CardSheet';
 import { NotesFab } from './ui/Notes';
 import { useCaseDicts } from './lib/caseDicts';
 
@@ -38,6 +39,8 @@ function Routes() {
   let m: Record<string, string> | null;
   // La tele es una pantalla compartida: no pide cuenta.
   if ((m = match(path, '/tv/:code'))) return <Tv code={m.code.toUpperCase()} />;
+  // La hoja de tarjetas impresas tampoco: se puede abrir en la tele o en otro aparato.
+  if (path.split('?')[0] === '/cards') return <CardSheet />;
   // Registro o inicio de sesión antes de nada (también al entrar por un QR: después sigue a la sala).
   if (!session.token && !session.guest)
     return (

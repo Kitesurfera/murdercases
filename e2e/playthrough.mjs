@@ -24,6 +24,46 @@ if (LANG !== 'es') {
   const { registerDicts } = await vite.ssrLoadModule('/src/game/i18n.ts');
   registerDicts(LANG, (await vite.ssrLoadModule(`/src/game/cases/i18n/${LANG}/index.ts`)).default);
 }
+// CARDS=1 (con CASES=…): partida con tarjetas impresas; una cámara simulada enseña cada tarjeta.
+const CARDS = process.env.CARDS === '1';
+const { caseCards } = await vite.ssrLoadModule('/src/game/cards.ts');
+const QRCode = createRequire(import.meta.url)('qrcode');
+/** Sustituye la cámara por un lienzo que pinta la tarjeta que diga `window.__showCard(dataUrl)`, algo girada. */
+const fakeCamera = () => {
+  let img = null;
+  window.__showCard = (url) => {
+    if (!url) return (img = null);
+    const i = new Image();
+    i.onload = () => (img = i);
+    i.src = url;
+  };
+  navigator.mediaDevices.getUserMedia = async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    canvas.style.cssText = 'position:fixed;left:-4000px;top:0;';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    let t = 0;
+    const draw = () => {
+      t++;
+      ctx.fillStyle = '#6b5a48';
+      ctx.fillRect(0, 0, 1280, 720);
+      if (img) {
+        ctx.save();
+        ctx.translate(640 + Math.sin(t / 9) * 40, 360);
+        ctx.rotate(0.15 + Math.sin(t / 13) * 0.05);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-230, -230, 460, 460);
+        ctx.drawImage(img, -200, -200, 400, 400);
+        ctx.restore();
+      }
+    };
+    draw();
+    setInterval(draw, 66);
+    return canvas.captureStream(15);
+  };
+};
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 
@@ -46,6 +86,44 @@ async function confirmOk(page) {
 
 function assert(cond, msg) {
   if (!cond) throw new Error(`ASSERT: ${msg}`);
+}
+
+/** Escanea las tarjetas de una escena: primero una de despiste, luego las que esconden las pruebas. */
+async function scanCards(page, task, label) {
+  const ref = page.__caseRef;
+  const cards = caseCards(page.__case, ref);
+  const sheet = page.locator('.sheet');
+  await sheet.locator('[data-act="scan"]').click();
+  const scanner = page.locator('.card-scanner');
+  await scanner.waitFor();
+  const show = async (k) => {
+    await page.evaluate((u) => window.__showCard(u), await QRCode.toDataURL(k.payload, { margin: 1, width: 400 }));
+    await page.locator(`.card-scanner[data-seen="${k.n}"]`).waitFor({ timeout: 8000 }).catch(async (e) => {
+      await shot(page, `${label}-tarjeta-sin-leer`);
+      console.log('lector:', await page.evaluate(() => {
+        const v = document.querySelector('.card-video');
+        return { ready: v?.readyState, w: v?.videoWidth, h: v?.videoHeight, paused: v?.paused, kind: document.querySelector('.card-scanner')?.dataset.kind };
+      }));
+      throw e;
+    });
+  };
+  const decoy = cards.find((k) => !k.itemId);
+  await show(decoy);
+  assert((await scanner.getAttribute('data-kind')) === 'decoy', 'tarjeta de despiste');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.card-overlay')).opacity === '1');
+  await shot(page, `${label}-tarjeta-despiste`);
+  // En los casos con dos escenas, una tarjeta de la otra escena no cuenta aquí.
+  const other = cards.find((k) => k.itemId && k.taskId !== task.id);
+  if (other) {
+    await show(other);
+    assert((await scanner.getAttribute('data-kind')) === 'scene', 'tarjeta de la otra escena');
+  }
+  for (const k of cards.filter((x) => x.taskId === task.id)) {
+    await show(k);
+    await shot(page, `${label}-tarjeta-${k.n}`);
+  }
+  await page.evaluate(() => window.__showCard(null));
+  await scanner.waitFor({ state: 'detached', timeout: 6000 });
 }
 
 /** Resuelve la tarea abierta en la hoja. Devuelve false si aún no se puede (careo sin prueba en el tablón). */
@@ -97,6 +175,10 @@ async function solveTask(page, task, label) {
       await sheet.locator(`[data-opt="${task.answer}"]`).click();
       break;
     case 'search': {
+      if (CARDS) {
+        await scanCards(page, task, label);
+        break;
+      }
       const n = await sheet.locator('.evidence').count();
       for (let i = 0; i < n; i++) await sheet.locator('.evidence').nth(i).click({ force: true });
       await shot(page, `${label}-escena`);
@@ -212,6 +294,19 @@ async function playFromSheet(A, B, c, tag) {
   await B.goto(`${BASE}/join/${code}`);
   await B.getByRole('button', { name: new RegExp(esc(S.join.enter)) }).click();
   await A.locator('.players li', { hasText: 'Bea' }).waitFor();
+  if (CARDS) {
+    await A.locator('[data-act="cards-toggle"]').click();
+    await B.locator('[data-act="cards-toggle"][aria-checked="true"]').waitFor();
+    for (const p of [A, B]) Object.assign(p, { __case: c, __caseRef: { id: tag } });
+    // La hoja para imprimir: una tarjeta por prueba más las de despiste, con su QR.
+    const [sheet] = await Promise.all([A.context().waitForEvent('page'), A.locator('[data-act="print-cards"]').click()]);
+    await sheet.locator('.print-card .print-qr svg').first().waitFor();
+    const n = await sheet.locator('.print-card').count();
+    assert(n === caseCards(c, { id: tag }).length, `hoja de tarjetas: ${n}`);
+    assert((await sheet.locator('.print-qr svg').count()) === n, 'cada tarjeta tiene su QR');
+    await shot(sheet, `${tag}-hoja-tarjetas`);
+    await sheet.close();
+  }
   await A.locator('.role-card', { hasText: S.roles.inspector }).click();
   await A.locator('.role-card.mine', { hasText: S.roles.inspector }).waitFor();
   await A.getByRole('button', { name: new RegExp(esc(S.lobby.start)) }).click();
@@ -258,6 +353,7 @@ try {
         },
         [name, id, LANG],
       );
+    if (CARDS) for (const p of [A, B]) await p.addInitScript(fakeCamera);
     for (const id of ids) {
       const c = buildCase({ id }, LANG);
       assert(c, `caso desconocido: ${id}`);

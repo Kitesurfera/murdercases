@@ -157,6 +157,12 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       if (s.phase !== 'lobby') fail('wrong-phase');
       s.players = autoAssign(s.players);
       break;
+    case 'options':
+      if (s.phase !== 'lobby') fail('wrong-phase');
+      if (typeof action.cards !== 'boolean') fail('bad-request');
+      if (action.cards) s.cards = true;
+      else delete s.cards;
+      break;
     case 'start':
       if (s.phase !== 'lobby') fail('wrong-phase');
       if (s.players.length < MIN_PLAYERS) fail('too-few-players');
