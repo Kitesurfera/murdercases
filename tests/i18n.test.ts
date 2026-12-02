@@ -31,3 +31,16 @@ describe('traducciones de los casos escritos a mano', () => {
     }
   }
 });
+
+describe('cobertura de idiomas', () => {
+  it('todos los casos escritos a mano se pueden jugar en todos los idiomas', () => {
+    const missing: string[] = [];
+    for (const ref of BUILTIN_REFS) {
+      for (const lang of LANGS) {
+        const c = buildCase(ref, lang);
+        if (!c || !caseHasLang(ref.id, lang) || c.onlyLang) missing.push(`${ref.id} · ${lang}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+});
