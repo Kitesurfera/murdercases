@@ -76,9 +76,18 @@ Además de los casos generados, hay trece casos con historia propia. Cada uno ti
 | 🪁 *Viento de levante* | Experto | 60 min | Kitesurf en Tarifa: un quick release relleno de resina y un reloj GPS que «navega» 45 minutos sin moverse de una boya |
 | 🏔️ *Ventisca en el refugio* | Leyenda | 95 min | Refugio aislado por la nieve: la hora a la que dejó de nevar data las huellas, y las botas del botero dicen de quién son |
 
-## Campaña: «La firma del Relojero»
+## Campañas
 
-Cinco capítulos que se juegan en orden. En cada escena del crimen aparece un engranaje de latón numerado: alguien vende asesinatos cronometrados al minuto y los firma. Cada capítulo es un caso completo, con su culpable, pero al resolverlo se añade una pista al **expediente del Relojero**. En el último capítulo el archivista tiene el expediente entero y el equipo lo cruza con los sospechosos para descubrir quién es.
+Las campañas son casos que se juegan en orden, con un villano que se repite. Cada capítulo es un caso completo, con su culpable, pero al resolverlo se añade una pista al **expediente del villano**. En el último capítulo el archivista tiene el expediente entero y el equipo lo cruza con los sospechosos para descubrir quién es.
+
+- Cada campaña tiene su bloque en la pestaña **Casos**, con el expediente desplegable. Los capítulos no salen en la lista normal.
+- Un capítulo se abre al resolver el anterior. Cuenta lo resuelto en el móvil que abre la sala (o en su cuenta).
+- Al terminar un capítulo, la pantalla de resultado enseña la pista nueva y el botón **Siguiente capítulo**. **Logros** tiene una medalla por campaña.
+- Todas están en los seis idiomas.
+
+### «La firma del Relojero»
+
+En cada escena del crimen aparece un engranaje de latón numerado: alguien vende asesinatos cronometrados al minuto y los firma.
 
 | Capítulo | Dificultad | Tiempo | Dónde | Lo que añade al expediente |
 |---|---|---|---|---|
@@ -88,13 +97,27 @@ Cinco capítulos que se juegan en orden. En cada escena del crimen aparece un en
 | 4 · *Banca rota* | Experto | 60 min | Casino de Santander | Mide entre 1,85 y 1,90 m |
 | 5 · *La hora del Relojero* | Leyenda | 90 min | Madrid | Quién es |
 
-- La campaña tiene su propio bloque en la pestaña **Casos**, con el expediente desplegable. Los capítulos no salen en la lista normal.
-- Un capítulo se abre al resolver el anterior. Cuenta lo resuelto en el móvil que abre la sala (o en su cuenta).
-- Al terminar un capítulo, la pantalla de resultado enseña la pista nueva y el botón **Siguiente capítulo**. Al cerrar el quinto, **Logros** enseña la medalla de la campaña.
-- Está en los seis idiomas.
+### Campañas especiales de temporada
+
+Solo se juegan en sus fechas, como un evento que vuelve cada año. En temporada salen las primeras, destacadas, con «Solo hasta el 7 de enero». Fuera de ella se ven cerradas al final de la lista, con la cuenta atrás («Vuelve el 1 de diciembre · Faltan 266 días»), y la ficha de cada capítulo dice cuándo vuelve en vez de dejar abrir sala. Lo resuelto se guarda de un año a otro. La fecha es la del aparato.
+
+**«El Belenista»**: Navidad y Reyes, del 1 de diciembre al 7 de enero. En cada crimen aparece una figura del belén: alguien envía crímenes envueltos para regalo, firmados «tu Amigo Invisible».
+
+| Capítulo | Dificultad | Tiempo | Dónde | Lo que añade al expediente |
+|---|---|---|---|---|
+| 1 · *El Gordo* | Novato | 25 min | Un bar de Lavapiés el día de la Lotería | Es artesano belenista |
+| 2 · *Nochebuena* | Detective | 40 min | Un pazo de la Ribeira Sacra, con queimada | Es zurdo |
+| 3 · *Las campanadas* | Experto | 55 min | Un plató de Barcelona en Nochevieja | Su furgoneta blanca acaba en 12 |
+| 4 · *Noche de Reyes* | Leyenda | 75 min | La cabalgata de Alcoy | Quién es |
+
+Por dentro (`src/game/campaign.ts`): cada campaña es una lista de capítulos y, si es especial, una temporada `{ from: [mes, día], to: [mes, día] }`, que puede cruzar el año. En desarrollo se puede fingir otra fecha con `localStorage['mc:today'] = '2027-03-10'`; el e2e lo usa para comprobar que fuera de temporada no se puede abrir sala.
 
 ```bash
 CASES=relojero-1,relojero-2,relojero-3,relojero-4,relojero-5 npm run e2e
+```
+
+```bash
+CASES=belenista-1,belenista-2,belenista-3,belenista-4 npm run e2e
 ```
 
 ## Sonido
@@ -304,8 +327,9 @@ server/store.ts          Upstash Redis por REST con compare-and-set, o memoria
 src/game/types.ts        Tipos compartidos cliente/servidor
 src/game/engine.ts       Estado de tareas, pistas, ayudas, cronología, validación de casos
 src/game/score.ts        Puntuación por rol y distinciones
-src/game/cases/          Casos escritos a mano (tutorial, fases 5 y 6, campaña: relojero1…5)
-src/game/campaign.ts     Campaña: capítulos abiertos, siguiente capítulo y medalla
+src/game/cases/          Casos escritos a mano (tutorial, fases 5 y 6, campañas: relojero1…5, belenista1…4)
+src/game/campaign.ts     Campañas y temporadas: capítulos abiertos, siguiente capítulo, cuenta atrás y medallas
+src/lib/today.ts         La fecha de hoy (en desarrollo se puede fingir otra)
   i18n/<idioma>/         Diccionarios de traducción de cada caso
 src/game/i18n.ts         Traducción de casos: huellas de texto y localizeCase
 src/lib/caseDicts.ts     Carga del diccionario del idioma elegido
@@ -359,3 +383,7 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 8 | Tarjetas impresas con realidad aumentada para las pruebas de la escena (opcional) | ✅ |
 | 9 | Campaña de cinco capítulos con un villano que se repite | ✅ |
 | 10 | Narración por voz: parte y resolución, interrogatorios y pistas nuevas | ✅ |
+| 11 | Varias campañas con temporada y la campaña de Navidad «El Belenista» | ✅ |
+| 12 | Realidad aumentada: objetos 3D sobre las tarjetas y luminol | ⏳ |
+| 13 | Campaña de San Valentín y dos campañas nuevas de cinco capítulos | ⏳ |
+| 14 | Realidad aumentada: la escena del crimen a tamaño real | ⏳ |
