@@ -50,7 +50,7 @@ Idiomas: español, inglés, francés y portugués (en **Ajustes**). La interfaz,
 
 ## Casos escritos a mano
 
-Además de los casos generados, hay nueve casos con historia propia, en los cuatro idiomas. Cada uno tiene su víctima en la mesa de autopsias, sus retratos y algún giro que no sale en los generados.
+Además de los casos generados, hay trece casos con historia propia. Cada uno tiene su víctima en la mesa de autopsias, sus retratos y algún giro que no sale en los generados. Los marcados con 🇪🇸 están por ahora solo en español: en los demás idiomas aparecen con la etiqueta «Solo en español» y se juegan en español.
 
 | Caso | Dificultad | Tiempo | Lo que lo hace distinto |
 |---|---|---|---|
@@ -63,6 +63,10 @@ Además de los casos generados, hay nueve casos con historia propia, en los cuat
 | 🗼 *Faro de Punta Negra* | Experto | 60 min | Isla aislada por la tormenta: el ritmo de la luz del faro, una cámara de fototrampeo y el libro del farero |
 | 🤖 *Código Medianoche* | Experto | 75 min | La IA de la empresa es testigo: sus grabaciones de voz y el sistema de extinción de la sala de servidores |
 | 📼 *Cinta VHS, 1987* | Leyenda | 90 min | Caso archivado que se reabre: ADN nuevo de muestras de 1987, la cinta de vídeo de una verbena y las mentiras de seis testigos |
+| 🚂 *Último tren a Coruña* 🇪🇸 | Novato | 25 min | Un joyero muerto en el coche cama durante los túneles: la cámara del pasillo, una huella en la botella y un aviso de la policía portuguesa |
+| ♟️ *Jaque mate* 🇪🇸 | Detective | 40 min | Veneno en la infusión de la campeona: el tablero electrónico registra quién paró los relojes, y su libreta está cifrada |
+| 🪁 *Viento de levante* 🇪🇸 | Experto | 60 min | Kitesurf en Tarifa: un quick release relleno de resina y un reloj GPS que «navega» 45 minutos sin moverse de una boya |
+| 🏔️ *Ventisca en el refugio* 🇪🇸 | Leyenda | 95 min | Refugio aislado por la nieve: la hora a la que dejó de nevar data las huellas, y las botas del botero dicen de quién son |
 
 ## Realidad aumentada
 
@@ -161,7 +165,7 @@ server/store.ts          Upstash Redis por REST con compare-and-set, o memoria
 src/game/types.ts        Tipos compartidos cliente/servidor
 src/game/engine.ts       Estado de tareas, pistas, ayudas, cronología, validación de casos
 src/game/score.ts        Puntuación por rol y distinciones
-src/game/cases/          Casos escritos a mano (tutorial y los ocho de la fase 5)
+src/game/cases/          Casos escritos a mano (tutorial, fase 5 y los nuevos solo en español)
 src/game/gen/            Generador de casos con semilla
   skeleton.ts            Lógica neutra: culpable único, coartadas, pruebas por rol
   render.ts              Esqueleto → caso jugable

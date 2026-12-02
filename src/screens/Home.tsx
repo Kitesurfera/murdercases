@@ -148,6 +148,8 @@ function CasesTab() {
       const c = buildCase(ref, lang);
       if (c) out.push({ ref, c, solved: solvedIds.has(ref.id), isNew: false });
     }
+    // Los escritos a mano, de más fácil a más difícil (el tutorial, primero).
+    out.sort((x, y) => x.c.difficulty - y.c.difficulty || x.c.minutes - y.c.minutes);
     for (const a of assigned) {
       const c = buildCase(a.ref, lang);
       if (c) out.push({ ref: a.ref, c, from: a.from, solved: solvedIds.has(a.ref.id), isNew: !solvedIds.has(a.ref.id) });
@@ -200,6 +202,7 @@ function CasesTab() {
             </div>
             <div className="folder-tags">
               {it.c.tutorial && <span className="tag tag-tutorial">{s.cases.tutorial}</span>}
+              {it.c.onlyLang && it.c.onlyLang !== lang && <span className="tag tag-lang">🇪🇸 {s.cases.onlyEs}</span>}
               {it.isNew && <span className="tag tag-new">{s.cases.new}</span>}
               {it.solved && <span className="tag tag-solved">✔ {s.cases.solved}</span>}
             </div>
@@ -273,6 +276,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
           <span>👥 {s.cases.players}</span>
         </div>
         <p className="place">📍 {c.place}</p>
+        {c.onlyLang && c.onlyLang !== lang && <p className="muted small">🇪🇸 {s.cases.onlyEs}</p>}
         {fromTitle && <p className="muted small">↳ {f(s.cases.fromCase, { title: fromTitle })}</p>}
         <div className="paper intro">
           {c.intro.map((p, i) => (

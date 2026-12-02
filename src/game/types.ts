@@ -327,6 +327,8 @@ export interface Case {
   minutes: number;
   tutorial?: boolean;
   generated?: boolean;
+  /** Caso escrito en un solo idioma (aún sin traducir): en los demás se juega en ese. */
+  onlyLang?: Lang;
   intro: string[];
   roleBriefs: Record<RoleId, string>;
   victim: Person;

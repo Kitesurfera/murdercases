@@ -40,6 +40,8 @@ describe('casos escritos a mano', () => {
         }
         // Las pistas del tablón con hora alimentan la cronología
         expect(c.timelineTask && c.tasks.some((t) => t.id === c.timelineTask)).toBe(true);
+        // La hora de la muerte se marca en la cronología
+        expect(Object.values(c.clues).filter((x) => x.tod && typeof x.time === 'number').length).toBe(1);
         expect(JSON.stringify(c)).not.toMatch(/undefined|\[object /);
       }
       expect(UPCOMING.some((u) => u.id === ref.id)).toBe(false);

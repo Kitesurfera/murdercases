@@ -4,6 +4,10 @@ import { carnaval } from './cases/carnaval.js';
 import { chefCocina } from './cases/chefCocina.js';
 import { codigoMedianoche } from './cases/codigoMedianoche.js';
 import { vhs1987 } from './cases/vhs1987.js';
+import { ultimoTren } from './cases/ultimoTren.js';
+import { jaqueMate } from './cases/jaqueMate.js';
+import { vientoLevante } from './cases/vientoLevante.js';
+import { ventisca } from './cases/ventisca.js';
 import { funcionContinuar } from './cases/funcionContinuar.js';
 import { puntaNegra } from './cases/puntaNegra.js';
 import { sala12 } from './cases/sala12.js';
@@ -20,6 +24,11 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'punta-negra': puntaNegra,
   'codigo-medianoche': codigoMedianoche,
   'vhs-1987': vhs1987,
+  // Solo en español por ahora
+  'ultimo-tren': ultimoTren,
+  'jaque-mate': jaqueMate,
+  'viento-levante': vientoLevante,
+  ventisca: ventisca,
 };
 
 const cache = new Map<string, Case>();
