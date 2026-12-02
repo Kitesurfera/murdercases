@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 import ascensor7 from './ascensor-7.js';
 import belenista1 from './belenista-1.js';
+import belenista2 from './belenista-2.js';
 import carnaval from './carnaval.js';
 import chefCocina from './chef-cocina.js';
 import codigoMedianoche from './codigo-medianoche.js';
@@ -23,6 +24,7 @@ import vientoLevante from './viento-levante.js';
 const dicts: Record<string, Dict> = {
   "ascensor-7": ascensor7,
   "belenista-1": belenista1,
+  "belenista-2": belenista2,
   "carnaval": carnaval,
   "chef-cocina": chefCocina,
   "codigo-medianoche": codigoMedianoche,

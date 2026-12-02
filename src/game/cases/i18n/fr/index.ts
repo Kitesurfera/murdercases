@@ -1,6 +1,7 @@
 // Diccionarios del francés para los casos escritos a mano (se carga entero al elegir el idioma).
 import type { Dict } from '../../../i18n.js';
 import belenista1 from './belenista-1.js';
+import belenista2 from './belenista-2.js';
 import jaqueMate from './jaque-mate.js';
 import relojero1 from './relojero-1.js';
 import relojero2 from './relojero-2.js';
@@ -13,6 +14,7 @@ import vientoLevante from './viento-levante.js';
 
 const dicts: Record<string, Dict> = {
   "belenista-1": belenista1,
+  "belenista-2": belenista2,
   "jaque-mate": jaqueMate,
   "relojero-1": relojero1,
   "relojero-2": relojero2,
