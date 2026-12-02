@@ -22,6 +22,9 @@ import { belenista1 } from './cases/belenista1.js';
 import { belenista2 } from './cases/belenista2.js';
 import { belenista3 } from './cases/belenista3.js';
 import { belenista4 } from './cases/belenista4.js';
+import { cupido1 } from './cases/cupido1.js';
+import { cupido2 } from './cases/cupido2.js';
+import { cupido3 } from './cases/cupido3.js';
 import { generateCase } from './gen/index.js';
 import { dictFor, localizeCase, onDicts } from './i18n.js';
 
@@ -51,6 +54,9 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'belenista-2': belenista2,
   'belenista-3': belenista3,
   'belenista-4': belenista4,
+  'cupido-1': cupido1,
+  'cupido-2': cupido2,
+  'cupido-3': cupido3,
 };
 
 /** Idiomas que cada caso trae escritos en su propio archivo (el resto sale de los diccionarios). */
@@ -68,6 +74,9 @@ const NATIVE: Record<string, readonly Lang[]> = {
   'belenista-2': ['es'],
   'belenista-3': ['es'],
   'belenista-4': ['es'],
+  'cupido-1': ['es'],
+  'cupido-2': ['es'],
+  'cupido-3': ['es'],
 };
 const NATIVE_DEFAULT: readonly Lang[] = ['es', 'en', 'fr', 'pt'];
 

@@ -162,6 +162,13 @@ const es = {
       newClue: 'Nueva pista para el expediente del Belenista',
       done: 'Campaña cerrada: el Belenista pasará los Reyes entre rejas.',
     },
+    cupido: {
+      name: 'Las flechas de Cupido',
+      pitch: 'Especial de San Valentín. Tres crímenes y, en cada escena, una carta de amor escrita a mano en un sobre rojo. Alguien vende soluciones para corazones rotos.',
+      dossier: 'Expediente de Cupido',
+      newClue: 'Nueva pista para el expediente de Cupido',
+      done: 'Campaña cerrada: Cupido se ha quedado sin flechas.',
+    },
   },
   settings: {
     language: 'Idioma',
@@ -587,6 +594,13 @@ const en: Strings = {
       newClue: 'New clue for the Nativity Maker’s file',
       done: 'Campaign closed: the Nativity Maker will spend Epiphany behind bars.',
     },
+    cupido: {
+      name: 'Cupid’s Arrows',
+      pitch: 'Valentine’s special. Three murders and, at every scene, a handwritten love letter in a red envelope. Someone is selling solutions for broken hearts.',
+      dossier: 'Cupid’s file',
+      newClue: 'New clue for Cupid’s file',
+      done: 'Campaign closed: Cupid has run out of arrows.',
+    },
   },
   settings: {
     language: 'Language',
@@ -1009,6 +1023,13 @@ const fr: Strings = {
       dossier: 'Dossier du Santonnier',
       newClue: 'Nouvel indice pour le dossier du Santonnier',
       done: 'Campagne close : le Santonnier passera l’Épiphanie derrière les barreaux.',
+    },
+    cupido: {
+      name: 'Les flèches de Cupidon',
+      pitch: 'Spécial Saint-Valentin. Trois crimes et, sur chaque scène, une lettre d’amour écrite à la main dans une enveloppe rouge. Quelqu’un vend des solutions pour cœurs brisés.',
+      dossier: 'Dossier Cupidon',
+      newClue: 'Nouvel indice pour le dossier Cupidon',
+      done: 'Campagne close : Cupidon n’a plus de flèches.',
     },
   },
   settings: {
@@ -1433,6 +1454,13 @@ const pt: Strings = {
       newClue: 'Nova pista para o dossiê do Presepista',
       done: 'Campanha encerrada: o Presepista vai passar o Dia de Reis atrás das grades.',
     },
+    cupido: {
+      name: 'As flechas de Cupido',
+      pitch: 'Especial de Dia dos Namorados. Três crimes e, em cada cena, uma carta de amor escrita à mão num envelope vermelho. Alguém vende soluções para corações partidos.',
+      dossier: 'Dossiê de Cupido',
+      newClue: 'Nova pista para o dossiê de Cupido',
+      done: 'Campanha encerrada: Cupido ficou sem flechas.',
+    },
   },
   settings: {
     language: 'Idioma',
@@ -1856,6 +1884,13 @@ const it: Strings = {
       newClue: 'Nuovo indizio per il fascicolo del Presepista',
       done: 'Campagna chiusa: il Presepista passerà l’Epifania dietro le sbarre.',
     },
+    cupido: {
+      name: 'Le frecce di Cupido',
+      pitch: 'Speciale di San Valentino. Tre delitti e, su ogni scena, una lettera d’amore scritta a mano in una busta rossa. Qualcuno vende soluzioni per cuori spezzati.',
+      dossier: 'Fascicolo di Cupido',
+      newClue: 'Nuovo indizio per il fascicolo di Cupido',
+      done: 'Campagna chiusa: Cupido è rimasto senza frecce.',
+    },
   },
   settings: {
     language: 'Lingua',
@@ -2278,6 +2313,13 @@ const de: Strings = {
       dossier: 'Akte des Krippenbauers',
       newClue: 'Neuer Hinweis für die Akte des Krippenbauers',
       done: 'Kampagne abgeschlossen: Der Krippenbauer verbringt den Dreikönigstag hinter Gittern.',
+    },
+    cupido: {
+      name: 'Amors Pfeile',
+      pitch: 'Valentinstagsspecial. Drei Morde und an jedem Tatort ein handgeschriebener Liebesbrief in einem roten Umschlag. Jemand verkauft Lösungen für gebrochene Herzen.',
+      dossier: 'Akte Amor',
+      newClue: 'Neuer Hinweis für die Akte Amor',
+      done: 'Kampagne abgeschlossen: Amor sind die Pfeile ausgegangen.',
     },
   },
   settings: {

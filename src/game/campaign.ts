@@ -21,6 +21,7 @@ export interface CampaignDef {
 
 export const CAMPAIGNS: readonly CampaignDef[] = [
   { id: 'belenista', emoji: '⭐', chapters: ['belenista-1', 'belenista-2', 'belenista-3', 'belenista-4'], season: { from: [12, 1], to: [1, 7] } },
+  { id: 'cupido', emoji: '💘', chapters: ['cupido-1', 'cupido-2', 'cupido-3'], season: { from: [2, 1], to: [2, 15] } },
   { id: 'relojero', emoji: '🕰️', chapters: ['relojero-1', 'relojero-2', 'relojero-3', 'relojero-4', 'relojero-5'] },
 ];
 
