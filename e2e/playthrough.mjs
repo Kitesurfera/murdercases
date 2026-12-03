@@ -701,7 +701,7 @@ try {
   await A.goto(BASE);
   await A.locator('.archive[data-archive="2"]').waitFor();
   assert(!(await A.locator('.folders .folder', { hasText: 'Ascensor 7' }).count()), 'el tutorial resuelto ya no está en la lista');
-  await A.locator('.folders .folder', { hasText: buildCase(after.assigned[0].ref, 'es').title }).waitFor();
+  await A.locator(`.folders .folder[data-case="${after.assigned[0].ref.id}"]`).waitFor();
   await A.locator('.archive > summary').click();
   await A.locator('.archive-row[data-case="ascensor-7"]').scrollIntoViewIfNeeded();
   await shot(A, 'archivo');

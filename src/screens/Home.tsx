@@ -220,7 +220,7 @@ function CasesTab() {
       <h2 className="section">{s.cases.available}</h2>
       <div className="folders">
         {shown.map((it) => (
-          <button key={it.ref.id} className="folder" onClick={() => setOpen(it)}>
+          <button key={it.ref.id} className="folder" data-case={it.ref.id} onClick={() => setOpen(it)}>
             <div className="folder-tab">
               {s.cases.file} {it.ref.gen ? it.ref.id.slice(4, 9).toUpperCase() : fileNo(it.ref.id)}
             </div>
