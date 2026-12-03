@@ -1,6 +1,11 @@
 // Diccionarios del alemán para los casos escritos a mano (se carga entero al elegir el idioma).
 import type { Dict } from '../../../i18n.js';
 import ascensor7 from './ascensor-7.js';
+import barcelona1 from './barcelona-1.js';
+import barcelona2 from './barcelona-2.js';
+import barcelona3 from './barcelona-3.js';
+import barcelona4 from './barcelona-4.js';
+import barcelona5 from './barcelona-5.js';
 import belenista1 from './belenista-1.js';
 import belenista2 from './belenista-2.js';
 import belenista3 from './belenista-3.js';
@@ -15,6 +20,7 @@ import europa1 from './europa-1.js';
 import europa2 from './europa-2.js';
 import europa3 from './europa-3.js';
 import europa4 from './europa-4.js';
+import europa5 from './europa-5.js';
 import funcionContinuar from './funcion-continuar.js';
 import jaqueMate from './jaque-mate.js';
 import puntaNegra from './punta-negra.js';
@@ -32,6 +38,11 @@ import vientoLevante from './viento-levante.js';
 
 const dicts: Record<string, Dict> = {
   "ascensor-7": ascensor7,
+  "barcelona-1": barcelona1,
+  "barcelona-2": barcelona2,
+  "barcelona-3": barcelona3,
+  "barcelona-4": barcelona4,
+  "barcelona-5": barcelona5,
   "belenista-1": belenista1,
   "belenista-2": belenista2,
   "belenista-3": belenista3,
@@ -46,6 +57,7 @@ const dicts: Record<string, Dict> = {
   "europa-2": europa2,
   "europa-3": europa3,
   "europa-4": europa4,
+  "europa-5": europa5,
   "funcion-continuar": funcionContinuar,
   "jaque-mate": jaqueMate,
   "punta-negra": puntaNegra,
