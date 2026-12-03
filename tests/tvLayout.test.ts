@@ -1,44 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { boardGrid, clueMs, notePages, noteSize, roundedPath, stringRoute } from '../src/lib/tvLayout';
+import { boardGap, boardLayout, clueMs, noteSize, roundedPath, stringRoute } from '../src/lib/tvLayout';
 import { isPhone, isSmartTv, isTablet, stageFor } from '../src/lib/tvDevice';
-
-const note = (n: number) => ({ clue: { text: 'x'.repeat(n) } });
 
 describe('tablón de la tele', () => {
   it('elige la letra según lo larga que sea la pista', () => {
     expect([60, 150, 200, 300, 700].map((n) => noteSize('x'.repeat(n)))).toEqual(['xl', 'l', 'm', 's', 'xs']);
   });
 
-  it('reparte las notas en páginas de 3×2 huecos; las larguísimas ocupan dos', () => {
-    expect(notePages([]).length).toBe(0);
-    expect(notePages(Array.from({ length: 13 }, () => note(80))).map((p) => p.length)).toEqual([6, 6, 1]);
-    // Dos anchas + dos normales llenan una página; una tercera ancha pasa a la siguiente.
-    const mix = [note(700), note(80), note(700), note(80), note(700), note(80)];
-    const pages = notePages(mix);
-    expect(pages.map((p) => p.length)).toEqual([4, 2]);
-    for (const p of pages) {
-      const wide = p.filter((x) => noteSize(x.clue.text) === 'xs').length;
-      expect(wide).toBeLessThanOrEqual(2);
-      expect(p.length + wide).toBeLessThanOrEqual(6);
+  it('todas las pistas caben en una sola página, sin pasar páginas', () => {
+    const area = { w: 1330, h: 560 };
+    for (let n = 1; n <= 40; n++) {
+      const l = boardLayout(n, area);
+      // Todas caben (la grande cuenta por cuatro) y ningún hueco se sale del tablón.
+      expect(l.cols * l.rows).toBeGreaterThanOrEqual(n + (l.big ? 3 : 0));
+      expect(l.cols * l.cellW + (l.cols - 1) * l.gap).toBeLessThanOrEqual(area.w + 0.01);
+      expect(l.rows * l.cellH + (l.rows - 1) * l.gap).toBeLessThanOrEqual(area.h + 0.01);
+      expect(l.cellW).toBeGreaterThan(0);
+      expect(l.cellH).toBeGreaterThan(0);
+      // Siempre queda pasillo para los hilos.
+      expect(l.gap).toBeGreaterThanOrEqual(20);
     }
-    // Ninguna nota se pierde ni cambia de orden.
-    expect(pages.flat()).toEqual(mix);
+  });
+
+  it('con pocas pistas, notas grandes; con muchas, la última en grande y el resto pequeñas', () => {
+    const area = { w: 1330, h: 560 };
+    expect(boardLayout(6, area)).toMatchObject({ cols: 3, rows: 2, big: false, compact: false });
+    expect(boardLayout(4, area)).toMatchObject({ cols: 2, rows: 2, big: false });
+    const many = boardLayout(20, area);
+    expect(many.big).toBe(true);
+    expect(many.compact).toBe(true);
+    // Las pequeñas siguen siendo legibles: unos 190×110 px del escenario como poco.
+    expect(many.cellW).toBeGreaterThan(170);
+    expect(many.cellH).toBeGreaterThan(100);
+    expect(boardGap(4)).toBeGreaterThan(boardGap(20));
+  });
+
+  it('en una pantalla de pie el tablón usa menos columnas y más filas', () => {
+    const l = boardLayout(12, { w: 1100, h: 1250 });
+    expect(l.rows).toBeGreaterThan(l.cols);
   });
 
   it('la pista nueva se queda en grande entre 6,5 y 14 segundos', () => {
     expect(clueMs('corta')).toBe(6500);
     expect(clueMs('x'.repeat(120))).toBe(3500 + 120 * 45);
     expect(clueMs('x'.repeat(900))).toBe(14000);
-  });
-
-  it('en pantallas más altas (iPad) caben más filas; de pie, dos columnas', () => {
-    expect(boardGrid({ h: 1080, portrait: false })).toEqual({ cols: 3, rows: 2 });
-    expect(boardGrid({ h: 1334, portrait: false })).toEqual({ cols: 3, rows: 3 });
-    expect(boardGrid({ h: 1727, portrait: true })).toEqual({ cols: 2, rows: 3 });
-    expect(boardGrid({ h: 2000, portrait: true })).toEqual({ cols: 2, rows: 4 });
-    // 3×3: nueve normales por página; de pie, 2×3: seis, y una ancha ocupa una fila entera.
-    expect(notePages(Array.from({ length: 13 }, () => note(80)), 3, 3).map((p) => p.length)).toEqual([9, 4]);
-    expect(notePages([note(700), note(80), note(80), note(700), note(80)], 2, 3).map((p) => p.length)).toEqual([4, 1]);
   });
 
   it('los hilos de la primera fila suben recto al pasillo y van a su sospechoso', () => {

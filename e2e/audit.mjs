@@ -18,6 +18,8 @@ const VIEWPORTS = {
   i15: { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true },
   max: { viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true },
   land: { viewport: { width: 852, height: 393 }, isMobile: true, hasTouch: true },
+  // Portátil o monitor: la portada, la sala y la partida a lo ancho.
+  laptop: { viewport: { width: 1366, height: 768 } },
 };
 const only = process.env.VIEWPORTS?.split(',');
 
@@ -244,7 +246,7 @@ try {
     await check(page, vp, '13-radio');
     await page.getByRole('button', { name: S.play.accuse }).click();
     await check(page, vp, '14-acusar');
-    await page.locator('.play-head .icon-btn').click();
+    await page.locator('.play-head .icon-btn:not(.music-btn)').click();
     await check(page, vp, '15-equipo');
     await page.locator('.sheet .icon-btn').click();
 

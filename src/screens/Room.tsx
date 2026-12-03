@@ -110,9 +110,9 @@ export function Room({ code }: { code: string }) {
   );
 }
 
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="app">
+    <div className={`app${wide ? ' wide' : ''}`}>
       <header className="mini-head" onClick={() => navigate('/')}>
         <Siren />
         <span className="brand-sm">{useT().s.brand}</span>
@@ -209,8 +209,10 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
   };
 
   return (
-    <Shell>
+    <Shell wide>
       <div className="lobby">
+        {/* En pantallas anchas: el caso y la invitación a la izquierda; equipo, roles y empezar a la derecha. */}
+        <div className="lobby-side">
         <div className="lobby-case">
           <span className="big-emoji">{c.emoji}</span>
           <div>
@@ -250,7 +252,9 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
         </Sheet>
         {isLocalhost && <p className="notice">{s.lobby.localhost}</p>}
         {storage === 'memory' && !isLocalhost && !/^\d+\./.test(location.hostname) && <p className="notice">{s.lobby.memory}</p>}
+        </div>
 
+        <div className="lobby-main">
         <h2 className="section">{f(s.lobby.team, { n: state.players.length })}</h2>
         <ul className="players">
           {state.players.map((p) => (
@@ -351,6 +355,7 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
           <button className="btn btn-primary btn-big btn-block" disabled={state.players.length < MIN_PLAYERS} onClick={() => run(act({ type: 'start' }))}>
             🚨 {s.lobby.start}
           </button>
+        </div>
         </div>
       </div>
     </Shell>

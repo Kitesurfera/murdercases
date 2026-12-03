@@ -1,6 +1,6 @@
-// Tablón de la tele (escenario de 1920×1080): sospechosos arriba, notas por páginas que pasan solas y
-// los hilos rojos que tiende el equipo desde cada pista hasta su sospechoso. Nada se sale ni hay que
-// desplazarse: lo que no cabe va a otra página.
+// Tablón de la tele (escenario de 1920×1080): sospechosos arriba, todas las pistas a la vez debajo (encogen
+// según cuántas haya y la última va en grande) y los hilos rojos que tiende el equipo desde cada pista hasta
+// su sospechoso. Nada se sale ni hay que desplazarse ni pasar páginas.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boardClues, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
 import { formatClock } from '../game/gen';
@@ -9,7 +9,7 @@ import { formatDuration, useT } from '../i18n';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { radioLine } from './Play';
 import { fitText, onFontsReady, type Stage } from '../lib/tvDevice';
-import { boardGrid, notePages, noteSize, roundedPath, stringRoute, type Pt } from '../lib/tvLayout';
+import { boardLayout, noteSize, roundedPath, stringRoute, type Pt } from '../lib/tvLayout';
 
 /** Páginas que pasan solas cada `ms`; vuelve a la primera cuando cambia `reset`. */
 export function useAutoPage(total: number, ms: number, reset: unknown): [number, number] {
@@ -48,27 +48,53 @@ interface Line {
 export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: Stage }) {
   const { s } = useT();
   const scale = stage.k;
-  const { cols, rows } = boardGrid(stage);
+  // Todas las pistas, de la más nueva a la más vieja, en una sola página.
   const all = boardClues(c, state).slice().reverse();
+  const n = all.length;
+  // Con muchas pistas, las fichas de los sospechosos se tumban para dejar más sitio a las notas.
+  const dense = n > 12;
   const pins = state.pins ?? {};
-  const paged = notePages(all, cols, rows);
-  const [page, pages] = useAutoPage(paged.length, 14000, all.length);
-  const shown = paged[page] ?? [];
   const player = (id: string) => state.players.find((p) => p.id === id);
   const counts: Record<string, number> = {};
   for (const sid of Object.values(pins)) counts[sid] = (counts[sid] ?? 0) + 1;
 
-  // Hilos: de la chincheta de cada nota visible a la ficha de su sospechoso, por los pasillos que dejan
-  // las notas (entre filas, entre columnas y bajo las fichas) para no tapar el texto. En px del escenario.
+  // El hueco de las notas se mide (en px del escenario) y con él se eligen columnas y filas.
   const root = useRef<HTMLDivElement>(null);
+  const [area, setArea] = useState({ w: Math.max(600, stage.w - 640), h: Math.max(300, stage.h - (dense ? 380 : 470)) });
+  useLayoutEffect(() => {
+    const g = root.current?.querySelector<HTMLElement>('.tv-notes-grid');
+    if (!g) return;
+    const cs = getComputedStyle(g);
+    const w = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (w > 0 && h > 0 && (Math.abs(w - area.w) > 2 || Math.abs(h - area.h) > 2)) setArea({ w, h });
+  });
+  const lay = boardLayout(n, area);
+
   const [lines, setLines] = useState<Line[]>([]);
   const pinKey = JSON.stringify(pins);
-  const pageKey = shown.map((b) => b.clue.id).join();
+  const boardKey = `${all.map((b) => b.clue.id).join()}|${lay.cols}x${lay.rows}|${lay.big}`;
   useLayoutEffect(() => {
-    const fit = () => root.current && fitText(root.current.querySelectorAll<HTMLElement>('.tv-note p'), 15);
+    const fit = () => {
+      if (!root.current) return;
+      for (const p of root.current.querySelectorAll<HTMLElement>('.tv-note p')) {
+        p.style.webkitLineClamp = '';
+        p.classList.remove('clamp');
+        fitText([p], p.closest('.compact') ? 13 : 15);
+        // Si ni con la letra más pequeña cabe, se corta en la última línea entera con «…».
+        if (p.classList.contains('clip')) {
+          p.classList.remove('clip');
+          const lh = parseFloat(getComputedStyle(p).lineHeight) || 18;
+          p.style.webkitLineClamp = String(Math.max(1, Math.floor((p.clientHeight + 1) / lh)));
+          p.classList.add('clamp');
+        }
+      }
+    };
     fit();
     return onFontsReady(fit);
-  }, [pageKey, stage.w, stage.h]);
+  }, [boardKey, stage.w, stage.h]);
+  // Hilos: de la chincheta de cada nota a la ficha de su sospechoso, por los pasillos que dejan las notas
+  // (entre filas, entre columnas y bajo las fichas) para no tapar el texto. En px del escenario.
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -105,7 +131,7 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
       const rowGaps = rowTops.map((t) => t - rGap / 2);
       const channel = (Y(strip.getBoundingClientRect().bottom) + rowTops[0]) / 2 - 3;
       const out: Line[] = [];
-      for (const b of shown) {
+      for (const b of all) {
         const sid = pins[b.clue.id];
         if (!sid) continue;
         const note = el.querySelector(`[data-note="${b.clue.id}"]`);
@@ -114,11 +140,12 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
         if (!note || !pin || !card) continue;
         const a = pin.getBoundingClientRect();
         const z = card.getBoundingClientRect();
-        const n = note.getBoundingClientRect();
-        const mid = Y(n.top + n.height / 2);
+        const nb = note.getBoundingClientRect();
+        // La fila es la de arriba de la nota (la grande ocupa dos y sale por la primera).
+        const topY = Y(nb.top) + 2;
         let row = 0;
         rowTops.forEach((t, i) => {
-          if (mid >= t) row = i;
+          if (topY >= t - rGap / 2) row = i;
         });
         const start = { x: X(a.left + a.width / 2), y: Y(a.top + a.height / 2) };
         const end = { x: X(z.left + z.width / 2), y: Y(z.bottom) - 4 };
@@ -135,13 +162,13 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
       clearTimeout(t);
       off();
     };
-  }, [pageKey, pinKey, scale, stage.w, stage.h]);
+  }, [boardKey, pinKey, scale, stage.w, stage.h]);
 
   return (
-    <div className="tv-cork" ref={root}>
+    <div className={`tv-cork${dense ? ' dense' : ''}`} ref={root} data-notes={n}>
       <div className="tv-suspects">
         <div className="tv-suspect victim">
-          <Mugshot person={c.victim} victim label={c.victim.name} size={104} />
+          <Mugshot person={c.victim} victim label={c.victim.name} size={dense ? 72 : 104} />
           <b>{c.victim.name}</b>
           <span className="tv-sus-tag">✝ {s.play.victim}</span>
         </div>
@@ -149,7 +176,7 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
           const m = state.marks[x.id];
           return (
             <div key={x.id} className={`tv-suspect mark-${m ?? 'none'}`} data-suspect={x.id}>
-              <Mugshot person={x} label={x.name} size={104} marked={m} />
+              <Mugshot person={x} label={x.name} size={dense ? 72 : 104} marked={m} />
               <b>{x.name}</b>
               <span className={`tv-sus-tag mark mark-${m ?? 'none'}`}>{m === 'cleared' ? s.play.cleared : m === 'suspect' ? s.play.suspect : s.play.unmarked}</span>
               {counts[x.id] ? (
@@ -164,18 +191,26 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
       {all.length === 0 ? (
         <p className="tv-empty">{s.play.emptyBoard}</p>
       ) : (
-        <div className="tv-notes-grid" data-page={page} style={{ ['--cols' as string]: cols, ['--rows' as string]: rows }}>
-          {shown.map(({ clue, task, by }, i) => {
+        <div
+          className="tv-notes-grid"
+          data-cols={lay.cols}
+          data-rows={lay.rows}
+          style={{ ['--cols' as string]: lay.cols, ['--rows' as string]: lay.rows, gap: `${lay.gap}px` }}
+        >
+          {all.map(({ clue, task, by }, i) => {
             const p = player(by);
             const sid = pins[clue.id];
+            const big = lay.big && i === 0;
+            const size = big || !lay.compact ? noteSize(clue.text) : 'c';
             return (
               <div
                 key={clue.id}
-                className={`tv-note size-${noteSize(clue.text)} ${sid ? 'strung' : ''}`}
+                className={`tv-note size-${size}${big ? ' featured' : ''}${lay.compact && !big ? ' compact' : ''}${sid ? ' strung' : ''}`}
                 data-note={clue.id}
-                style={{ ['--rot' as string]: `${(((page * 6 + i) * 37) % 5) - 2}deg`, ['--pc' as string]: p ? PLAYER_COLORS[p.color] : '#999' }}
+                style={{ ['--rot' as string]: `${((i * 37) % 5) - 2}deg`, ['--pc' as string]: p ? PLAYER_COLORS[p.color] : '#999' }}
               >
                 <i className="pin" />
+                {big && <span className="tv-note-latest">★ {s.tv.latest}</span>}
                 <p>{clue.text}</p>
                 <span className="tv-note-by" title={s.roles[task.role]}>
                   <RoleIcon role={task.role} /> {p?.name ?? '?'}
@@ -201,7 +236,6 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
           </g>
         ))}
       </svg>
-      <PageDots page={page} pages={pages} />
     </div>
   );
 }

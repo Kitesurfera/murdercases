@@ -16,7 +16,7 @@ import { hasVoiceFor, speak, speechSupported } from '../lib/voice';
 import { NARRATOR } from '../lib/narration';
 import { createLocalRoom, isLocalCode, loadLocalRoom } from '../lib/localRoom';
 import { ensureCaseLang } from '../lib/caseDicts';
-import { isTablet } from '../lib/tvDevice';
+import { isPhone, isTablet, setTvDevice } from '../lib/tvDevice';
 import { ScreenChoice, setScreenUse } from '../ui/ScreenChoice';
 
 type Tab = 'cases' | 'campaigns' | 'achievements' | 'settings';
@@ -148,6 +148,20 @@ function JoinBox() {
           {s.join.go}
         </button>
       </div>
+      {/* Portátil o tele que no se reconoce sola: puede hacer de tablón sin pasar por la cuenta. */}
+      {!isPhone() && !isTablet() && (
+        <button
+          type="button"
+          className="btn btn-link joinbox-tv"
+          data-act="home-as-tv"
+          onClick={() => {
+            setTvDevice(true);
+            navigate(code.length === 4 ? `/tv/${code}` : '/tv', true);
+          }}
+        >
+          {s.auth.asTv}
+        </button>
+      )}
     </form>
   );
 }
@@ -207,8 +221,11 @@ function CasesTab() {
     <>
       <OfflineBanner />
       <ResumeBanner />
-      <JoinBox />
-      <SeasonBanner />
+      {/* En pantallas anchas, unirse y el aviso de temporada van en la misma fila. */}
+      <div className="cases-top">
+        <JoinBox />
+        <SeasonBanner />
+      </div>
       <div className="chips" role="tablist">
         {([0, 1, 2, 3, 4] as const).map((d) => (
           <button key={d} role="tab" aria-selected={filter === d} className={`chip ${filter === d ? 'active' : ''}`} onClick={() => setFilter(d)}>
@@ -399,9 +416,11 @@ function CampaignsTab() {
     <>
       <OfflineBanner />
       <p className="campaigns-intro">{s.campaign.intro}</p>
-      {active.map(({ def, items }) => (
-        <CampaignCard key={def.id} def={def} chapters={items} onOpen={setOpen} />
-      ))}
+      <div className="campaign-grid">
+        {active.map(({ def, items }) => (
+          <CampaignCard key={def.id} def={def} chapters={items} onOpen={setOpen} />
+        ))}
+      </div>
       {closed.length > 0 && (
         <details className="archive" data-archive={closed.length}>
           <summary>
@@ -410,9 +429,11 @@ function CampaignsTab() {
             </span>
             <span>{f(s.campaign.archived, { n: closed.length })}</span>
           </summary>
-          {closed.map(({ def, items }) => (
-            <CampaignCard key={def.id} def={def} chapters={items} onOpen={setOpen} />
-          ))}
+          <div className="campaign-grid">
+            {closed.map(({ def, items }) => (
+              <CampaignCard key={def.id} def={def} chapters={items} onOpen={setOpen} />
+            ))}
+          </div>
         </details>
       )}
       <CaseSheet item={open} onClose={() => setOpen(null)} />

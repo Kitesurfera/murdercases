@@ -1,5 +1,5 @@
-// Reparto del tablón de la tele (sin React, para poder probarlo): tamaño de letra de cada nota, páginas
-// del tablón, por dónde van los hilos y cuánto se queda una pista nueva en grande.
+// Reparto del tablón de la tele (sin React, para poder probarlo): tamaño de letra de cada nota, cómo caben
+// todas en el tablón, por dónde van los hilos y cuánto se queda una pista nueva en grande.
 
 /** Letra de la nota según lo larga que sea la pista: siempre cabe en su hueco y se lee desde el sofá. */
 export function noteSize(text: string): 'xl' | 'l' | 'm' | 's' | 'xs' {
@@ -7,35 +7,50 @@ export function noteSize(text: string): 'xl' | 'l' | 'm' | 's' | 'xs' {
   return n <= 110 ? 'xl' : n <= 170 ? 'l' : n <= 240 ? 'm' : n <= 320 ? 's' : 'xs';
 }
 
-/** Columnas y filas del tablón según el escenario: más filas en pantallas altas (iPad), dos columnas en vertical. */
-export function boardGrid(stage: { h: number; portrait: boolean }): { cols: number; rows: number } {
-  if (stage.portrait) return { cols: 2, rows: stage.h >= 1900 ? 4 : 3 };
-  return { cols: 3, rows: stage.h >= 1300 ? 3 : 2 };
+/** Reparto del tablón: todas las pistas a la vez, en una sola página. */
+export interface BoardLayout {
+  cols: number;
+  rows: number;
+  /** La última pista ocupa 2×2 huecos (arriba a la izquierda). */
+  big: boolean;
+  /** Separación entre notas: por ella van los hilos. */
+  gap: number;
+  /** Tamaño de cada hueco, en px del escenario. */
+  cellW: number;
+  cellH: number;
+  /** Notas pequeñas: menos relleno y letra que encoge más. */
+  compact: boolean;
 }
 
+/** Separación entre notas: menos cuantas más hay, pero siempre con sitio para que pasen los hilos. */
+export const boardGap = (n: number) => (n <= 6 ? 36 : n <= 12 ? 28 : 22);
+
 /**
- * Reparte las notas en páginas de `cols`×`rows` huecos. Las muy largas (las fichas de los interrogatorios
- * generados pasan de 700 letras) ocupan dos huecos de una fila, y como mucho va una de esas por fila.
+ * Elige columnas y filas para que quepan las `n` pistas en el hueco del tablón (`area`, en px del escenario)
+ * con las notas lo más grandes posible. Una nota se lee mejor algo apaisada (3:2), así que se mide por el lado
+ * que la limita; los huecos vacíos restan un poco para que el tablón quede lleno. Con 7 pistas o más, la
+ * última va en grande (2×2) si con eso las demás no pierden casi nada.
  */
-export function notePages<T extends { clue: { text: string } }>(items: T[], cols = 3, rows = 2): T[][] {
-  const pages: T[][] = [];
-  let cur: T[] = [];
-  let slots = 0;
-  let wide = 0;
-  for (const it of items) {
-    const w = noteSize(it.clue.text) === 'xs';
-    if (cur.length && (slots + (w ? 2 : 1) > cols * rows || (w && wide >= rows))) {
-      pages.push(cur);
-      cur = [];
-      slots = 0;
-      wide = 0;
+export function boardLayout(n: number, area: { w: number; h: number }): BoardLayout {
+  const gap = boardGap(n);
+  let best: BoardLayout | null = null;
+  let bestScore = -Infinity;
+  for (const big of n >= 7 ? [true, false] : [false]) {
+    const slots = Math.max(1, n + (big ? 3 : 0));
+    for (let cols = big ? 3 : 1; cols <= 12; cols++) {
+      const rows = Math.max(big ? 2 : 1, Math.ceil(slots / cols));
+      const cellW = (area.w - (cols - 1) * gap) / cols;
+      const cellH = (area.h - (rows - 1) * gap) / rows;
+      if (cellW <= 0 || cellH <= 0) continue;
+      const fit = Math.min(cellW, cellH * 1.5);
+      const score = fit - (cols * rows - slots) * 4 + (big ? 8 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = { cols, rows, big, gap, cellW, cellH, compact: cellW < 300 || cellH < 190 };
+      }
     }
-    cur.push(it);
-    slots += w ? 2 : 1;
-    if (w) wide++;
   }
-  if (cur.length) pages.push(cur);
-  return pages;
+  return best ?? { cols: 1, rows: 1, big: false, gap, cellW: area.w, cellH: area.h, compact: true };
 }
 
 /** Lo que se queda una pista nueva en grande: lo que tarda el narrador en leerla, entre 6,5 y 14 s. */
