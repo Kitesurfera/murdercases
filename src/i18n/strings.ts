@@ -169,6 +169,13 @@ const es = {
       newClue: 'Nueva pista para el expediente de Cupido',
       done: 'Campaña cerrada: Cupido se ha quedado sin flechas.',
     },
+    europa: {
+      name: 'Europa Express',
+      pitch: 'Cinco crímenes en cinco trenes de Europa y, en cada escena, un billete perforado con una estrella: «Ida, sin vuelta». Alguien vende billetes de ida. Atrápalo antes de la última parada.',
+      dossier: 'Expediente del Revisor',
+      newClue: 'Nueva pista para el expediente del Revisor',
+      done: 'Campaña cerrada: el Revisor se ha bajado en la última parada.',
+    },
   },
   settings: {
     language: 'Idioma',
@@ -601,6 +608,13 @@ const en: Strings = {
       newClue: 'New clue for Cupid’s file',
       done: 'Campaign closed: Cupid has run out of arrows.',
     },
+    europa: {
+      name: 'Europa Express',
+      pitch: 'Five murders on five European trains and, at every scene, a ticket punched with a star: “One way, no return.” Someone is selling one-way tickets. Catch them before the last stop.',
+      dossier: 'The Conductor’s file',
+      newClue: 'New clue for the Conductor’s file',
+      done: 'Campaign closed: the Conductor got off at the last stop.',
+    },
   },
   settings: {
     language: 'Language',
@@ -1030,6 +1044,13 @@ const fr: Strings = {
       dossier: 'Dossier Cupidon',
       newClue: 'Nouvel indice pour le dossier Cupidon',
       done: 'Campagne close : Cupidon n’a plus de flèches.',
+    },
+    europa: {
+      name: 'Europa Express',
+      pitch: 'Cinq crimes dans cinq trains d’Europe et, sur chaque scène, un billet poinçonné d’une étoile : « Aller simple, sans retour ». Quelqu’un vend des allers simples. Arrêtez-le avant le terminus.',
+      dossier: 'Dossier du Contrôleur',
+      newClue: 'Nouvel indice pour le dossier du Contrôleur',
+      done: 'Campagne close : le Contrôleur est descendu au terminus.',
     },
   },
   settings: {
@@ -1461,6 +1482,13 @@ const pt: Strings = {
       newClue: 'Nova pista para o dossiê de Cupido',
       done: 'Campanha encerrada: Cupido ficou sem flechas.',
     },
+    europa: {
+      name: 'Europa Express',
+      pitch: 'Cinco crimes em cinco comboios da Europa e, em cada cena, um bilhete picado com uma estrela: «Ida, sem volta». Alguém vende bilhetes de ida. Apanha-o antes da última paragem.',
+      dossier: 'Dossiê do Revisor',
+      newClue: 'Nova pista para o dossiê do Revisor',
+      done: 'Campanha encerrada: o Revisor saiu na última paragem.',
+    },
   },
   settings: {
     language: 'Idioma',
@@ -1891,6 +1919,13 @@ const it: Strings = {
       newClue: 'Nuovo indizio per il fascicolo di Cupido',
       done: 'Campagna chiusa: Cupido è rimasto senza frecce.',
     },
+    europa: {
+      name: 'Europa Express',
+      pitch: 'Cinque delitti su cinque treni d’Europa e, su ogni scena, un biglietto forato con una stella: «Solo andata, senza ritorno». Qualcuno vende biglietti di sola andata. Prendilo prima dell’ultima fermata.',
+      dossier: 'Fascicolo del Controllore',
+      newClue: 'Nuovo indizio per il fascicolo del Controllore',
+      done: 'Campagna chiusa: il Controllore è sceso all’ultima fermata.',
+    },
   },
   settings: {
     language: 'Lingua',
@@ -2320,6 +2355,13 @@ const de: Strings = {
       dossier: 'Akte Amor',
       newClue: 'Neuer Hinweis für die Akte Amor',
       done: 'Kampagne abgeschlossen: Amor sind die Pfeile ausgegangen.',
+    },
+    europa: {
+      name: 'Europa Express',
+      pitch: 'Fünf Morde in fünf Zügen quer durch Europa und an jedem Tatort eine Fahrkarte, mit einem Stern gelocht: «Einfache Fahrt, ohne Rückkehr». Jemand verkauft Fahrkarten ohne Rückfahrt. Fass ihn vor der Endstation.',
+      dossier: 'Akte Schaffner',
+      newClue: 'Neuer Hinweis für die Akte Schaffner',
+      done: 'Kampagne abgeschlossen: Der Schaffner ist an der Endstation ausgestiegen.',
     },
   },
   settings: {

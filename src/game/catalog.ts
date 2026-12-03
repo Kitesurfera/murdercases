@@ -25,6 +25,11 @@ import { belenista4 } from './cases/belenista4.js';
 import { cupido1 } from './cases/cupido1.js';
 import { cupido2 } from './cases/cupido2.js';
 import { cupido3 } from './cases/cupido3.js';
+import { europa1 } from './cases/europa1.js';
+import { europa2 } from './cases/europa2.js';
+import { europa3 } from './cases/europa3.js';
+import { europa4 } from './cases/europa4.js';
+import { europa5 } from './cases/europa5.js';
 import { generateCase } from './gen/index.js';
 import { dictFor, localizeCase, onDicts } from './i18n.js';
 
@@ -57,6 +62,12 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'cupido-1': cupido1,
   'cupido-2': cupido2,
   'cupido-3': cupido3,
+  // Campaña «Europa Express» (escrita en español)
+  'europa-1': europa1,
+  'europa-2': europa2,
+  'europa-3': europa3,
+  'europa-4': europa4,
+  'europa-5': europa5,
 };
 
 /** Idiomas que cada caso trae escritos en su propio archivo (el resto sale de los diccionarios). */
@@ -77,6 +88,11 @@ const NATIVE: Record<string, readonly Lang[]> = {
   'cupido-1': ['es'],
   'cupido-2': ['es'],
   'cupido-3': ['es'],
+  'europa-1': ['es'],
+  'europa-2': ['es'],
+  'europa-3': ['es'],
+  'europa-4': ['es'],
+  'europa-5': ['es'],
 };
 const NATIVE_DEFAULT: readonly Lang[] = ['es', 'en', 'fr', 'pt'];
 
