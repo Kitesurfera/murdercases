@@ -62,7 +62,7 @@ export function useRoom(code: string) {
       if (!alive) return;
       if (document.visibilityState === 'visible') {
         try {
-          const res = await fetch(`${ENDPOINT}?code=${encodeURIComponent(code)}&rev=${rev.current}`, { cache: 'no-store' });
+          const res = await fetch(`${ENDPOINT}?code=${encodeURIComponent(code)}&rev=${rev.current}&p=${encodeURIComponent(local.get().profile.playerId)}`, { cache: 'no-store' });
           const j = (await res.json()) as PollResponse;
           if (!alive) return;
           setOffline(false);

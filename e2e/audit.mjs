@@ -264,6 +264,11 @@ try {
     await tv.locator('.tv-head').waitFor();
     await check(tv, 'tv', name);
   }
+  // Tele 3: tras la reconstrucción, las puntuaciones en el escenario de la tele.
+  await tv.goto(`${BASE}/tv/${ended}`);
+  await tv.locator('[data-act="skip-finale"]').click({ timeout: 4000 }).catch(() => {});
+  await tv.locator('.tv-scores').waitFor();
+  await check(tv, 'tv', 'tv-puntuaciones');
   await tv.goto(`${BASE}/tv/${mid}`);
   await tv.locator('[data-act="tv-help"]').click();
   await tv.locator('.tv-overlay [data-tv-help]').waitFor();
@@ -279,6 +284,17 @@ try {
     await tv.locator('.tv-cast').waitFor();
     await check(tv, 'tv', 'tv-directo');
     await post({ code: mid, playerId: ME, action: { type: 'cast', taskId: null } });
+  }
+  // Tele 3: votación secreta abierta, con un sobre sellado.
+  {
+    const st = (await (await fetch(`${BASE}/api/game?code=${mid}`)).json()).state;
+    const sus = buildCase(st.caseRef, 'es').suspects[0].id;
+    await post({ code: mid, playerId: ME, action: { type: 'vote', op: 'open' } });
+    await post({ code: mid, playerId: ME, action: { type: 'vote', op: 'cast', suspectId: sus } });
+    await tv.goto(`${BASE}/tv/${mid}`);
+    await tv.locator('.tv-vote').waitFor();
+    await check(tv, 'tv', 'tv-votacion');
+    await post({ code: mid, playerId: ME, action: { type: 'vote', op: 'close' } });
   }
   await tv.goto(`${BASE}/tv`);
   await tv.locator('#tv-code').waitFor();

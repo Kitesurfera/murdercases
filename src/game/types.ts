@@ -416,7 +416,7 @@ export interface Accusation {
 
 export interface LogEntry {
   at: number;
-  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast';
+  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal';
   by?: string;
   task?: string;
   role?: RoleId;
@@ -491,6 +491,20 @@ export interface RoomState {
   tvAt?: number;
   /** Lo que un móvil está enseñando en la tele ahora mismo. */
   cast?: Cast;
+  /** Votación secreta antes de acusar (Tele 3). */
+  vote?: Vote;
+}
+
+/**
+ * Votación secreta: cada jugador vota en secreto quién cree que fue. Hasta revelarla, el servidor solo dice
+ * quién ha votado (cada móvil ve su propio voto); al revelarla, todos ven todos los votos a la vez.
+ */
+export interface Vote {
+  at: number;
+  by: string;
+  /** Jugador → sospechoso. Antes de revelar, los votos ajenos llegan como '' («ha votado»). */
+  ballots: Record<string, string>;
+  revealedAt?: number;
 }
 
 /** «Enviar a la tele»: una tarea que un jugador enseña en la tele, con lo que hace falta para seguirla. */
@@ -541,7 +555,10 @@ export type Action =
   /** Enseñar una tarea en la tele (null = quitarla), o avanzar lo que se ve: preguntas, fotograma, reproducir. */
   | { type: 'cast'; taskId: string | null; asked?: string[]; frame?: number; play?: boolean }
   /** Sugerir una pregunta en un interrogatorio en directo. */
-  | { type: 'tip'; questionId: string };
+  | { type: 'tip'; questionId: string }
+  /** Votación secreta: abrirla, votar (o cambiar el voto), revelarla ya o cerrarla. */
+  | { type: 'vote'; op: 'open' | 'reveal' | 'close' }
+  | { type: 'vote'; op: 'cast'; suspectId: string };
 
 export interface ActionRequest {
   code?: string;

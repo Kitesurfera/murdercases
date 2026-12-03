@@ -20,6 +20,7 @@ import { campaignOf, nextChapter } from '../game/campaign';
 import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
 import { ListenButton } from '../ui/Listen';
+import { PosterButton } from '../ui/PosterButton';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -561,6 +562,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
                 {s.result.playNew}
               </button>
             )}
+            <PosterButton c={c} state={state} />
             {r.solved && (
               <button className="btn btn-ghost btn-block" onClick={() => navigate('/?tab=achievements')}>
                 🎖️ {s.result.achievements}

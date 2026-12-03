@@ -34,6 +34,39 @@ export function useTvLite(): [boolean, (v: boolean) => void] {
   return [lite, set];
 }
 
+const OPENING_KEY = 'mc:tv:opening';
+
+/** Apertura de película al empezar (Tele 3): activada salvo que esta tele la haya quitado. */
+export function useTvOpening(): [boolean, (v: boolean) => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(OPENING_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const set = (v: boolean) => {
+    setOn(v);
+    try {
+      localStorage.setItem(OPENING_KEY, v ? '1' : '0');
+    } catch {
+      /* sin almacenamiento */
+    }
+  };
+  return [on, set];
+}
+
+/** Una vez por partida y aparato, aunque se recargue (la apertura, la reconstrucción). */
+export function oncePerRoom(key: string): boolean {
+  try {
+    if (sessionStorage.getItem(key)) return false;
+    sessionStorage.setItem(key, '1');
+  } catch {
+    /* sin sessionStorage: se enseña igual */
+  }
+  return true;
+}
+
 export interface Stage {
   /** Escala del escenario a la pantalla. */
   k: number;
@@ -175,7 +208,9 @@ export function useRemoteNav(root: RefObject<HTMLElement | null>, onBack?: () =>
       if (!dir || !root.current) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
-      const items = [...root.current.querySelectorAll<HTMLElement>('[data-tvnav]')].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent !== null);
+      // Con una ventana encima (ayuda, apertura, reconstrucción), las flechas solo se mueven dentro de ella.
+      const modal = [...root.current.querySelectorAll<HTMLElement>('[aria-modal="true"]')].pop();
+      const items = [...(modal ?? root.current).querySelectorAll<HTMLElement>('[data-tvnav]')].filter((el) => !(el as HTMLButtonElement).disabled && el.offsetParent !== null);
       if (!items.length) return;
       const i = items.indexOf(document.activeElement as HTMLElement);
       const next = i < 0 ? items[0] : items[(i + dir + items.length) % items.length];

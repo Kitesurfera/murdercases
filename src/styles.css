@@ -5915,3 +5915,851 @@ ol.tv-cast-rows {
 .tv-screen.portrait .tv-staged .tv-play.casting {
   grid-template-rows: minmax(0, 1fr);
 }
+
+/* ---------- Tele 3: votación secreta, apertura de película, reconstrucción, puntuaciones y cartel ---------- */
+
+/* Móvil: aviso de votación, hoja para votar y recuento */
+.vote-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 6px 12px 0;
+  padding: 8px 10px 8px 12px;
+  border-radius: 12px;
+  background: #f2c2301a;
+  border: 1px solid #f2c23080;
+  font-size: 0.9rem;
+}
+.vote-banner > span:nth-child(2) {
+  flex: 1 1 160px;
+}
+.vote-banner.revealed {
+  background: #4ad08a1a;
+  border-color: #4ad08a80;
+}
+.vote-body {
+  display: grid;
+  gap: 12px;
+}
+.vote-q {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+.vote-pick .suspect {
+  min-height: 44px;
+}
+.vote-envelopes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vote-envelopes li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  color: var(--ink-dim);
+  font-size: 0.85rem;
+}
+.vote-envelopes li.sealed {
+  border: 1px solid var(--pc);
+  color: var(--ink);
+}
+.vote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.vote-tally ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.vote-tally li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 2px solid transparent;
+}
+.vote-tally li.lead {
+  border-color: var(--red);
+}
+.vote-result {
+  font-family: var(--font-head);
+  font-size: 1.4rem;
+  letter-spacing: 0.04em;
+  margin: 0 0 8px;
+}
+.vote-row {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.vote-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.vote-bar i {
+  display: block;
+  height: 100%;
+  background: var(--red);
+}
+.vote-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.vote-who em {
+  font-style: normal;
+  font-size: 0.78rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--pc);
+}
+.vote-n {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--ink-dim);
+}
+.vote-panel {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+}
+.vote-panel p {
+  margin: 0;
+}
+
+/* Móvil: el cartel */
+.poster-sheet {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.poster-img {
+  width: min(100%, 420px);
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 12px 30px #000a;
+}
+.poster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* Tele: votación secreta (ocupa el sitio del tablón) */
+.tv-staged .tv-play.voting {
+  grid-template-columns: 1fr;
+}
+.tv-vote {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 26px 40px 30px;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 30%, #2a2112, var(--panel) 70%);
+  border: 3px solid #f2c23099;
+  animation: rise 0.4s ease-out;
+}
+.tv-vote-head {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  flex: none;
+}
+.tv-vote-head h2 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 64px;
+  letter-spacing: 0.03em;
+}
+.tv-vote-head .tv-cast-badge {
+  background: var(--tape);
+  color: var(--tape-ink);
+}
+.tv-vote-count {
+  font-family: var(--font-head);
+  font-size: 72px;
+  color: var(--tape);
+  font-variant-numeric: tabular-nums;
+}
+.tv-vote-suspects {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+  align-content: center;
+}
+.tv-vote-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 10px;
+  border-radius: 16px;
+  border: 3px solid transparent;
+  transition: border-color 0.4s, background 0.4s;
+}
+.tv-vote-col .mugshot {
+  margin: 0 auto;
+}
+.tv-vote-name {
+  font-size: 34px;
+  text-align: center;
+  line-height: 1.1;
+}
+.tv-vote-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 62px;
+}
+.tv-vote-chip {
+  font-size: 28px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: #0006;
+  border: 3px solid var(--pc);
+  animation: drop 0.5s ease-out both;
+}
+.tv-vote-n {
+  font-family: var(--font-head);
+  font-size: 40px;
+  color: var(--ink-dim);
+  animation: fade 0.4s ease-out both;
+}
+.revealed .tv-vote-col.lead {
+  border-color: var(--red);
+  background: #e0303f1f;
+}
+.revealed .tv-vote-col.lead .tv-vote-n {
+  color: var(--red);
+}
+.tv-vote-result {
+  flex: none;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-head);
+  font-size: 84px;
+  letter-spacing: 0.04em;
+  color: var(--tape);
+  animation: stamp 0.45s ease-out both;
+}
+.tv-vote-envelopes {
+  flex: none;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.tv-vote-envelopes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+.tv-vote-envelopes li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px;
+  border-radius: 14px;
+  border: 3px dashed var(--line);
+  font-size: 30px;
+}
+.tv-vote-envelopes li.sealed {
+  border: 3px solid var(--pc);
+  animation: drop 0.4s ease-out;
+}
+.tv-vote-envelopes .env {
+  font-size: 40px;
+}
+.tv-vote-envelopes p {
+  margin: 0;
+  font-size: 28px;
+}
+@keyframes drop {
+  from {
+    transform: translateY(-40px) scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* Tele: apertura de película y reconstrucción (por encima de todo, con bandas de cine) */
+.tv-opening,
+.tv-recon {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #1d1a22, #050506 75%);
+  color: var(--ink);
+  animation: fade 0.6s ease-out;
+}
+.tv-op-rain {
+  position: absolute;
+  inset: -200px 0 0;
+  background: repeating-linear-gradient(100deg, transparent 0 22px, #9fb3c814 22px 24px);
+  animation: rain 0.9s linear infinite;
+  opacity: 0.7;
+}
+@keyframes rain {
+  to {
+    transform: translate(-30px, 200px);
+  }
+}
+.tv-op-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 96px;
+  background: #000;
+  z-index: 2;
+}
+.tv-op-bar.top {
+  top: 0;
+}
+.tv-op-bar.bottom {
+  bottom: 0;
+}
+.tv-op-scene {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1700px;
+  padding: 120px 60px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  animation: fade 0.9s ease-out;
+}
+.tv-op-presents {
+  font-family: var(--font-head);
+  font-size: 64px;
+  letter-spacing: 0.4em;
+  color: #c9bfae;
+  margin: 0;
+  animation: fadeInOut 3s ease-in-out both;
+}
+@keyframes fadeInOut {
+  0% {
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.tv-op-title h1 {
+  font-family: var(--font-head);
+  font-size: 170px;
+  line-height: 0.9;
+  letter-spacing: 0.03em;
+  margin: 10px 0 18px;
+  color: var(--tape);
+  animation: zoomIn 6s ease-out both;
+}
+@keyframes zoomIn {
+  from {
+    transform: scale(1.18);
+    letter-spacing: 0.12em;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+.tv-op-emoji {
+  font-size: 120px;
+  line-height: 1;
+}
+.tv-op-emoji.ghost {
+  position: absolute;
+  font-size: 520px;
+  opacity: 0.06;
+  filter: grayscale(1);
+}
+.tv-op-tagline {
+  font-family: var(--font-type);
+  font-size: 44px;
+  margin: 0 0 22px;
+  color: #e8dfcd;
+}
+.tv-op-place {
+  font-size: 34px;
+  color: var(--ink-dim);
+  margin: 0;
+}
+.tv-op-place .pips {
+  font-size: 22px;
+  vertical-align: middle;
+}
+.tv-op-sub {
+  position: relative;
+  max-width: 1500px;
+  margin: 0;
+  font-family: var(--font-type);
+  font-size: 50px;
+  line-height: 1.35;
+  color: #fff;
+  text-shadow: 0 3px 10px #000;
+}
+.tv-op-kicker {
+  display: block;
+  font-family: var(--font-head);
+  font-size: 46px;
+  letter-spacing: 0.3em;
+  color: var(--red);
+  margin-bottom: 24px;
+}
+.tv-op-victim h2 {
+  font-family: var(--font-head);
+  font-size: 90px;
+  margin: 20px 0 4px;
+}
+.tv-op-victim p {
+  font-size: 36px;
+  margin: 0;
+  color: var(--ink-dim);
+}
+.tv-op-victim .mugshot {
+  margin: 0 auto;
+  animation: zoomIn 5s ease-out both;
+}
+.tv-op-suspects ul,
+.tv-lineup-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 34px;
+}
+.tv-op-suspects li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 270px;
+  animation: rise 0.7s ease-out both;
+}
+.tv-op-suspects b {
+  font-size: 38px;
+}
+.tv-op-suspects span {
+  font-size: 26px;
+  color: var(--ink-dim);
+}
+.tv-op-team ul {
+  list-style: none;
+  margin: 0 0 40px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 44px;
+}
+.tv-op-team li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 58px;
+  font-family: var(--font-head);
+  color: var(--pc);
+  animation: rise 0.6s ease-out both;
+}
+.tv-op-team .player-roles {
+  font-size: 36px;
+}
+.tv-op-begin {
+  font-family: var(--font-head);
+  font-size: 96px;
+  letter-spacing: 0.06em;
+  color: var(--tape);
+  margin: 0;
+  animation: zoomIn 4s ease-out both;
+}
+.tv-op-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  z-index: 3;
+  background: #ffffff14;
+}
+.tv-op-progress i {
+  display: block;
+  height: 100%;
+  background: var(--tape);
+  transition: width 0.5s;
+}
+.tv-op-skip {
+  position: absolute;
+  right: 40px;
+  bottom: 18px;
+  z-index: 4;
+}
+
+/* Reconstrucción: la historia con las fichas del arma y el móvil, y la rueda de reconocimiento */
+.tv-recon-story {
+  display: grid;
+  gap: 40px;
+  justify-items: center;
+}
+.tv-recon-files {
+  display: flex;
+  gap: 30px;
+}
+.tv-recon-file {
+  display: grid;
+  gap: 4px;
+  padding: 14px 26px;
+  border-radius: 8px;
+  background: var(--manila);
+  color: var(--paper-ink);
+  transform: rotate(-2deg);
+  box-shadow: 0 10px 24px #000a;
+  font-size: 30px;
+}
+.tv-recon-file:nth-child(2) {
+  transform: rotate(2deg);
+}
+.tv-recon-file span {
+  font-family: var(--font-head);
+  font-size: 26px;
+  letter-spacing: 0.1em;
+  opacity: 0.75;
+}
+.tv-lineup {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.tv-lineup-row {
+  padding: 30px 30px 20px;
+  border-radius: 12px;
+  background: repeating-linear-gradient(180deg, transparent 0 58px, #ffffff1a 58px 60px), #1a1d22;
+}
+.tv-lineup-row li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 270px;
+}
+.tv-lineup-row li {
+  width: 250px;
+}
+.tv-lineup-row b {
+  font-size: 32px;
+  min-height: 2.3em;
+  text-align: center;
+  line-height: 1.15;
+}
+.tv-lineup-row li.innocent {
+  animation: stepBack 0.6s ease-in both;
+}
+@keyframes stepBack {
+  to {
+    opacity: 0.35;
+    filter: grayscale(1);
+    transform: scale(0.92);
+  }
+}
+.tv-lineup-row li.guilty {
+  animation: stepUp 0.8s ease-out both;
+  z-index: 1;
+}
+@keyframes stepUp {
+  to {
+    transform: scale(1.14) translateY(-10px);
+  }
+}
+.tv-innocent {
+  font-family: var(--font-head);
+  font-size: 34px;
+  letter-spacing: 0.12em;
+  color: var(--green);
+  animation: fade 0.4s ease-out both;
+}
+.tv-guilty-stamp {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  padding: 4px 22px;
+  border: 8px solid var(--red);
+  border-radius: 10px;
+  color: var(--red);
+  font-family: var(--font-head);
+  font-size: 76px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: #0b0d1099;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  animation: slam 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  pointer-events: none;
+}
+.tv-guilty-stamp.still {
+  animation: none;
+}
+@keyframes slam {
+  from {
+    transform: translate(-50%, -50%) rotate(-12deg) scale(3.2);
+    opacity: 0;
+  }
+}
+.tv-lineup-wrong {
+  margin: 0;
+  font-size: 36px;
+  color: var(--red);
+}
+.tv-lineup-foot {
+  margin: 14px 0 0;
+  font-size: 40px;
+  font-family: var(--font-type);
+  animation: fade 0.5s ease-out both;
+}
+
+/* Puntuaciones en el escenario de la tele */
+.is-ended .tv-scores {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: 440px 1fr 560px;
+  gap: 34px;
+  padding: 26px 0 30px;
+}
+.tv-scores > section {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--panel);
+  padding: 24px 28px;
+}
+.tv-fs-culprit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+.tv-fs-mug {
+  position: relative;
+}
+.tv-fs-mug .tv-guilty-stamp {
+  font-size: 58px;
+  top: 46%;
+}
+.tv-fs-culprit h2 {
+  font-family: var(--font-head);
+  font-size: 60px;
+  margin: 6px 0 0;
+}
+.tv-fs-culprit p {
+  margin: 0;
+  font-size: 28px;
+  color: var(--ink-dim);
+  line-height: 1.35;
+}
+.tv-fs-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.tv-fs-main .stamp {
+  font-size: 80px;
+}
+.tv-fs-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+}
+.tv-fs-stats div {
+  text-align: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--panel-2);
+}
+.tv-fs-stats dt {
+  font-size: 24px;
+  color: var(--ink-dim);
+}
+.tv-fs-stats dd {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 54px;
+}
+.tv-fs-total {
+  margin: 0;
+  font-size: 30px;
+  color: var(--ink-dim);
+}
+.tv-fs-total b {
+  font-family: var(--font-head);
+  font-size: 76px;
+  color: var(--tape);
+  vertical-align: middle;
+}
+.tv-fs-next {
+  margin: 0;
+  font-size: 30px;
+}
+.tv-fs-team {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tv-fs-team h3 {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 40px;
+  letter-spacing: 0.05em;
+}
+.tv-fs-players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.tv-fs-players li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 30px;
+}
+.tv-fs-team .dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--pc);
+  flex: none;
+}
+.tv-fs-players li .muted {
+  margin-left: auto;
+  font-size: 24px;
+}
+.tv-fs-awards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 26px;
+}
+.tv-fs-awards li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.tv-fs-awards .muted {
+  font-size: 22px;
+}
+.tv-fs-poster {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.tv-fs-poster img,
+.tv-fs-poster-wait {
+  flex: none;
+  width: 210px;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  border-radius: 4px;
+  box-shadow: 0 10px 24px #000a;
+  transform: rotate(-2deg);
+}
+.tv-fs-poster-wait {
+  display: grid;
+  place-items: center;
+  background: #000;
+  font-size: 20px;
+  color: var(--ink-dim);
+}
+.tv-fs-poster figcaption {
+  font-size: 24px;
+  color: var(--ink-dim);
+}
+.tv-fs-replay {
+  margin-top: auto;
+}
+.is-ended > .tape {
+  margin-top: 0;
+}
+
+/* Tele de pie (iPad vertical): todo apilado */
+.tv-screen.portrait .tv-vote-suspects {
+  grid-template-columns: repeat(min(var(--n), 3), minmax(0, 1fr));
+}
+.tv-screen.portrait .tv-vote-head h2 {
+  font-size: 50px;
+}
+.tv-screen.portrait .is-ended .tv-scores {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr;
+}
+.tv-screen.portrait .tv-fs-main {
+  grid-column: 1 / -1;
+  order: -1;
+}
+.tv-screen.portrait .tv-op-title h1 {
+  font-size: 120px;
+}
+.tv-screen.portrait .tv-op-sub {
+  font-size: 44px;
+}
+.tv-screen.portrait .tv-fs-poster {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Modo ligero: sin lluvia ni animaciones (el resto ya lo quita la regla general) */
+.tv-screen.lite .tv-op-rain {
+  display: none;
+}

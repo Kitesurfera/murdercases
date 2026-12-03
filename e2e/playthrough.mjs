@@ -647,7 +647,8 @@ try {
   await B.locator('.result').waitFor({ timeout: 8000 });
   await A.locator('.score').scrollIntoViewIfNeeded();
   await shot(A, 'puntuacion');
-  await TV.locator('.result').waitFor({ timeout: 8000 });
+  // Tele 3: la tele hace la reconstrucción final (y luego las puntuaciones en su escenario).
+  await TV.locator('.tv-recon, .tv-scores').first().waitFor({ timeout: 8000 });
   // Voz: la tele lee el desenlace; en el móvil, el botón «Escuchar» lo lee bajo demanda.
   await TV.waitForFunction((t) => window.__spoken.some((x) => x.text.includes(t)), STRINGS.es.result.solved);
   const before = (await spoken(A)).length;

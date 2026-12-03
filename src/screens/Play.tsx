@@ -12,6 +12,7 @@ import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { sfx } from '../lib/sfx';
 import { TaskSheet } from './TaskView';
 import { LiveBanner } from '../ui/Cast';
+import { VoteBanner, VotePanel } from '../ui/Vote';
 import { ListenButton } from '../ui/Listen';
 import { NARRATOR, briefingSpeech } from '../lib/narration';
 
@@ -131,6 +132,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
       </div>
 
       <LiveBanner c={c} state={state} act={act} now={now} />
+      <VoteBanner c={c} state={state} act={act} now={now} />
       <main className="page play-page">
         {tab === 'tasks' && (role ? <TasksView c={c} state={state} role={role} onOpen={setOpenTask} /> : <p className="notice">{s.play.noRoles}</p>)}
         {tab === 'board' && <BoardView c={c} state={state} act={act} />}
@@ -498,6 +500,10 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
     }
     case 'cast':
       return fmt(s.radio.cast, { name, task: task?.title ?? '' });
+    case 'vote':
+      return fmt(s.radio.vote, { name });
+    case 'reveal':
+      return s.radio.reveal;
   }
 }
 
@@ -540,6 +546,7 @@ function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState;
       <h2 className="section">⚖️ {s.accuse.title}</h2>
       {failed.length > 0 && <p className="notice bad">{s.accuse.rejected}</p>}
       {!isInspector && <p className="notice">{s.accuse.onlyInspector}</p>}
+      <VotePanel c={c} state={state} act={act} isInspector={isInspector} onUse={setWho} />
       <p className="muted small">{f(s.accuse.left, { n: left })}</p>
 
       <h3>{s.accuse.who}</h3>

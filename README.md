@@ -54,6 +54,10 @@ La tele es opcional, pero no es un espejo del móvil: es el tablón de la comisa
 - **📺 Enviar a la tele**: con una tele abierta en la sala (avisa cada 20 s), cada tarea que se puede ver en grande tiene el botón **Enviar a la tele**: documentos, autopsia, huellas, cifrado, cámara, careo, interrogatorio, ordenar y emparejar (los candados, la búsqueda, la maqueta 3D y las manchas siguen solo en el móvil). Lo enviado ocupa el sitio del tablón hasta que se quita o se cierra la tarea; solo se ve una cosa a la vez y la última que se manda gana. La radio lo cuenta.
 - **Interrogatorio en directo**: si hay tele, el interrogatorio sale solo en directo. La tele enseña al sospechoso, sus nervios y cada pregunta con su respuesta en grande, y la dice con su voz. Los demás ven en su móvil el aviso **🎙️ En directo** y pueden **sugerir preguntas** (solo las que ya se pueden hacer); al interrogador le salen marcadas con quién las sugiere, y en la tele, en «El equipo sugiere».
 - **Pruebas que solo se ven en la tele**: con tele, la grabación de la cámara solo se ve allí y el móvil del analista hace de mando (fotograma a fotograma; «Ver también aquí» si hace falta). El careo suena en la tele como una grabación, con la voz del sospechoso, y el móvil la vuelve a poner con **Reproducir en la tele**. Sin tele, todo sigue en el móvil como siempre.
+- **🎬 Apertura de película**: si la tele estaba en la sala de espera cuando empieza la partida, presenta el caso como el principio de una película: «Murdercase presenta», el título en grande, el parte como subtítulos mientras el narrador lo lee, la víctima, los sospechosos uno a uno y el equipo. Sale una vez por partida en cada tele, se salta con **Saltar** (o Atrás en el mando; la flecha derecha pasa de escena) y se corta sola en cuanto alguien envía algo a la tele, abre una votación o sale una pista nueva. Se quita desde la sala de espera de la tele (**Apertura de película**).
+- **🗳️ Votación secreta antes de acusar**: desde **Acusar**, cualquiera abre la votación. Cada uno vota en secreto quién cree que fue (y puede cambiar el voto hasta que se revele): el servidor solo dice quién ha votado, nunca a quién, hasta abrir los sobres. Se abren solos cuando han votado todos los que están conectados, o antes con **Abrir los sobres ya**. La tele enseña los sobres sellados y luego los votos cayendo uno a uno bajo cada sospechoso, y el narrador dice a quién señala el equipo; en los móviles sale el recuento y el inspector puede **Usar en la acusación**. Al acusar, la votación se cierra.
+- **⚖️ Reconstrucción final**: al cerrarse el caso, la tele cuenta lo que pasó como subtítulos (con las fichas del método y el móvil) mientras el narrador lo lee, y hace una **rueda de reconocimiento**: los inocentes se apartan uno a uno y el sello **«CULPABLE»** cae sobre quien fue (si la acusación falló, dice a quién acusasteis y que se os escapó). Después, las **puntuaciones en el escenario de la tele**: el culpable, el sello del caso, la chapa, tiempo, pistas, errores, intentos, puntuación, el equipo con sus tareas, las distinciones y el siguiente capítulo. **Ver la reconstrucción otra vez** la repite.
+- **🖼️ El cartel del caso**: al terminar, cada móvil tiene **Guardar el cartel**: una imagen de 1080×1620 como el póster de una película, con el culpable y el sello, el título, el equipo como reparto (cada uno en su color), los créditos por rol, las estrellas, «Caso cerrado» y la ficha (expediente, tiempo y fecha). En el iPhone, **Compartir → Guardar imagen** lo lleva a Fotos; en otros, **Descargar**. La tele lo enseña en pequeño junto a las puntuaciones.
 - **Cómo conectarla** (botón en la tele y en la sala de espera del móvil): portátil por HDMI, navegador de la Smart TV (en `/tv` se escribe el código de 4 letras con el mando), AirPlay y Chromecast.
 - **Mando a distancia**: las flechas pasan de un botón a otro, OK pulsa y Atrás cierra. Los controles se esconden solos si nadie toca nada.
 - **Pantalla completa** y la pantalla no se apaga mientras está abierta (si el navegador lo permite).
@@ -369,6 +373,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:cast` prueba «Enviar a la tele» con una tele y dos móviles: el interrogatorio en directo con una pregunta sugerida desde el otro móvil (y que desaparece al hacerla), la cámara que solo se ve en la tele con el móvil de mando, la autopsia enviada y quitada a mano, el careo que suena en la tele y se vuelve a poner, y que sin tele todo sigue en el móvil. Con `SHOTS=1` guarda capturas en `e2e/shots/tv2/`.
 
+`npm run e2e:tv3` prueba la Tele 3 con una tele y dos móviles: la apertura (título, parte, víctima, sospechosos y equipo; se salta y no se repite al recargar), la votación secreta (el voto de cada uno no se ve en los demás móviles hasta abrir los sobres, se puede cambiar y los sobres se abren solos con todos los votos), la reconstrucción con el sello sobre el culpable, las puntuaciones sin desbordes en la tele y el cartel de 1080×1620 en la tele y en el móvil. Con `SHOTS=1` guarda capturas (y el cartel) en `e2e/shots/tv3/`.
+
 `npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, las páginas del tablón, el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
@@ -437,6 +443,13 @@ src/screens/TvSpotlight.tsx  La pista nueva en grande y los avisos
 src/screens/TvCast.tsx   Lo que un móvil envía a la tele: pruebas en grande, cámara, careo e interrogatorio en directo
 src/game/cast.ts         Qué se puede enviar a la tele, si hay tele y qué se está viendo
 src/ui/Cast.tsx          «Enviar a la tele» en el móvil y el aviso «En directo» con las sugerencias
+src/game/vote.ts         Votación secreta: quién vota, recuento y lo que cada móvil ve antes de abrir los sobres
+src/ui/Vote.tsx          Votación secreta en el móvil: aviso, votar, recuento y «Usar en la acusación»
+src/screens/TvVote.tsx   Votación secreta en la tele: sobres sellados y votos que caen al abrirlos
+src/screens/TvOpening.tsx  Apertura de película al empezar
+src/screens/TvFinale.tsx   Reconstrucción final con la rueda y el sello, y puntuaciones en la tele
+src/lib/poster.ts        El cartel del caso (1080×1620) dibujado en un lienzo
+src/ui/PosterButton.tsx  «Guardar el cartel»: compartir o descargar
 src/lib/tvDevice.ts      La tele como aparato: escala, pantalla completa, mando, modo ligero, letra que cabe
 src/lib/tvLayout.ts      Reparto del tablón en páginas, tamaño de cada nota y por dónde van los hilos
 src/ui/ScreenChoice.tsx  En un iPad: ¿pantalla del tablón o de jugador?
@@ -499,6 +512,6 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 15 | Análisis de manchas de sangre: calibre, ángulos, hilos y zona de origen, golpes por los rastros proyectados, hilos en 3D y RA | ✅ |
 | T1 | La tele: escenario que cabe en cualquier pantalla, lo nuevo en grande, tablón con hilos, ayuda para conectar, mando y modo ligero | ✅ |
 | T2 | La tele: enviar a la tele desde el móvil, interrogatorios en directo, pruebas que solo se ven en la tele | ✅ |
-| T3 | La tele: apertura de película, votación antes de acusar, reconstrucción final y cartel para guardar | Siguiente |
-| 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales | Pendiente |
+| T3 | La tele: apertura de película, votación antes de acusar, reconstrucción final y cartel para guardar | ✅ |
+| 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales | Siguiente |
 | 17 | Balística en los casos escritos con disparos, seis idiomas | Pendiente |

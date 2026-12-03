@@ -135,3 +135,74 @@ describe('enviar a la tele (sin servidor)', () => {
     expect(openQuestions(iv, iv.answer)).toEqual([]);
   });
 });
+
+import { redactVote, voteOnTv, voteTally, VOTE_SHOW_MS, voters } from '../src/game/vote';
+import { openingScenes } from '../src/screens/TvOpening';
+import { finaleScenes } from '../src/screens/TvFinale';
+
+describe('Tele 3 (sin servidor)', () => {
+  const c = buildCase({ id: 'europa-2' }, 'es')!;
+  const base = (over: Partial<RoomState> = {}): RoomState =>
+    ({
+      code: 'ABCD',
+      rev: 1,
+      createdAt: 0,
+      updatedAt: 0,
+      caseRef: { id: 'europa-2' },
+      phase: 'playing',
+      players: [
+        { id: 'a', name: 'Ana', color: 0, roles: [], joinedAt: 0, seenAt: 1000 },
+        { id: 'b', name: 'Bea', color: 1, roles: [], joinedAt: 0, seenAt: 1000 },
+      ],
+      solved: {},
+      hints: [],
+      mistakes: 0,
+      marks: {},
+      accusations: [],
+      log: [],
+      ...over,
+    }) as RoomState;
+
+  it('recuento: los más votados, con empate', () => {
+    const [s1, s2, s3] = c.suspects;
+    const t = voteTally(c.suspects, { at: 0, by: 'a', ballots: { a: s1.id, b: s2.id, c: s1.id } });
+    expect(t.top).toBe(2);
+    expect(t.leaders.map((x) => x.id)).toEqual([s1.id]);
+    expect(t.rows.find((r) => r.suspect.id === s3.id)!.voters).toEqual([]);
+    const tie = voteTally(c.suspects, { at: 0, by: 'a', ballots: { a: s1.id, b: s2.id } });
+    expect(tie.leaders.map((x) => x.id)).toEqual([s1.id, s2.id]);
+    expect(voteTally(c.suspects, { at: 0, by: 'a', ballots: {} }).leaders).toEqual([]);
+  });
+
+  it('cada uno ve solo su voto hasta abrir los sobres', () => {
+    const s = base({ vote: { at: 0, by: 'a', ballots: { a: 'x', b: 'y' } } });
+    expect(redactVote(s, 'a').vote!.ballots).toEqual({ a: 'x', b: '' });
+    expect(redactVote(s).vote!.ballots).toEqual({ a: '', b: '' });
+    expect(s.vote!.ballots).toEqual({ a: 'x', b: 'y' });
+    const shown = base({ vote: { at: 0, by: 'a', ballots: { a: 'x', b: 'y' }, revealedAt: 5 } });
+    expect(redactVote(shown, 'a').vote!.ballots).toEqual({ a: 'x', b: 'y' });
+  });
+
+  it('votan los que están conectados (o ya votaron); la tele enseña el resultado un minuto', () => {
+    const s = base({ vote: { at: 0, by: 'a', ballots: {} } });
+    expect(voters(s, 2000).map((p) => p.id)).toEqual(['a', 'b']);
+    expect(voters(s, 200_000).map((p) => p.id)).toEqual([]);
+    expect(voters(base({ vote: { at: 0, by: 'a', ballots: { b: 'x' } } }), 200_000).map((p) => p.id)).toEqual(['b']);
+    expect(voteOnTv(s, 10)).toBe(true);
+    const shown = base({ vote: { at: 0, by: 'a', ballots: {}, revealedAt: 100 } });
+    expect(voteOnTv(shown, 100 + VOTE_SHOW_MS - 1)).toBe(true);
+    expect(voteOnTv(shown, 100 + VOTE_SHOW_MS + 1)).toBe(false);
+  });
+
+  it('apertura y reconstrucción: una escena por párrafo, con duraciones razonables', () => {
+    const op = openingScenes(c);
+    expect(op.filter((x) => x.k === 'intro')).toHaveLength(c.intro.length);
+    expect(op.map((x) => x.k)).toEqual(['presents', 'title', ...c.intro.map(() => 'intro'), 'victim', 'suspects', 'team']);
+    const total = op.reduce((a, x) => a + x.ms, 0);
+    expect(total).toBeGreaterThan(20_000);
+    expect(total).toBeLessThan(90_000);
+    const fin = finaleScenes(c);
+    expect(fin.map((x) => x.k)).toEqual(['title', ...c.solution.story.map(() => 'story'), 'lineup']);
+    for (const x of fin) expect(x.ms).toBeGreaterThanOrEqual(4500);
+  });
+});

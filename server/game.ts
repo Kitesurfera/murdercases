@@ -28,6 +28,7 @@ import {
   type RoomState,
 } from '../src/game/types.js';
 import { TIPS_MAX, TV_BEAT_MS, castable, openQuestions } from '../src/game/cast.js';
+import { allVoted } from '../src/game/vote.js';
 
 export class GameError extends Error {}
 
@@ -311,6 +312,42 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       s.cast = { ...live, tips: [...tips, { by: playerId, q: action.questionId }].slice(-TIPS_MAX) };
       break;
     }
+    case 'vote': {
+      if (s.phase !== 'playing') return fail('wrong-phase');
+      const v = s.vote;
+      switch (action.op) {
+        case 'open':
+          // Una votación abierta no se reinicia; una ya revelada se sustituye por otra nueva.
+          if (v && !v.revealedAt) return { state: prev, dirty: false };
+          s.vote = { at: now, by: playerId, ballots: {} };
+          pushLog(s, { at: now, kind: 'vote', by: playerId });
+          break;
+        case 'cast': {
+          if (!v || v.revealedAt) return fail('wrong-phase');
+          if (!caseData().suspects.some((x) => x.id === action.suspectId)) return fail('bad-request');
+          if (v.ballots[playerId] === action.suspectId) return { state: prev, dirty: false };
+          v.ballots[playerId] = action.suspectId;
+          if (allVoted(s, v, now)) {
+            v.revealedAt = now;
+            pushLog(s, { at: now, kind: 'reveal', by: playerId });
+          }
+          break;
+        }
+        case 'reveal':
+          if (!v || v.revealedAt) return { state: prev, dirty: false };
+          if (!Object.keys(v.ballots).length) return fail('no-votes');
+          v.revealedAt = now;
+          pushLog(s, { at: now, kind: 'reveal', by: playerId });
+          break;
+        case 'close':
+          if (!v) return { state: prev, dirty: false };
+          delete s.vote;
+          break;
+        default:
+          return fail('bad-request');
+      }
+      break;
+    }
     case 'accuse': {
       if (s.phase !== 'playing') fail('wrong-phase');
       if (!rolesOf(s, playerId).includes('inspector')) fail('not-inspector');
@@ -332,6 +369,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
         correct: ev.culpritOk,
       });
       pushLog(s, { at: now, kind: 'accuse', by: playerId, ok: ev.culpritOk });
+      delete s.vote;
       if (ev.culpritOk || accusationsLeft(s) <= 0) {
         s.phase = 'ended';
         s.endedAt = now;
@@ -344,7 +382,10 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       fail('bad-request');
   }
 
-  if (s.phase === 'ended') delete s.cast;
+  if (s.phase === 'ended') {
+    delete s.cast;
+    delete s.vote;
+  }
   s.rev = prev.rev + 1;
   s.updatedAt = now;
   return { state: s, correct, dirty: true };

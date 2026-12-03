@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildCase } from '../game/catalog';
-import { timelineUnlocked } from '../game/engine';
+import { boardClues, timelineUnlocked } from '../game/engine';
+import { voteOnTv } from '../game/vote';
 import { formatDuration, useT } from '../i18n';
 import { sendAction, useRoom } from '../lib/api';
 import { TV_BEAT_MS, liveCast } from '../game/cast';
@@ -12,12 +13,14 @@ import { audioState, useAudioPrefs } from '../lib/sfx';
 import { useNarrator } from '../lib/narration';
 import { speechSupported, unlockSpeechNow } from '../lib/voice';
 import { useLocal } from '../lib/storage';
-import { Result } from './Room';
 import { cardsUrl } from './CardSheet';
 import { TvHelp } from '../ui/TvHelp';
 import { TvCork, TvTeamNotes, TvTicker, TvTimeline } from './TvBoard';
 import { TvSpotlight } from './TvSpotlight';
 import { TvCast } from './TvCast';
+import { TvVote } from './TvVote';
+import { TvOpening } from './TvOpening';
+import { TvFinale } from './TvFinale';
 import {
   fullscreenSupported,
   toggleFullscreen,
@@ -26,7 +29,9 @@ import {
   isTablet,
   useRemoteNav,
   useStage,
+  oncePerRoom,
   useTvLite,
+  useTvOpening,
   useWakeLock,
   type Stage,
 } from '../lib/tvDevice';
@@ -79,6 +84,27 @@ export function Tv({ code }: { code: string }) {
   const root = useRef<HTMLDivElement>(null);
   useRemoteNav(root, help ? () => setHelp(false) : undefined);
 
+  // Apertura de película (Tele 3): si esta tele estaba en la sala de espera cuando empezó la partida, una
+  // vez por partida. Se corta en cuanto el equipo se pone en marcha: algo enviado a la tele, una votación
+  // o una pista nueva.
+  const [openingOn, setOpeningOn] = useTvOpening();
+  const [opening, setOpening] = useState(false);
+  const sawLobby = useRef(false);
+  if (phase === 'lobby') sawLobby.current = true;
+  const clues = c && state ? boardClues(c, state).length : 0;
+  const cluesAtOpening = useRef(0);
+  useEffect(() => {
+    if (phase !== 'playing' || !state?.startedAt || !openingOn || !c || !sawLobby.current) return;
+    if (now() - state.startedAt > 60_000) return;
+    if (!oncePerRoom(`mc:opening:${code}`)) return;
+    cluesAtOpening.current = clues;
+    setOpening(true);
+  }, [phase, !!c]);
+  const busy = !!state && (!!liveCast(state, now()) || !!state.vote || clues > cluesAtOpening.current);
+  useEffect(() => {
+    if (opening && busy) setOpening(false);
+  }, [opening, busy]);
+
   if (error === 'not-found')
     return (
       <div className="tv center-box">
@@ -96,30 +122,32 @@ export function Tv({ code }: { code: string }) {
       </div>
     );
 
-  // El desenlace sigue con su página propia (con desplazamiento).
+  // El final (Tele 3): la reconstrucción con el sello y las puntuaciones, en el escenario de la tele.
   if (state.phase === 'ended')
     return (
-      <div className="tv">
-        <header className="tv-head">
-          <Siren />
-          <span className="brand-sm">{s.brand}</span>
-          <span className="tv-case">
-            {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
-          </span>
-        </header>
-        <div className="tv-result">
-          <Result state={state} c={c} tv />
+      <TvFrame stage={stage} lite={lite} rootRef={root}>
+        <div className="tv tv-staged is-ended">
+          <header className="tv-head">
+            <Siren />
+            <span className="brand-sm">{s.brand}</span>
+            <span className="tv-case">
+              {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
+            </span>
+          </header>
+          <TvFinale c={c} state={state} lite={lite} />
+          <Tape text={s.brand.toUpperCase()} />
         </div>
-        <Tape text={s.brand.toUpperCase()} />
-      </div>
+      </TvFrame>
     );
 
   const url = `${location.origin}/join/${state.code}`;
   const solved = Object.keys(state.solved).length;
   const playing = state.phase === 'playing';
   const over = playing && now() - state.startedAt! > c.minutes * 60_000;
-  // Lo que un móvil está enseñando en la tele ocupa el sitio del tablón hasta que lo quita.
+  // Lo que un móvil está enseñando en la tele ocupa el sitio del tablón hasta que lo quita; una votación
+  // secreta, por encima de todo (hasta un minuto después de abrir los sobres).
   const cast = liveCast(state, now());
+  const vote = playing && voteOnTv(state, now()) ? state.vote : undefined;
 
   const controls = (
     <div className={`tv-controls ${idle && playing && !help ? 'idle' : ''}`}>
@@ -147,6 +175,7 @@ export function Tv({ code }: { code: string }) {
       <button className="tv-ctl" data-act="tv-lite" data-tvnav aria-pressed={lite} title={s.tv.liteHint} onClick={() => setLite(!lite)}>
         {lite ? '☑' : '☐'} {s.tv.lite}
       </button>
+
       {isTablet() && (
         <button
           className="tv-ctl"
@@ -200,6 +229,9 @@ export function Tv({ code }: { code: string }) {
               <Qr value={url} size={380} />
               <div className="code-huge">{state.code}</div>
               <p>{f(s.tv.joinAt, { url: url.replace(/^https?:\/\//, '') })}</p>
+              <button className="tv-ctl tv-opening-toggle" data-act="tv-opening" data-tvnav aria-pressed={openingOn} title={s.opening.toggleHint} onClick={() => setOpeningOn(!openingOn)}>
+                {openingOn ? '☑' : '☐'} 🎬 {s.opening.toggle}
+              </button>
               {state.cards && (
                 <p className="tv-cards" data-cards>
                   🃏 {s.cards.badge} ·{' '}
@@ -235,12 +267,17 @@ export function Tv({ code }: { code: string }) {
           </div>
         )}
 
-        {playing && cast && (
+        {vote && (
+          <div className="tv-play casting voting">
+            <TvVote c={c} state={state} v={vote} now={now} voice={voice} />
+          </div>
+        )}
+        {playing && !vote && cast && (
           <div className="tv-play casting">
             <TvCast key={`${cast.taskId}:${cast.by}:${cast.at}`} c={c} state={state} cast={cast} voice={voice} />
           </div>
         )}
-        {playing && !cast && (
+        {playing && !vote && !cast && (
           <div className="tv-play">
             <section className="tv-board" aria-label={s.play.board}>
               <TvCork c={c} state={state} stage={stage} />
@@ -254,6 +291,7 @@ export function Tv({ code }: { code: string }) {
         {playing ? <TvTicker c={c} state={state} lite={lite} /> : <Tape text={s.brand.toUpperCase()} />}
       </div>
       {playing && <TvSpotlight c={c} state={state} lite={lite} />}
+      {playing && opening && <TvOpening c={c} state={state} lite={lite} onDone={() => setOpening(false)} />}
       {help && (
         <div className="tv-overlay" role="dialog" aria-modal="true" aria-label={s.tvHelp.title}>
           <div className="tv-overlay-card">

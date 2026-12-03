@@ -343,3 +343,74 @@ describe('enviar a la tele', () => {
     expect((await post({ code, playerId: A, action: { type: 'leave' } })).state!.cast).toBeUndefined();
   });
 });
+
+describe('votación secreta (Tele 3)', () => {
+  beforeEach(() => setStore(undefined));
+
+  async function room() {
+    const A = 'player-vote-a';
+    const B = 'player-vote-b';
+    const code = (await post({ playerId: A, action: { type: 'create', caseRef: { id: 'europa-2' }, name: 'Ana' } })).state!.code;
+    await post({ code, playerId: B, action: { type: 'join', name: 'Bea' } });
+    await post({ code, playerId: A, action: { type: 'autoAssign' } });
+    const c = buildCase({ id: 'europa-2' }, 'es')!;
+    return { A, B, code, c };
+  }
+  const pollAs = async (code: string, p: string) => {
+    const res = await handleGame(new Request(`http://x/api/game?code=${code}&rev=-1&p=${p}`));
+    return ((await res.json()) as PollResponse).state!;
+  };
+
+  it('solo se vota jugando, a un sospechoso del caso, y abrir dos veces no la reinicia', async () => {
+    const { A, B, code, c } = await room();
+    expect((await post({ code, playerId: A, action: { type: 'vote', op: 'open' } })).error).toBe('wrong-phase');
+    await post({ code, playerId: A, action: { type: 'start' } });
+    const opened = await post({ code, playerId: A, action: { type: 'vote', op: 'open' } });
+    expect(opened.state!.vote).toMatchObject({ by: A, ballots: {} });
+    expect(opened.state!.log.at(-1)).toMatchObject({ kind: 'vote', by: A });
+    expect((await post({ code, playerId: B, action: { type: 'vote', op: 'cast', suspectId: 'nadie' } })).error).toBe('bad-request');
+    await post({ code, playerId: B, action: { type: 'vote', op: 'cast', suspectId: c.suspects[0].id } });
+    const again = await post({ code, playerId: B, action: { type: 'vote', op: 'open' } });
+    expect(again.state!.vote!.at).toBe(opened.state!.vote!.at);
+  });
+
+  it('el voto ajeno es secreto hasta abrir los sobres; con todos los votos se abren solos', async () => {
+    const { A, B, code, c } = await room();
+    await post({ code, playerId: A, action: { type: 'start' } });
+    await post({ code, playerId: A, action: { type: 'vote', op: 'open' } });
+    const [s1, s2] = c.suspects;
+    const r = await post({ code, playerId: B, action: { type: 'vote', op: 'cast', suspectId: s1.id } });
+    expect(r.state!.vote!.ballots[B]).toBe(s1.id);
+    expect((await pollAs(code, A)).vote!.ballots).toEqual({ [B]: '' });
+    expect((await pollAs(code, B)).vote!.ballots).toEqual({ [B]: s1.id });
+    expect((await poll(code)).state!.vote!.ballots).toEqual({ [B]: '' });
+    // Bea cambia de idea; aún no se ha revelado.
+    const changed = await post({ code, playerId: B, action: { type: 'vote', op: 'cast', suspectId: s2.id } });
+    expect(changed.state!.vote!.revealedAt).toBeUndefined();
+    // Ana vota: ya han votado todos, se abren los sobres y todos ven todos los votos.
+    const done = await post({ code, playerId: A, action: { type: 'vote', op: 'cast', suspectId: s2.id } });
+    expect(done.state!.vote!.revealedAt).toBeGreaterThan(0);
+    expect(done.state!.log.at(-1)).toMatchObject({ kind: 'reveal' });
+    expect((await pollAs(code, B)).vote!.ballots).toEqual({ [A]: s2.id, [B]: s2.id });
+    expect((await post({ code, playerId: A, action: { type: 'vote', op: 'cast', suspectId: s1.id } })).error).toBe('wrong-phase');
+  });
+
+  it('se puede abrir los sobres ya (con algún voto), cerrar la votación, y acusar la quita', async () => {
+    const { A, B, code, c } = await room();
+    await post({ code, playerId: A, action: { type: 'start' } });
+    await post({ code, playerId: A, action: { type: 'vote', op: 'open' } });
+    expect((await post({ code, playerId: B, action: { type: 'vote', op: 'reveal' } })).error).toBe('no-votes');
+    await post({ code, playerId: B, action: { type: 'vote', op: 'cast', suspectId: c.suspects[1].id } });
+    const shown = await post({ code, playerId: B, action: { type: 'vote', op: 'reveal' } });
+    expect(shown.state!.vote!.revealedAt).toBeGreaterThan(0);
+    expect((await pollAs(code, A)).vote!.ballots[B]).toBe(c.suspects[1].id);
+    const closed = await post({ code, playerId: A, action: { type: 'vote', op: 'close' } });
+    expect(closed.state!.vote).toBeUndefined();
+    await post({ code, playerId: A, action: { type: 'vote', op: 'open' } });
+    const st = (await poll(code)).state!;
+    const insp = st.players.find((p) => p.roles.includes('inspector'))!.id;
+    const acc = await post({ code, playerId: insp, action: { type: 'accuse', suspectId: c.solution.suspectId, methodId: c.solution.methodId, motiveId: c.solution.motiveId } });
+    expect(acc.state!.phase).toBe('ended');
+    expect(acc.state!.vote).toBeUndefined();
+  });
+});

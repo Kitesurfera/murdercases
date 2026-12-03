@@ -3,6 +3,7 @@
 // POST /api/game  { code?, playerId, action } → aplica una acción
 import type { ActionRequest, ActionResponse, PollResponse, RoomState } from '../src/game/types.js';
 import { GameError, applyAction, newRoom } from './game.js';
+import { redactVote } from '../src/game/vote.js';
 import { getStore } from './store.js';
 
 const TTL = 8 * 60 * 60;
@@ -37,7 +38,8 @@ export async function handleGame(request: Request): Promise<Response> {
       const state = JSON.parse(raw) as RoomState;
       const rev = Number(url.searchParams.get('rev') ?? -1);
       if (state.rev === rev) return json({ changed: false, now } satisfies PollResponse);
-      return json({ changed: true, state, now } satisfies PollResponse);
+      // Votación secreta: cada móvil ve solo su voto hasta que se revela (?p= es quién pregunta).
+      return json({ changed: true, state: redactVote(state, url.searchParams.get('p') ?? undefined), now } satisfies PollResponse);
     }
 
     if (request.method !== 'POST') return json({ ok: false, error: 'method', now }, 405);
@@ -67,9 +69,9 @@ export async function handleGame(request: Request): Promise<Response> {
       if (!raw) return json({ ok: false, error: 'not-found', now } satisfies ActionResponse, 404);
       const prev = JSON.parse(raw) as RoomState;
       const result = applyAction(prev, playerId, action, Date.now());
-      if (!result.dirty) return json({ ok: true, state: prev, correct: result.correct, now } satisfies ActionResponse);
+      if (!result.dirty) return json({ ok: true, state: redactVote(prev, playerId), correct: result.correct, now } satisfies ActionResponse);
       if (await store.cas(key(code), raw, JSON.stringify(result.state), TTL)) {
-        return json({ ok: true, state: result.state, correct: result.correct, now } satisfies ActionResponse);
+        return json({ ok: true, state: redactVote(result.state, playerId), correct: result.correct, now } satisfies ActionResponse);
       }
       await new Promise((r) => setTimeout(r, 30 + Math.random() * 90));
     }

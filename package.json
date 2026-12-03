@@ -21,7 +21,8 @@
     "e2e:offline": "node e2e/offline.mjs",
     "e2e:blood": "node e2e/blood.mjs",
     "e2e:tv": "node e2e/tv.mjs",
-    "e2e:cast": "node e2e/cast.mjs"
+    "e2e:cast": "node e2e/cast.mjs",
+    "e2e:tv3": "node e2e/tv3.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"
