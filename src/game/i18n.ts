@@ -99,10 +99,12 @@ const SKIP = new Set([
   'wound',
   'calc',
   'posture',
+  'weapon',
+  'glass',
 ]);
 
 /** Textos que no hace falta traducir: horas, cifras, estaturas, perfiles genéticos. */
-const NEUTRAL = /^[\d\s:.,/–\-+·×%€m]*$/;
+const NEUTRAL = /^[\d\s:.,/–\-+·×%€m≈c]*$/;
 
 export interface CaseText {
   hash: string;

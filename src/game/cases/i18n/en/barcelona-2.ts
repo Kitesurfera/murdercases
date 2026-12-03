@@ -219,6 +219,8 @@ const dict: Dict = {
   "s6sdyg": "“…All right, I touched the rifle. To see how heavy it was. So what? Everyone touches them. As for the cartridge… I don’t know what to tell you.”",
   "1iij2fa": "Is there any physical evidence that Joan touched a rifle?",
   "lrwmov": "Use the print on the casing.",
+  "p6t4ak": "Firing distance: more than a metre. No soot, no powder tattooing, and the shirt isn’t scorched: it wasn’t a blank fired up close.",
+  "16uoaj9": "Note: he was wearing his costume shirt, which stops some of the powder. But a blank fired up close would have scorched it, and it is intact.",
 };
 
 export default dict;

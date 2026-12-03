@@ -219,6 +219,8 @@ const dict: Dict = {
   "s6sdyg": "«… Ich habe das Gewehr angefasst, na gut. Um zu sehen, wie schwer es ist. Na und? Alle fassen sie an. Die Sache mit der Patrone … dazu kann ich nichts sagen».",
   "1iij2fa": "Gibt es einen physischen Beweis, dass Joan ein Gewehr angefasst hat?",
   "lrwmov": "Nimm den Abdruck auf der Hülse.",
+  "p6t4ak": "Schussentfernung: mehr als ein Meter. Weder Schmauch noch Pulvereinsprengungen, und das Hemd ist nicht versengt: Es war keine aus der Nähe abgefeuerte Platzpatrone.",
+  "16uoaj9": "Achtung: Er trug das Kostümhemd, das einen Teil des Pulvers abfängt. Aber eine Platzpatrone aus der Nähe hätte es versengt, und es ist unversehrt.",
 };
 
 export default dict;

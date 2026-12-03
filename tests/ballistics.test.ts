@@ -24,7 +24,14 @@ import {
 import { GEN_VERSION, SETTING_DIORAMA } from '../src/game/gen/data';
 import { generateCase } from '../src/game/gen';
 import { WALL_T } from '../src/game/roomLayout';
-import { POSTURES, type DioramaSpec, type RangeSpec, type TrajectorySpec } from '../src/game/types';
+import { buildCase } from '../src/game/catalog';
+import { validateCase } from '../src/game/engine';
+import { registerDicts, type Dict } from '../src/game/i18n';
+import { LANGS, POSTURES, type DioramaSpec, type GunshotTask, type Lang, type RangeSpec, type TrajectorySpec } from '../src/game/types';
+
+// Los diccionarios de los casos escritos (en la app se cargan por idioma bajo demanda).
+const mods = import.meta.glob<{ default: Record<string, Dict> }>('../src/game/cases/i18n/*/index.ts', { eager: true });
+for (const [path, m] of Object.entries(mods)) registerDicts(path.split('/').at(-2) as Lang, m.default);
 
 const rooms: DioramaSpec[] = [];
 let k = 0;
@@ -152,9 +159,9 @@ describe('balística: trayectorias', () => {
 
 describe('balística: distancia de disparo', () => {
   const ranges: RangeSpec[] = [];
-  for (const weapon of ['revolver', 'pistol'] as const)
+  for (const weapon of ['revolver', 'pistol', 'rifle'] as const)
     for (const cm of [0, 6, 12, 18, 25, 33, 40, 48, 55, 62, 68, 80, 88, 150])
-      for (const zone of ['head', 'chest'] as const) ranges.push({ seed: cm * 31 + (weapon === 'pistol' ? 7 : 0), cm, weapon, zone, calc: 'auto' });
+      for (const zone of ['head', 'chest'] as const) ranges.push({ seed: cm * 31 + { revolver: 0, pistol: 7, rifle: 13 }[weapon], cm, weapon, zone, calc: 'auto' });
 
   it('hollín solo de cerca, tatuaje hasta su límite y nada de lejos', () => {
     for (const spec of ranges) {
@@ -241,5 +248,47 @@ describe('balística en los casos generados (versión 3)', () => {
         expect(c.clues['c-traj']?.text).toBeTruthy();
       }
     expect(shots).toBeGreaterThan(50);
+  });
+});
+
+describe('balística en los casos escritos (fase 17)', () => {
+  // Arma y respuesta: el pelotón de «Tosca» (fusil, a diez metros), el revólver de 1957 en escena y la pistola
+  // apoyada en el pecho de «Banca rota».
+  const WRITTEN = { 'barcelona-2': ['rifle', 'distant'], 'funcion-continuar': ['revolver', 'distant'], 'relojero-4': ['pistol', 'contact'] } as const;
+
+  it('los tres casos con disparo tienen la distancia de disparo, con su aviso y su pista, en los seis idiomas', () => {
+    for (const [id, [weapon, answer]] of Object.entries(WRITTEN)) {
+      const es = buildCase({ id }, 'es')!;
+      const t = es.tasks.find((x): x is GunshotTask => x.kind === 'gunshot')!;
+      expect(t.role, id).toBe('forensic');
+      expect(t.range.weapon).toBe(weapon);
+      expect(t.answer).toBe(answer);
+      expect(rangeLayout(t.range).kind).toBe(answer);
+      expect(t.requires?.length).toBeGreaterThan(0);
+      expect(t.caveat).toMatch(/camisa/);
+      expect(es.clues[t.reveals[0]].text).toMatch(/^Distancia de disparo/);
+      expect(es.tasks.find((x) => x.kind === 'body')?.marks?.some((m) => m.kind === 'gunshot' && m.zone === t.range.zone)).toBe(true);
+      for (const lang of LANGS) {
+        const c = buildCase({ id }, lang)!;
+        const g = c.tasks.find((x): x is GunshotTask => x.kind === 'gunshot')!;
+        expect(validateCase(c), `${id} · ${lang}`).toEqual([]);
+        // El arma y la distancia son datos: no se traducen.
+        expect(g.range).toEqual(t.range);
+        expect(g.answer).toBe(answer);
+        if (lang === 'es') continue;
+        expect(g.title, `${id} · ${lang}`).not.toBe(t.title);
+        expect(g.prompt).not.toBe(t.prompt);
+        expect(g.caveat).not.toBe(t.caveat);
+        expect(c.clues[g.reveals[0]].text).not.toBe(es.clues[t.reveals[0]].text);
+        expect(g.options.find((o) => o.id === answer)!.label).not.toBe(t.options.find((o) => o.id === answer)!.label);
+        // «≈ 35 cm» es igual en todos los idiomas.
+        expect(g.options.filter((o) => /^d\d/.test(o.id)).map((o) => o.label)).toEqual(t.options.filter((o) => /^d\d/.test(o.id)).map((o) => o.label));
+      }
+    }
+  });
+
+  it('«Tosca»: el «¿desde dónde?» espera a la distancia de disparo', () => {
+    const c = buildCase({ id: 'barcelona-2' }, 'es')!;
+    expect(c.tasks.find((t) => t.id === 'bc2-f3')?.requires).toEqual(['bc2-f2', 'bc2-f4']);
   });
 });

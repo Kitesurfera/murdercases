@@ -232,6 +232,8 @@ const dict: Dict = {
   "7y50j7": "Gibt es einen Sachbeweis, der sie in den Bürotrakt bringt?",
   "1o0p3hq": "Nimm den Fingerabdruck an der Pistole.",
   "3u1r1o": "Um halb zwei klingelt der Jackpot der Sieben. Geh durch die Personaltuer. Auf die Minute.",
+  "1lpnzs7": "Schussentfernung: aufgesetzt. Die Mündung einer kleinen Pistole hat ihren Abdruck auf der Haut hinterlassen: Man schoss im Handgemenge auf ihn.",
+  "1nzu3ru": "Achtung: Er trug ein Hemd, das einen Teil des Pulvers abfängt. Aber bei aufgesetzter Mündung erreichen die Verbrennung und der Mündungsabdruck die Haut.",
 };
 
 export default dict;

@@ -382,7 +382,7 @@ export function rangeLabel(lang: Lang | BallisticsText, id: string) {
 /** Tarea de distancia de disparo (forense) con los textos comunes. */
 export function gunshotTask(
   lang: Lang | BallisticsText,
-  p: { id: string; range: RangeSpec; title?: string; prompt?: string; requires?: string[]; reveals: string[]; icon?: string },
+  p: { id: string; range: RangeSpec; title?: string; prompt?: string; caveat?: string; requires?: string[]; reveals: string[]; icon?: string },
 ): GunshotTask {
   const T = typeof lang === 'string' ? BALLISTICS_TEXT[lang] : lang;
   return {
@@ -396,6 +396,7 @@ export function gunshotTask(
     options: rangeOptionIds(p.range).map((id) => ({ id, label: rangeLabel(lang, id) })),
     answer: rangeAnswer(p.range),
     hints: [T.hintSoot, T.hintChart],
+    ...(p.caveat ? { caveat: p.caveat } : {}),
     ...(p.requires ? { requires: p.requires } : {}),
     reveals: p.reveals,
   };

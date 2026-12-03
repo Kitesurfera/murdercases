@@ -232,6 +232,8 @@ const dict: Dict = {
   "7y50j7": "Y a-t-il une preuve matérielle qui la place dans la zone des bureaux ?",
   "1o0p3hq": "Utilisez l’empreinte du pistolet.",
   "3u1r1o": "A une heure et demie sonne le jackpot de la sept. Entre par la porte du personnel. A l’heure pile.",
+  "1lpnzs7": "Distance de tir : à bout touchant. La bouche d’un petit pistolet a laissé son empreinte sur la peau : on lui a tiré dessus au corps à corps.",
+  "1nzu3ru": "Attention : il portait une chemise, qui arrête une partie de la poudre. Mais avec le canon appuyé, la brûlure et l’empreinte de la bouche atteignent la peau.",
 };
 
 export default dict;

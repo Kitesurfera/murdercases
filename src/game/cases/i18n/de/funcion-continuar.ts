@@ -220,6 +220,8 @@ const dict: Dict = {
   "1e3cxgv": "«Ich schuldete ihm Geld, ja, und er hat Druck gemacht. Aber von 22:16 bis 22:28 Uhr habe ich mit zwei Bühnenarbeitern den Stuhl auf der Bühne repariert. Ich war nicht am Tisch.»",
   "ofkowz": "Gibt es Nachrichten zwischen Pablo und Julián über Geld?",
   "19cu4di": "Nimm die Nachricht von 18:20 Uhr.",
+  "1tcgp3b": "Schussentfernung: mehr als ein Meter. Weder Schmauch noch Pulvereinsprengungen: Es war keine Platzpatrone aus der Nähe, sondern eine echte Kugel aus der Entfernung.",
+  "1f2caa2": "Achtung: Er trug das Kostümhemd, das einen Teil des Pulvers abfängt. Aber eine Platzpatrone aus der Nähe hätte es versengt, und es ist unversehrt.",
 };
 
 export default dict;

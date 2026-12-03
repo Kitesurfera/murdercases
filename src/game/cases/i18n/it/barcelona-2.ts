@@ -219,6 +219,8 @@ const dict: Dict = {
   "s6sdyg": "«…Ho toccato il fucile, va bene. Per vedere quanto pesava. E allora? Tutti li toccano. La cartuccia… non so che dirle».",
   "1iij2fa": "C’è qualche prova materiale che Joan abbia toccato un fucile?",
   "lrwmov": "Usa l’impronta sul bossolo.",
+  "p6t4ak": "Distanza di sparo: a più di un metro. Né fuliggine né tatuaggio da polvere, e la camicia non è bruciacchiata: non è stata una cartuccia a salve sparata da vicino.",
+  "16uoaj9": "Attenzione: indossava la camicia del costume, che ferma parte della polvere. Ma una cartuccia a salve sparata da vicino l’avrebbe bruciacchiata, ed è intatta.",
 };
 
 export default dict;

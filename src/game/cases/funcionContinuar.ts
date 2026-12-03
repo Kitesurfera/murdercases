@@ -1,3 +1,4 @@
+import { gunshotTask } from '../forensicText.js';
 import type { Case, L, Lang } from '../types.js';
 
 /** «La función debe continuar» — Detective, 45 min. Un actor muere en escena: el revólver de atrezo disparaba balas de verdad. */
@@ -5,6 +6,8 @@ export function funcionContinuar(lang: Lang): Case {
   const T = (es: string, en: string, fr: string, pt: string) => ({ es, en, fr, pt } as L)[lang] ?? es;
   const n = { julian: 'Julián Mora', daniel: 'Daniel Ruiz', irene: 'Irene Vega', pablo: 'Pablo Ortega', sara: 'Sara Llorente' };
   const h = (cm: number) => (lang === 'en' ? (cm / 100).toFixed(2) : (cm / 100).toFixed(2).replace('.', ','));
+  // Los textos comunes de la balística: en los idiomas escritos aquí; el italiano y el alemán salen del diccionario.
+  const gl: Lang = lang === 'en' || lang === 'fr' || lang === 'pt' ? lang : 'es';
   const play = T('«Noche de lobos»', '“Night of Wolves”', '« Nuit de loups »', '«Noite de lobos»');
 
   return {
@@ -195,6 +198,10 @@ export function funcionContinuar(lang: Lang): Case {
       'c-ballistic': {
         id: 'c-ballistic',
         text: T('Balística: bala del calibre .38 disparada por un revólver muy antiguo, de los años 50. El de atrezo solo admite salvas.', 'Ballistics: a .38 bullet fired from a very old revolver, from the 1950s. The prop one only takes blanks.', 'Balistique : balle de calibre .38 tirée par un très vieux revolver, des années 1950. Celui d’accessoire n’accepte que des balles à blanc.', 'Balística: bala de calibre .38 disparada por um revólver muito antigo, dos anos 50. O de adereço só aceita pólvora seca.'),
+      },
+      'c-range': {
+        id: 'c-range',
+        text: T('Distancia de disparo: a más de un metro. Ni hollín ni tatuaje de pólvora: no fue una salva de cerca, sino una bala de verdad disparada desde lejos.', 'Firing distance: more than a metre. No soot and no powder tattooing: it wasn’t a blank fired up close, but a real bullet fired from a distance.', 'Distance de tir : à plus d’un mètre. Ni suie ni tatouage de poudre : ce n’était pas une balle à blanc tirée de près, mais une vraie balle tirée de loin.', 'Distância de disparo: a mais de um metro. Nem fuligem nem tatuagem de pólvora: não foi uma bala de pólvora seca disparada de perto, mas uma bala verdadeira disparada de longe.'),
       },
       'c-weapon': {
         id: 'c-weapon',
@@ -479,6 +486,13 @@ export function funcionContinuar(lang: Lang): Case {
         ],
         reveals: ['c-weapon'],
       },
+      gunshotTask(gl, {
+        id: 't3-f4',
+        range: { seed: 1957, cm: 400, weapon: 'revolver', zone: 'chest', calc: 'auto' },
+        caveat: T('Ojo: llevaba la camisa del vestuario, que frena parte de la pólvora. Pero una salva de cerca la habría chamuscado, y está intacta.', 'Note: he was wearing his costume shirt, which stops some of the powder. But a blank fired up close would have scorched it, and it is intact.', 'Attention : il portait la chemise de son costume, qui arrête une partie de la poudre. Mais une balle à blanc tirée de près l’aurait roussie, et elle est intacte.', 'Atenção: tinha vestida a camisa do figurino, que trava parte da pólvora. Mas uma bala de pólvora seca disparada de perto tê-la-ia chamuscado, e está intacta.'),
+        requires: ['t3-f0'],
+        reveals: ['c-range'],
+      }),
       // ---------------- CRIMINALISTA ----------------
       {
         id: 't3-c0',

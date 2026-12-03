@@ -1,3 +1,4 @@
+import { gunshotTask } from '../forensicText.js';
 import type { Case } from '../types.js';
 
 /**
@@ -123,6 +124,7 @@ export function barcelona2(): Case {
         id: 'c-ballistics',
         text: 'La bala es de fusil Mauser, de guerra, y entró de frente y en horizontal. Lluís murió en el acto, en la descarga.',
       },
+      'c-range': { id: 'c-range', text: 'Distancia de disparo: a más de un metro. Ni hollín ni tatuaje de pólvora, y la camisa sin chamuscar: no fue un fogueo de cerca.' },
       'c-tod': { id: 'c-tod', time: at(23, 28), tod: true, text: 'Hora de la muerte: 23:28, con la descarga del pelotón, a unos diez metros.' },
       'c-rifle': { id: 'c-rifle', text: 'En el fusil nº 4 del pelotón queda la vaina de un cartucho de guerra, no de fogueo. Tiene una huella.' },
       'c-blank': { id: 'c-blank', text: 'En el cubo de arena contra incendios del pasillo, un cartucho de fogueo sin disparar: alguien lo sacó de un fusil.' },
@@ -317,12 +319,20 @@ export function barcelona2(): Case {
           ],
         },
       },
+      gunshotTask('es', {
+        id: 'bc2-f4',
+        icon: '🔬',
+        range: { seed: 1929, cm: 1000, weapon: 'rifle', zone: 'chest', calc: 'auto' },
+        caveat: 'Ojo: llevaba la camisa del vestuario, que frena parte de la pólvora. Pero un fogueo de cerca la habría chamuscado, y está intacta.',
+        requires: ['bc2-f0'],
+        reveals: ['c-range'],
+      }),
       {
         id: 'bc2-f3',
         role: 'forensic',
         kind: 'choice',
         icon: '🎯',
-        requires: ['bc2-f2'],
+        requires: ['bc2-f2', 'bc2-f4'],
         title: '¿Desde dónde?',
         question: '¿Desde dónde le dispararon a Lluís?',
         options: [

@@ -219,6 +219,8 @@ const dict: Dict = {
   "s6sdyg": "« …J’ai touché le fusil, d’accord. Pour voir combien il pesait. Et alors ? Tout le monde les touche. Pour la cartouche… je ne sais pas quoi vous dire. »",
   "1iij2fa": "Y a-t-il une preuve matérielle que Joan a touché un fusil ?",
   "lrwmov": "Utilisez l’empreinte de la douille.",
+  "p6t4ak": "Distance de tir : à plus d’un mètre. Ni suie ni tatouage de poudre, et la chemise n’est pas roussie : ce n’était pas une cartouche à blanc tirée de près.",
+  "16uoaj9": "Attention : il portait la chemise de son costume, qui arrête une partie de la poudre. Mais une cartouche à blanc tirée de près l’aurait roussie, et elle est intacte.",
 };
 
 export default dict;

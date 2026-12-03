@@ -232,6 +232,8 @@ const dict: Dict = {
   "7y50j7": "C'è qualche prova materiale che la collochi nella zona degli uffici?",
   "1o0p3hq": "Usa l'impronta della pistola.",
   "3u1r1o": "All'una e mezza suona il jackpot della sette. Entra dalla porta del personale. Allo scoccare dell'ora.",
+  "1lpnzs7": "Distanza di sparo: a contatto. La volata di una piccola pistola ha lasciato la sua impronta sulla pelle: gli hanno sparato in un corpo a corpo.",
+  "1nzu3ru": "Attenzione: indossava una camicia, che ferma parte della polvere. Ma con la volata appoggiata, la bruciatura e l’impronta arrivano alla pelle.",
 };
 
 export default dict;

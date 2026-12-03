@@ -220,6 +220,8 @@ const dict: Dict = {
   "1e3cxgv": "«Gli dovevo dei soldi, sì, e mi stava addosso. Ma dalle 22:16 alle 22:28 ho riparato la sedia sul palco, con due macchinisti. Non mi sono avvicinato al tavolo.»",
   "ofkowz": "Ci sono messaggi tra Pablo e Julián sui soldi?",
   "19cu4di": "Usa il messaggio delle 18:20.",
+  "1tcgp3b": "Distanza di sparo: a più di un metro. Né fuliggine né tatuaggio da polvere: non è stato un colpo a salve sparato da vicino, ma un proiettile vero sparato da lontano.",
+  "1f2caa2": "Attenzione: indossava la camicia del costume, che ferma parte della polvere. Ma un colpo a salve sparato da vicino l’avrebbe bruciacchiata, ed è intatta.",
 };
 
 export default dict;

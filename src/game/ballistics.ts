@@ -318,11 +318,11 @@ function glassLayout(spec: NonNullable<TrajectorySpec['glass']>, u: number, seed
 // ---------------------------------------------------------------- Distancia de disparo
 
 /** Hasta dónde llegan el hollín y el tatuaje de pólvora (cm) con cada arma. */
-export const RANGE_LIMITS = { revolver: { soot: 30, stipple: 90 }, pistol: { soot: 20, stipple: 70 } } as const;
+export const RANGE_LIMITS = { revolver: { soot: 30, stipple: 90 }, pistol: { soot: 20, stipple: 70 }, rifle: { soot: 25, stipple: 80 } } as const;
 export type RangeKind = 'contact' | 'close' | 'intermediate' | 'distant';
 
 /** Diámetro del tatuaje (mm) a una distancia (cm): crece casi en línea recta con la distancia. */
-export const stippleDiameter = (weapon: RangeSpec['weapon'], cm: number) => (weapon === 'revolver' ? 4 + 2.4 * cm : 3 + 1.9 * cm);
+export const stippleDiameter = (weapon: RangeSpec['weapon'], cm: number) => (weapon === 'revolver' ? 4 + 2.4 * cm : weapon === 'rifle' ? 3 + 2.1 * cm : 3 + 1.9 * cm);
 
 export function rangeKind(spec: Pick<RangeSpec, 'cm' | 'weapon'>): RangeKind {
   const lim = RANGE_LIMITS[spec.weapon];
@@ -364,7 +364,7 @@ export function rangeLayout(spec: RangeSpec): RangeLayout {
   const r = rng(spec.seed ^ 0x9a1);
   const lim = RANGE_LIMITS[spec.weapon];
   const kind = rangeKind(spec);
-  const steps = spec.weapon === 'revolver' ? [5, 10, 20, 30, 45, 60, 75, 90] : [5, 10, 20, 30, 45, 60, 70];
+  const steps = { revolver: [5, 10, 20, 30, 45, 60, 75, 90], pistol: [5, 10, 20, 30, 45, 60, 70], rifle: [5, 10, 20, 30, 45, 60, 80] }[spec.weapon];
   // Los disparos de prueba no salen exactos: ±1,5 mm, siempre creciendo.
   const chart: RangeLayout['chart'] = [];
   for (const cm of steps) {

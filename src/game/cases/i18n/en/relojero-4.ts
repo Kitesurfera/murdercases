@@ -232,6 +232,8 @@ const dict: Dict = {
   "7y50j7": "Is there any physical evidence placing her in the office area?",
   "1o0p3hq": "Use the fingerprint on the pistol.",
   "3u1r1o": "At half past one the jackpot on seven goes off. Go in through the staff door. On the dot.",
+  "1lpnzs7": "Firing distance: muzzle against the chest. A small pistol left its muzzle imprint on the skin: he was shot at close quarters.",
+  "1nzu3ru": "Note: he was wearing a shirt, which stops some of the powder. But with the muzzle pressed against him, the burn and the muzzle imprint reach the skin.",
 };
 
 export default dict;

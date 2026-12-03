@@ -1,5 +1,6 @@
 import type { Case } from '../types.js';
 import { caesar, plainLetters } from '../engine.js';
+import { gunshotTask } from '../forensicText.js';
 
 /**
  * Campaña «La firma del Relojero», capítulo 4: «Banca rota» — Experto, 60 min.
@@ -129,6 +130,7 @@ export function relojero4(): Case {
       'c-cause': { id: 'c-cause', text: 'Causa de la muerte: un disparo a bocajarro con una pistola de calibre pequeño.' },
       'c-window': { id: 'c-window', text: 'Por la temperatura y la sangre, Ignacio murió entre la 01:00 y las 02:00.' },
       'c-tod': { id: 'c-tod', time: at(1, 30), tod: true, text: 'Hora de la muerte: a la 01:30, con las sirenas del bote tapando el disparo.' },
+      'c-range': { id: 'c-range', text: 'Distancia de disparo: a cañón tocante. La boca de una pistola pequeña dejó su marca en la piel: le dispararon cuerpo a cuerpo.' },
       'c-gun': { id: 'c-gun', text: 'Una pistola de calibre 6,35, escondida en el cenicero de arena del pasillo de personal.' },
       'c-pin-badge': { id: 'c-pin-badge', text: 'Una insignia dorada de jefa de sala, arrancada, bajo la mesa del despacho.' },
       'c-gear': { id: 'c-gear', text: 'Un engranaje de latón con un «IV» grabado, en el centro de la mesa del director.' },
@@ -340,6 +342,13 @@ export function relojero4(): Case {
         hints: ['Mira el intervalo del informe preliminar.', 'Solo una hora cae entre la 01:00 y las 02:00, y es justo cuando sonó el bote.'],
         reveals: ['c-tod'],
       },
+      gunshotTask('es', {
+        id: 'r4-f4',
+        range: { seed: 635, cm: 0, weapon: 'pistol', zone: 'chest', calc: 'manual' },
+        caveat: 'Ojo: llevaba camisa, que frena parte de la pólvora. Pero con el cañón apoyado, la quemadura y la marca de la boca llegan a la piel.',
+        requires: ['r4-f0'],
+        reveals: ['c-range'],
+      }),
       // ---------------- CRIMINALISTA ----------------
       {
         id: 'r4-c0',

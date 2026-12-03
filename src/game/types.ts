@@ -328,7 +328,7 @@ export interface RangeSpec {
   /** Distancia de la boca del cañón a la piel (cm): 0 = apoyado; más allá del tatuaje, larga distancia. */
   cm: number;
   /** Arma de los disparos de prueba: el revólver escupe más pólvora (por el hueco del tambor). */
-  weapon: 'revolver' | 'pistol';
+  weapon: 'revolver' | 'pistol' | 'rifle';
   /** Dónde está el orificio de entrada (piel descubierta). */
   zone: 'head' | 'chest';
   /** La app interpola en la tabla de disparos de prueba ('auto') o el jugador ('manual'). */
@@ -343,6 +343,8 @@ export interface GunshotTask extends TaskBase {
   /** «contact», «d35» (unos 35 cm)… y «distant»: ver rangeOptions. */
   options: Option[];
   answer: string;
+  /** Aviso propio del caso en el informe (p. ej., si el disparo atravesó la ropa); si no, el común. */
+  caveat?: string;
 }
 
 export type Task =

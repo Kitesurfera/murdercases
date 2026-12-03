@@ -922,7 +922,7 @@ export function GunshotExam({ task, solved, onSubmit }: { task: GunshotTask; sol
           {marks && (estimate !== null || est !== null) && (
             <p className="bpa-origin">🎯 {f(G.estimate, { n: nf(manual ? (est ?? 0) : (estimate ?? 0), 0) })}</p>
           )}
-          <p className="muted small">{G.caveat}</p>
+          <p className="muted small">{task.caveat ?? G.caveat}</p>
           <Question q={G.distanceQ} options={task.options.map((o) => ({ id: o.id, label: o.label }))} value={pick} disabled={solved} name="distance" onPick={setPick} />
           {!solved && (
             <button className="btn btn-primary btn-block" data-act="check" disabled={busy || !pick} onClick={() => pick && send(pick)}>
@@ -983,6 +983,11 @@ function WoundArt({ lay, spec, cleaned }: { lay: RangeLayout; spec: RangeSpec; c
           <g className="imprint">
             <circle r={6.4} />
             <circle cx={0} cy={9.2} r={2.4} />
+          </g>
+        ) : spec.weapon === 'rifle' ? (
+          <g className="imprint">
+            <circle r={5.2} />
+            <rect x={-1.2} y={-9.6} width={2.4} height={3.8} rx={0.5} />
           </g>
         ) : (
           <g className="imprint">

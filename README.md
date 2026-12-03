@@ -311,6 +311,14 @@ El botón **Ver el láser en la escena** abre la habitación a tamaño real con 
 
 El modelo es puro y determinista (`src/game/ballistics.ts`). Los orificios están en paredes libres, no detrás de un mueble. Las inclinaciones salen de la boca del cañón real, y el tatuaje crece casi en línea recta con la distancia (más en un revólver que en una pistola). `tests/ballistics.test.ts` comprueba en cientos de combinaciones que los láseres se cruzan cerca del tirador y que la postura y la distancia salen bien con el error máximo que se acepta. Los casos generados tienen el método «disparo» desde la **versión 3 del generador**. Los casos de las versiones 1 y 2 se generan igual que antes.
 
+Desde la fase 17, los tres casos escritos con disparo tienen la distancia de disparo, en los seis idiomas:
+
+- ***Tosca*** (Barcelona 2): el pelotón dispara desde unos diez metros con fusiles Mauser. Sin hollín ni tatuaje, y con la camisa sin chamuscar, se descarta un fogueo de cerca. El «¿Desde dónde?» del forense espera a este resultado.
+- ***La función debe continuar***: el revólver de 1957 se disparó en escena, desde varios metros. No fue una salva de cerca.
+- ***Banca rota*** (Relojero 4): la pistola de 6,35 estaba apoyada en el pecho. La boca del cañón dejó su marca en la piel.
+
+Las tres víctimas llevaban camisa, así que cada tarea trae su propio aviso: la tela frena parte de la pólvora, pero un disparo de cerca la habría chamuscado (o, con el cañón apoyado, la marca llega a la piel). El modelo incluye el fusil (hollín hasta 25 cm, tatuaje hasta 80 cm). Las trayectorias no se usan en estos casos, porque necesitan varios orificios de un mismo tirador y en los tres hubo un solo disparo. Siguen en los casos generados.
+
 ```bash
 npm run e2e:ballistics
 ```
@@ -544,4 +552,4 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | T2 | La tele: enviar a la tele desde el móvil, interrogatorios en directo, pruebas que solo se ven en la tele | ✅ |
 | T3 | La tele: apertura de película, votación antes de acusar, reconstrucción final y cartel para guardar | ✅ |
 | 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales, método «disparo» en los casos generados | ✅ |
-| 17 | Balística en los casos escritos con disparos, seis idiomas | Siguiente |
+| 17 | Balística en los casos escritos con disparos, seis idiomas | ✅ |

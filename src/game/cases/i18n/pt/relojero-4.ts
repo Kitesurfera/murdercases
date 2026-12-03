@@ -232,6 +232,8 @@ const dict: Dict = {
   "7y50j7": "Há alguma prova física que a ponha na zona dos gabinetes?",
   "1o0p3hq": "Usa a impressão digital da pistola.",
   "3u1r1o": "A uma e meia toca o jackpot da sete. Entra pela porta do pessoal. A hora certa.",
+  "1lpnzs7": "Distância de disparo: com o cano encostado. A boca de uma pistola pequena deixou a marca na pele: dispararam-lhe corpo a corpo.",
+  "1nzu3ru": "Atenção: tinha camisa, que trava parte da pólvora. Mas com o cano encostado, a queimadura e a marca da boca chegam à pele.",
 };
 
 export default dict;

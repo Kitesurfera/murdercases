@@ -219,6 +219,8 @@ const dict: Dict = {
   "s6sdyg": "«…Toquei na espingarda, está bem. Para ver quanto pesava. E então? Toda a gente lhes toca. Quanto ao cartucho… não sei o que lhe dizer».",
   "1iij2fa": "Há alguma prova física de que o Joan tocou numa espingarda?",
   "lrwmov": "Usa a impressão do invólucro.",
+  "p6t4ak": "Distância de disparo: a mais de um metro. Nem fuligem nem tatuagem de pólvora, e a camisa sem chamuscar: não foi um cartucho de pólvora seca disparado de perto.",
+  "16uoaj9": "Atenção: tinha vestida a camisa do figurino, que trava parte da pólvora. Mas um cartucho de pólvora seca disparado de perto tê-la-ia chamuscado, e está intacta.",
 };
 
 export default dict;
