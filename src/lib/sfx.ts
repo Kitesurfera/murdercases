@@ -1,4 +1,4 @@
-// Sonido de la app, sintetizado con Web Audio (sin archivos): efectos y ambiente de cada caso.
+// Sonido de la app: efectos (grabados con instrumentos de verdad, ver tools/music/sfx.py, o sintetizados) y ambiente.
 //
 // iPhone (Safari y app en la pantalla de inicio), lo que hacemos y por qué:
 // - Web Audio solo suena tras un gesto: el contexto se crea y se reanuda en cada toque.
@@ -10,8 +10,10 @@
 // - Safari no vibra (no hay navigator.vibrate): ver `haptic()` en Kit.
 import { useEffect, useState } from 'react';
 import { local } from './storage';
+import { SFX_SAMPLES } from './sfxSamples';
 
-export type Sfx = 'tap' | 'type' | 'success' | 'error' | 'clue' | 'unlock' | 'stamp' | 'siren' | 'shutter';
+/** `solved` y `wrong`: el caso resuelto y la acusación equivocada. */
+export type Sfx = 'tap' | 'type' | 'success' | 'error' | 'clue' | 'unlock' | 'stamp' | 'siren' | 'shutter' | 'solved' | 'wrong';
 
 // ---------- Preferencias de audio de este aparato (no viajan con la cuenta: la tele no es el móvil) ----------
 
@@ -165,6 +167,7 @@ export function installAudioUnlock() {
     applySession();
     const a = audio();
     if (!a) return;
+    if (local.get().profile.sound) loadSamples();
     if (a.state === 'running') {
       // Un buffer vacío «despierta» el audio en Safari la primera vez.
       const src = a.createBufferSource();
@@ -227,10 +230,74 @@ function noise(a: AudioContext, start: number, dur: number, filter: BiquadFilter
   src.start(start);
 }
 
+// ---------- Efectos grabados ----------
+// Se descargan en el primer toque (unos 175 KB en total, y el service worker los guarda) y se decodifican
+// en el contexto de audio. Mientras no están, o si algo falla, suena la versión sintetizada.
+
+/** Volumen de los efectos grabados (ya igualados entre sí): parecido al de los sintetizados. */
+const SAMPLE_LEVEL = 0.7;
+let samplesPlayed = 0;
+let lastSfx: Sfx | null = null;
+let sampleBytes: Map<string, ArrayBuffer> | null = null;
+const decoded = new WeakMap<BaseAudioContext, Map<string, AudioBuffer | 'pending'>>();
+
+function loadSamples() {
+  if (sampleBytes || typeof fetch === 'undefined') return;
+  sampleBytes = new Map();
+  for (const x of SFX_SAMPLES)
+    fetch(x.file)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => {
+        sampleBytes!.set(x.id, b);
+        const a = audio();
+        if (a) decode(a, x.id);
+      })
+      .catch(() => {});
+}
+
+function decode(a: AudioContext, id: string) {
+  let m = decoded.get(a);
+  if (!m) decoded.set(a, (m = new Map()));
+  const bytes = sampleBytes?.get(id);
+  if (!bytes || m.has(id)) return;
+  m.set(id, 'pending');
+  const done = (buf: AudioBuffer) => m!.set(id, buf);
+  const fail = () => m!.delete(id);
+  try {
+    // Se decodifica una copia (decodeAudioData se queda con el búfer) y con la forma de callback (Safari antiguo).
+    const p = a.decodeAudioData(bytes.slice(0), done, fail) as Promise<AudioBuffer> | undefined;
+    p?.catch?.(fail);
+  } catch {
+    fail();
+  }
+}
+
+/** Toca el efecto grabado si ya está listo; si no, false (y suena el sintetizado). */
+function playSample(a: AudioContext, name: Sfx): boolean {
+  const x = SFX_SAMPLES.find((y) => y.id === name);
+  if (!x) return false;
+  const buf = decoded.get(a)?.get(name);
+  if (!(buf instanceof AudioBuffer)) {
+    if (sampleBytes?.has(name)) decode(a, name);
+    else loadSamples();
+    return false;
+  }
+  const src = a.createBufferSource();
+  src.buffer = buf;
+  const g = a.createGain();
+  g.gain.value = SAMPLE_LEVEL * Math.pow(10, x.gain / 20);
+  src.connect(g).connect(a.destination);
+  src.start(a.currentTime + 0.005);
+  samplesPlayed++;
+  return true;
+}
+
 export function sfx(name: Sfx) {
   if (!local.get().profile.sound) return;
   const a = audio();
   if (!a || !master) return;
+  lastSfx = name;
+  if (playSample(a, name)) return;
   const t = a.currentTime + 0.005;
   switch (name) {
     case 'tap':
@@ -268,5 +335,18 @@ export function sfx(name: Sfx) {
       noise(a, t, 0.05, 'highpass', 3000, 0.6);
       noise(a, t + 0.07, 0.04, 'bandpass', 1500, 0.4);
       break;
+    case 'solved':
+      for (const [i, f] of [523, 659, 784, 1047].entries()) tone(a, f, t + i * 0.1, 0.35, 'triangle', 0.4);
+      break;
+    case 'wrong':
+      tone(a, 150, t, 0.45, 'sawtooth', 0.12, 75);
+      tone(a, 120, t + 0.05, 0.3, 'sine', 0.8, 45);
+      break;
   }
 }
+
+/** Para las pruebas: cuántos efectos grabados hay listos y cuántos han sonado. */
+(globalThis as any).__mcSfx = () => {
+  const m = ctx ? decoded.get(ctx) : undefined;
+  return { ready: m ? [...m].filter(([, v]) => v instanceof AudioBuffer).map(([k]) => k) : [], played: samplesPlayed, last: lastSfx, total: SFX_SAMPLES.length };
+};

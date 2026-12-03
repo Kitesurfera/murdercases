@@ -59,7 +59,7 @@ export function Room({ code }: { code: string }) {
     window.scrollTo(0, 0);
     if (state && prevPhase.current && prevPhase.current !== state.phase) {
       if (state.phase === 'playing') feedback('siren', [60, 60, 60]);
-      if (state.phase === 'ended') feedback('stamp', [80, 40, 200]);
+      if (state.phase === 'ended') feedback(state.result?.solved ? 'solved' : 'wrong', [80, 40, 200]);
     }
     prevPhase.current = state?.phase;
   }, [state?.phase]);

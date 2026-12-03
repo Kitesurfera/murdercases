@@ -33,7 +33,9 @@ function serviceWorkerPlugin(): Plugin {
     enforce: 'post',
     generateBundle(_, bundle) {
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'sw.js');
-      const publicFiles = ['manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png'];
+      // Los efectos grabados son pequeños (unos 175 KB): se guardan con la app para que suenen sin red.
+      const sfxFiles = existsSync('public/sfx') ? readdirSync('public/sfx').filter((f) => f.endsWith('.mp3')).map((f) => `sfx/${f}`) : [];
+      const publicFiles = ['manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', ...sfxFiles];
       const list = ['/', ...[...files, ...publicFiles].map((f) => `/${f}`)];
       // La música no va en la lista (son megas): se guarda aparte cuando suena (ver lib/music).
       const music = existsSync('public/music') ? readdirSync('public/music').filter((f) => f.endsWith('.mp3')).map((f) => `/music/${f}`) : [];

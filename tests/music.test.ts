@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MUSIC_TRACKS, type MusicTrack } from '../src/lib/musicTracks';
 import { HOT_AT, REST, musicMood, pickTrack, remember, restMs } from '../src/lib/musicPlan';
 import { CAMPAIGNS } from '../src/game/campaign';
+import { SFX_SAMPLES } from '../src/lib/sfxSamples';
 
 const t = (id: string, moods: MusicTrack['moods'], campaign?: string): MusicTrack => ({ id, title: id, file: `/music/${id}.mp3`, moods, campaign, seconds: 120, gain: 0, kb: 1500 });
 const seq = (...xs: number[]) => {
@@ -33,6 +34,22 @@ describe('banda sonora', () => {
       expect(theme, c.id).toBeTruthy();
       expect(theme!.moods).toEqual(['calm', 'hot']);
     }
+  });
+});
+
+describe('efectos grabados', () => {
+  it('están todos los que tienen versión grabada, son cortos y pesan poco', () => {
+    expect(SFX_SAMPLES.map((x) => x.id).sort()).toEqual(['clue', 'error', 'solved', 'stamp', 'success', 'unlock', 'wrong']);
+    let total = 0;
+    for (const x of SFX_SAMPLES) {
+      expect(x.file).toMatch(/^\/sfx\/[a-z]+\.[0-9a-f]{8}\.mp3$/);
+      const path = `public${x.file}`;
+      expect(existsSync(path), path).toBe(true);
+      total += statSync(path).size;
+      expect(x.seconds).toBeLessThan(6);
+      expect(Math.abs(x.gain)).toBeLessThan(10);
+    }
+    expect(total).toBeLessThan(300 * 1024);
   });
 });
 

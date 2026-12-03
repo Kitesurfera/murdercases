@@ -1,6 +1,7 @@
 // Música policiaca con piezas grabadas: la tele descarga y toca una pieza tranquila (en un capítulo de campaña,
 // su tema), entre pieza y pieza hay silencio y no se repite; cuando el caso avanza la música se anima, la votación entra al momento con
-// «Veredicto» (fundido cruzado), al cerrarla vuelve el silencio, y se puede quitar desde la tele.
+// «Veredicto» (fundido cruzado), al cerrarla vuelve el silencio, y se puede quitar desde la tele. En un móvil,
+// los efectos grabados: pista nueva, acusación equivocada y caso resuelto.
 // Uso: arranca `npm run dev` y luego `npm run e2e:music`.
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
@@ -98,8 +99,37 @@ try {
   await tv.locator('[data-act="tv-music"]').dispatchEvent('click'); // los avisos de pistas nuevas tapan los botones
   await until(() => globalThis.__mcMusic().playing);
 
+  // 6. Efectos grabados en un móvil (sin tele): se descargan con el primer toque y suenan al llegar una pista
+  //    de otro, con una acusación equivocada y al resolver el caso.
+  const code2 = (await post({ playerId: A, action: { type: 'create', caseRef: { id: CASE }, name: 'Ana' } })).state.code;
+  await post({ code: code2, playerId: B, action: { type: 'join', name: 'Bea' } });
+  await post({ code: code2, playerId: B, action: { type: 'role', role: 'interrogator', take: true } });
+  for (const r of ['inspector', 'forensic', 'csi', 'analyst', 'archivist']) await post({ code: code2, playerId: A, action: { type: 'role', role: r, take: true } });
+  await post({ code: code2, playerId: A, action: { type: 'start' } });
+  const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'es-ES' });
+  await pctx.addInitScript((id) => {
+    localStorage.setItem('murdercase:session', '{"guest":true}');
+    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: true }, badges: [], assigned: [] }));
+  }, A);
+  const ph = await pctx.newPage();
+  ph.on('pageerror', (e) => errors.push(`móvil: ${e.message}`));
+  await ph.goto(`${BASE}/room/${code2}`);
+  await ph.locator('.play-head').waitFor();
+  await ph.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => ph.mouse.click(5, 300));
+  await ph.waitForFunction(() => globalThis.__mcSfx?.().ready.length === globalThis.__mcSfx().total, null, { timeout: 15000 });
+  const fx = (k) => ph.waitForFunction((k) => globalThis.__mcSfx().last === k && globalThis.__mcSfx().played > 0, k, { timeout: 15000 });
+  const byBea = c.tasks.find((t) => t.role === 'interrogator' && !(t.requires ?? []).length);
+  await post({ code: code2, playerId: B, action: { type: 'solve', taskId: byBea.id, answer: byBea.answer } });
+  await fx('clue');
+  const innocent = c.suspects.find((x) => x.id !== c.solution.suspectId);
+  await post({ code: code2, playerId: A, action: { type: 'accuse', suspectId: innocent.id, methodId: c.solution.methodId, motiveId: c.solution.motiveId } });
+  await fx('wrong');
+  await post({ code: code2, playerId: A, action: { type: 'accuse', suspectId: c.solution.suspectId, methodId: c.solution.methodId, motiveId: c.solution.motiveId } });
+  await fx('solved');
+  const played = (await ph.evaluate(() => globalThis.__mcSfx())).played;
+
   assert(errors.length === 0, `errores de página: ${errors.join(' | ')}`);
-  console.log(`OK: música grabada en la tele (${first} → … → ${m.track}), silencios sin repetir, se anima con el caso, la votación con «Veredicto» y se puede quitar.`);
+  console.log(`OK: música grabada en la tele (${first} → … → ${m.track}), silencios sin repetir, se anima con el caso, la votación con «Veredicto» y se puede quitar; ${played} efectos grabados en el móvil (pista, acusación equivocada, caso resuelto).`);
 } finally {
   await browser.close();
   await vite.close();

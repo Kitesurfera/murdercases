@@ -83,7 +83,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
       const last = state.accusations[state.accusations.length - 1];
       if (!last.correct) {
         toast(s.accuse.rejected, 'bad');
-        feedback('stamp', [200, 100, 200]);
+        feedback('wrong', [200, 100, 200]);
       }
       accCount.current = state.accusations.length;
     }

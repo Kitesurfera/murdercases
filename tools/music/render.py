@@ -74,7 +74,8 @@ def _rms_db(path: str, gate: float = 0.001) -> float:
     return 10 * math.log10(sum(vals) / len(vals)) if vals else -120.0
 
 
-def render(midi_path: str, out_base: str, levels: dict | None = None, title: str = '', bitrate: str = '112k') -> dict:
+def render(midi_path: str, out_base: str, levels: dict | None = None, title: str = '', bitrate: str = '112k', tail: float = 0, mono: bool = False) -> dict:
+    """`tail`: segundos de silencio añadidos a cada pista para que la reverb se apague (efectos cortos)."""
     src = mido.MidiFile(midi_path)
     work = out_base + '-stems'
     os.makedirs(work, exist_ok=True)
@@ -105,7 +106,8 @@ def render(midi_path: str, out_base: str, levels: dict | None = None, title: str
         subprocess.run(['fluidsynth', '-ni', '-g', '0.5', '-r', '44100', '-o', 'synth.reverb.active=0', '-o', 'synth.chorus.active=0', '-F', dry, SF, mp], check=True, capture_output=True)
         gain = target - _rms_db(dry)
         wet = f'{work}/ch{c}.wav'
-        subprocess.run(['sox', '-V1', dry, '-e', 'floating-point', '-b', '32', wet] + fx.split() + ['gain', f'{gain:.2f}'], check=True)
+        pad = ['pad', '0', str(tail)] if tail else []
+        subprocess.run(['sox', '-V1', dry, '-e', 'floating-point', '-b', '32', wet] + pad + fx.split() + ['gain', f'{gain:.2f}'], check=True)
         stems.append(wet)
     mix = f'{work}/mix.wav'
     if len(stems) > 1:
@@ -119,7 +121,7 @@ def render(midi_path: str, out_base: str, levels: dict | None = None, title: str
                     '0.1', 'reverse', 'silence', '1', '0.05', '-62d', 'reverse'], check=True)
     subprocess.run(['sox', '-V1', trim, '-b', '16', wav, 'fade', 't', '0.02', '-0', '0.6', 'norm', '-1.0'], check=True)
     mp3 = out_base + '.mp3'
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-codec:a', 'libmp3lame', '-b:a', bitrate, '-metadata', f'title={title}',
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav] + (['-ac', '1'] if mono else []) + ['-codec:a', 'libmp3lame', '-b:a', bitrate, '-metadata', f'title={title}',
                     '-metadata', 'artist=Murdercase', mp3], check=True)
     w = wave.open(wav)
     seconds = w.getnframes() / w.getframerate()

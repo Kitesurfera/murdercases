@@ -35,7 +35,7 @@ Idiomas: español, inglés, francés, portugués, italiano y alemán (en **Ajust
 - **Informe inicial**: al empezar, cada móvil muestra el parte del caso tecleado a máquina y la misión de sus roles.
 - **Tareas ordenadas**: primero las abiertas, luego las bloqueadas y las resueltas plegadas. Cada tarea bloqueada dice qué la abre: «Se abre después de:» con la tarea que falta y quién la tiene, en su color (o «tú»). La misión del rol se pliega sola tras la primera tarea resuelta. Cada chip de rol y la pestaña **Tareas** muestran cuántas quedan abiertas.
 - **Avisos**: cuando otro jugador desbloquea una tarea tuya, sale un aviso con sonido.
-- **Sonidos** sintetizados (sin archivos): teclas, aciertos, errores, pistas, sello… Sirven de respuesta en el iPhone, donde Safari no vibra. Se apagan en **Ajustes**.
+- **Sonidos** grabados con los mismos instrumentos que la música: pista nueva (vibráfono y celesta), tarea desbloqueada (arpa), acierto (piano y vibráfono), fallo (piano y contrabajo, corto y sin burla), sello y voto (timbal), **caso resuelto** (trompeta con sordina que se abre en mayor) y **acusación equivocada** (trémolo de cuerdas y timbal). Pesan unos 175 KB en total, se descargan con el primer toque y se guardan para jugar sin red; mientras tanto suenan las versiones sintetizadas, que siguen siendo las de las teclas, los toques, la sirena y la cámara. Sirven de respuesta en el iPhone, donde Safari no vibra. Se apagan en **Ajustes**.
 - **Volver a la sala**: si se cierra la app o se bloquea el móvil, la portada ofrece volver a la partida en curso.
 - **Recargar no borra nada**: la partida vive en el servidor, y lo que llevas hecho dentro de cada tarea (preguntas del interrogatorio, pruebas encontradas, zonas de la autopsia, orden y parejas, rueda de cifrado, fotograma, cifras tecleadas, la acusación a medias), además de la pestaña, el rol y la tarea abierta, se guarda en el móvil por sala y por tarea. Así tampoco se puede recargar para devolver a cero los nervios de un sospechoso.
 - **Confirmaciones propias** (pedir ayuda, ver la solución, acusar), con el aspecto del juego en vez del diálogo del sistema.
@@ -433,7 +433,7 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:tv3` prueba la Tele 3 con una tele y dos móviles: la apertura (título, parte, víctima, sospechosos y equipo; se salta y no se repite al recargar), la votación secreta (el voto de cada uno no se ve en los demás móviles hasta abrir los sobres, se puede cambiar y los sobres se abren solos con todos los votos), la votación en equipo elegida en Ajustes (los votos se ven en directo y se termina antes con «Dar el resultado ya»), la reconstrucción con el sello sobre el culpable, las puntuaciones sin desbordes en la tele y el cartel de 1080×1620 en la tele y en el móvil. Con `SHOTS=1` guarda capturas (y el cartel) en `e2e/shots/tv3/`.
 
-`npm run e2e:music` prueba la música en una tele: que descargue y toque una pieza tranquila con su volumen (en un capítulo de campaña, su tema; `CASE=relojero-2` cambia el caso), que al acabar venga un silencio y otra distinta (ya descargada), que con medio caso resuelto la siguiente sea movida, que la votación entre al momento con «Veredicto» y al cerrarla vuelva el silencio, y que se quite y se ponga desde la tele.
+`npm run e2e:music` prueba la música en una tele: que descargue y toque una pieza tranquila con su volumen (en un capítulo de campaña, su tema; `CASE=relojero-2` cambia el caso), que al acabar venga un silencio y otra distinta (ya descargada), que con medio caso resuelto la siguiente sea movida, que la votación entre al momento con «Veredicto» y al cerrarla vuelva el silencio, y que se quite y se ponga desde la tele. En un móvil, que los efectos grabados se descarguen con el primer toque y suenen con la pista de otro jugador, la acusación equivocada y el caso resuelto.
 
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
 
@@ -537,11 +537,12 @@ src/ui/                  Chapas SVG, fichas policiales, documentos, modales y co
 src/lib/account.ts       Sesión y sincronización del progreso con la cuenta
 src/lib/draft.ts         Trabajo a medias de cada tarea, a salvo de recargas
 src/lib/notes.ts         Bloc personal de la herramienta «Notas»
-src/lib/sfx.ts           Audio: efectos, preferencias y todo lo de iPhone (silencio, segundo plano)
+src/lib/sfx.ts           Audio: efectos (grabados o sintetizados), preferencias y todo lo de iPhone
 src/lib/ambient.ts       Ambientes sonoros sintetizados de cada caso
 src/lib/music.ts         Música policiaca: reproductor con fundidos, silencios y ambientes
 src/lib/musicPlan.ts     Qué pieza suena (sin repetir, tema de campaña) y cuánto silencio
 src/lib/musicTracks.ts   Lista de piezas (la genera tools/music/build.py)
+src/lib/sfxSamples.ts    Lista de efectos grabados (la genera tools/music/sfx.py)
 tools/music/             Compositor: piezas en Python → MIDI → FluidSynth → MP3 en public/music
 src/lib/voice.ts         Voces: elegir la voz de cada personaje, trocear y decir
 src/lib/narration.ts     Narrador: parte, pistas nuevas y desenlace
@@ -568,7 +569,9 @@ python3 tools/music/build.py              # todas las piezas
 python3 tools/music/build.py humo         # solo una (el resto de la lista se conserva)
 ```
 
-Cada pieza lleva en `META` su título y sus ambientes (`calm`, `hot`, `verdict`) y, si es el tema de una campaña, `campaign`. El script escribe los MP3 con huella en el nombre en `public/music/` y la lista en `src/lib/musicTracks.ts`, con la sonoridad de cada pieza para que el reproductor las iguale. El service worker guarda la música en un almacén aparte que no se borra con cada versión de la app (solo las piezas que ya no existen).
+Cada pieza lleva en `META` su título y sus ambientes (`calm`, `hot`, `verdict`) y, si es el tema de una campaña, `campaign`. Los efectos se componen igual en `tools/music/sfx.py` (`python3 tools/music/sfx.py`), que deja MP3 cortos en `public/sfx/` y la lista en `src/lib/sfxSamples.ts`.
+
+El script de la música escribe los MP3 con huella en el nombre en `public/music/` y la lista en `src/lib/musicTracks.ts`, con la sonoridad de cada pieza para que el reproductor las iguale. El service worker guarda la música en un almacén aparte que no se borra con cada versión de la app (solo las piezas que ya no existen).
 
 ## Hoja de ruta
 
@@ -602,3 +605,4 @@ Cada pieza lleva en `META` su título y sus ambientes (`calm`, `hot`, `verdict`)
 | — | Tutorial guiado: «Ahora te toca» en cada móvil, consejos la primera vez y consejos en la tele | ✅ |
 | — | Música grabada 1: compositor, seis piezas con instrumentos de verdad, saxo más suave, silencios entre piezas y «Veredicto» en la votación | ✅ |
 | — | Música grabada 2: un tema propio para cada una de las cinco campañas | ✅ |
+| — | Música grabada 3: efectos con instrumentos de verdad, y sonidos de caso resuelto y de acusación equivocada | ✅ |
