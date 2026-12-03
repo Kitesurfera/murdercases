@@ -1,4 +1,5 @@
-import type { Case } from '../types.js';
+import type { Case, DioramaSpec } from '../types.js';
+import { bloodTask } from '../forensicText.js';
 
 /**
  * Campaña «Europa Express», capítulo 1: «Billete de ida» — Novato, 25 min.
@@ -9,6 +10,7 @@ export function europa1(): Case {
   const h = (cm: number) => (cm / 100).toFixed(2).replace('.', ',');
   const at = (hh: number, mm: number) => hh * 60 + mm;
 
+  const room: DioramaSpec = { kind: 'room', seed: 2817, palette: ['#2f2b25', '#4a5a52', '#c8a24a'], props: ['shelf', 'table', 'crate'], tents: 3, seal: '2817', plate: '1970' };
   return {
     id: 'europa-1',
     title: 'Billete de ida',
@@ -78,7 +80,7 @@ export function europa1(): Case {
       },
     ],
     methods: [
-      { id: 'm-lantern', label: 'Un golpe en la sien con un farol de señales de hierro' },
+      { id: 'm-lantern', label: 'Golpes en la sien con un farol de señales de hierro' },
       { id: 'm-fall', label: 'Una caída por la escalera del muelle de carga' },
       { id: 'm-smoke', label: 'Intoxicado por el humo de una estufa de carbón' },
       { id: 'm-heart', label: 'Un infarto por la emoción de la llegada del tren' },
@@ -96,7 +98,7 @@ export function europa1(): Case {
       story: [
         'Elisa Lanuza llevaba dos años desviando dinero de la subvención para restaurar la locomotora: 60.000 euros en facturas de un taller que no existía. El jueves, Lucas encontró las facturas y le dio de plazo hasta el lunes para devolverlo todo antes de ir a la Guardia Civil.',
         'En un foro de coleccionistas de trenes, Elisa encontró un anuncio: «Billetes de ida. Destinos sin vuelta». Por 3.000 euros, alguien que firmaba «el Revisor» le mandó un plan y un billete de cartón antiguo perforado con una estrella: citar a Lucas en la lampistería justo antes de que llegara el tren, cuando todo Canfranc estaría en el andén y el silbido taparía cualquier ruido.',
-        'A las 22:52 bajó por el pasillo de la lampistería. A las 22:58, mientras el tren silbaba en el túnel, golpeó a Lucas en la sien con un farol de señales y le dejó el billete en la mano. Lucas le arañó la muñeca antes de caer. Elisa salió a las 23:04 y se mezcló con la gente del andén, pero dejó su huella en el asa del farol.',
+        'A las 22:52 bajó por el pasillo de la lampistería. A las 22:58, mientras el tren silbaba en el túnel, golpeó a Lucas en la sien con un farol de señales. Lucas le arañó la muñeca y cayó de rodillas; Elisa volvió a golpearlo y le dejó el billete en la mano. Salió a las 23:04 y se mezcló con la gente del andén, pero dejó su huella en el asa del farol.',
       ],
     },
     clues: {
@@ -106,9 +108,10 @@ export function europa1(): Case {
       },
       'c-found': { id: 'c-found', time: at(23, 20), text: '23:20 · Pilar encuentra a su padre muerto en la lampistería.' },
       'c-seal': { id: 'c-seal', private: true, text: 'Precinto del maletín del criminalista: nº 2817. El criminalista lo necesita.' },
-      'c-head': { id: 'c-head', text: 'Un golpe fuerte en la sien derecha, con restos de óxido y de hollín.' },
+      'c-head': { id: 'c-head', text: 'Varios golpes fuertes en la sien derecha, con restos de óxido y de hollín.' },
       'c-nails': { id: 'c-nails', text: 'Bajo las uñas de Lucas hay piel: arañó a quien lo golpeó.' },
-      'c-cause': { id: 'c-cause', text: 'Causa de la muerte: un golpe en la sien con un farol de señales de hierro.' },
+      'c-cause': { id: 'c-cause', text: 'Causa de la muerte: golpes en la sien con un farol de señales de hierro.' },
+      'c-bpa': { id: 'c-bpa', text: 'Manchas de sangre: Lucas sangró a la altura de una persona de rodillas. Recibió al menos dos golpes: el segundo, cuando ya había caído.' },
       'c-window': { id: 'c-window', text: 'Por la temperatura y la rigidez, Lucas murió entre las 22:45 y las 23:15.' },
       'c-tod': { id: 'c-tod', time: at(22, 58), tod: true, text: 'Hora de la muerte: hacia las 22:58, mientras el tren silbaba en el túnel.' },
       'c-lantern': { id: 'c-lantern', text: 'Un farol de señales de hierro, con sangre en la base, tirado junto al cuerpo. Es de la colección de la propia estación.' },
@@ -201,7 +204,7 @@ export function europa1(): Case {
         title: 'Maqueta 3D de la lampistería',
         prompt: 'La científica ha reconstruido la lampistería de la estación. Colócala en tu mesa con la realidad aumentada (o gírala con el dedo) y busca el número del precinto.',
         lock: 'PRECINTO Nº',
-        scene: { kind: 'room', seed: 2817, palette: ['#2f2b25', '#4a5a52', '#c8a24a'], props: ['shelf', 'table', 'crate'], tents: 3, seal: '2817', plate: '1970' },
+        scene: room,
         answer: '2817',
         hints: ['Rodea la maqueta. El 1970 del cartel es el año en que se cerró la línea, no el precinto.', 'Está en la cinta policial pegada por detrás de la pared del fondo. Empieza por 28.'],
         reveals: ['c-seal'],
@@ -235,7 +238,7 @@ export function europa1(): Case {
         title: 'Examen del cuerpo',
         prompt: 'Examina el cuerpo zona por zona y marca solo los hallazgos relacionados con el crimen.',
         regions: [
-          { id: 'head', label: 'Cabeza', finding: 'Un golpe fuerte en la sien derecha, con restos de óxido y de hollín.' },
+          { id: 'head', label: 'Cabeza', finding: 'Varios golpes fuertes en la sien derecha, con restos de óxido y de hollín.' },
           { id: 'neck', label: 'Cuello', finding: 'Sin marcas.' },
           { id: 'chest', label: 'Tórax', finding: 'Nada anormal.' },
           { id: 'abdomen', label: 'Abdomen', finding: 'La cicatriz de una operación de hernia, antigua.' },
@@ -265,7 +268,7 @@ export function europa1(): Case {
         question: '¿Cómo murió Lucas?',
         options: [
           { id: 'm-heart', label: 'Un infarto por la emoción de la llegada del tren' },
-          { id: 'm-lantern', label: 'Un golpe en la sien con un farol de señales de hierro' },
+          { id: 'm-lantern', label: 'Golpes en la sien con un farol de señales de hierro' },
           { id: 'm-fall', label: 'Una caída por la escalera del muelle de carga' },
           { id: 'm-smoke', label: 'Intoxicado por el humo de una estufa de carbón' },
         ],
@@ -314,6 +317,13 @@ export function europa1(): Case {
         hints: ['Mira el intervalo del informe preliminar.', 'Solo una hora cae entre las 22:45 y las 23:15. A las 23:25 ya lo habían encontrado.'],
         reveals: ['c-tod'],
       },
+      bloodTask('es', {
+        id: 'e1-f4',
+        room,
+        blood: { seed: 1928, posture: 'low', wound: 'head', stains: 3, castoff: 1, calc: 'auto' },
+        requires: ['e1-f0'],
+        reveals: ['c-bpa'],
+      }),
       // ---------------- CRIMINALISTA ----------------
       {
         id: 'e1-c0',

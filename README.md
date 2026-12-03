@@ -248,6 +248,26 @@ npm run e2e:ar
 
 Esta prueba simula la lente en Chromium con una cámara falsa y eventos de giroscopio sintéticos; mira también hacia el suelo para encontrar las pruebas que están ahí. El e2e principal comprueba además que la maqueta y la escena a tamaño real se exportan a USDZ en el navegador, y que la segunda tiene la escala fija. `tests/realscale.test.ts` comprueba que nada se sale de la habitación, que el precinto queda por fuera de la pared del fondo, que el cuerpo mide como una persona y que la cámara 3D de la lente ve cada prueba justo donde la lente la dibuja.
 
+### Manchas de sangre (análisis de salpicaduras)
+
+Desde la fase 15, en los casos de **varios golpes** el forense tiene la tarea **🩸 Manchas de sangre**, un análisis de salpicaduras como el de la policía científica (`src/screens/BloodTask.tsx`). Se hace en cinco pasos:
+
+1. **Medir.** Cada mancha sale en una foto con escala en L. Con un calibre se mide el largo y el ancho de la elipse, sin contar la cola, y se afina de 0,1 en 0,1 mm. Si se mide la cola o una medida se aleja mucho de la real, la tarea pide repetirla.
+2. **Ángulos.** El ángulo de impacto es α = arcsen(ancho ÷ largo). En los casos fáciles la app hace la cuenta. En los difíciles (dificultad 3 o más) hay que hacerla a mano, con la calculadora pericial (sin⁻¹ y tan en grados).
+3. **Hilos.** En la planta de la habitación se tiende un hilo desde cada mancha, en la dirección de su cola hacia atrás, y se marca la **zona de convergencia**, donde se cruzan.
+4. **Origen.** La altura de cada hilo es h = d · tan α (método de las tangentes). La media da la **zona de origen**: de pie, sentada o de rodillas, o en el suelo. La tarea recuerda que el método da algo de más, porque las gotas vuelan en parábola.
+5. **Golpes.** Si en la pared hay rastros proyectados por el arma al echarla atrás, se cuentan. El primer golpe no deja rastro, porque el arma aún no tenía sangre, así que hubo al menos rastros + 1 golpes.
+
+El botón **Ver los hilos en la escena** abre la habitación a tamaño real con las manchas en el suelo, los hilos rojos tendidos hasta la zona de origen y los rastros en la pared (`addBloodstains` en `src/ar/diorama.ts`). En el iPhone se ve con AR Quick Look: te puedes agachar junto a los hilos.
+
+La geometría es pura y determinista (`src/game/blood.ts`). Las manchas caen en suelo libre, nunca bajo un mueble, y sus ángulos salen del origen real. `tests/blood.test.ts` comprueba en cientos de combinaciones que los hilos convergen cerca del origen y que la postura sale bien aunque todas las medidas tengan el error máximo que se acepta. Los casos generados la tienen desde la versión 2 del generador (solo en los golpes: el primer golpe casi no salpica, y las puñaladas no suelen dejar salpicadura de impacto). Entre los casos escritos la tienen *Billete de ida* (Europa Express 1) y *La hora del Relojero* (Relojero 5).
+
+```bash
+npm run e2e:blood
+```
+
+Esta prueba resuelve la tarea en la interfaz, como un jugador, en un caso fácil y en otro difícil con las cuentas a mano, y exporta a USDZ la escena con los hilos.
+
 ## Tarjetas impresas
 
 Es opcional: al abrir la sala, cualquiera puede activar **«Partida con tarjetas impresas»**. Entonces las pruebas de la escena no se buscan en la pantalla, sino en papel:
@@ -391,6 +411,10 @@ src/game/gen/            Generador de casos con semilla
   text/{es,en,fr,pt,it,de}.ts  Textos y gramática de cada idioma
 src/screens/             Inicio, sala, juego, tareas y pantalla compartida
 src/screens/Minigames.tsx  Autopsia, huellas, cifrado, cámara e interrogatorio
+src/screens/BloodTask.tsx  Manchas de sangre: calibre, ángulos, hilos, origen y golpes
+src/game/blood.ts        Geometría de las salpicaduras (manchas, convergencia, altura de origen)
+src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
+src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
 src/ar/orientation.ts    Matemática del giroscopio (W3C) y permisos de iOS
 src/ar/ArLens.tsx        Lente RA a pantalla completa
@@ -441,3 +465,6 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 12 | Realidad aumentada: objetos 3D sobre las tarjetas y luminol | ✅ |
 | 13 | Campaña de San Valentín «Cupido» y dos campañas nuevas de cinco capítulos: «Europa Express» y «Barcelona, 1929» | ✅ |
 | 14 | Realidad aumentada: la escena del crimen a tamaño real, para entrar caminando, y la lente sobre tu suelo | ✅ |
+| 15 | Análisis de manchas de sangre: calibre, ángulos, hilos y zona de origen, golpes por los rastros proyectados, hilos en 3D y RA | ✅ |
+| 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales | Siguiente |
+| 17 | Balística en los casos escritos con disparos, seis idiomas | Pendiente |

@@ -9,6 +9,7 @@ import { Mugshot } from '../ui/Art';
 import { DocView } from '../ui/Doc';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
+import { BloodExam } from './BloodTask';
 import { ListenButton } from '../ui/Listen';
 import { speak, stopSpeaking } from '../lib/voice';
 import { ArLens } from '../ar/ArLens';
@@ -72,6 +73,7 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
         {task.kind === 'cipher' && <CipherWheel task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'frames' && <FramesViewer task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'interview' && <Interview task={task} c={c} solved={solved} onSubmit={solve} />}
+        {task.kind === 'blood' && <BloodExam task={task} solved={solved} onSubmit={solve} />}
 
         {task.kind === 'read' && !solved && (
           <button className="btn btn-primary btn-block" data-act="read" onClick={() => solve()}>

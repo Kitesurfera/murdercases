@@ -22,7 +22,7 @@ const dict: Dict = {
   "1qjecon": "Dreißig Jahre lang hat er Dampflokomotiven für Vereine in ganz Spanien gefahren. Heute sollte er zum letzten Mal am Regler der Mikado stehen.",
   "qko0f": "Schatzmeisterin des Vereins",
   "n5x53": "Buchhalterin in Jaca. Sie verwaltete den Zuschuss für die Restaurierung der Lokomotive: 180.000 Euro.",
-  "2ihxc4": "Ein Schlag an die Schläfe mit einer eisernen Signallaterne",
+  "oaay6k": "Schläge an die Schläfe mit einer eisernen Signallaterne",
   "1gpasrn": "Ein Sturz von der Treppe der Laderampe",
   "1x2ons9": "Eine Rauchvergiftung durch einen Kohleofen",
   "ffq3o1": "Ein Herzinfarkt vor Aufregung über die Ankunft des Zuges",
@@ -32,13 +32,13 @@ const dict: Dict = {
   "z2zwi2": "Den Vorsitz des Vereins übernehmen",
   "lbgbmg": "Elisa Lanuza zweigte seit zwei Jahren Geld vom Zuschuss für die Restaurierung der Lokomotive ab: 60.000 Euro über Rechnungen einer Werkstatt, die es nicht gab. Am Donnerstag fand Lucas die Rechnungen und gab ihr bis Montag Zeit, alles zurückzuzahlen, bevor er zur Guardia Civil ginge.",
   "1vt6h1": "In einem Forum für Eisenbahnsammler fand Elisa eine Anzeige: «Einfache Fahrkarten. Ziele ohne Rückkehr». Für 3.000 Euro schickte ihr jemand, der mit «der Schaffner» unterschrieb, einen Plan und eine alte Pappfahrkarte, gelocht mit einem Stern: Lucas in den Lampenraum bestellen, kurz bevor der Zug ankam, wenn ganz Canfranc auf dem Bahnsteig stünde und der Pfiff jedes Geräusch übertönen würde.",
-  "p5fdxf": "Um 22:52 Uhr ging sie den Gang zum Lampenraum hinunter. Um 22:58 Uhr, während der Zug im Tunnel pfiff, schlug sie Lucas mit einer Signallaterne an die Schläfe und legte ihm die Fahrkarte in die Hand. Lucas zerkratzte ihr das Handgelenk, bevor er fiel. Elisa ging um 23:04 Uhr hinaus und mischte sich unter die Leute auf dem Bahnsteig, aber am Griff der Laterne hinterließ sie ihren Fingerabdruck.",
+  "2xm40u": "Um 22:52 Uhr ging sie den Gang zum Lampenraum hinunter. Um 22:58 Uhr, während der Zug im Tunnel pfiff, schlug sie Lucas mit einer Signallaterne an die Schläfe. Lucas zerkratzte ihr das Handgelenk und sank auf die Knie; Elisa schlug noch einmal zu und legte ihm die Fahrkarte in die Hand. Um 23:04 Uhr ging sie hinaus und mischte sich unter die Leute auf dem Bahnsteig, aber am Griff der Laterne hinterließ sie ihren Fingerabdruck.",
   "19q6i7x": "In dieser Nacht konnten drei Personen in den Lampenraum: Pilar Barrachina (Lucas’ Tochter), Jordi Bosch (Lokführer des Dampfzugs) und Elisa Lanuza (Schatzmeisterin des Vereins).",
   "1ok3oek": "23:20 · Pilar findet ihren Vater tot im Lampenraum.",
   "3brt9f": "Siegel des Spurenkoffers: Nr. 2817. Die Spurensicherung braucht es.",
-  "d2wgq7": "Ein heftiger Schlag an die rechte Schläfe, mit Spuren von Rost und Ruß.",
+  "boqoe8": "Mehrere heftige Schläge an die rechte Schläfe, mit Spuren von Rost und Ruß.",
   "108w4vc": "Unter Lucas’ Fingernägeln ist Haut: Er hat die Person gekratzt, die ihn geschlagen hat.",
-  "1h7v1ip": "Todesursache: ein Schlag an die Schläfe mit einer eisernen Signallaterne.",
+  "10t1rdd": "Todesursache: Schläge an die Schläfe mit einer eisernen Signallaterne.",
   "1tu9h98": "Nach Temperatur und Totenstarre starb Lucas zwischen 22:45 und 23:15 Uhr.",
   "16cr4lk": "Todeszeitpunkt: gegen 22:58 Uhr, während der Zug im Tunnel pfiff.",
   "elwnfq": "Eine eiserne Signallaterne, mit Blut am Fuß, neben der Leiche. Sie gehört zur Sammlung des Bahnhofs selbst.",
@@ -212,6 +212,7 @@ const dict: Dict = {
   "xjle6c": "«… Ich bin runtergegangen, um ihm ein paar Rechnungen zu geben, okay? Wir haben fünf Minuten geredet, und ich bin gegangen. Als ich rauskam, lebte er noch. Das mit dem Handgelenk war der Dampf».",
   "1f8lsgy": "Gibt es einen physischen Beweis, dass Elisa im Lampenraum war?",
   "1ntbc4z": "Nimm den Abdruck an der Laterne.",
+  "19uqnv9": "Blutspuren: Lucas blutete auf der Höhe eines knienden Menschen. Er bekam mindestens zwei Schläge, den zweiten, als er schon zu Boden gegangen war.",
 };
 
 export default dict;

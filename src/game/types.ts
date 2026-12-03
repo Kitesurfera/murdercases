@@ -252,7 +252,46 @@ export interface DioramaTask extends TaskBase {
   answer: string;
 }
 
+// ---------- Manchas de sangre (fase 15) ----------
+
+/** Cómo estaba la víctima al sangrar: de pie, sentada o de rodillas, o tendida en el suelo. */
+export const POSTURES = ['standing', 'low', 'floor'] as const;
+export type Posture = (typeof POSTURES)[number];
+
+/**
+ * Salpicadura de impacto alrededor del punto donde la víctima recibió los golpes. La geometría (manchas,
+ * hilos, rastros proyectados) sale de la semilla y de la habitación de la maqueta: ver game/blood.ts.
+ */
+export interface BloodSpec {
+  seed: number;
+  posture: Posture;
+  /** Dónde estaba la herida: cabeza (golpes) o pecho (puñaladas). Sirve para leer la altura. */
+  wound: 'head' | 'chest';
+  /** Manchas que hay que medir (3–5). */
+  stains: number;
+  /** Rastros de gotas proyectadas por el arma al echarla atrás (0 = ninguno). Golpes ≥ rastros + 1. */
+  castoff: number;
+  /** Quién hace las cuentas: la app ('auto') o el jugador con la calculadora ('manual'). */
+  calc: 'auto' | 'manual';
+}
+
+/** Análisis de manchas de sangre: medir, ángulos de impacto, convergencia, origen y golpes. */
+export interface BloodTask extends TaskBase {
+  kind: 'blood';
+  prompt: string;
+  /** La habitación de la maqueta (las manchas caen en su suelo libre, junto al cuerpo). */
+  room: DioramaSpec;
+  blood: BloodSpec;
+  /** Las tres posturas, en el orden de POSTURES. */
+  options: Option[];
+  /** Golpes mínimos, con «{n}» (p. ej. «al menos {n} golpes»). */
+  blows: string;
+  /** `postura` o `postura-golpes` (p. ej. «standing-3»): ver bloodAnswer. */
+  answer: string;
+}
+
 export type Task =
+  | BloodTask
   | DioramaTask
   | ReadTask
   | CodeTask

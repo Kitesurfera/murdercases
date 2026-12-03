@@ -1,4 +1,5 @@
-import type { Block, BodyMark, BodyZone, Case, Clue, Frame, Option, Person, PrintPattern, Task } from '../types.js';
+import { POSTURES, type BloodSpec, type Block, type BodyMark, type BodyZone, type Case, type Clue, type DioramaSpec, type Frame, type Option, type Person, type PrintPattern, type Task } from '../types.js';
+import { bloodAnswer, bloodLayout } from '../blood.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { METHODS, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
@@ -96,6 +97,15 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   let seal = String(r2.range(1000, 9899));
   while ([s.codes.caseNo, s.codes.sample].includes(seal)) seal = String(r2.range(1000, 9899));
   const plate = String(r2.range(10, 99) * (r2.bool() ? 10 : 1) + r2.int(10));
+  const room: DioramaSpec = {
+    kind: 'room',
+    seed: s.p.seed ^ 0xd10,
+    palette: SETTING_DIORAMA[s.setting].palette,
+    props: SETTING_DIORAMA[s.setting].props,
+    tents: 3 + s.p.difficulty,
+    seal,
+    plate: plate === seal ? '13' : plate,
+  };
   tasks.push({
     id: 'g-diorama',
     role: 'inspector',
@@ -104,15 +114,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     title: T.diorama.title,
     prompt: T.diorama.prompt,
     lock: T.diorama.lock,
-    scene: {
-      kind: 'room',
-      seed: s.p.seed ^ 0xd10,
-      palette: SETTING_DIORAMA[s.setting].palette,
-      props: SETTING_DIORAMA[s.setting].props,
-      tents: 3 + s.p.difficulty,
-      seal,
-      plate: plate === seal ? '13' : plate,
-    },
+    scene: room,
     answer: seal,
     hints: [T.diorama.hint1, T.diorama.hint2],
     reveals: [add('c-seal', T.diorama.clue(seal), true)],
@@ -203,6 +205,41 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     hints: [T.tod.hint1, T.tod.hint(T.num(s.hours), T.num(s.hours), time(s.exam))],
     reveals: [add('c-tod', T.tod.clue(time(s.tod)), false, { time: s.tod, tod: true })],
   });
+
+  // Versión 2 del generador: análisis de manchas de sangre en los casos de golpes (el primer golpe casi no
+  // salpica; las puñaladas no suelen dejar salpicadura de impacto, así que no la llevan).
+  // Secuencia aleatoria propia: no cambia nada de lo que ya generaba la versión 1.
+  if ((s.p.v ?? 1) >= 2 && s.method === 'blunt') {
+    const r3 = rng(s.p.seed ^ 0xb100d5);
+    const blood: BloodSpec = {
+      seed: s.p.seed ^ 0xb1,
+      posture: r3.pick(POSTURES),
+      wound: 'head',
+      stains: Math.min(5, 2 + s.p.difficulty),
+      castoff: 1 + r3.int(3),
+      calc: s.p.difficulty >= 3 ? 'manual' : 'auto',
+    };
+    const lay = bloodLayout(room, blood);
+    const B = T.blood;
+    const label = B.postures[POSTURES.indexOf(blood.posture)];
+    const blows = B.blowsHit.replace('{n}', String(blood.castoff + 1));
+    tasks.push({
+      id: 'g-blood',
+      role: 'forensic',
+      kind: 'blood',
+      icon: '🩸',
+      requires: ['g-body'],
+      title: B.title,
+      prompt: blood.castoff > 0 ? B.promptCast : B.prompt,
+      room,
+      blood,
+      options: POSTURES.map((id, i) => ({ id, label: B.postures[i] })),
+      blows: B.blowsHit,
+      answer: bloodAnswer(blood),
+      hints: [B.hintMeasure, blood.wound === 'head' ? B.hintHead : B.hintChest, ...(blood.castoff > 0 ? [B.hintCast] : [])],
+      reveals: [add('c-bpa', B.clue(label, T.num(Math.round(lay.origin.h * 10) / 10), blows))],
+    });
+  }
 
   if (s.dims.includes('hand') && s.wound) {
     tasks.push({

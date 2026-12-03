@@ -30,8 +30,33 @@ export function registerDicts(lang: Lang, byCase: Record<string, Dict>) {
   listeners.forEach((l) => l());
 }
 
-export function dictFor(lang: Lang, caseId: string): Dict | undefined {
+// Textos comunes a varios casos (p. ej. las posturas de la tarea de manchas de sangre): se añaden al
+// diccionario de cada caso traducido. Los registra game/cases/shared.ts.
+const shared: Partial<Record<Lang, Dict>> = {};
+let sharedRev = 0;
+const merged = new WeakMap<Dict, { rev: number; dict: Dict }>();
+
+export function registerShared(lang: Lang, dict: Dict) {
+  shared[lang] = { ...(shared[lang] ?? {}), ...dict };
+  sharedRev++;
+  listeners.forEach((l) => l());
+}
+
+/** Solo el diccionario propio del caso, sin los textos comunes. */
+export function ownDictFor(lang: Lang, caseId: string): Dict | undefined {
   return registry[lang]?.[caseId];
+}
+
+export function dictFor(lang: Lang, caseId: string): Dict | undefined {
+  const own = registry[lang]?.[caseId];
+  const common = shared[lang];
+  if (!own || !common) return own;
+  let m = merged.get(own);
+  if (!m || m.rev !== sharedRev) {
+    m = { rev: sharedRev, dict: { ...common, ...own } };
+    merged.set(own, m);
+  }
+  return m.dict;
 }
 
 /** Avisa cuando llegan diccionarios nuevos (para volver a pintar y vaciar cachés). */
@@ -71,6 +96,9 @@ const SKIP = new Set([
   'time',
   'cipher',
   'after',
+  'wound',
+  'calc',
+  'posture',
 ]);
 
 /** Textos que no hace falta traducir: horas, cifras, estaturas, perfiles genéticos. */

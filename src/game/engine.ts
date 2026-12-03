@@ -1,5 +1,7 @@
+import { bloodAnswer, bloodLayout } from './blood.js';
 import {
   MAX_ACCUSATIONS,
+  POSTURES,
   ROLE_IDS,
   type Case,
   type Clue,
@@ -89,6 +91,8 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
       return String(answer) === task.answer;
     case 'interview':
       return Array.isArray(answer) && simulateInterview(task, answer as string[]).ok;
+    case 'blood':
+      return answer === task.answer;
   }
 }
 
@@ -182,6 +186,11 @@ export function solutionText(c: Case, task: Task): string {
       return `+${task.answer}`;
     case 'interview':
       return task.answer.map((id, i) => `${i + 1}. ${task.questions.find((q) => q.id === id)?.text ?? id}`).join('  ');
+    case 'blood': {
+      const [posture, blows] = task.answer.split('-');
+      const label = task.options.find((o) => o.id === posture)?.label ?? posture;
+      return blows ? `${label} · ${task.blows.replace('{n}', blows)}` : label;
+    }
   }
 }
 
@@ -293,6 +302,14 @@ export function validateCase(c: Case): string[] {
     if (t.kind === 'prints' && t.options.find((o) => o.id === t.answer)!.spec.pattern !== t.latent.pattern) errors.push(`${t.id} latent mismatch`);
     if (t.kind === 'diorama' && (t.scene.seal !== t.answer || t.scene.plate === t.answer)) errors.push(`${t.id} diorama seal mismatch`);
     if (t.kind === 'cipher' && caesar(t.cipher, Number(t.answer)) === t.cipher) errors.push(`${t.id} zero shift`);
+    if (t.kind === 'blood') {
+      if (t.answer !== bloodAnswer(t.blood)) errors.push(`${t.id} blood answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== POSTURES.join()) errors.push(`${t.id} blood options must be the postures`);
+      if (!t.blows.includes('{n}')) errors.push(`${t.id} blood blows label without {n}`);
+      if (t.room.kind !== 'room') errors.push(`${t.id} blood needs a room`);
+      const lay = bloodLayout(t.room, t.blood);
+      if (lay.stains.length !== t.blood.stains) errors.push(`${t.id} blood stains do not fit`);
+    }
     if (t.kind === 'interview') {
       if (!simulateInterview(t, t.answer).ok) errors.push(`${t.id} interview answer fails`);
       if (simulateInterview(t, t.questions.map((q) => q.id)).ok) errors.push(`${t.id} interview has no risk`);

@@ -22,7 +22,7 @@ const dict: Dict = {
   "1qjecon": "Thirty years driving steam locomotives for heritage associations all over Spain. This was going to be his last time at the controls of the Mikado.",
   "qko0f": "Treasurer of the association",
   "n5x53": "An accountant in Jaca. She kept the books for the grant to restore the locomotive: 180,000 euros.",
-  "2ihxc4": "A blow to the temple with an iron signal lantern",
+  "oaay6k": "Blows to the temple with an iron signal lantern",
   "1gpasrn": "A fall down the loading dock stairs",
   "1x2ons9": "Poisoned by fumes from a coal stove",
   "ffq3o1": "A heart attack from the excitement of the train’s arrival",
@@ -32,13 +32,13 @@ const dict: Dict = {
   "z2zwi2": "To take over the presidency of the association",
   "lbgbmg": "Elisa Lanuza had spent two years siphoning money from the grant to restore the locomotive: 60,000 euros in invoices from a workshop that didn’t exist. On Thursday, Lucas found the invoices and gave her until Monday to pay it all back before he went to the Guardia Civil.",
   "1vt6h1": "On a train collectors’ forum, Elisa found an ad: “One-way tickets. Destinations with no return.” For 3,000 euros, someone who signed as “the Conductor” sent her a plan and an old cardboard ticket punched with a star: lure Lucas to the lamp room just before the train arrived, when all of Canfranc would be on the platform and the whistle would cover any noise.",
-  "p5fdxf": "At 22:52 she went down the lamp room corridor. At 22:58, while the train whistled in the tunnel, she struck Lucas on the temple with a signal lantern and left the ticket in his hand. Lucas scratched her wrist before he fell. Elisa left at 23:04 and blended into the crowd on the platform, but she left her fingerprint on the lantern’s handle.",
+  "2xm40u": "At 22:52 she went down the lamp room corridor. At 22:58, while the train whistled in the tunnel, she struck Lucas on the temple with a signal lantern. Lucas scratched her wrist and fell to his knees; Elisa struck him again and left the ticket in his hand. She left at 23:04 and blended into the crowd on the platform, but she left her fingerprint on the lantern’s handle.",
   "19q6i7x": "Three people could get into the lamp room that night: Pilar Barrachina (Lucas’s daughter), Jordi Bosch (the steam train driver) and Elisa Lanuza (the association’s treasurer).",
   "1ok3oek": "23:20 · Pilar finds her father dead in the lamp room.",
   "3brt9f": "Seal on the CSI’s case: no. 2817. The CSI needs it.",
-  "d2wgq7": "A heavy blow to the right temple, with traces of rust and soot.",
+  "boqoe8": "Several heavy blows to the right temple, with traces of rust and soot.",
   "108w4vc": "There’s skin under Lucas’s fingernails: he scratched whoever hit him.",
-  "1h7v1ip": "Cause of death: a blow to the temple with an iron signal lantern.",
+  "10t1rdd": "Cause of death: blows to the temple with an iron signal lantern.",
   "1tu9h98": "Going by body temperature and rigidity, Lucas died between 22:45 and 23:15.",
   "16cr4lk": "Time of death: around 22:58, while the train was whistling in the tunnel.",
   "elwnfq": "An iron signal lantern with blood on its base, lying next to the body. It belongs to the station’s own collection.",
@@ -212,6 +212,7 @@ const dict: Dict = {
   "xjle6c": "“…I went down to give him some invoices, all right? We talked for five minutes and I left. He was alive when I came out. The wrist was the steam.”",
   "1f8lsgy": "Is there any physical evidence that Elisa was in the lamp room?",
   "1ntbc4z": "Use the print on the lantern.",
+  "19uqnv9": "Bloodstains: Lucas bled at the height of someone kneeling. He took at least two blows: the second after he had already gone down.",
 };
 
 export default dict;

@@ -3987,3 +3987,397 @@ body.with-notes-fab::after {
   margin-right: 8px;
   min-height: 44px;
 }
+
+/* ---------- Manchas de sangre (análisis pericial) ---------- */
+.bpa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bpa-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bpa-steps {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bpa-steps li {
+  flex: 1 0 auto;
+}
+.bpa-steps button {
+  width: 100%;
+  min-height: 44px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.bpa-steps button.active {
+  background: var(--tape);
+  color: var(--tape-ink);
+  border-color: var(--tape);
+}
+.bpa-steps button.locked {
+  opacity: 0.45;
+}
+/* En el móvil, solo el paso activo lleva nombre: los demás, el número. */
+@media (max-width: 520px) {
+  .bpa-steps li {
+    flex: 0 0 auto;
+  }
+  .bpa-steps li:has(.active) {
+    flex: 1 0 auto;
+  }
+  .bpa-steps button:not(.active) .bpa-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .bpa-steps button:not(.active) {
+    min-width: 44px;
+  }
+}
+.bpa-num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  background: #0006;
+  color: #fff;
+  font-size: 0.8em;
+  margin-right: 2px;
+}
+.bpa-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bpa-chips .chip {
+  min-height: 44px;
+}
+.bpa-chips .chip.done:not(.active) {
+  border-color: var(--green);
+}
+.caliper-display {
+  align-self: center;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  background: #c9d3b4;
+  color: #1c2414;
+  border: 3px solid #4b5157;
+  border-radius: 8px;
+  padding: 4px 14px;
+  font-family: var(--font-mono);
+  box-shadow: inset 0 2px 6px #0004;
+}
+.caliper-display .lcd {
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  min-width: 4.5ch;
+  text-align: right;
+}
+.stain-photo {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  touch-action: none;
+  cursor: ew-resize;
+  background: #e3dccd;
+}
+.stain-photo .ruler rect {
+  fill: #f8f6f0;
+  stroke: #222;
+  stroke-width: 0.08;
+}
+.stain-photo .ruler-ticks line {
+  stroke: #111;
+  stroke-width: 0.07;
+}
+.stain-photo .ruler-num {
+  font: 0.95px var(--font-mono);
+  fill: #111;
+  text-anchor: middle;
+}
+.stain-photo .ruler-num.unit {
+  text-anchor: end;
+}
+.stain-photo .evid-tag {
+  font: bold 1.5px var(--font-mono);
+  fill: #b3121c;
+  text-anchor: end;
+}
+.stain-photo .jaw {
+  stroke: #3f7bd9;
+  stroke-width: 0.09;
+  opacity: 0.85;
+}
+.stain-photo .jaw.sel {
+  stroke: #0a49c2;
+  stroke-width: 0.13;
+  opacity: 1;
+}
+.caliper-ctrl {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.caliper-ctrl .seg {
+  flex: 1 1 160px;
+}
+.caliper-ctrl .seg button,
+.caliper-ctrl .btn-sm {
+  min-height: 44px;
+}
+.bpa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+.bpa-table th,
+.bpa-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 6px 4px;
+  text-align: center;
+}
+.bpa-table th {
+  color: var(--ink-dim);
+  font-weight: normal;
+  font-size: 0.8rem;
+}
+.bpa-in {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.bpa-in input {
+  width: 5.2em;
+  min-height: 40px;
+  font: inherit;
+  text-align: right;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+.bpa-in .btn-sm {
+  min-width: 44px;
+  min-height: 44px;
+}
+.bpa-ok {
+  color: var(--green);
+}
+.calc {
+  background: #1d2228;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.calc-head {
+  font-size: 0.85rem;
+  color: var(--ink-dim);
+}
+.calc-display {
+  display: block;
+  background: #c9d3b4;
+  color: #1c2414;
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  text-align: right;
+  padding: 6px 10px;
+  border-radius: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.calc-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.calc-key {
+  min-height: 44px;
+  background: #2c333c;
+  border: 1px solid #3a424d;
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+}
+.calc-key.op {
+  background: #3a4350;
+  color: var(--tape);
+}
+.calc-key.fn {
+  background: #4a2a2e;
+  color: #ffd6d9;
+  font-size: 0.95rem;
+}
+.bpa-plan,
+.bpa-side,
+.bpa-wall {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  touch-action: none;
+}
+.bpa-plan .plan-floor {
+  fill: #d9d2c2;
+}
+.bpa-plan .plan-grid line {
+  stroke: #0002;
+  stroke-width: 0.006;
+}
+.bpa-plan .plan-wall {
+  fill: #4a4f57;
+}
+.bpa-plan .plan-prop {
+  fill: #8a7a63aa;
+  stroke: #5b4c39;
+  stroke-width: 0.012;
+}
+.bpa-plan .plan-body {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.02;
+  stroke-dasharray: 0.05 0.03;
+}
+.bpa-plan .plan-stain ellipse,
+.bpa-plan .plan-stain path {
+  fill: #7a0c14;
+}
+.bpa-plan .plan-stain .hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.bpa-plan .plan-stain:not(.strung) .hit {
+  fill: #f2c23033;
+  stroke: var(--tape);
+  stroke-width: 0.012;
+}
+.bpa-plan .plan-num {
+  font: bold 0.09px var(--font-mono);
+  fill: #111;
+  text-anchor: middle;
+}
+.bpa-plan .plan-string {
+  stroke: #d0141f;
+  stroke-width: 0.012;
+}
+.bpa-plan .plan-dist {
+  font: 0.075px var(--font-mono);
+  fill: #6b0a12;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #d9d2c2;
+  stroke-width: 0.02;
+}
+.bpa-plan .plan-ring circle {
+  fill: #3a74ff22;
+  stroke: var(--blue);
+  stroke-width: 0.018;
+}
+.bpa-plan .plan-ring line {
+  stroke: var(--blue);
+  stroke-width: 0.012;
+}
+.bpa-plan .plan-ring.ok circle {
+  fill: #4ad08a33;
+  stroke: #1f8a4f;
+}
+.bpa-side .side-wall {
+  fill: #e6e0d2;
+}
+.bpa-side .side-grid line {
+  stroke: #0002;
+  stroke-width: 0.006;
+}
+.bpa-side .side-grid text {
+  font: 0.07px var(--font-mono);
+  fill: #555;
+}
+.bpa-side .side-axis {
+  stroke: #333;
+  stroke-width: 0.01;
+  stroke-dasharray: 0.04 0.03;
+}
+.bpa-side .side-floor {
+  stroke: #333;
+  stroke-width: 0.02;
+}
+.bpa-side .side-string {
+  stroke: #d0141f;
+  stroke-width: 0.01;
+}
+.bpa-side .side-stain {
+  fill: #7a0c14;
+}
+.bpa-side .side-num {
+  font: bold 0.09px var(--font-mono);
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.bpa-side .side-origin {
+  fill: #ff2a3a44;
+  stroke: #d0141f;
+  stroke-width: 0.01;
+}
+.bpa-wall .wall-shade {
+  fill: #ffffff59;
+}
+.bpa-wall .cast-drop {
+  fill: #7a0a13;
+}
+.bpa-wall .wall-scale rect {
+  fill: #111;
+}
+.bpa-wall .wall-scale text {
+  font: 0.045px var(--font-mono);
+  fill: #111;
+  text-anchor: middle;
+}
+.bpa-origin {
+  text-align: center;
+  font-size: 1.05rem;
+}
+.bpa-q {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px 10px;
+  margin: 0;
+}
+.bpa-q legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+.bpa-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bpa-opts .btn {
+  flex: 1 1 90px;
+  min-height: 44px;
+}
+.bpa-opts .btn.picked {
+  background: var(--tape);
+  color: var(--tape-ink);
+  border-color: var(--tape);
+}

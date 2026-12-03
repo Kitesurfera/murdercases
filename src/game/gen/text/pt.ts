@@ -1,4 +1,5 @@
 import type { GenText, G } from './types.js';
+import { BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -27,6 +28,7 @@ const CONTRACTIONS: [RegExp, string][] = [
 ];
 
 export const pt: GenText = {
+  blood: BLOOD_TEXT.pt,
   time: hm,
   list,
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')),
@@ -178,7 +180,7 @@ export const pt: GenText = {
     blunt: {
       label: 'Pancada com objeto contundente',
       weapons: ['um troféu de bronze', 'um candelabro de prata', 'uma garrafa de champanhe'],
-      findings: () => 'Fratura do crânio causada por uma pancada muito violenta com um objeto pesado.',
+      findings: () => 'Fratura do crânio causada por várias pancadas muito violentas com um objeto pesado.',
       manual: 'fratura ou ferida contusa na cabeça, sem cortes limpos.',
       clue: (w) => `Arma: ${w}, com vestígios de sangue.`,
       item: (w) => `${cap(w)} com sangue`,
@@ -504,7 +506,7 @@ export const pt: GenText = {
     prompt: 'Examina o corpo zona a zona e marca só as conclusões ligadas ao crime.',
     zones: { head: 'Cabeça', neck: 'Pescoço', chest: 'Tórax', abdomen: 'Abdómen', arms: 'Braços', hands: 'Mãos', legs: 'Pernas', pocket: 'Bolsos' },
     main: {
-      blunt: 'Fratura do crânio causada por uma pancada muito violenta com um objeto pesado.',
+      blunt: 'Fratura do crânio causada por várias pancadas muito violentas com um objeto pesado.',
       stab: 'Uma ferida perfurante e profunda no tórax. Hemorragia interna maciça.',
       poison: 'Conteúdo do estômago com um cheiro estranho e queimaduras químicas. Lábios azulados.',
       strangle: 'Um sulco à volta do pescoço e pequenas hemorragias nos olhos (petéquias).',

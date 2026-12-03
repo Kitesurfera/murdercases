@@ -1,4 +1,5 @@
-import type { Case } from '../types.js';
+import type { Case, DioramaSpec } from '../types.js';
+import { bloodTask } from '../forensicText.js';
 import { caesar, plainLetters } from '../engine.js';
 
 /**
@@ -19,6 +20,7 @@ export function relojero5(): Case {
   const SHIFT = 12;
   const notebook = plainLetters('La caja de 1931 la robó D. C., mi aprendiz de Ferrol. Hoy vende crímenes y los firma con mis engranajes.');
 
+  const room: DioramaSpec = { kind: 'room', seed: 931, palette: ['#2b2a28', '#4f4a42', '#c9a227'], props: ['table', 'shelf', 'crate'], tents: 4, seal: '0931', plate: '12' };
   return {
     id: 'relojero-5',
     title: 'La hora del Relojero',
@@ -108,7 +110,7 @@ export function relojero5(): Case {
       },
     ],
     methods: [
-      { id: 'm-weight', label: 'Un golpe en la cabeza con la pesa de plomo del péndulo' },
+      { id: 'm-weight', label: 'Golpes en la cabeza con la pesa de plomo del péndulo' },
       { id: 'm-stairs', label: 'Una caída por la escalera de la torre' },
       { id: 'm-heart', label: 'Un infarto' },
       { id: 'm-gears', label: 'Atrapado en el mecanismo del reloj' },
@@ -125,7 +127,7 @@ export function relojero5(): Case {
       motiveId: 'mo-expose',
       story: [
         'Hace veinte años, Damián Couceiro, el aprendiz de Ferrol, se llevó del taller una caja de engranajes de 1931. Con ellos empezó a firmar su negocio: vendía crímenes cronometrados al minuto, planes perfectos para gente desesperada. Valencia, Granada, Toledo, Santander.',
-        'Al ver el engranaje en la prensa, el maestro Mendívil los reconoció y llamó a la policía. Antes, a las 20:15, llamó a Damián: quería oírselo decir. Damián le prometió ir a explicárselo. A las 23:30 entró con sombrero y guantes. A las 23:47 lo golpeó con la pesa de plomo del péndulo.',
+        'Al ver el engranaje en la prensa, el maestro Mendívil los reconoció y llamó a la policía. Antes, a las 20:15, llamó a Damián: quería oírselo decir. Damián le prometió ir a explicárselo. A las 23:30 entró con sombrero y guantes. A las 23:47 lo golpeó con la pesa de plomo del péndulo y, ya en el suelo, dos veces más.',
         'Pero un relojero muere como vive: al caer, Aurelio clavó su pluma en el escape y paró el reloj de la torre para marcar la hora. Damián perdió un guante en la escalera, el izquierdo, con el meñique cosido para su dedo sin falange. Y el cuaderno del maestro, cifrado con las doce horas, decía su nombre. El Relojero se quedó sin tiempo.',
       ],
     },
@@ -141,9 +143,10 @@ export function relojero5(): Case {
       },
       'c-found': { id: 'c-found', time: at(7, 0), text: '07:00 · Elvira encuentra a su padre muerto en la sala de máquinas de la torre.' },
       'c-seal': { id: 'c-seal', private: true, text: 'Precinto del maletín del criminalista: nº 0931. El criminalista lo necesita.' },
-      'c-head': { id: 'c-head', text: 'Un golpe tremendo en la sien con algo pesado, liso y en forma de lágrima.' },
+      'c-head': { id: 'c-head', text: 'Varios golpes tremendos en la sien con algo pesado, liso y en forma de lágrima.' },
       'c-ink': { id: 'c-ink', text: 'Tinta azul en la mano derecha y la pluma no está en su bolsillo: la usó justo antes de morir.' },
-      'c-cause': { id: 'c-cause', text: 'Causa de la muerte: un golpe en la cabeza con la pesa de plomo del péndulo.' },
+      'c-cause': { id: 'c-cause', text: 'Causa de la muerte: golpes en la cabeza con la pesa de plomo del péndulo.' },
+      'c-bpa': { id: 'c-bpa', text: 'Manchas de sangre: Aurelio sangró tendido en el suelo. Recibió al menos tres golpes: el asesino siguió golpeándolo cuando ya había caído.' },
       'c-window': { id: 'c-window', text: 'Por la temperatura y la rigidez, Aurelio murió entre las 23:00 y las 00:30.' },
       'c-tod': { id: 'c-tod', time: at(23, 47), tod: true, text: 'Hora de la muerte: las 23:47, la hora a la que se paró el reloj de la torre.' },
       'c-weight': { id: 'c-weight', text: 'La pesa de plomo del péndulo, descolgada y con sangre, bajo la maquinaria.' },
@@ -254,7 +257,7 @@ export function relojero5(): Case {
         title: 'Maqueta 3D de la torre del reloj',
         prompt: 'La científica ha reconstruido la sala de máquinas de la torre. Colócala en tu mesa con la realidad aumentada (o gírala con el dedo) y busca el número del precinto.',
         lock: 'PRECINTO Nº',
-        scene: { kind: 'room', seed: 931, palette: ['#2b2a28', '#4f4a42', '#c9a227'], props: ['table', 'shelf', 'crate'], tents: 4, seal: '0931', plate: '12' },
+        scene: room,
         answer: '0931',
         hints: ['Rodea la maqueta. El 12 es la hora de la esfera, no el precinto.', 'Está en la cinta policial pegada por detrás de la pared del fondo. Empieza por 09.'],
         reveals: ['c-seal'],
@@ -310,7 +313,7 @@ export function relojero5(): Case {
         title: 'Autopsia en la torre',
         prompt: 'Examina el cuerpo zona por zona y marca solo los hallazgos relacionados con el crimen.',
         regions: [
-          { id: 'head', label: 'Cabeza', finding: 'Golpe tremendo en la sien izquierda, con algo pesado, liso y en forma de lágrima.' },
+          { id: 'head', label: 'Cabeza', finding: 'Varios golpes tremendos en la sien izquierda, con algo pesado, liso y en forma de lágrima.' },
           { id: 'neck', label: 'Cuello', finding: 'Sin marcas.' },
           { id: 'chest', label: 'Tórax', finding: 'Un marcapasos antiguo, en su sitio.' },
           { id: 'abdomen', label: 'Abdomen', finding: 'Nada anormal.' },
@@ -340,7 +343,7 @@ export function relojero5(): Case {
         options: [
           { id: 'm-stairs', label: 'Una caída por la escalera de la torre' },
           { id: 'm-gears', label: 'Atrapado en el mecanismo del reloj' },
-          { id: 'm-weight', label: 'Un golpe en la cabeza con la pesa de plomo del péndulo' },
+          { id: 'm-weight', label: 'Golpes en la cabeza con la pesa de plomo del péndulo' },
           { id: 'm-heart', label: 'Un infarto' },
         ],
         answer: 'm-weight',
@@ -388,6 +391,13 @@ export function relojero5(): Case {
         hints: ['Mira el intervalo del informe preliminar y lo que encontró el criminalista en el reloj.', 'El reloj de la torre se paró, con su pluma clavada, a las 23:47.'],
         reveals: ['c-tod'],
       },
+      bloodTask('es', {
+        id: 'r5-f4',
+        room,
+        blood: { seed: 2347, posture: 'floor', wound: 'head', stains: 5, castoff: 2, calc: 'manual' },
+        requires: ['r5-f0'],
+        reveals: ['c-bpa'],
+      }),
       // ---------------- CRIMINALISTA ----------------
       {
         id: 'r5-c0',

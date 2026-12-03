@@ -1,4 +1,5 @@
 import type { GenText, G } from './types.js';
+import { BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -28,6 +29,7 @@ const post = (s: string) =>
   });
 
 export const it: GenText = {
+  blood: BLOOD_TEXT.it,
   time: hhmm,
   list,
   post,
@@ -179,7 +181,7 @@ export const it: GenText = {
     blunt: {
       label: 'Colpo con un oggetto contundente',
       weapons: ['un trofeo di bronzo', 'un candelabro d’argento', 'una bottiglia di champagne'],
-      findings: () => 'Frattura cranica causata da un colpo violentissimo con un oggetto pesante.',
+      findings: () => 'Frattura cranica causata da diversi colpi violentissimi con un oggetto pesante.',
       manual: 'ferita con frattura o ematoma alla testa, senza tagli netti.',
       clue: (w) => `Arma: ${w}, con tracce di sangue.`,
       item: (w) => `${cap(w)} con tracce di sangue`,
@@ -504,7 +506,7 @@ export const it: GenText = {
     prompt: 'Esamina il corpo zona per zona e segna solo i rilievi legati al crimine.',
     zones: { head: 'Testa', neck: 'Collo', chest: 'Torace', abdomen: 'Addome', arms: 'Braccia', hands: 'Mani', legs: 'Gambe', pocket: 'Tasche' },
     main: {
-      blunt: 'Frattura cranica da un colpo violentissimo con un oggetto pesante.',
+      blunt: 'Frattura cranica da diversi colpi violentissimi con un oggetto pesante.',
       stab: 'Una profonda ferita da taglio al torace. Emorragia interna massiccia.',
       poison: 'Contenuto gastrico con uno strano odore e ustioni chimiche. Labbra bluastre.',
       strangle: 'Un solco intorno al collo e minuscole emorragie negli occhi (petecchie).',

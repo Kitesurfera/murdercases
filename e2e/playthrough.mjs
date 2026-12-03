@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
+import { solveBlood } from './bloodSolver.mjs';
 
 // Playwright viene preinstalado en el entorno; si no, instálalo con npm i -D playwright.
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -119,6 +120,7 @@ const fakeCamera = () => {
 };
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
+const { bloodLayout, convergence } = await vite.ssrLoadModule('/src/game/blood.ts');
 
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' };
 
@@ -328,6 +330,16 @@ async function solveTask(page, task, label) {
       for (const q of task.answer) await sheet.locator(`[data-q="${q}"]`).click();
       await shot(page, `${label}-entrevista`);
       break;
+    case 'blood': {
+      // Manchas de sangre (fase 15): calibre, ángulos, hilos, origen, postura y golpes, como un jugador.
+      const lay = bloodLayout(task.room, task.blood);
+      await solveBlood(page, task, lay, convergence(lay.stains), {
+        label,
+        shot,
+        assert,
+      });
+      break;
+    }
   }
   await sheet.locator('.revealed, .lock.open, .speech.reply, .option.right, .scene.lit, .order-item:disabled, select:disabled').first().waitFor({ timeout: 5000 }).catch(() => {});
   return true;

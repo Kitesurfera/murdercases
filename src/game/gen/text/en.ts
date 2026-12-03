@@ -1,4 +1,5 @@
 import type { GenText } from './types.js';
+import { BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -18,6 +19,7 @@ const list = (items: string[]) =>
   items.length <= 1 ? items.join('') : items.length === 2 ? `${items[0]} and ${items[1]}` : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 
 export const en: GenText = {
+  blood: BLOOD_TEXT.en,
   time: hhmm,
   list,
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1)),
@@ -168,7 +170,7 @@ export const en: GenText = {
     blunt: {
       label: 'Blow with a blunt object',
       weapons: ['a bronze trophy', 'a silver candlestick', 'a champagne bottle'],
-      findings: () => 'Skull fracture caused by a very violent blow with a heavy object.',
+      findings: () => 'Skull fracture caused by several very violent blows with a heavy object.',
       manual: 'fracture or bruising wound to the head, no clean cuts.',
       clue: (w) => `Weapon: ${w}, with traces of blood.`,
       item: (w) => `${cap(w)} with blood on it`,
@@ -491,7 +493,7 @@ export const en: GenText = {
     prompt: 'Examine the body area by area and mark only the findings linked to the crime.',
     zones: { head: 'Head', neck: 'Neck', chest: 'Chest', abdomen: 'Abdomen', arms: 'Arms', hands: 'Hands', legs: 'Legs', pocket: 'Pockets' },
     main: {
-      blunt: 'Skull fracture from a very violent blow with a heavy object.',
+      blunt: 'Skull fracture from several very violent blows with a heavy object.',
       stab: 'A deep stab wound to the chest. Massive internal bleeding.',
       poison: 'Stomach contents with a strange smell and chemical burns. Bluish lips.',
       strangle: 'A ligature mark around the neck and tiny haemorrhages in the eyes (petechiae).',

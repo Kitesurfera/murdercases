@@ -22,7 +22,7 @@ const dict: Dict = {
   "1qjecon": "Trente ans à conduire des locomotives à vapeur pour des associations de toute l’Espagne. Ce devait être sa dernière fois aux commandes de la Mikado.",
   "qko0f": "Trésorière de l’association",
   "n5x53": "Comptable à Jaca. Elle tenait les comptes de la subvention pour restaurer la locomotive : 180 000 euros.",
-  "2ihxc4": "Un coup à la tempe avec une lanterne de signalisation en fer",
+  "oaay6k": "Des coups à la tempe avec une lanterne de signalisation en fer",
   "1gpasrn": "Une chute dans l’escalier du quai de chargement",
   "1x2ons9": "Intoxiqué par la fumée d’un poêle à charbon",
   "ffq3o1": "Une crise cardiaque sous le coup de l’émotion de l’arrivée du train",
@@ -32,13 +32,13 @@ const dict: Dict = {
   "z2zwi2": "Prendre la présidence de l’association",
   "lbgbmg": "Elisa Lanuza détournait depuis deux ans l’argent de la subvention pour restaurer la locomotive : 60 000 euros de factures d’un atelier qui n’existait pas. Jeudi, Lucas a trouvé les factures et lui a donné jusqu’à lundi pour tout rembourser, avant d’aller à la Guardia Civil.",
   "1vt6h1": "Sur un forum de collectionneurs de trains, Elisa a trouvé une annonce : « Allers simples. Destinations sans retour. » Pour 3 000 euros, quelqu’un qui signait « le Contrôleur » lui a envoyé un plan et un ancien billet en carton poinçonné d’une étoile : donner rendez-vous à Lucas dans la lampisterie juste avant l’arrivée du train, quand tout Canfranc serait sur le quai et que le sifflet couvrirait le moindre bruit.",
-  "p5fdxf": "À 22 h 52, elle est descendue par le couloir de la lampisterie. À 22 h 58, pendant que le train sifflait dans le tunnel, elle a frappé Lucas à la tempe avec une lanterne de signalisation et lui a laissé le billet dans la main. Lucas lui a griffé le poignet avant de tomber. Elisa est sortie à 23 h 04 et s’est mêlée à la foule du quai, mais elle a laissé son empreinte sur l’anse de la lanterne.",
+  "2xm40u": "À 22 h 52, elle est descendue par le couloir de la lampisterie. À 22 h 58, pendant que le train sifflait dans le tunnel, elle a frappé Lucas à la tempe avec une lanterne de signalisation. Lucas lui a griffé le poignet et est tombé à genoux ; Elisa l’a frappé de nouveau et lui a laissé le billet dans la main. Elle est sortie à 23 h 04 et s’est mêlée à la foule du quai, mais elle a laissé son empreinte sur l’anse de la lanterne.",
   "19q6i7x": "Ce soir-là, trois personnes pouvaient entrer dans la lampisterie : Pilar Barrachina (la fille de Lucas), Jordi Bosch (le mécanicien du train à vapeur) et Elisa Lanuza (la trésorière de l’association).",
   "1ok3oek": "23 h 20 · Pilar trouve son père mort dans la lampisterie.",
   "3brt9f": "Scellé de la mallette de la police scientifique : nº 2817. La police scientifique en a besoin.",
-  "d2wgq7": "Un coup violent à la tempe droite, avec des traces de rouille et de suie.",
+  "boqoe8": "Plusieurs coups violents à la tempe droite, avec des traces de rouille et de suie.",
   "108w4vc": "Il y a de la peau sous les ongles de Lucas : il a griffé celui qui l’a frappé.",
-  "1h7v1ip": "Cause du décès : un coup à la tempe avec une lanterne de signalisation en fer.",
+  "10t1rdd": "Cause du décès : des coups à la tempe avec une lanterne de signalisation en fer.",
   "1tu9h98": "D’après la température et la rigidité, Lucas est mort entre 22 h 45 et 23 h 15.",
   "16cr4lk": "Heure du décès : vers 22 h 58, pendant que le train sifflait dans le tunnel.",
   "elwnfq": "Une lanterne de signalisation en fer, du sang sur la base, jetée près du corps. Elle vient de la collection de la gare elle-même.",
@@ -212,6 +212,7 @@ const dict: Dict = {
   "xjle6c": "« …Je suis descendue lui donner des factures, d’accord ? On a parlé cinq minutes et je suis partie. Quand je suis sortie, il était vivant. Le poignet, c’était la vapeur. »",
   "1f8lsgy": "Y a-t-il une preuve matérielle qu’Elisa était dans la lampisterie ?",
   "1ntbc4z": "Utilisez l’empreinte de la lanterne.",
+  "19uqnv9": "Traces de sang : Lucas saignait à la hauteur d’une personne à genoux. Il a reçu au moins deux coups : le second alors qu’il était déjà tombé.",
 };
 
 export default dict;

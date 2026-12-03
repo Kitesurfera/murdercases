@@ -1,4 +1,5 @@
 import type { BodyZone, PrintPattern, RoleId } from '../../types.js';
+import type { BloodText } from '../../forensicText.js';
 import type { Hair, Hand, MethodId, MotiveId, SettingId } from '../data.js';
 
 export type G = 'f' | 'm';
@@ -44,6 +45,8 @@ export interface MotiveText {
 }
 
 export interface GenText {
+  /** Textos de la tarea de manchas de sangre (los comunes a casos generados y escritos). */
+  blood: BloodText;
   time: (min: number) => string;
   list: (items: string[]) => string;
   /** Arreglos gramaticales finales (contracciones, elisiones…). */

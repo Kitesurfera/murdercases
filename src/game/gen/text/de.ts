@@ -1,4 +1,5 @@
 import type { GenText, G } from './types.js';
+import { BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -37,6 +38,7 @@ const post = (s: string) =>
 const PRINT_ART: Record<string, string> = { Bogen: 'ein', Tannenbogen: 'ein', Schlaufe: 'eine', Wirbel: 'ein', Doppelschlaufe: 'eine' };
 
 export const de: GenText = {
+  blood: BLOOD_TEXT.de,
   time: hhmm,
   list,
   post,
@@ -188,7 +190,7 @@ export const de: GenText = {
     blunt: {
       label: 'Schlag mit einem stumpfen Gegenstand',
       weapons: ['eine Bronzetrophäe', 'ein Silberleuchter', 'eine Champagnerflasche'],
-      findings: () => 'Schädelbruch durch einen sehr heftigen Schlag mit einem schweren Gegenstand.',
+      findings: () => 'Schädelbruch durch mehrere sehr heftige Schläge mit einem schweren Gegenstand.',
       manual: 'Bruch oder Prellung am Kopf, keine glatten Schnitte.',
       clue: (w) => `Waffe: ${w}, mit Blutspuren.`,
       item: (w) => `${cap(w)} mit Blutspuren`,
@@ -513,7 +515,7 @@ export const de: GenText = {
     prompt: 'Untersuche die Leiche Zone für Zone und markiere nur die Befunde, die mit dem Verbrechen zu tun haben.',
     zones: { head: 'Kopf', neck: 'Hals', chest: 'Brust', abdomen: 'Bauch', arms: 'Arme', hands: 'Hände', legs: 'Beine', pocket: 'Taschen' },
     main: {
-      blunt: 'Schädelbruch durch einen sehr heftigen Schlag mit einem schweren Gegenstand.',
+      blunt: 'Schädelbruch durch mehrere sehr heftige Schläge mit einem schweren Gegenstand.',
       stab: 'Eine tiefe Stichwunde in der Brust. Massive innere Blutung.',
       poison: 'Mageninhalt mit seltsamem Geruch und Verätzungen. Bläuliche Lippen.',
       strangle: 'Eine Strangmarke um den Hals und winzige Blutungen in den Augen (Petechien).',

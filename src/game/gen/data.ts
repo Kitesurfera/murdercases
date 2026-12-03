@@ -109,4 +109,4 @@ export const DIFF_SPEC = {
 } as const;
 
 /** Versión del generador: si cambia la lógica, los casos antiguos se siguen generando igual con su versión. */
-export const GEN_VERSION = 1;
+export const GEN_VERSION = 2;

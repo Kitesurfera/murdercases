@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { rng } from '../game/rng';
-import type { DioramaProp, DioramaSpec } from '../game/types';
+import type { BloodSpec, DioramaProp, DioramaSpec } from '../game/types';
+import { bloodLayout, convergence } from '../game/blood';
+import { BODY_K, REAL_SIZE, WALL_T, roomLayout } from '../game/roomLayout';
 
 const SIZE = 0.5; // metros: cabe en una mesa
 const WALL_H = 0.2;
@@ -306,10 +308,7 @@ export function buildDiorama(spec: DioramaSpec): THREE.Group {
 // de medidas reales, para colocarla en el suelo y entrar caminando (AR Quick Look, Scene Viewer o WebXR).
 
 /** Lado de la habitación a tamaño real, en metros (el ascensor es más pequeño). */
-export const REAL_SIZE = { room: 3.6, elevator: 2.2 } as const;
-const REAL_WALL_H = { room: 2.5, elevator: 2.3 } as const;
-/** El cuerpo es el de la maqueta multiplicado por esto (mide 1,75 m). */
-const BODY_K = 9.6;
+export { REAL_SIZE };
 
 /** Mueble de medidas reales; `w` va a lo largo de la pared, `d` hacia dentro. Devuelve el grupo y su huella. */
 function realProp(p: DioramaProp, accent: string): { g: THREE.Group; w: number; d: number } {
@@ -384,21 +383,15 @@ function realProp(p: DioramaProp, accent: string): { g: THREE.Group; w: number; 
 }
 
 /** Construye la escena a tamaño real (en metros; el origen es el centro del suelo). */
-export function buildRoom(spec: DioramaSpec): THREE.Group {
-  // Misma secuencia aleatoria que la maqueta: el cuerpo, los muebles y los marcadores caen en el mismo sitio.
-  const r = rng(spec.seed);
+export function buildRoom(spec: DioramaSpec, blood?: BloodSpec): THREE.Group {
+  // Misma distribución que la maqueta (game/roomLayout.ts): el cuerpo, los muebles y los marcadores caen en el mismo sitio.
+  const L = roomLayout(spec);
   const root = new THREE.Group();
   root.name = 'escena';
   const [floorC, wallC, accent] = spec.palette;
-  const size = REAL_SIZE[spec.kind];
-  const wallH = REAL_WALL_H[spec.kind];
-  const half = size / 2;
-  const K = size / SIZE;
-  const t = 0.1;
+  const { size, half, wallH, body } = L;
+  const t = WALL_T;
 
-  const db = { x: r.range(-60, 40) / 1000, z: r.range(-20, 90) / 1000, rot: (r.range(0, 360) * Math.PI) / 180 };
-  // A tamaño real el cuerpo se queda más cerca del centro, para dejar sitio a los muebles junto a las paredes.
-  const body = { x: db.x * K * 0.6, z: db.z * K * 0.6, rot: db.rot };
   const floor = new THREE.Mesh(new THREE.BoxGeometry(size, 0.01, size), [
     mat(floorC),
     mat(floorC),
@@ -407,6 +400,7 @@ export function buildRoom(spec: DioramaSpec): THREE.Group {
     mat(floorC),
     mat(floorC),
   ]);
+  floor.name = 'suelo';
   floor.position.y = 0.005;
   root.add(floor);
 
@@ -425,7 +419,7 @@ export function buildRoom(spec: DioramaSpec): THREE.Group {
     root.add(panel);
   } else {
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), new THREE.MeshStandardMaterial({ map: plateTexture(spec.plate), roughness: 0.5 }));
-    plate.position.set((r.range(-120, 120) / 1000) * K * 0.8, 1.65, -half + t + 0.005);
+    plate.position.set(L.plateX ?? 0, 1.65, -half + t + 0.005);
     root.add(plate);
     root.add(box(size, 0.1, 0.02, mat(accent), 0, 0.05, -half + t + 0.01));
     root.add(box(0.02, 0.1, size, mat(accent), -half + t + 0.01, 0.05, 0));
@@ -438,29 +432,12 @@ export function buildRoom(spec: DioramaSpec): THREE.Group {
   root.add(tape);
 
   // Muebles, contra la pared más cercana y sin salirse de la habitación.
-  const spots = r.shuffle([
-    [0.13, -0.15],
-    [-0.14, -0.16],
-    [0.16, 0.13],
-    [-0.16, 0.14],
-  ]);
-  const clamp = (v: number, a: number) => Math.max(-a, Math.min(a, v));
-  spec.props.forEach((p, i) => {
-    const [sx, sz] = spots[i % spots.length];
-    const { g, w, d } = realProp(p, accent);
-    const m = 0.04;
-    if (Math.abs(sz) >= Math.abs(sx)) {
-      // Contra la pared del fondo (o el borde de delante, de cara al fondo)
-      const zSide = Math.sign(sz);
-      g.position.set(clamp(sx * K, half - t - w / 2 - m), 0, zSide * (half - (zSide < 0 ? t : 0) - d / 2 - m));
-      g.rotation.y = zSide < 0 ? 0 : Math.PI;
-    } else {
-      const xSide = Math.sign(sx);
-      g.position.set(xSide * (half - (xSide < 0 || spec.kind === 'elevator' ? t : 0) - d / 2 - m), 0, clamp(sz * K, half - t - w / 2 - m));
-      g.rotation.y = xSide < 0 ? Math.PI / 2 : -Math.PI / 2;
-    }
+  for (const pl of L.props) {
+    const { g } = realProp(pl.p, accent);
+    g.position.set(pl.x, 0, pl.z);
+    g.rotation.y = pl.rot;
     root.add(g);
-  });
+  }
 
   const b = new THREE.Group();
   addBody(b, 0, 0, 0);
@@ -471,22 +448,177 @@ export function buildRoom(spec: DioramaSpec): THREE.Group {
   root.add(b);
 
   // Marcadores de pruebas alrededor del cuerpo (los mismos números que en la maqueta)
-  for (let i = 0; i < spec.tents; i++) {
-    const a = (i / spec.tents) * Math.PI * 2 + r.next();
-    const dd = (0.09 + r.next() * 0.05) * K * 0.75;
+  L.tents.forEach((tp, i) => {
     const tg = new THREE.Group();
     addTent(tg, i + 1, 0, 0, 0);
     tg.scale.setScalar(8);
-    tg.position.set(clamp(body.x + Math.cos(a) * dd, half - 0.3), 0.01, clamp(body.z + Math.sin(a) * dd, half - 0.3));
-    tg.rotation.y = r.next() * 6;
+    tg.position.set(tp.x, 0.01, tp.z);
+    tg.rotation.y = tp.rot;
     root.add(tg);
-  }
+  });
+  if (blood) addBloodstains(root, spec, blood);
   return root;
 }
 
+/** Etiqueta blanca de mancha («S1»…) para el suelo. */
+function stainLabelTexture(text: string) {
+  return canvasTex(128, 80, (g) => {
+    g.fillStyle = '#f7f5ef';
+    g.fillRect(0, 0, 128, 80);
+    g.strokeStyle = '#b3121c';
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, 122, 74);
+    g.fillStyle = '#b3121c';
+    g.font = 'bold 52px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, 64, 44);
+  });
+}
+
+/**
+ * Manchas de sangre a tamaño real: la salpicadura en el suelo, las etiquetas de las manchas medidas, los
+ * hilos tendidos desde cada una hasta la zona de origen (método de los hilos), el poste de la convergencia
+ * y los rastros proyectados en la pared. Las gotas se dibujan algo más grandes para que se vean en la RA.
+ */
+function addBloodstains(root: THREE.Group, spec: DioramaSpec, blood: BloodSpec) {
+  const lay = bloodLayout(spec, blood);
+  const conv = convergence(lay.stains);
+  const size = REAL_SIZE[spec.kind];
+  const half = size / 2;
+  const K = 2.5;
+  const g = new THREE.Group();
+  g.name = 'sangre';
+
+  // Suelo: salpicadura y manchas medidas (textura transparente sobre el suelo).
+  const PX = 2048;
+  const toPx = (m: number) => ((m + half) / size) * PX;
+  const mm = PX / (size * 1000);
+  const decal = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, size),
+    new THREE.MeshStandardMaterial({
+      map: canvasTex(PX, PX, (c) => {
+        c.fillStyle = 'rgba(105,8,16,0.92)';
+        for (const d of lay.spatter) {
+          c.save();
+          c.translate(toPx(d.x), toPx(d.z));
+          c.rotate(d.dir);
+          c.beginPath();
+          c.ellipse(0, 0, Math.max(1, d.r * d.e * mm * K), Math.max(1, d.r * mm * K), 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+        for (const st of lay.stains) {
+          c.save();
+          c.translate(toPx(st.x), toPx(st.z));
+          c.rotate(st.dir);
+          c.beginPath();
+          c.ellipse(0, 0, (st.l / 2) * mm * K, (st.w / 2) * mm * K, 0, 0, Math.PI * 2);
+          c.fill();
+          c.beginPath();
+          c.moveTo((st.l / 2) * mm * K * 0.8, (-st.w / 4) * mm * K);
+          c.lineTo((st.l / 2 + st.tail) * mm * K, 0);
+          c.lineTo((st.l / 2) * mm * K * 0.8, (st.w / 4) * mm * K);
+          c.fill();
+          c.restore();
+        }
+      }),
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.6,
+    }),
+  );
+  decal.rotation.x = -Math.PI / 2;
+  decal.position.y = 0.012;
+  g.add(decal);
+
+  const stringMat = mat('#d0141f', { roughness: 0.5 });
+  const up = new THREE.Vector3(0, 1, 0);
+  let lo = Infinity;
+  let hi = 0;
+  for (const st of lay.stains) {
+    const d = Math.hypot(st.x - conv.x, st.z - conv.z);
+    const h = d * Math.tan((st.alpha * Math.PI) / 180);
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+    // Hilo: de la mancha a la vertical de la convergencia, con el ángulo de impacto.
+    const a = new THREE.Vector3(st.x, 0.015, st.z);
+    const b = new THREE.Vector3(conv.x, h, conv.z);
+    const len = a.distanceTo(b);
+    const thread = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, len, 6), stringMat);
+    thread.position.copy(a).add(b).multiplyScalar(0.5);
+    thread.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+    g.add(thread);
+    // Etiqueta junto a la mancha, por detrás de la cola.
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.05), new THREE.MeshStandardMaterial({ map: stainLabelTexture(`S${st.n}`), roughness: 0.7 }));
+    label.rotation.x = -Math.PI / 2;
+    label.rotation.z = -st.dir - Math.PI / 2;
+    label.position.set(st.x - Math.cos(st.dir) * 0.09, 0.014, st.z - Math.sin(st.dir) * 0.09);
+    g.add(label);
+  }
+  // Poste en la convergencia y caja de la zona de origen.
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, hi + 0.15, 8), mat('#e8e4da', { roughness: 0.4 }));
+  pole.position.set(conv.x, (hi + 0.15) / 2, conv.z);
+  g.add(pole);
+  const zone = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, Math.max(0.08, hi - lo + 0.06), 0.2),
+    new THREE.MeshStandardMaterial({ color: '#ff2a3a', transparent: true, opacity: 0.35, roughness: 0.3, depthWrite: false }),
+  );
+  zone.name = 'zona-origen';
+  zone.position.set(conv.x, (lo + hi) / 2, conv.z);
+  g.add(zone);
+
+  // Rastros proyectados en la pared más cercana.
+  const drops = lay.castoff.trails.flat();
+  if (drops.length) {
+    const us = drops.map((d) => d.u);
+    const vs = drops.map((d) => d.v);
+    const u0 = Math.min(...us) - 0.1;
+    const u1 = Math.max(...us) + 0.1;
+    const v0 = Math.min(...vs) - 0.1;
+    const v1 = Math.max(...vs) + 0.1;
+    const W = u1 - u0;
+    const H = v1 - v0;
+    const px = 1000; // ~1 px por milímetro
+    const wall = new THREE.Mesh(
+      new THREE.PlaneGeometry(W, H),
+      new THREE.MeshStandardMaterial({
+        map: canvasTex(Math.round(W * px), Math.round(H * px), (c) => {
+          c.fillStyle = 'rgba(100,8,15,0.95)';
+          for (const d of drops) {
+            c.save();
+            c.translate((d.u - u0) * px, (v1 - d.v) * px);
+            c.rotate(-d.a);
+            c.beginPath();
+            c.ellipse(0, 0, (d.l / 2) * 2, (d.w / 2) * 2, 0, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+          }
+        }),
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    wall.name = 'rastros';
+    const t = WALL_T + 0.006;
+    const uc = (u0 + u1) / 2;
+    const vc = (v0 + v1) / 2;
+    if (lay.castoff.wall === 'back') wall.position.set(uc, vc, -half + t);
+    else if (lay.castoff.wall === 'left') {
+      wall.position.set(-half + t, vc, -uc);
+      wall.rotation.y = Math.PI / 2;
+    } else {
+      wall.position.set(half - t, vc, uc);
+      wall.rotation.y = -Math.PI / 2;
+    }
+    g.add(wall);
+  }
+  root.add(g);
+}
+
 /** Exporta la escena a GLB y devuelve una URL blob para model-viewer. */
-export async function dioramaUrl(spec: DioramaSpec, real = false): Promise<{ url: string; scene: THREE.Group }> {
-  const scene = real ? buildRoom(spec) : buildDiorama(spec);
+export async function dioramaUrl(spec: DioramaSpec, real = false, blood?: BloodSpec): Promise<{ url: string; scene: THREE.Group }> {
+  const scene = real ? buildRoom(spec, blood) : buildDiorama(spec);
   const glb = (await new GLTFExporter().parseAsync(scene, { binary: true })) as ArrayBuffer;
   return { url: URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })), scene };
 }

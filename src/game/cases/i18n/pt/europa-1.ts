@@ -22,7 +22,7 @@ const dict: Dict = {
   "1qjecon": "Trinta anos a conduzir locomotivas a vapor para associações de toda a Espanha. Esta ia ser a última vez aos comandos da Mikado.",
   "qko0f": "Tesoureira da associação",
   "n5x53": "Contabilista em Jaca. Fazia as contas do subsídio para restaurar a locomotiva: 180 000 euros.",
-  "2ihxc4": "Uma pancada na têmpora com um farol de sinais de ferro",
+  "oaay6k": "Pancadas na têmpora com um farol de sinais de ferro",
   "1gpasrn": "Uma queda nas escadas do cais de carga",
   "1x2ons9": "Intoxicado pelo fumo de uma salamandra a carvão",
   "ffq3o1": "Um enfarte com a emoção da chegada do comboio",
@@ -32,13 +32,13 @@ const dict: Dict = {
   "z2zwi2": "Ficar com a presidência da associação",
   "lbgbmg": "Há dois anos que a Elisa Lanuza desviava dinheiro do subsídio para restaurar a locomotiva: 60 000 euros em faturas de uma oficina que não existia. Na quinta-feira, o Lucas encontrou as faturas e deu-lhe até segunda-feira para devolver tudo antes de ir à Guardia Civil.",
   "1vt6h1": "Num fórum de colecionadores de comboios, a Elisa encontrou um anúncio: «Bilhetes de ida. Destinos sem volta». Por 3000 euros, alguém que assinava «o Revisor» mandou-lhe um plano e um bilhete de cartão antigo picotado com uma estrela: marcar encontro com o Lucas na lampistaria mesmo antes de o comboio chegar, quando Canfranc inteira estaria no cais e o apito abafaria qualquer ruído.",
-  "p5fdxf": "Às 22:52 desceu pelo corredor da lampistaria. Às 22:58, enquanto o comboio apitava no túnel, bateu na têmpora do Lucas com um farol de sinais e deixou-lhe o bilhete na mão. O Lucas arranhou-lhe o pulso antes de cair. A Elisa saiu às 23:04 e misturou-se com as pessoas no cais, mas deixou a impressão digital na asa do farol.",
+  "2xm40u": "Às 22:52 desceu pelo corredor da lampistaria. Às 22:58, enquanto o comboio apitava no túnel, bateu na têmpora do Lucas com um farol de sinais. O Lucas arranhou-lhe o pulso e caiu de joelhos; a Elisa voltou a bater-lhe e deixou-lhe o bilhete na mão. Saiu às 23:04 e misturou-se com as pessoas no cais, mas deixou a impressão digital na asa do farol.",
   "19q6i7x": "Nessa noite, três pessoas podiam entrar na lampistaria: Pilar Barrachina (filha do Lucas), Jordi Bosch (maquinista do comboio a vapor) e Elisa Lanuza (tesoureira da associação).",
   "1ok3oek": "23:20 · A Pilar encontra o pai morto na lampistaria.",
   "3brt9f": "Selo da mala do perito criminal: n.º 2817. O perito criminal precisa dele.",
-  "d2wgq7": "Uma pancada forte na têmpora direita, com restos de ferrugem e de fuligem.",
+  "boqoe8": "Várias pancadas fortes na têmpora direita, com restos de ferrugem e de fuligem.",
   "108w4vc": "Debaixo das unhas do Lucas há pele: arranhou quem lhe bateu.",
-  "1h7v1ip": "Causa da morte: uma pancada na têmpora com um farol de sinais de ferro.",
+  "10t1rdd": "Causa da morte: pancadas na têmpora com um farol de sinais de ferro.",
   "1tu9h98": "Pela temperatura e pela rigidez, o Lucas morreu entre as 22:45 e as 23:15.",
   "16cr4lk": "Hora da morte: por volta das 22:58, enquanto o comboio apitava no túnel.",
   "elwnfq": "Um farol de sinais de ferro, com sangue na base, caído junto ao corpo. É da coleção da própria estação.",
@@ -212,6 +212,7 @@ const dict: Dict = {
   "xjle6c": "«…Desci para lhe dar umas faturas, está bem? Falámos cinco minutos e fui-me embora. Quando saí, estava vivo. O pulso foi do vapor».",
   "1f8lsgy": "Há alguma prova física de que a Elisa esteve na lampistaria?",
   "1ntbc4z": "Usa a impressão do farol.",
+  "19uqnv9": "Manchas de sangue: o Lucas sangrou à altura de uma pessoa de joelhos. Recebeu pelo menos duas pancadas: a segunda, quando já tinha caído.",
 };
 
 export default dict;

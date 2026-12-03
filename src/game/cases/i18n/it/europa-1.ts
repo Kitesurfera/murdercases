@@ -22,7 +22,7 @@ const dict: Dict = {
   "1qjecon": "Trent’anni alla guida di locomotive a vapore per associazioni di tutta la Spagna. Questa doveva essere la sua ultima volta ai comandi della Mikado.",
   "qko0f": "Tesoriera dell’associazione",
   "n5x53": "Commercialista a Jaca. Teneva i conti del contributo per restaurare la locomotiva: 180.000 euro.",
-  "2ihxc4": "Un colpo alla tempia con una lanterna da segnalazione di ferro",
+  "oaay6k": "Colpi alla tempia con una lanterna da segnalazione di ferro",
   "1gpasrn": "Una caduta dalle scale della banchina merci",
   "1x2ons9": "Intossicato dal fumo di una stufa a carbone",
   "ffq3o1": "Un infarto per l’emozione dell’arrivo del treno",
@@ -32,13 +32,13 @@ const dict: Dict = {
   "z2zwi2": "Prendersi la presidenza dell’associazione",
   "lbgbmg": "Da due anni Elisa Lanuza sottraeva soldi dal contributo per restaurare la locomotiva: 60.000 euro in fatture di un’officina che non esisteva. Giovedì Lucas aveva trovato le fatture e le aveva dato tempo fino a lunedì per restituire tutto prima di andare dalla Guardia Civil.",
   "1vt6h1": "In un forum di collezionisti di treni, Elisa trovò un annuncio: «Biglietti di sola andata. Destinazioni senza ritorno». Per 3.000 euro, qualcuno che si firmava «il Controllore» le mandò un piano e un vecchio biglietto di cartone forato con una stella: dare appuntamento a Lucas nella lampisteria poco prima dell’arrivo del treno, quando tutta Canfranc sarebbe stata sulla banchina e il fischio avrebbe coperto qualsiasi rumore.",
-  "p5fdxf": "Alle 22:52 scese per il corridoio della lampisteria. Alle 22:58, mentre il treno fischiava nella galleria, colpì Lucas alla tempia con una lanterna da segnalazione e gli lasciò il biglietto in mano. Lucas le graffiò il polso prima di cadere. Elisa uscì alle 23:04 e si confuse tra la gente sulla banchina, ma lasciò la sua impronta sul manico della lanterna.",
+  "2xm40u": "Alle 22:52 scese per il corridoio della lampisteria. Alle 22:58, mentre il treno fischiava nella galleria, colpì Lucas alla tempia con una lanterna da segnalazione. Lucas le graffiò il polso e cadde in ginocchio; Elisa lo colpì di nuovo e gli lasciò il biglietto in mano. Uscì alle 23:04 e si confuse tra la gente sulla banchina, ma lasciò la sua impronta sul manico della lanterna.",
   "19q6i7x": "Quella notte tre persone potevano entrare nella lampisteria: Pilar Barrachina (figlia di Lucas), Jordi Bosch (macchinista del treno a vapore) ed Elisa Lanuza (tesoriera dell’associazione).",
   "1ok3oek": "23:20 · Pilar trova il padre morto nella lampisteria.",
   "3brt9f": "Sigillo della valigetta della scientifica: n. 2817. Alla scientifica serve.",
-  "d2wgq7": "Un colpo forte alla tempia destra, con tracce di ruggine e di fuliggine.",
+  "boqoe8": "Diversi colpi forti alla tempia destra, con tracce di ruggine e di fuliggine.",
   "108w4vc": "Sotto le unghie di Lucas c’è pelle: ha graffiato chi l’ha colpito.",
-  "1h7v1ip": "Causa della morte: un colpo alla tempia con una lanterna da segnalazione di ferro.",
+  "10t1rdd": "Causa della morte: colpi alla tempia con una lanterna da segnalazione di ferro.",
   "1tu9h98": "Dalla temperatura e dalla rigidità, Lucas è morto tra le 22:45 e le 23:15.",
   "16cr4lk": "Ora della morte: verso le 22:58, mentre il treno fischiava nella galleria.",
   "elwnfq": "Una lanterna da segnalazione di ferro, con sangue sulla base, a terra accanto al corpo. Fa parte della collezione della stazione stessa.",
@@ -212,6 +212,7 @@ const dict: Dict = {
   "xjle6c": "«…Sono scesa a portargli delle fatture, va bene? Abbiamo parlato cinque minuti e me ne sono andata. Quando sono uscita, era vivo. Il polso è stato il vapore».",
   "1f8lsgy": "C’è qualche prova materiale che Elisa sia stata nella lampisteria?",
   "1ntbc4z": "Usa l’impronta della lanterna.",
+  "19uqnv9": "Tracce di sangue: Lucas ha sanguinato all’altezza di una persona in ginocchio. Ha ricevuto almeno due colpi: il secondo quando era già caduto.",
 };
 
 export default dict;

@@ -1,4 +1,5 @@
 import type { GenText, G } from './types.js';
+import { BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -18,6 +19,7 @@ const HAIR = {
 const dead = (g: G) => gx(g, 'muerto', 'muerta');
 
 export const es: GenText = {
+  blood: BLOOD_TEXT.es,
   time: hhmm,
   list: (items) => {
     if (items.length <= 1) return items.join('');
@@ -177,7 +179,7 @@ export const es: GenText = {
     blunt: {
       label: 'Golpe con objeto contundente',
       weapons: ['un trofeo de bronce', 'un candelabro de plata', 'una botella de champán'],
-      findings: () => 'Fractura de cráneo producida por un golpe muy violento con un objeto pesado.',
+      findings: () => 'Fractura de cráneo producida por varios golpes muy violentos con un objeto pesado.',
       manual: 'fractura o herida contusa en la cabeza, sin cortes limpios.',
       clue: (w) => `Arma: ${w}, con restos de sangre.`,
       item: (w) => `${cap(w)} con sangre`,
@@ -503,7 +505,7 @@ export const es: GenText = {
     prompt: 'Examina el cuerpo zona por zona y marca solo los hallazgos relacionados con el crimen.',
     zones: { head: 'Cabeza', neck: 'Cuello', chest: 'Tórax', abdomen: 'Abdomen', arms: 'Brazos', hands: 'Manos', legs: 'Piernas', pocket: 'Bolsillos' },
     main: {
-      blunt: 'Fractura de cráneo por un golpe muy violento con un objeto pesado.',
+      blunt: 'Fractura de cráneo por varios golpes muy violentos con un objeto pesado.',
       stab: 'Herida punzante y profunda en el tórax. Hemorragia interna masiva.',
       poison: 'Contenido del estómago con un olor extraño y lesiones químicas. Labios azulados.',
       strangle: 'Surco alrededor del cuello y pequeñas hemorragias en los ojos (petequias).',

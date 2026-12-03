@@ -2,33 +2,36 @@
 // WebXR en Android y, si no hay RA, deja girarla con el dedo.
 import '@google/model-viewer';
 import { useEffect, useState } from 'react';
-import type { DioramaSpec } from '../game/types';
+import type { BloodSpec, DioramaSpec } from '../game/types';
+import { bloodLayout, convergence } from '../game/blood';
 import { dioramaUrl } from './diorama';
 
 /** `real`: la escena a tamaño real (1:1) para entrar caminando; si no, la maqueta para la mesa. */
-export default function DioramaView({ spec, arLabel, alt, real = false }: { spec: DioramaSpec; arLabel: string; alt: string; real?: boolean }) {
+export default function DioramaView({ spec, arLabel, alt, real = false, blood }: { spec: DioramaSpec; arLabel: string; alt: string; real?: boolean; blood?: BloodSpec }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     let made: string | null = null;
     setUrl(null);
-    dioramaUrl(spec, real).then(({ url: u, scene }) => {
+    dioramaUrl(spec, real, blood).then(({ url: u, scene }) => {
       made = u;
       if (!alive) return URL.revokeObjectURL(u);
       setUrl(u);
-      (window as any)[real ? '__room' : '__diorama'] = scene; // para las pruebas (exportación USDZ)
+      (window as any)[blood ? '__bloodRoom' : real ? '__room' : '__diorama'] = scene; // para las pruebas (exportación USDZ)
     });
     return () => {
       alive = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [spec, real]);
+  }, [spec, real, blood]);
+  // Con manchas de sangre, la cámara mira a la zona de convergencia.
+  const target = blood ? convergence(bloodLayout(spec, blood).stains) : null;
 
   return (
     <div className="diorama">
       {url && (
         <model-viewer
-          key={real ? 'real' : 'mesa'}
+          key={blood ? 'sangre' : real ? 'real' : 'mesa'}
           src={url}
           alt={alt}
           ar
@@ -42,7 +45,8 @@ export default function DioramaView({ spec, arLabel, alt, real = false }: { spec
           {...(real
             ? {
                 // El ascensor tiene tres paredes: se mira desde la puerta.
-                'camera-orbit': spec.kind === 'elevator' ? '0deg 62deg 5m' : '35deg 62deg 6.5m',
+                'camera-orbit': target ? '30deg 68deg 3.6m' : spec.kind === 'elevator' ? '0deg 62deg 5m' : '35deg 62deg 6.5m',
+                ...(target ? { 'camera-target': `${target.x.toFixed(2)}m 0.7m ${target.z.toFixed(2)}m` } : {}),
                 'min-camera-orbit': 'auto auto 1.5m',
                 'max-camera-orbit': 'auto 88deg 9m',
                 'field-of-view': '50deg',
@@ -51,6 +55,7 @@ export default function DioramaView({ spec, arLabel, alt, real = false }: { spec
           interaction-prompt="auto"
           class={`diorama-viewer ${real ? 'diorama-real' : ''}`}
           data-scale={real ? 'real' : 'mesa'}
+          data-blood={blood ? '1' : undefined}
         >
           <button slot="ar-button" className="btn btn-primary ar-diorama-btn" data-act="ar-diorama">
             📱 {arLabel}

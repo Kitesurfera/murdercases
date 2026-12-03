@@ -1,4 +1,5 @@
 import type { GenText, G } from './types.js';
+import { BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -19,6 +20,7 @@ const dead = (g: G) => gx(g, 'mort', 'morte');
 const list = (items: string[]) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`);
 
 export const fr: GenText = {
+  blood: BLOOD_TEXT.fr,
   time: hm,
   list,
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')),
@@ -178,7 +180,7 @@ export const fr: GenText = {
     blunt: {
       label: 'Coup avec un objet contondant',
       weapons: ['un trophée en bronze', 'un chandelier en argent', 'une bouteille de champagne'],
-      findings: () => 'Fracture du crâne causée par un coup très violent porté avec un objet lourd.',
+      findings: () => 'Fracture du crâne causée par plusieurs coups très violents portés avec un objet lourd.',
       manual: 'fracture ou plaie contuse à la tête, sans coupure nette.',
       clue: (w) => `Arme : ${w}, avec des traces de sang.`,
       item: (w) => `${cap(w)} avec du sang`,
@@ -504,7 +506,7 @@ export const fr: GenText = {
     prompt: 'Examinez le corps zone par zone et marquez seulement les constatations liées au crime.',
     zones: { head: 'Tête', neck: 'Cou', chest: 'Thorax', abdomen: 'Abdomen', arms: 'Bras', hands: 'Mains', legs: 'Jambes', pocket: 'Poches' },
     main: {
-      blunt: 'Fracture du crâne causée par un coup très violent porté avec un objet lourd.',
+      blunt: 'Fracture du crâne causée par plusieurs coups très violents portés avec un objet lourd.',
       stab: 'Une plaie profonde par arme blanche au thorax. Hémorragie interne massive.',
       poison: 'Contenu de l’estomac à l’odeur étrange et brûlures chimiques. Lèvres bleutées.',
       strangle: 'Un sillon autour du cou et de petites hémorragies dans les yeux (pétéchies).',
