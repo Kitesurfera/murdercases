@@ -97,6 +97,30 @@ En cada escena del crimen aparece un engranaje de latón numerado: alguien vende
 | 4 · *Banca rota* | Experto | 60 min | Casino de Santander | Mide entre 1,85 y 1,90 m |
 | 5 · *La hora del Relojero* | Leyenda | 90 min | Madrid | Quién es |
 
+### «Europa Express»
+
+Alguien vende asesinatos con billete de tren: en cada escena aparece un billete perforado con una estrella, firmado «el Revisor».
+
+| Capítulo | Dificultad | Tiempo | Dónde | Lo que añade al expediente |
+|---|---|---|---|---|
+| 1 · *Billete de ida* | Novato | 25 min | Estación Internacional de Canfranc | Es zurdo |
+| 2 · *Último café en París* | Detective | 35 min | Le Train Bleu, Gare de Lyon | Trabajó en los trenes nocturnos |
+| 3 · *Coche cama a Venecia* | Detective | 45 min | Tren nocturno París–Venecia | Cojea, con un alza en el zapato derecho |
+| 4 · *Alud en el Albula* | Experto | 60 min | Tren panorámico Coira–St. Moritz | Es una mujer |
+| 5 · *Última parada* | Leyenda | 90 min | Tren nocturno Zúrich–Viena | Quién es |
+
+### «Barcelona, 1929»
+
+La Exposición Internacional llena Barcelona de dinero, y una timba clandestina cobra las deudas de juego con la vida de otro. En cada crimen aparece un naipe: el as de espadas.
+
+| Capítulo | Dificultad | Tiempo | Dónde | Lo que añade al expediente |
+|---|---|---|---|---|
+| 1 · *La fuente mágica* | Novato | 25 min | La Exposición, en Montjuïc | Fuma puros |
+| 2 · *Tosca* | Detective | 35 min | Gran Teatre del Liceu | Tiene acento argentino |
+| 3 · *El Gato Negro* | Detective | 45 min | Un cabaret del Paralelo | Conduce un Hispano-Suiza negro |
+| 4 · *Desde el Tibidabo* | Experto | 60 min | Gran Hotel La Florida | Le falta el meñique izquierdo |
+| 5 · *Fin de fiesta* | Leyenda | 90 min | Palacio Nacional, en la gala de clausura | Quién es |
+
 ### Campañas especiales de temporada
 
 Solo se juegan en sus fechas, como un evento que vuelve cada año. En temporada salen las primeras, destacadas, con «Solo hasta el 7 de enero». Fuera de ella se ven cerradas al final de la lista, con la cuenta atrás («Vuelve el 1 de diciembre · Faltan 266 días»), y la ficha de cada capítulo dice cuándo vuelve en vez de dejar abrir sala. Lo resuelto se guarda de un año a otro. La fecha es la del aparato.
@@ -110,6 +134,14 @@ Solo se juegan en sus fechas, como un evento que vuelve cada año. En temporada 
 | 3 · *Las campanadas* | Experto | 55 min | Un plató de Barcelona en Nochevieja | Su furgoneta blanca acaba en 12 |
 | 4 · *Noche de Reyes* | Leyenda | 75 min | La cabalgata de Alcoy | Quién es |
 
+**«Cupido»**: San Valentín, del 1 al 15 de febrero. Junto a cada víctima aparece un sobre rojo con un corazón atravesado por una flecha y una carta de amor escrita a mano.
+
+| Capítulo | Dificultad | Tiempo | Dónde | Lo que añade al expediente |
+|---|---|---|---|---|
+| 1 · *Rosas rojas* | Novato | 25 min | Una floristería de Triana la víspera de San Valentín | Es calígrafo |
+| 2 · *Cena para dos* | Detective | 40 min | Un restaurante en un ático del Passeig de Gràcia | Lleva un anillo-sello con un corazón alado |
+| 3 · *Los Amantes* | Experto | 55 min | Las Bodas de Isabel de Segura, en Teruel | Quién es |
+
 Por dentro (`src/game/campaign.ts`): cada campaña es una lista de capítulos y, si es especial, una temporada `{ from: [mes, día], to: [mes, día] }`, que puede cruzar el año. En desarrollo se puede fingir otra fecha con `localStorage['mc:today'] = '2027-03-10'`; el e2e lo usa para comprobar que fuera de temporada no se puede abrir sala.
 
 ```bash
@@ -118,6 +150,14 @@ CASES=relojero-1,relojero-2,relojero-3,relojero-4,relojero-5 npm run e2e
 
 ```bash
 CASES=belenista-1,belenista-2,belenista-3,belenista-4 npm run e2e
+```
+
+```bash
+CASES=cupido-1,cupido-2,cupido-3 npm run e2e
+```
+
+```bash
+CASES=europa-1,europa-2,europa-3,europa-4,europa-5,barcelona-1,barcelona-2,barcelona-3,barcelona-4,barcelona-5 npm run e2e
 ```
 
 ## Sonido
@@ -337,7 +377,7 @@ server/store.ts          Upstash Redis por REST con compare-and-set, o memoria
 src/game/types.ts        Tipos compartidos cliente/servidor
 src/game/engine.ts       Estado de tareas, pistas, ayudas, cronología, validación de casos
 src/game/score.ts        Puntuación por rol y distinciones
-src/game/cases/          Casos escritos a mano (tutorial, fases 5 y 6, campañas: relojero1…5, belenista1…4)
+src/game/cases/          Casos escritos a mano (tutorial, fases 5 y 6, campañas: relojero, europa y barcelona 1…5, belenista1…4, cupido1…3)
 src/game/campaign.ts     Campañas y temporadas: capítulos abiertos, siguiente capítulo, cuenta atrás y medallas
 src/lib/today.ts         La fecha de hoy (en desarrollo se puede fingir otra)
   i18n/<idioma>/         Diccionarios de traducción de cada caso
@@ -397,5 +437,5 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 10 | Narración por voz: parte y resolución, interrogatorios y pistas nuevas | ✅ |
 | 11 | Varias campañas con temporada y la campaña de Navidad «El Belenista» | ✅ |
 | 12 | Realidad aumentada: objetos 3D sobre las tarjetas y luminol | ✅ |
-| 13 | Campaña de San Valentín y dos campañas nuevas de cinco capítulos | ⏳ |
+| 13 | Campaña de San Valentín «Cupido» y dos campañas nuevas de cinco capítulos: «Europa Express» y «Barcelona, 1929» | ✅ |
 | 14 | Realidad aumentada: la escena del crimen a tamaño real | ⏳ |
