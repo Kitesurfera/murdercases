@@ -1,0 +1,142 @@
+// «Lo nuevo en grande»: cada pista nueva ocupa la tele unos segundos (mientras el narrador la lee) y
+// luego vuela al tablón. Los hilos nuevos, las notas del equipo y la cronología desbloqueada salen en
+// un aviso más pequeño arriba. Al abrir la tele a mitad de partida no se repite lo que ya había.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { boardClues, timelineUnlocked } from '../game/engine';
+import type { Case, RoleId, RoomState } from '../game/types';
+import { useT } from '../i18n';
+import { PLAYER_COLORS, RoleIcon } from '../ui/Art';
+import { clueMs, noteSize } from '../lib/tvLayout';
+import { fitText, onFontsReady } from '../lib/tvDevice';
+
+interface ClueEv {
+  id: string;
+  text: string;
+  name: string;
+  color: string;
+  role: RoleId;
+  task: string;
+}
+interface BannerEv {
+  id: string;
+  icon: string;
+  text: string;
+  color?: string;
+}
+
+const FLY_MS = 700;
+const BANNER_MS = 6000;
+const clip = (t: string, n = 70) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+
+export function TvSpotlight({ c, state, lite }: { c: Case; state: RoomState; lite: boolean }) {
+  const { s, f } = useT();
+  const board = boardClues(c, state);
+  const player = (id?: string) => state.players.find((p) => p.id === id);
+  const colorOf = (id?: string) => {
+    const p = player(id);
+    return p ? PLAYER_COLORS[p.color] : '#999';
+  };
+
+  const [clues, setClues] = useState<ClueEv[]>([]);
+  const [banners, setBanners] = useState<BannerEv[]>([]);
+  const [leaving, setLeaving] = useState(false);
+
+  // Lo que ya estaba al abrir la tele no se anuncia.
+  const seenClues = useRef<Set<string> | null>(null);
+  const seenNotes = useRef<Set<string> | null>(null);
+  const logAt = useRef<number | null>(null);
+  const tlOpen = useRef<boolean | null>(null);
+
+  useEffect(() => {
+    const clueIds = board.map((b) => b.clue.id);
+    const noteIds = (state.notes ?? []).map((n) => n.id);
+    const lastAt = state.log.length ? state.log[state.log.length - 1].at : 0;
+    const open = timelineUnlocked(c, state);
+    if (seenClues.current === null) {
+      seenClues.current = new Set(clueIds);
+      seenNotes.current = new Set(noteIds);
+      logAt.current = lastAt;
+      tlOpen.current = open;
+      return;
+    }
+    const newClues: ClueEv[] = [];
+    for (const b of board) {
+      if (seenClues.current.has(b.clue.id)) continue;
+      seenClues.current.add(b.clue.id);
+      newClues.push({ id: b.clue.id, text: b.clue.text, name: player(b.by)?.name ?? '?', color: colorOf(b.by), role: b.task.role, task: b.task.title });
+    }
+    const newBanners: BannerEv[] = [];
+    for (const e of state.log) {
+      if (e.at <= logAt.current!) continue;
+      if (e.kind === 'pin' && e.suspect && e.clue) {
+        const sus = c.suspects.find((x) => x.id === e.suspect);
+        const clue = c.clues[e.clue];
+        if (sus && clue) newBanners.push({ id: `pin-${e.at}-${e.clue}`, icon: '🧵', color: colorOf(e.by), text: f(s.tv.pinned, { name: player(e.by)?.name ?? '?', clue: clip(clue.text, 60), suspect: sus.name }) });
+      }
+    }
+    logAt.current = Math.max(logAt.current!, lastAt);
+    for (const n of state.notes ?? []) {
+      if (seenNotes.current!.has(n.id)) continue;
+      seenNotes.current!.add(n.id);
+      newBanners.push({ id: `note-${n.id}`, icon: '📝', color: colorOf(n.by), text: `${f(s.tv.teamNote, { name: player(n.by)?.name ?? '?' })}: ${clip(n.text, 110)}` });
+    }
+    if (open && !tlOpen.current) newBanners.push({ id: 'timeline', icon: '🕰️', text: s.tv.timelineOpen });
+    tlOpen.current = open;
+    if (newClues.length) setClues((q) => [...q, ...newClues]);
+    if (newBanners.length) setBanners((q) => [...q, ...newBanners]);
+  }, [state.rev]);
+
+  // La pista de turno: se queda su tiempo y luego vuela al tablón.
+  const cur = clues[0];
+  useEffect(() => {
+    if (!cur) return;
+    setLeaving(false);
+    const t1 = setTimeout(() => setLeaving(true), clueMs(cur.text));
+    const t2 = setTimeout(() => setClues((q) => q.slice(1)), clueMs(cur.text) + (lite ? 0 : FLY_MS));
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [cur?.id, lite]);
+
+  const spotRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const fit = () => spotRef.current && fitText(spotRef.current.querySelectorAll<HTMLElement>('.tv-spot-note p'), 24);
+    fit();
+    return onFontsReady(fit);
+  }, [cur?.id]);
+
+  const ban = banners[0];
+  useEffect(() => {
+    if (!ban) return;
+    const t = setTimeout(() => setBanners((q) => q.slice(1)), BANNER_MS);
+    return () => clearTimeout(t);
+  }, [ban?.id]);
+
+  return (
+    <>
+      {ban && (
+        <div key={ban.id} className="tv-banner" role="status" style={{ ['--pc' as string]: ban.color ?? 'var(--tape)' }} data-banner={ban.id.split('-')[0]}>
+          <span className="tv-banner-icon" aria-hidden>
+            {ban.icon}
+          </span>
+          <span>{ban.text}</span>
+        </div>
+      )}
+      {cur && (
+        <div className={`tv-spot ${leaving ? 'leaving' : ''}`} role="alert" data-spot={cur.id} ref={spotRef}>
+          <div className={`tv-spot-note size-${noteSize(cur.text)}`} style={{ ['--pc' as string]: cur.color }}>
+            <i className="pin" />
+            <div className="tv-spot-head">📌 {s.tv.newClue}</div>
+            <p>{cur.text}</p>
+            <div className="tv-spot-by">
+              <RoleIcon role={cur.role} /> {f(s.play.foundBy, { name: cur.name, role: s.roles[cur.role] })} · «{cur.task}»
+            </div>
+            {!lite && <i className="tv-spot-timer" style={{ animationDuration: `${clueMs(cur.text)}ms` }} />}
+            {clues.length > 1 && <span className="tv-spot-more">+{clues.length - 1}</span>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

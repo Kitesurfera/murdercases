@@ -39,8 +39,21 @@ Idiomas: español, inglés, francés, portugués, italiano y alemán (en **Ajust
 - **Recargar no borra nada**: la partida vive en el servidor, y lo que llevas hecho dentro de cada tarea (preguntas del interrogatorio, pruebas encontradas, zonas de la autopsia, orden y parejas, rueda de cifrado, fotograma, cifras tecleadas, la acusación a medias), además de la pestaña, el rol y la tarea abierta, se guarda en el móvil por sala y por tarea. Así tampoco se puede recargar para devolver a cero los nervios de un sospechoso.
 - **Confirmaciones propias** (pedir ayuda, ver la solución, acusar), con el aspecto del juego en vez del diálogo del sistema.
 - **iPhone a pantalla completa**: respeta la isla dinámica y la barra de inicio, botones de al menos 44 px, y una versión compacta en horizontal. Se puede añadir a la pantalla de inicio.
-- **Pantalla compartida** ajustada a la tele: cabe entera en 720p y 1080p, sin desplazamiento.
+- **Pantalla compartida** ajustada a la tele: cabe entera en 720p, 1080p y 4K, sin desplazamiento (ver [La tele](#la-tele)).
 - **Accesibilidad**: contraste AA, etiquetas para lectores de pantalla y movimiento reducido si el sistema lo pide.
+
+### La tele
+
+La tele es opcional, pero no es un espejo del móvil: es el tablón de la comisaría, para mirarlo todos juntos desde el sofá.
+
+- **Escenario de 1920×1080** que se escala a cualquier pantalla (720p, 1080p, 4K, con bandas si no es 16:9). Nada se sale ni hay que desplazarse: lo que no cabe pasa a otra página sola. La letra está pensada para leerse a unos 3 m (notas de 18 a 30 px, la pista nueva a 36–58 px) y cada nota baja de tamaño hasta caber en su hueco.
+- **Lo nuevo en grande**: cada pista nueva ocupa la tele unos segundos (lo que tarda el narrador en leerla), con quién la encontró, y luego vuela al tablón. Si llegan varias, esperan su turno (+N).
+- **Tablón con hilos**: los sospechosos arriba y las notas debajo. Desde el móvil, en **Tablón**, el botón 🧵 de cada pista la relaciona con un sospechoso (o corta el hilo). En la tele se tiende un hilo rojo de la chincheta al sospechoso y su ficha cuenta los hilos que tiene. Las fichas muestran también quién está marcado como sospechoso o descartado.
+- **Avisos**: hilos nuevos, notas del equipo y la cronología desbloqueada salen en un aviso arriba. La cinta de abajo hace de radio.
+- **Cómo conectarla** (botón en la tele y en la sala de espera del móvil): portátil por HDMI, navegador de la Smart TV (en `/tv` se escribe el código de 4 letras con el mando), AirPlay y Chromecast.
+- **Mando a distancia**: las flechas pasan de un botón a otro, OK pulsa y Atrás cierra. Los controles se esconden solos si nadie toca nada.
+- **Pantalla completa** y la pantalla no se apaga mientras está abierta (si el navegador lo permite).
+- **Modo ligero**: sin animaciones ni sombras, para Smart TV lentas. Se activa solo en los navegadores de tele y se puede cambiar.
 
 ### Notas
 
@@ -350,6 +363,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
 
+`npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, las páginas del tablón, el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV.
+
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
 
 `npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, el caso nuevo que asigna la central y un caso Leyenda con todos los minijuegos. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
@@ -410,6 +425,12 @@ src/game/gen/            Generador de casos con semilla
   render.ts              Esqueleto → caso jugable
   text/{es,en,fr,pt,it,de}.ts  Textos y gramática de cada idioma
 src/screens/             Inicio, sala, juego, tareas y pantalla compartida
+src/screens/Tv.tsx       La tele: escenario escalado, sala de espera, partida, ayuda y /tv
+src/screens/TvBoard.tsx  Tablón de la tele con hilos, cronología, notas del equipo y radio
+src/screens/TvSpotlight.tsx  La pista nueva en grande y los avisos
+src/lib/tvDevice.ts      La tele como aparato: escala, pantalla completa, mando, modo ligero, letra que cabe
+src/lib/tvLayout.ts      Reparto del tablón en páginas y tamaño de cada nota
+src/ui/TvHelp.tsx        Cómo poner la partida en la tele
 src/screens/Minigames.tsx  Autopsia, huellas, cifrado, cámara e interrogatorio
 src/screens/BloodTask.tsx  Manchas de sangre: calibre, ángulos, hilos, origen y golpes
 src/game/blood.ts        Geometría de las salpicaduras (manchas, convergencia, altura de origen)
@@ -466,5 +487,8 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 13 | Campaña de San Valentín «Cupido» y dos campañas nuevas de cinco capítulos: «Europa Express» y «Barcelona, 1929» | ✅ |
 | 14 | Realidad aumentada: la escena del crimen a tamaño real, para entrar caminando, y la lente sobre tu suelo | ✅ |
 | 15 | Análisis de manchas de sangre: calibre, ángulos, hilos y zona de origen, golpes por los rastros proyectados, hilos en 3D y RA | ✅ |
-| 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales | Siguiente |
+| T1 | La tele: escenario que cabe en cualquier pantalla, lo nuevo en grande, tablón con hilos, ayuda para conectar, mando y modo ligero | ✅ |
+| T2 | La tele: enviar a la tele desde el móvil, interrogatorios en directo, pruebas que solo se ven en la tele | Siguiente |
+| T3 | La tele: apertura de película, votación antes de acusar, reconstrucción final y cartel para guardar | Pendiente |
+| 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales | Pendiente |
 | 17 | Balística en los casos escritos con disparos, seis idiomas | Pendiente |

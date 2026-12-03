@@ -343,26 +343,79 @@ export function SuspectRow({ c, state, act, big }: { c: Case; state: RoomState; 
   );
 }
 
-export function ClueBoard({ c, state, big }: { c: Case; state: RoomState; big?: boolean }) {
+export function ClueBoard({ c, state, big, act }: { c: Case; state: RoomState; big?: boolean; act?: Act }) {
   const { s, f } = useT();
   const clues = boardClues(c, state).slice().reverse();
   const player = (id: string) => state.players.find((p) => p.id === id);
+  const [picking, setPicking] = useState<string | null>(null);
   if (!clues.length) return <p className="muted center">{s.play.emptyBoard}</p>;
+  const pins = state.pins ?? {};
   return (
-    <div className={`cork ${big ? 'big' : ''}`}>
-      {clues.map(({ clue, task, by }, i) => {
-        const p = player(by);
-        return (
-          <div key={clue.id} className="note" style={{ ['--rot' as any]: `${((i * 37) % 7) - 3}deg`, ['--pc' as any]: p ? PLAYER_COLORS[p.color] : '#999' }}>
-            <i className="pin" />
-            <p>{clue.text}</p>
-            <span className="note-by">
-              <RoleIcon role={task.role} /> {f(s.play.foundBy, { name: p?.name ?? '?', role: s.roles[task.role] })}
-            </span>
-          </div>
-        );
-      })}
-    </div>
+    <>
+      <div className={`cork ${big ? 'big' : ''}`}>
+        {clues.map(({ clue, task, by }, i) => {
+          const p = player(by);
+          const pinned = pins[clue.id] ? c.suspects.find((x) => x.id === pins[clue.id]) : undefined;
+          return (
+            <div key={clue.id} className="note" data-clue={clue.id} style={{ ['--rot' as any]: `${((i * 37) % 7) - 3}deg`, ['--pc' as any]: p ? PLAYER_COLORS[p.color] : '#999' }}>
+              <i className="pin" />
+              <p>{clue.text}</p>
+              <span className="note-by">
+                <RoleIcon role={task.role} /> {f(s.play.foundBy, { name: p?.name ?? '?', role: s.roles[task.role] })}
+              </span>
+              {act && state.phase === 'playing' && (
+                <button
+                  className={`note-string ${pinned ? 'on' : ''}`}
+                  data-act="pin"
+                  aria-label={pinned ? f(s.play.pinnedTo, { name: pinned.name }) : s.play.pinTo}
+                  onClick={() => setPicking(clue.id)}
+                >
+                  🧵 {pinned ? pinned.name.split(' ')[0] : s.play.pinTo}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {act && (
+        <Sheet open={!!picking} onClose={() => setPicking(null)} title={`🧵 ${s.play.pinTitle}`}>
+          {picking && (
+            <div className="pin-picker">
+              <p className="paper pin-clue">{c.clues[picking]?.text}</p>
+              <div className="pick-suspects">
+                {c.suspects.map((x) => (
+                  <button
+                    key={x.id}
+                    className={`suspect ${pins[picking] === x.id ? 'picked' : ''}`}
+                    data-pin-suspect={x.id}
+                    onClick={() => {
+                      feedback('tap', 15);
+                      act({ type: 'pin', clueId: picking, suspectId: x.id });
+                      setPicking(null);
+                    }}
+                  >
+                    <Mugshot person={x} label={x.name} size={64} marked={state.marks[x.id]} />
+                    <b>{x.name}</b>
+                  </button>
+                ))}
+              </div>
+              {pins[picking] && (
+                <button
+                  className="btn btn-ghost btn-block"
+                  data-act="unpin"
+                  onClick={() => {
+                    act({ type: 'pin', clueId: picking, suspectId: null });
+                    setPicking(null);
+                  }}
+                >
+                  ✂️ {s.play.unpin}
+                </button>
+              )}
+            </div>
+          )}
+        </Sheet>
+      )}
+    </>
   );
 }
 
@@ -409,7 +462,7 @@ function BoardView({ c, state, act }: { c: Case; state: RoomState; act: Act }) {
           {unlocked ? '🕰️' : '🔒'} {s.play.timelineTab}
         </button>
       </div>
-      {view === 'notes' ? <ClueBoard c={c} state={state} /> : <Timeline c={c} state={state} />}
+      {view === 'notes' ? <ClueBoard c={c} state={state} act={act} /> : <Timeline c={c} state={state} />}
     </div>
   );
 }
@@ -437,6 +490,10 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
       return s.radio.end;
     case 'role':
       return fmt(s.radio.role, { name, role: e.role ? s.roles[e.role] : '' });
+    case 'pin': {
+      const suspect = e.suspect ? c.suspects.find((x) => x.id === e.suspect)?.name : undefined;
+      return suspect ? fmt(s.radio.pin, { name, suspect }) : fmt(s.radio.unpin, { name });
+    }
   }
 }
 

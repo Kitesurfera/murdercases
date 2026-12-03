@@ -8,7 +8,8 @@ import { DraftScope } from '../lib/draft';
 import { navigate } from '../lib/router';
 import { local, useLocal } from '../lib/storage';
 import { Chapa, DiffPips, Mugshot, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
-import { Loading, Overlays, feedback, toast } from '../ui/Kit';
+import { Loading, Overlays, Sheet, feedback, toast } from '../ui/Kit';
+import { TvHelp } from '../ui/TvHelp';
 import { Play } from './Play';
 import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
@@ -171,6 +172,7 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
   const { s, f } = useT();
   const { profile } = useLocal();
   const [storage, setStorage] = useState<string | null>(null);
+  const [tvHelp, setTvHelp] = useState(false);
   useEffect(() => {
     health().then(setStorage);
   }, []);
@@ -220,8 +222,14 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
             <a className="btn btn-ghost btn-sm" href={`/tv/${state.code}`} target="_blank" rel="noreferrer">
               📺 {s.lobby.tv}
             </a>
+            <button className="btn btn-ghost btn-sm" data-act="tv-help" onClick={() => setTvHelp(true)}>
+              ❔ {s.lobby.tvHelp}
+            </button>
           </div>
         </div>
+        <Sheet open={tvHelp} onClose={() => setTvHelp(false)} title={`📺 ${s.tvHelp.title}`}>
+          <TvHelp code={state.code} />
+        </Sheet>
         {isLocalhost && <p className="notice">{s.lobby.localhost}</p>}
         {storage === 'memory' && !isLocalhost && !/^\d+\./.test(location.hostname) && <p className="notice">{s.lobby.memory}</p>}
 

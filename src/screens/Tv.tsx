@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildCase } from '../game/catalog';
+import { timelineUnlocked } from '../game/engine';
 import { formatDuration, useT } from '../i18n';
 import { useRoom } from '../lib/api';
 import { navigate } from '../lib/router';
@@ -10,12 +11,28 @@ import { audioState, useAudioPrefs } from '../lib/sfx';
 import { useNarrator } from '../lib/narration';
 import { speechSupported, unlockSpeechNow } from '../lib/voice';
 import { useLocal } from '../lib/storage';
-import { ClueBoard, RadioView, SuspectRow, Timeline } from './Play';
-import { TeamNotesBoard } from '../ui/Notes';
 import { Result } from './Room';
 import { cardsUrl } from './CardSheet';
+import { TvHelp } from '../ui/TvHelp';
+import { TvCork, TvTeamNotes, TvTicker, TvTimeline } from './TvBoard';
+import { TvSpotlight } from './TvSpotlight';
+import {
+  fullscreenSupported,
+  toggleFullscreen,
+  useIdle,
+  useIsFullscreen,
+  useRemoteNav,
+  useStageScale,
+  useTvLite,
+  useWakeLock,
+} from '../lib/tvDevice';
 
-/** Pantalla compartida (tele / portátil): QR para unirse, cronómetro, tablón y radio. */
+/**
+ * Pantalla compartida (tele, portátil, AirPlay, Chromecast): un escenario de 1920×1080 que se escala a
+ * la pantalla, sin desplazamiento. En la sala de espera, el QR y el equipo; durante la partida, el
+ * tablón con hilos, la cronología, las notas del equipo y la radio en la cinta de abajo; cada pista
+ * nueva sale primero en grande.
+ */
 export function Tv({ code }: { code: string }) {
   const { s, f, lang } = useT();
   const { state, error, now } = useRoom(code);
@@ -36,122 +53,249 @@ export function Tv({ code }: { code: string }) {
   useNarrator(c, state, lang, s, voice);
   // Chrome no deja hablar hasta que alguien toca la página: el botón de sonido también sirve para eso.
   const activated = (navigator as any).userActivation?.hasBeenActive ?? true;
+  const needSound = profile.sound && (audioState() !== 'running' || (voice && !activated));
+
+  const k = useStageScale();
+  const [lite, setLite] = useTvLite();
+  const [help, setHelp] = useState(false);
+  const idle = useIdle(4500);
+  const fs = useIsFullscreen();
+  useWakeLock(true);
+  const root = useRef<HTMLDivElement>(null);
+  useRemoteNav(root, help ? () => setHelp(false) : undefined);
 
   if (error === 'not-found')
     return (
       <div className="tv center-box">
         <Stamp>404</Stamp>
         <p>{s.errors['not-found']}</p>
-        <button className="btn btn-primary" onClick={() => navigate('/')}>
-          {s.result.home}
+        <button className="btn btn-primary" onClick={() => navigate('/tv')}>
+          📺 {s.tv.enterTitle}
         </button>
       </div>
     );
-  if (!state || !c) return <div className="tv"><Loading /></div>;
+  if (!state || !c)
+    return (
+      <div className="tv">
+        <Loading />
+      </div>
+    );
 
-  const url = `${location.origin}/join/${state.code}`;
-  const solved = Object.keys(state.solved).length;
-
-  return (
-    <div className="tv">
-      <header className="tv-head">
-        <Siren />
-        <span className="brand-sm">{s.brand}</span>
-        <span className="tv-case">
-          {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
-        </span>
-        {profile.sound && (audioState() !== 'running' || (voice && !activated)) && (
-          <button
-            className="btn tv-sound"
-            data-act="tv-sound"
-            onClick={() => {
-              feedback('unlock');
-              unlockSpeechNow();
-            }}
-          >
-            🔊 {s.tv.soundOn}
-          </button>
-        )}
-        {state.phase === 'playing' && (
-          <span className={`timer big ${now() - state.startedAt! > c.minutes * 60_000 ? 'over' : ''}`}>⏱ {formatDuration(now() - state.startedAt!)}</span>
-        )}
-      </header>
-
-      {state.phase === 'lobby' && (
-        <div className="tv-lobby">
-          <div className="tv-join">
-            <Qr value={url} size={300} />
-            <div className="code-huge">{state.code}</div>
-            <p>{f(s.tv.joinAt, { url: url.replace(/^https?:\/\//, '') })}</p>
-            {state.cards && (
-              <p className="tv-cards" data-cards>
-                🃏 {s.cards.badge} ·{' '}
-                <a href={cardsUrl(state.caseRef)} target="_blank" rel="noreferrer">
-                  {s.cards.print}
-                </a>
-              </p>
-            )}
-          </div>
-          <div className="tv-side">
-            <div className="paper intro">
-              {c.intro.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            </div>
-            <h2 className="section">{f(s.lobby.team, { n: state.players.length })}</h2>
-            {state.players.length === 0 && <p className="muted">{s.lobby.waiting}</p>}
-            <ul className="players big">
-              {state.players.map((p) => (
-                <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
-                  <span className="dot" />
-                  <b>{p.name}</b>
-                  <span className="player-roles">
-                    {p.roles.map((r) => (
-                      <RoleIcon key={r} role={r} />
-                    ))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-
-      {state.phase === 'playing' && (
-        <div className="tv-play">
-          <section className="tv-board" tabIndex={0} aria-label={s.play.board}>
-            <SuspectRow c={c} state={state} big />
-            <ClueBoard c={c} state={state} big />
-            <TeamNotesBoard state={state} />
-          </section>
-          <aside className="tv-aside">
-            <div className="tv-progress">
-              <b>
-                {solved}/{c.tasks.length}
-              </b>
-              <div className="progress">
-                <i style={{ width: `${(solved / c.tasks.length) * 100}%` }} />
-              </div>
-              <span className="muted small">{f(s.tv.estimate, { n: c.minutes })}</span>
-            </div>
-            <h2 className="section">🕰️ {s.play.timelineTab}</h2>
-            <Timeline c={c} state={state} />
-            <h2 className="section">📻 {s.play.radio}</h2>
-            <RadioView c={c} state={state} s={s} limit={14} />
-            <div className="tv-mini-join">
-              <Qr value={url} size={96} />
-              <span className="code-big">{state.code}</span>
-            </div>
-          </aside>
-        </div>
-      )}
-
-      {state.phase === 'ended' && (
+  // El desenlace sigue con su página propia (con desplazamiento).
+  if (state.phase === 'ended')
+    return (
+      <div className="tv">
+        <header className="tv-head">
+          <Siren />
+          <span className="brand-sm">{s.brand}</span>
+          <span className="tv-case">
+            {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
+          </span>
+        </header>
         <div className="tv-result">
           <Result state={state} c={c} tv />
         </div>
+        <Tape text={s.brand.toUpperCase()} />
+      </div>
+    );
+
+  const url = `${location.origin}/join/${state.code}`;
+  const solved = Object.keys(state.solved).length;
+  const playing = state.phase === 'playing';
+  const over = playing && now() - state.startedAt! > c.minutes * 60_000;
+
+  const controls = (
+    <div className={`tv-controls ${idle && playing && !help ? 'idle' : ''}`}>
+      {needSound && (
+        <button
+          className="tv-ctl tv-sound"
+          data-act="tv-sound"
+          data-tvnav
+          onClick={() => {
+            feedback('unlock');
+            unlockSpeechNow();
+          }}
+        >
+          🔊 {s.tv.soundOn}
+        </button>
       )}
-      <Tape text={s.brand.toUpperCase()} />
+      {fullscreenSupported() && (
+        <button className="tv-ctl" data-act="tv-fullscreen" data-tvnav aria-pressed={fs} onClick={toggleFullscreen}>
+          ⛶ {s.tv.fullscreen}
+        </button>
+      )}
+      <button className="tv-ctl" data-act="tv-help" data-tvnav onClick={() => setHelp(true)}>
+        ❔ {s.tv.help}
+      </button>
+      <button className="tv-ctl" data-act="tv-lite" data-tvnav aria-pressed={lite} title={s.tv.liteHint} onClick={() => setLite(!lite)}>
+        {lite ? '☑' : '☐'} {s.tv.lite}
+      </button>
     </div>
+  );
+
+  return (
+    <TvFrame k={k} lite={lite} rootRef={root} rotate={s.tv.rotate}>
+      <div className={`tv tv-staged ${playing ? 'is-playing' : 'is-lobby'}`}>
+        <header className="tv-head">
+          <Siren />
+          <span className="brand-sm">{s.brand}</span>
+          <span className="tv-case">
+            {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
+          </span>
+          {!playing && controls}
+          {playing && (
+            <>
+              <div className="tv-progress" aria-label={f(s.play.progress, { n: solved, m: c.tasks.length })}>
+                <b>
+                  {solved}/{c.tasks.length}
+                </b>
+                <div className="progress">
+                  <i style={{ width: `${(solved / c.tasks.length) * 100}%` }} />
+                </div>
+                <span className="tv-estimate">{f(s.tv.estimate, { n: c.minutes })}</span>
+              </div>
+              <span className={`timer big ${over ? 'over' : ''}`}>⏱ {formatDuration(now() - state.startedAt!)}</span>
+              <div className="tv-mini-join">
+                <Qr value={url} size={88} />
+                <span className="code-big">{state.code}</span>
+              </div>
+            </>
+          )}
+        </header>
+        {playing && controls}
+
+        {state.phase === 'lobby' && (
+          <div className="tv-lobby">
+            <div className="tv-join">
+              <Qr value={url} size={380} />
+              <div className="code-huge">{state.code}</div>
+              <p>{f(s.tv.joinAt, { url: url.replace(/^https?:\/\//, '') })}</p>
+              {state.cards && (
+                <p className="tv-cards" data-cards>
+                  🃏 {s.cards.badge} ·{' '}
+                  <a href={cardsUrl(state.caseRef)} target="_blank" rel="noreferrer">
+                    {s.cards.print}
+                  </a>
+                </p>
+              )}
+            </div>
+            <div className="tv-side">
+              <p className="tv-place">📍 {c.place}</p>
+              <div className="paper intro">
+                {c.intro.map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+              </div>
+              <h2 className="section">{f(s.lobby.team, { n: state.players.length })}</h2>
+              {state.players.length === 0 && <p className="muted">{s.lobby.waiting}</p>}
+              <ul className="players big">
+                {state.players.map((p) => (
+                  <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
+                    <span className="dot" />
+                    <b>{p.name}</b>
+                    <span className="player-roles">
+                      {p.roles.map((r) => (
+                        <RoleIcon key={r} role={r} />
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {playing && (
+          <div className="tv-play">
+            <section className="tv-board" aria-label={s.play.board}>
+              <TvCork c={c} state={state} scale={k} />
+            </section>
+            <aside className="tv-aside">
+              <TvTimeline c={c} state={state} perPage={(state.notes ?? []).length ? 4 : 6} />
+              <TvTeamNotes state={state} max={timelineUnlocked(c, state) ? 2 : 4} />
+            </aside>
+          </div>
+        )}
+        {playing ? <TvTicker c={c} state={state} lite={lite} /> : <Tape text={s.brand.toUpperCase()} />}
+      </div>
+      {playing && <TvSpotlight c={c} state={state} lite={lite} />}
+      {help && (
+        <div className="tv-overlay" role="dialog" aria-modal="true" aria-label={s.tvHelp.title}>
+          <div className="tv-overlay-card">
+            <h2>📺 {s.tvHelp.title}</h2>
+            <TvHelp code={state.code} big />
+            <button className="tv-ctl tv-close" data-tvnav autoFocus onClick={() => setHelp(false)}>
+              ✕ {s.tv.close}
+            </button>
+          </div>
+        </div>
+      )}
+    </TvFrame>
+  );
+}
+
+/** Marco de la tele: escala el escenario de 1920×1080 y avisa si la pantalla está en vertical. */
+function TvFrame({ k, lite, rootRef, rotate, children }: { k: number; lite: boolean; rootRef: React.RefObject<HTMLDivElement | null>; rotate: string; children: ReactNode }) {
+  const portrait = window.innerHeight > window.innerWidth * 1.1;
+  return (
+    <div className={`tv-screen ${lite ? 'lite' : ''}`} ref={rootRef}>
+      <div className="tv-stage" style={{ transform: `translate(-50%, -50%) scale(${k})` }} data-scale={k.toFixed(3)}>
+        {children}
+      </div>
+      {portrait && (
+        <div className="tv-rotate" role="status">
+          ↻ {rotate}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** /tv sin código: para la Smart TV, donde es más cómodo escribir 4 letras con el mando que una dirección. */
+export function TvEnter() {
+  const { s } = useT();
+  const k = useStageScale();
+  const [lite] = useTvLite();
+  const [code, setCode] = useState('');
+  const root = useRef<HTMLDivElement>(null);
+  useRemoteNav(root);
+  const go = () => code.length === 4 && navigate(`/tv/${code}`);
+  return (
+    <TvFrame k={k} lite={lite} rootRef={root} rotate={s.tv.rotate}>
+      <div className="tv tv-staged tv-enter">
+        <header className="tv-head">
+          <Siren />
+          <span className="brand-sm">{s.brand}</span>
+          <span className="tv-case">📺 {s.tv.enterTitle}</span>
+        </header>
+        <form
+          className="tv-enter-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            go();
+          }}
+        >
+          <label htmlFor="tv-code">{s.tv.enterCode}</label>
+          <input
+            id="tv-code"
+            data-tvnav
+            autoFocus
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={4}
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4))}
+          />
+          <button className="tv-ctl tv-go" data-tvnav disabled={code.length !== 4}>
+            {s.tv.go} →
+          </button>
+        </form>
+        <div className="tv-enter-help">
+          <TvHelp big />
+        </div>
+        <Tape text={s.brand.toUpperCase()} />
+      </div>
+    </TvFrame>
   );
 }

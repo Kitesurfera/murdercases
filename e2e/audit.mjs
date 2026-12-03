@@ -163,6 +163,11 @@ try {
     await page.goto(`${BASE}/room/${lobby}`);
     await page.locator('.lobby').waitFor();
     await check(page, vp, '06-sala-espera');
+    // Cómo poner la partida en la tele (HDMI, Smart TV, AirPlay, Chromecast).
+    await page.locator('[data-act="tv-help"]').click();
+    await page.locator('.sheet [data-tv-help]').waitFor();
+    await check(page, vp, '06e-ayuda-tele');
+    await page.locator('.sheet .icon-btn').click();
     // Partida con tarjetas impresas: sala de espera, hoja para imprimir y búsqueda con la cámara.
     await page.goto(`${BASE}/room/${cardsLobby}`);
     await page.locator('[data-act="cards-toggle"][aria-checked="true"]').waitFor();
@@ -213,6 +218,11 @@ try {
     }
     await page.getByRole('button', { name: S.play.board }).click();
     await check(page, vp, '11-tablon');
+    // Tender un hilo de una pista a un sospechoso.
+    await page.locator('.note [data-act="pin"]').first().click();
+    await page.locator('.pin-picker').waitFor();
+    await check(page, vp, '11b-hilo');
+    await page.locator('.sheet .icon-btn').click();
     await page.locator('.board-seg button').nth(1).click();
     await check(page, vp, '12-cronologia');
     await page.getByRole('button', { name: S.play.radio }).click();
@@ -254,6 +264,13 @@ try {
     await tv.locator('.tv-head').waitFor();
     await check(tv, 'tv', name);
   }
+  await tv.goto(`${BASE}/tv/${mid}`);
+  await tv.locator('[data-act="tv-help"]').click();
+  await tv.locator('.tv-overlay [data-tv-help]').waitFor();
+  await check(tv, 'tv', 'tv-ayuda');
+  await tv.goto(`${BASE}/tv`);
+  await tv.locator('#tv-code').waitFor();
+  await check(tv, 'tv', 'tv-entrar');
   await tvCtx.close();
 
   const byKind = {};

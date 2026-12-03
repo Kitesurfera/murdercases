@@ -189,3 +189,55 @@ describe('tarjetas impresas', () => {
     expect((await poll(code)).state!.cards).toBe(true);
   });
 });
+
+describe('tablón con hilos', () => {
+  beforeEach(() => setStore(undefined));
+
+  it('cualquiera tiende un hilo de una pista del tablón a un sospechoso, lo cambia o lo quita', async () => {
+    const A = 'player-pin-a';
+    const B = 'player-pin-b';
+    const created = await post({ playerId: A, action: { type: 'create', caseRef: { id: 'ascensor-7' }, name: 'Ana' } });
+    const code = created.state!.code;
+    await post({ code, playerId: B, action: { type: 'join', name: 'Bea' } });
+    const c = buildCase({ id: 'ascensor-7' }, 'es')!;
+    const [s1, s2] = c.suspects;
+    const anyClue = Object.keys(c.clues)[0];
+
+    // En la sala de espera todavía no hay tablón.
+    expect((await post({ code, playerId: A, action: { type: 'pin', clueId: anyClue, suspectId: s1.id } })).error).toBe('wrong-phase');
+    let state = (await post({ code, playerId: A, action: { type: 'start' } })).state!;
+
+    // Una pista que aún no está en el tablón no se puede relacionar.
+    const isPublic = (id: string) => !c.clues[id].private;
+    const first = c.tasks.find((t) => taskStatus(c, state, t) === 'open' && (t.reveals ?? []).some(isPublic))!;
+    const hidden = first.reveals!.find(isPublic)!;
+    expect((await post({ code, playerId: A, action: { type: 'pin', clueId: hidden, suspectId: s1.id } })).error).toBe('bad-request');
+    const owner = state.players.find((p) => p.roles.includes(first.role))!.id;
+    const answer = first.kind === 'search' ? first.scene.items.map((i) => i.id) : first.kind === 'read' ? undefined : first.answer;
+    state = (await post({ code, playerId: owner, action: { type: 'solve', taskId: first.id, answer } })).state!;
+
+    // Bea la relaciona con el primer sospechoso; queda en la radio.
+    const r1 = await post({ code, playerId: B, action: { type: 'pin', clueId: hidden, suspectId: s1.id } });
+    expect(r1.ok).toBe(true);
+    expect(r1.state!.pins).toEqual({ [hidden]: s1.id });
+    expect(r1.state!.log.at(-1)).toMatchObject({ kind: 'pin', by: B, clue: hidden, suspect: s1.id });
+
+    // Repetir el mismo hilo no cambia nada; un sospechoso que no existe, error.
+    const same = await post({ code, playerId: B, action: { type: 'pin', clueId: hidden, suspectId: s1.id } });
+    expect(same.state!.rev).toBe(r1.state!.rev);
+    expect((await post({ code, playerId: A, action: { type: 'pin', clueId: hidden, suspectId: 'nadie' } })).error).toBe('bad-request');
+
+    // Ana lo cambia de sospechoso y luego lo quita; quitarlo otra vez no hace nada.
+    const r2 = await post({ code, playerId: A, action: { type: 'pin', clueId: hidden, suspectId: s2.id } });
+    expect(r2.state!.pins).toEqual({ [hidden]: s2.id });
+    const r3 = await post({ code, playerId: A, action: { type: 'pin', clueId: hidden, suspectId: null } });
+    expect(r3.state!.pins).toEqual({});
+    expect(r3.state!.log.at(-1)).toMatchObject({ kind: 'pin', by: A, clue: hidden });
+    expect(r3.state!.log.at(-1)!.suspect).toBeUndefined();
+    const r4 = await post({ code, playerId: A, action: { type: 'pin', clueId: hidden, suspectId: null } });
+    expect(r4.state!.rev).toBe(r3.state!.rev);
+
+    // Desde fuera de la sala, no.
+    expect((await post({ code, playerId: 'player-pin-x', action: { type: 'pin', clueId: hidden, suspectId: s1.id } })).error).toBe('not-in-room');
+  });
+});

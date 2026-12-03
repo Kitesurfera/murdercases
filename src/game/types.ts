@@ -416,11 +416,14 @@ export interface Accusation {
 
 export interface LogEntry {
   at: number;
-  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role';
+  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin';
   by?: string;
   task?: string;
   role?: RoleId;
   ok?: boolean;
+  /** 'pin': pista y sospechoso del hilo (sin sospechoso, el hilo se quitó). */
+  clue?: string;
+  suspect?: string;
 }
 
 export type AwardId = 'mvp' | 'flawless' | 'sharp' | 'speed' | 'closer';
@@ -482,6 +485,8 @@ export interface RoomState {
   notes?: TeamNote[];
   /** Partida con tarjetas impresas: las pruebas de la escena se encuentran escaneando tarjetas escondidas. */
   cards?: boolean;
+  /** Tablón con hilos: pista del tablón → sospechoso con el que el equipo la relaciona. */
+  pins?: Record<string, string>;
 }
 
 export interface TeamNote {
@@ -510,7 +515,8 @@ export type Action =
   | { type: 'mark'; suspectId: string; mark: Mark | null }
   | { type: 'accuse'; suspectId: string; methodId: string; motiveId: string }
   | { type: 'note'; text: string }
-  | { type: 'unnote'; id: string };
+  | { type: 'unnote'; id: string }
+  | { type: 'pin'; clueId: string; suspectId: string | null };
 
 export interface ActionRequest {
   code?: string;

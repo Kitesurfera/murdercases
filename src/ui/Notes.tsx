@@ -224,28 +224,3 @@ function TeamNotes({ room }: { room: NotesRoom }) {
     </div>
   );
 }
-
-/** Notas del equipo en la pantalla compartida (solo lectura, las últimas). */
-export function TeamNotesBoard({ state, limit = 8 }: { state: RoomState; limit?: number }) {
-  const { s } = useT();
-  const notes = (state.notes ?? []).slice(-limit);
-  if (!notes.length) return null;
-  return (
-    <>
-      <h2 className="section">📝 {s.notes.fab}</h2>
-      <ul className="team-notes tv-notes">
-        {notes.map((n) => {
-          const p = state.players.find((x) => x.id === n.by);
-          return (
-            <li key={n.id} style={{ ['--pc' as string]: PLAYER_COLORS[(p?.color ?? 0) % PLAYER_COLORS.length] }}>
-              <div className="tn-head">
-                <b>{p?.name ?? '—'}</b>
-              </div>
-              <p>{n.text}</p>
-            </li>
-          );
-        })}
-      </ul>
-    </>
-  );
-}

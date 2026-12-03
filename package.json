@@ -19,7 +19,8 @@
     "e2e:notes": "node e2e/notes.mjs",
     "e2e:audio": "node e2e/audio.mjs",
     "e2e:offline": "node e2e/offline.mjs",
-    "e2e:blood": "node e2e/blood.mjs"
+    "e2e:blood": "node e2e/blood.mjs",
+    "e2e:tv": "node e2e/tv.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

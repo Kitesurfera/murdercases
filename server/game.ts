@@ -3,6 +3,7 @@ import { buildCase } from '../src/game/catalog.js';
 import {
   accusationsLeft,
   autoAssign,
+  boardClues,
   checkAnswer,
   computeResult,
   evaluateAccusation,
@@ -229,6 +230,24 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       const note = (s.notes ?? []).find((n) => n.id === action.id) ?? fail('bad-request');
       if (note.by !== playerId) fail('bad-request');
       s.notes = s.notes!.filter((n) => n.id !== action.id);
+      break;
+    }
+    case 'pin': {
+      // Tablón con hilos: cualquiera relaciona una pista del tablón con un sospechoso (o quita el hilo).
+      if (s.phase !== 'playing') fail('wrong-phase');
+      const c = caseData();
+      if (!boardClues(c, s).some((b) => b.clue.id === action.clueId)) fail('bad-request');
+      const pins = { ...(s.pins ?? {}) };
+      if (action.suspectId === null) {
+        if (!pins[action.clueId]) return { state: prev, dirty: false };
+        delete pins[action.clueId];
+      } else {
+        if (!c.suspects.some((x) => x.id === action.suspectId)) fail('bad-request');
+        if (pins[action.clueId] === action.suspectId) return { state: prev, dirty: false };
+        pins[action.clueId] = action.suspectId;
+      }
+      s.pins = pins;
+      pushLog(s, { at: now, kind: 'pin', by: playerId, clue: action.clueId, ...(action.suspectId ? { suspect: action.suspectId } : {}) });
       break;
     }
     case 'accuse': {

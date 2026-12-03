@@ -106,7 +106,7 @@ try {
   // 6. La tele enseña las notas del equipo
   const tv = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await tv.goto(`${BASE}/tv/${code}`);
-  await tv.locator('.tv-notes li', { hasText: 'Ojo con la hora' }).waitFor();
+  await tv.locator('.tv-team-notes li', { hasText: 'Ojo con la hora' }).waitFor();
   assert((await tv.locator('.notes-fab').count()) === 0, 'la tele no tiene botón de notas');
 
   const errors = [...a.errors, ...b.errors];

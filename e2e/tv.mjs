@@ -1,0 +1,200 @@
+// Tele 1: escenario 1920×1080 que cabe en cualquier pantalla (720p, 1080p, 4K) sin desplazarse, pista
+// nueva en grande, hilos que se tienden desde el móvil y aparecen en la tele, páginas que pasan solas,
+// mando a distancia, ayuda para conectar, /tv con código y modo ligero para Smart TV.
+// Uso: arranca `npm run dev` y luego `npm run e2e:tv`.
+import { createRequire } from 'node:module';
+import { createServer } from 'vite';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
+const post = async (body) => {
+  const r = await (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+  if (r.error) throw new Error(`${body.action.type}: ${r.error}`);
+  return r;
+};
+const get = async (code) => (await (await fetch(`${BASE}/api/game?code=${code}`)).json()).state;
+function assert(c, m) {
+  if (!c) throw new Error(`ASSERT: ${m}`);
+}
+
+const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'silent' });
+const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
+const c = buildCase({ id: 'europa-1' }, 'es');
+const tasks = {
+  order: c.tasks.map((t) => ({
+    id: t.id,
+    requires: t.requires ?? [],
+    answer: t.kind === 'search' ? t.scene.items.map((i) => i.id) : t.kind === 'read' ? undefined : t.answer,
+    reveals: (t.reveals ?? []).filter((id) => !c.clues[id].private),
+  })),
+  suspects: c.suspects.map((s) => s.id),
+};
+
+const A = `tv-${Date.now().toString(36)}`;
+const B = `${A}-b`;
+const created = await post({ playerId: A, action: { type: 'create', caseRef: { id: 'europa-1' }, name: 'Ana' } });
+const code = created.state.code;
+await post({ code, playerId: B, action: { type: 'join', name: 'Bea' } });
+for (const r of ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist']) await post({ code, playerId: A, action: { type: 'role', role: r, take: true } });
+
+/** Lo que se sale del escenario o de la ventana (en píxeles del escenario). */
+const stageCheck = (page) =>
+  page.evaluate(() => {
+    const stage = document.querySelector('.tv-stage');
+    const k = parseFloat(stage.dataset.scale);
+    const b = stage.getBoundingClientRect();
+    const out = [];
+    for (const el of stage.querySelectorAll('*')) {
+      if (el.closest('.tv-strings, .siren, .tv-ticker-track, .tape')) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      if ((r.left - b.left) / k < -2 || (r.top - b.top) / k < -2 || (r.right - b.left) / k > 1922 || (r.bottom - b.top) / k > 1082) out.push(String(el.className).split(' ')[0] || el.tagName);
+    }
+    return {
+      k,
+      w: b.width,
+      h: b.height,
+      scroll: [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight],
+      out,
+    };
+  });
+
+const browser = await chromium.launch();
+try {
+  // 1. La sala de espera cabe entera a 720p, 1080p y 4K, con el escenario a escala.
+  const tvCtx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, locale: 'es-ES' });
+  const tv = await tvCtx.newPage();
+  const errors = [];
+  tv.on('pageerror', (e) => errors.push(e.message));
+  await tv.goto(`${BASE}/tv/${code}`);
+  await tv.locator('.tv-lobby').waitFor();
+  for (const [w, h, k] of [
+    [1280, 720, 0.667],
+    [1920, 1080, 1],
+    [3840, 2160, 2],
+  ]) {
+    await tv.setViewportSize({ width: w, height: h });
+    await tv.waitForTimeout(300);
+    const r = await stageCheck(tv);
+    assert(Math.abs(r.k - k) < 0.01, `escala ${r.k} a ${w}×${h}`);
+    assert(Math.abs(r.w - w) < 2 && Math.abs(r.h - h) < 2, `el escenario ocupa toda la pantalla a ${w}×${h}`);
+    assert(r.scroll[0] <= 0 && r.scroll[1] <= 0, `sin desplazamiento a ${w}×${h}: ${r.scroll}`);
+    assert(r.out.length === 0, `nada se sale a ${w}×${h}: ${r.out.join(', ')}`);
+  }
+  await tv.setViewportSize({ width: 1280, height: 720 });
+  assert(await tv.locator('.tv-lobby .qr').isVisible(), 'QR grande en la sala de espera');
+
+  // 2. Mando a distancia: las flechas pasan por los controles y OK abre la ayuda; Atrás la cierra.
+  await tv.keyboard.press('ArrowRight');
+  let focused = await tv.evaluate(() => document.activeElement?.getAttribute('data-act'));
+  assert(focused, 'la flecha enfoca un control');
+  for (let i = 0; i < 6 && focused !== 'tv-help'; i++) {
+    await tv.keyboard.press('ArrowRight');
+    focused = await tv.evaluate(() => document.activeElement?.getAttribute('data-act'));
+  }
+  assert(focused === 'tv-help', 'se llega a «Cómo ponerla en la tele» con las flechas');
+  await tv.keyboard.press('Enter');
+  await tv.locator('.tv-overlay [data-method]').first().waitFor();
+  assert((await tv.locator('.tv-overlay [data-method]').count()) === 4, 'cuatro formas de conectar (HDMI, Smart TV, AirPlay, Chromecast)');
+  assert((await tv.locator('.tv-overlay').textContent()).includes(`/tv/${code}`), 'la ayuda trae la dirección con el código');
+  await tv.keyboard.press('Escape');
+  await tv.locator('.tv-overlay').waitFor({ state: 'detached' });
+
+  // 3. Empieza la partida: cada pista nueva sale en grande, legible desde el sofá (≥ 24 px reales a 720p).
+  await post({ code, playerId: A, action: { type: 'start' } });
+  await tv.locator('.tv-cork').waitFor();
+  const solved = new Set();
+  const solveOne = async () => {
+    const t = tasks.order.find((t) => !solved.has(t.id) && t.requires.every((r) => solved.has(r)) && t.reveals.length);
+    await post({ code, playerId: A, action: { type: 'solve', taskId: t.id, answer: t.answer } });
+    solved.add(t.id);
+    return t;
+  };
+  const t1 = await solveOne();
+  const spot = tv.locator(`.tv-spot[data-spot="${t1.reveals[0]}"]`);
+  await spot.waitFor({ timeout: 6000 });
+  const px = await tv.evaluate(() => {
+    const p = document.querySelector('.tv-spot-note p');
+    const k = parseFloat(document.querySelector('.tv-stage').dataset.scale);
+    return parseFloat(getComputedStyle(p).fontSize) * k;
+  });
+  assert(px >= 24, `la pista nueva se lee desde el sofá (${px.toFixed(1)} px reales a 720p)`);
+  await spot.waitFor({ state: 'detached', timeout: 30000 });
+  await tv.locator(`.tv-note[data-note="${t1.reveals[0]}"]`).waitFor();
+
+  // 4. Desde el móvil, Bea tiende un hilo de esa pista a un sospechoso: aviso y hilo rojo en la tele.
+  const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' });
+  await phoneCtx.addInitScript(
+    ([id, name]) => {
+      localStorage.setItem('murdercase:session', '{"guest":true}');
+      if (!localStorage.getItem('murdercase:v1'))
+        localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+    },
+    [B, 'Bea'],
+  );
+  const phone = await phoneCtx.newPage();
+  phone.on('pageerror', (e) => errors.push(`móvil: ${e.message}`));
+  await phone.goto(`${BASE}/room/${code}`);
+  await phone.locator('.play-head').waitFor();
+  await phone.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+  await phone.locator('.tabbar button', { hasText: 'Tablón' }).click();
+  const clue = t1.reveals[0];
+  const sus = tasks.suspects[1];
+  await phone.locator(`[data-clue="${clue}"] [data-act="pin"]`).click();
+  await phone.locator(`.pin-picker [data-pin-suspect="${sus}"]`).click();
+  await phone.locator(`[data-clue="${clue}"] .note-string.on`).waitFor();
+  await tv.locator('.tv-banner[data-banner="pin"]').waitFor({ timeout: 6000 });
+  await tv.locator(`.tv-strings path[data-string="${clue}>${sus}"]`).waitFor({ state: 'attached', timeout: 6000 });
+  await tv.locator(`.tv-suspect[data-suspect="${sus}"] .tv-sus-count[data-count="1"]`).waitFor();
+  assert((await get(code)).pins[clue] === sus, 'el hilo queda guardado en la sala');
+
+  // Bea lo corta desde el móvil y desaparece de la tele.
+  await phone.locator(`[data-clue="${clue}"] [data-act="pin"]`).click();
+  await phone.locator('.pin-picker [data-act="unpin"]').click();
+  await tv.locator(`.tv-strings path[data-string="${clue}>${sus}"]`).waitFor({ state: 'detached', timeout: 6000 });
+
+  // 5. Con muchas pistas el tablón pasa a varias páginas y sigue sin salirse de la pantalla.
+  for (let i = 0; i < 12; i++) await solveOne().catch(() => {});
+  await tv.reload();
+  await tv.locator('.tv-cork .tv-note').first().waitFor();
+  await tv.waitForTimeout(800);
+  const pages = Number(await tv.locator('.tv-cork .tv-dots').getAttribute('data-pages'));
+  assert(pages >= 2, `el tablón va por páginas (${pages})`);
+  assert((await tv.locator('.tv-cork .tv-note').count()) <= 6, 'como mucho 6 notas por página');
+  const clipped = await tv.evaluate(() => [...document.querySelectorAll('.tv-note p.clip')].length);
+  assert(clipped === 0, `ninguna nota se corta (${clipped})`);
+  for (const [w, h] of [
+    [1280, 720],
+    [1920, 1080],
+  ]) {
+    await tv.setViewportSize({ width: w, height: h });
+    await tv.waitForTimeout(300);
+    const r = await stageCheck(tv);
+    assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `la partida cabe a ${w}×${h}: ${r.out.join(', ')}`);
+  }
+
+  // 6. /tv sin código: se escribe con el mando y lleva a la sala.
+  await tv.goto(`${BASE}/tv`);
+  await tv.locator('#tv-code').waitFor();
+  await tv.keyboard.type(code.toLowerCase());
+  await tv.keyboard.press('Enter');
+  await tv.waitForURL(`**/tv/${code}`);
+  await tv.locator('.tv-cork').waitFor();
+
+  // 7. Modo ligero: por defecto en una Smart TV, sin animaciones.
+  const smart = await browser.newContext({ viewport: { width: 1280, height: 720 }, userAgent: 'Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/4.0 Chrome/76.0.3809.146 TV Safari/537.36', locale: 'es-ES' });
+  const stv = await smart.newPage();
+  await stv.goto(`${BASE}/tv/${code}`);
+  await stv.locator('.tv-screen.lite .tv-cork').waitFor();
+  const anim = await stv.evaluate(() => getComputedStyle(document.querySelector('.tv-ticker-text')).animationName);
+  assert(anim === 'none', `en modo ligero la cinta no se mueve (${anim})`);
+  await stv.locator('[data-act="tv-lite"]').click();
+  await stv.locator('.tv-screen:not(.lite)').waitFor();
+  await smart.close();
+
+  assert(errors.length === 0, `errores de página: ${errors.join(' | ')}`);
+  console.log(`OK: tele a 720p/1080p/4K sin desbordes, pista en grande (${px.toFixed(0)} px), hilo desde el móvil, ${pages} páginas, mando, /tv y modo ligero.`);
+} finally {
+  await browser.close();
+  await vite.close();
+}
