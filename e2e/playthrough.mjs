@@ -231,6 +231,21 @@ async function solveTask(page, task, label) {
           mv.jumpCameraToGoal();
         });
         await shot(page, `${label}-maqueta-detras`);
+        // Fase 14: la misma escena a tamaño real, para entrar caminando (escala fija en la RA).
+        await sheet.locator('[data-act="scale-real"]').click();
+        await page.waitForFunction(() => document.querySelector('model-viewer[data-scale="real"]')?.loaded === true, null, { timeout: 30000 });
+        assert((await page.locator('model-viewer').getAttribute('ar-scale')) === 'fixed', 'la escena a tamaño real no se puede encoger en la RA');
+        if (!process.env.BASE_URL) {
+          const usdz = await page.evaluate(async () => {
+            const { USDZExporter } = await import('/node_modules/three/examples/jsm/exporters/USDZExporter.js');
+            return (await new USDZExporter().parseAsync(window.__room)).byteLength;
+          });
+          assert(usdz > 10000, `USDZ a tamaño real generado (${usdz} bytes)`);
+          console.log(`Escena a tamaño real: USDZ para AR Quick Look (${Math.round(usdz / 1024)} KB)`);
+        }
+        await shot(page, `${label}-tamano-real`);
+        await sheet.locator('[data-act="scale-table"]').click();
+        await page.waitForFunction(() => document.querySelector('model-viewer[data-scale="mesa"]')?.loaded === true, null, { timeout: 30000 });
       }
       for (const d of task.answer) await sheet.locator('.keypad button', { hasText: new RegExp(`^${d}$`) }).click();
       await sheet.locator('.k-ok').click();

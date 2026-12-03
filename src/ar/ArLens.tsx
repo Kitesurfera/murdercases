@@ -2,7 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { rng } from '../game/rng';
 import { useT } from '../i18n';
 import { buzz, feedback } from '../ui/Kit';
-import { angleTo, basisFromEuler, dirFrom, headingOf, project, screenAngle, smooth, type Basis } from './orientation';
+import { angleTo, basisFromEuler, headingOf, project, screenAngle, smooth, type Basis, type Vec3 } from './orientation';
+import type { LensScene } from './lensScene';
+
+/** Altura del móvil sobre el suelo (la misma que en lensScene.ts, que se carga aparte con three.js). */
+const EYE = 1.45;
+const DEG = Math.PI / 180;
 
 export interface LensItem {
   id: string;
@@ -10,13 +15,16 @@ export interface LensItem {
   label: string;
   /** Solo se ve con la luz ultravioleta. */
   uv?: boolean;
+  /** Altura en el dibujo de la escena (0 arriba, 100 abajo): lo de abajo queda en el suelo. */
+  y?: number;
 }
 
 const BEAM = 12; // radio del haz de luz ultravioleta, en grados (coincide con el círculo dibujado)
 
 /**
- * Lente RA a pantalla completa: la cámara trasera de fondo y las pruebas repartidas a tu alrededor (360°).
- * Solo brillan dentro del haz central; se tocan para fotografiarlas.
+ * Lente RA a pantalla completa: la cámara trasera de fondo y la escena a tamaño real a tu alrededor (360°):
+ * la silueta de tiza y el cordón sobre tu suelo, y las pruebas a su distancia real (en el suelo, o a la altura
+ * de un mueble o de una pared). Solo brillan dentro del haz central; se tocan para fotografiarlas.
  */
 export function ArLens({
   seed,
@@ -53,17 +61,22 @@ export function ArLens({
   const [flash, setFlash] = useState(0);
   const [ready, setReady] = useState(false);
 
-  // Rumbo y elevación de cada prueba, repartidas en círculo (semilla fija por tarea).
+  // Rumbo, distancia y altura de cada prueba, repartidas en círculo (semilla fija por tarea).
+  // Lo que en el dibujo está abajo va al suelo, a entre 0,9 y 2,1 m; lo de arriba, a la altura de un mueble o de una pared.
   const anchors = useMemo(() => {
     const r = rng(seed ^ 0xa11ce);
     const n = items.length;
     const start = r.range(0, 359);
-    return items.map((it, i) => ({
-      ...it,
-      yaw: start + (360 / n) * i + r.range(-18, 18),
-      pitch: r.range(-38, 8),
-    }));
+    return items.map((it, i) => {
+      const yaw = start + (360 / n) * i + r.range(-18, 18);
+      const floor = (it.y ?? 80) >= 62;
+      const dist = floor ? 0.9 + r.next() * 1.2 : 1.5 + r.next() * 0.7;
+      const h = floor ? 0.03 : Math.max(0.5, Math.min(1.8, 1.9 - (it.y ?? 40) * 0.019));
+      return { ...it, yaw, dist, h, range: Math.hypot(dist, h - EYE) };
+    });
   }, [items, seed]);
+  const sceneRef = useRef<LensScene | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Cámara trasera.
   useEffect(() => {
@@ -85,6 +98,29 @@ export function ArLens({
     };
   }, []);
 
+  // Escena 3D a tamaño real (three.js va en un trozo aparte; sin WebGL, la lente sigue funcionando sin ella).
+  useEffect(() => {
+    let alive = true;
+    let made: LensScene | null = null;
+    import('./lensScene')
+      .then(({ LensScene }) => {
+        if (!alive || !canvasRef.current) return;
+        made = new LensScene(canvasRef.current, seed);
+        sceneRef.current = made;
+        if (baseYaw.current !== null) made.setBase(baseYaw.current);
+        made.setFound(anchors, foundRef.current);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      sceneRef.current = null;
+      made?.dispose();
+    };
+  }, [seed, anchors]);
+  useEffect(() => {
+    sceneRef.current?.setFound(anchors, found);
+  }, [found, anchors]);
+
   // Giroscopio.
   useEffect(() => {
     const onOri = (e: DeviceOrientationEvent) => {
@@ -93,6 +129,7 @@ export function ArLens({
       basisRef.current = b;
       if (baseYaw.current === null) {
         baseYaw.current = headingOf(b);
+        sceneRef.current?.setBase(baseYaw.current);
         setReady(true);
       }
     };
@@ -115,10 +152,14 @@ export function ArLens({
       if (!b || !root || baseYaw.current === null) return;
       const w = root.clientWidth;
       const h = root.clientHeight;
+      sceneRef.current?.render(b, w, h);
       let nearest = 180;
       for (const a of anchors) {
-        const d = dirFrom(baseYaw.current + a.yaw, a.pitch);
+        const y = (baseYaw.current + a.yaw) * DEG;
+        const d: Vec3 = [(Math.sin(y) * a.dist) / a.range, (Math.cos(y) * a.dist) / a.range, (a.h - EYE) / a.range];
         const p = project(d, b, w, h);
+        // Más cerca, más grande (a 1,5 m, el tamaño normal).
+        const near = Math.max(0.65, Math.min(1.25, 1.5 / a.range));
         const ang = angleTo(b, d);
         const isFound = foundRef.current.includes(a.id);
         // Sin luz ultravioleta, los rastros de luminol no se ven (ni cuentan para la señal).
@@ -127,7 +168,7 @@ export function ArLens({
         const el = elRefs.current.get(a.id);
         if (el) {
           const glow = isFound ? 1 : hidden ? 0 : Math.max(0, Math.min(1, (BEAM - ang) / 8));
-          el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -50%) scale(${0.8 + glow * 0.4})`;
+          el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -50%) scale(${(0.8 + glow * 0.4) * near})`;
           el.style.opacity = p.onScreen && !hidden ? String(isFound ? 0.9 : 0.04 + glow * 0.96) : '0';
           el.dataset.lit = glow > 0.5 ? '1' : '0';
           if (!isFound && glow > 0.5 && lastBeep !== a.id) {
@@ -168,6 +209,7 @@ export function ArLens({
   return (
     <div className={`ar-lens ${uv ? 'uv-on' : ''}`} ref={rootRef} role="dialog" aria-label="AR">
       <video ref={videoRef} className="ar-video" playsInline muted autoPlay />
+      <canvas ref={canvasRef} className="ar-3d" aria-hidden="true" />
       <div className="ar-uv" />
       <div className="ar-beam" />
       {anchors.map((a) => {

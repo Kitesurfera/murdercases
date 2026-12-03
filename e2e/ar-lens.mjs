@@ -67,7 +67,8 @@ try {
     await page.locator('.ar-lens.uv-on').waitFor();
   }
   let shot = false;
-  for (const beta of [84, 74, 64, 54, 92]) {
+  // Las pruebas del suelo quedan a 0,9–2,1 m (hay que mirar hacia abajo); las de muebles y paredes, más arriba.
+  for (const beta of [84, 74, 64, 54, 44, 34, 92]) {
     for (let alpha = 0; alpha < 360; alpha += 5) {
       for (let k = 0; k < 4; k++) await orient(alpha, beta);
       await page.waitForTimeout(30);

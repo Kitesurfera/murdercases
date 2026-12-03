@@ -225,7 +225,9 @@ Safari en iPhone **no soporta WebXR**, que es el estándar de RA en la web, y 8t
 Se usan las dos elegidas, porque se complementan:
 
 1. **Lente RA del criminalista** (`src/ar/`). Es la cámara trasera con un filtro ultravioleta. Las pruebas de la escena se reparten a 360° alrededor del jugador, que gira sobre sí mismo con el móvil. Una prueba solo brilla dentro del haz central; se toca para fotografiarla. Un medidor de «señal» y la vibración avisan cuando hay una cerca. Usa el giroscopio (3 grados de libertad): detecta giros, no desplazamientos. Si no hay cámara, giroscopio o permiso, se sigue con la escena a oscuras en pantalla.
+   Desde la fase 14 la escena está **a tamaño real sobre tu suelo** (`src/ar/lensScene.ts`, three.js). Con el móvil a la altura de los ojos (1,45 m), la silueta de tiza y la sangre quedan a poco más de un metro delante de ti, y el cordón policial te rodea a 2,8 m. Lo que en el dibujo de la escena está abajo va al suelo, a entre 0,9 y 2,1 m, y hay que mirar hacia abajo; lo de arriba, a la altura de un mueble o de una pared. Las pruebas cercanas se ven más grandes, y al fotografiar una aparece en el suelo un cono amarillo con su número. Si el móvil no tiene WebGL, la lente funciona igual sin la capa 3D.
 2. **Maqueta 3D del inspector.** El móvil genera una maqueta de la escena a escala de mesa (50 cm) con three.js. model-viewer la abre con **AR Quick Look** en iPhone (convierte el GLB a USDZ en el propio móvil), con WebXR en Android y, si no hay RA, como 3D que se gira con el dedo. El número del precinto que abre el maletín del criminalista está en la cinta policial pegada **detrás** de la pared del fondo, así que hay que rodear la maqueta. Hay un número señuelo dentro.
+3. **La escena a tamaño real** (fase 14). En la misma tarea, el botón **🚶 Tamaño real** cambia la maqueta por la habitación a escala 1:1 (`buildRoom` en `src/ar/diorama.ts`), para colocarla en el suelo y **entrar caminando**. Es la misma escena, con la misma semilla: el cuerpo, los muebles, los marcadores, el número señuelo y el precinto están en el mismo sitio, pero con medidas reales. La habitación mide 3,6 × 3,6 m con paredes de 2,5 m, y el ascensor 2,2 × 2,2 m. Los muebles van contra las paredes, el cuerpo mide 1,75 m y está dentro de su silueta de tiza, y los conos de pruebas miden unos 15 cm. Se abre con `ar-scale="fixed"`, así que en la RA no se puede encoger: en el iPhone, AR Quick Look sigue tus pasos con ARKit; en Android, Scene Viewer o WebXR. Hay que agacharse junto al cuerpo y salir por detrás de la pared del fondo para leer el precinto. Hace falta un sitio despejado de unos 4 × 4 m (3 × 3 m para el ascensor), aunque las paredes virtuales también se pueden atravesar. Sin RA, la escena se ve en 3D desde fuera y se puede girar.
 
 **Requisitos en el iPhone:**
 - HTTPS. En Vercel ya lo hay; en local, `npm run dev:https` y aceptar el certificado de prueba.
@@ -244,7 +246,7 @@ En un caso se marca con `uv: true` en el objeto de la escena (`SearchItem`). El 
 npm run e2e:ar
 ```
 
-Esta prueba simula la lente en Chromium con una cámara falsa y eventos de giroscopio sintéticos. El e2e principal comprueba además que la maqueta se exporta a USDZ en el navegador.
+Esta prueba simula la lente en Chromium con una cámara falsa y eventos de giroscopio sintéticos; mira también hacia el suelo para encontrar las pruebas que están ahí. El e2e principal comprueba además que la maqueta y la escena a tamaño real se exportan a USDZ en el navegador, y que la segunda tiene la escala fija. `tests/realscale.test.ts` comprueba que nada se sale de la habitación, que el precinto queda por fuera de la pared del fondo, que el cuerpo mide como una persona y que la cámara 3D de la lente ve cada prueba justo donde la lente la dibuja.
 
 ## Tarjetas impresas
 
@@ -438,4 +440,4 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 11 | Varias campañas con temporada y la campaña de Navidad «El Belenista» | ✅ |
 | 12 | Realidad aumentada: objetos 3D sobre las tarjetas y luminol | ✅ |
 | 13 | Campaña de San Valentín «Cupido» y dos campañas nuevas de cinco capítulos: «Europa Express» y «Barcelona, 1929» | ✅ |
-| 14 | Realidad aumentada: la escena del crimen a tamaño real | ⏳ |
+| 14 | Realidad aumentada: la escena del crimen a tamaño real, para entrar caminando, y la lente sobre tu suelo | ✅ |

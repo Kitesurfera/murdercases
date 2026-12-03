@@ -2707,6 +2707,13 @@ summary.mission-head::-webkit-details-marker {
   object-fit: cover;
   filter: saturate(0.35) brightness(0.55) contrast(1.15);
 }
+.ar-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .ar-uv {
   position: absolute;
   inset: 0;
@@ -2824,6 +2831,14 @@ summary.mission-head::-webkit-details-marker {
   border: 1px solid var(--line);
   background: radial-gradient(circle at 50% 40%, #2a313b, #0d0f12 75%);
   --poster-color: transparent;
+}
+.seg-scale {
+  margin: 8px 0 6px;
+}
+.seg-scale button {
+  flex: 1 1 0;
+  padding: 8px;
+  min-height: 44px;
 }
 .diorama-loading {
   display: grid;

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
 import { HINT_COST, SOLUTION_COST } from '../game/score';
-import type { Case, ChoiceTask, CodeTask, ConfrontTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
+import type { Case, ChoiceTask, CodeTask, ConfrontTask, DioramaTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
 import { DraftScope, useDraft } from '../lib/draft';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
@@ -59,16 +59,7 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
       <div className={`task task-${task.kind}`} data-task={task.id}>
         {task.kind === 'read' && <DocView doc={task.doc} />}
         {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'diorama' && (
-          <>
-            <p className="lock-prompt">{task.prompt}</p>
-            <Suspense fallback={<Loading />}>
-              <DioramaView spec={task.scene} arLabel={s.play.arDioramaBtn} alt={task.title} />
-            </Suspense>
-            <p className="muted small center">{s.play.dioramaHint}</p>
-            <CodeLock task={{ lock: task.lock, prompt: '', answer: task.answer }} solved={solved} onSubmit={solve} />
-          </>
-        )}
+        {task.kind === 'diorama' && <DioramaTaskView task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'choice' && <Choice task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'search' && (
           <SearchScene task={task} solved={solved} reveal={showSolution} cards={cards} tag={cards ? cardTag(state.caseRef) : ''} onComplete={(ids) => solve(ids)} />
@@ -298,6 +289,30 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
 }
 
 /** Escena a oscuras: el dedo mueve una linterna; hay que tocar cada prueba iluminada. */
+/** Maqueta 3D: en la mesa, o la escena a tamaño real para entrar caminando. */
+function DioramaTaskView({ task, solved, onSubmit }: { task: DioramaTask; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
+  const { s, f } = useT();
+  const [real, setReal] = useDraft<boolean>('real', false);
+  return (
+    <>
+      <p className="lock-prompt">{task.prompt}</p>
+      <div className="seg seg-scale" role="group">
+        <button type="button" className={!real ? 'active' : ''} aria-pressed={!real} data-act="scale-table" onClick={() => setReal(false)}>
+          🧩 {s.play.scaleTable}
+        </button>
+        <button type="button" className={real ? 'active' : ''} aria-pressed={real} data-act="scale-real" onClick={() => setReal(true)}>
+          🚶 {s.play.scaleReal}
+        </button>
+      </div>
+      <Suspense fallback={<Loading />}>
+        <DioramaView spec={task.scene} real={real} arLabel={real ? s.play.arRealBtn : s.play.arDioramaBtn} alt={task.title} />
+      </Suspense>
+      <p className="muted small center">{real ? f(s.play.realHint, { m: task.scene.kind === 'elevator' ? 3 : 4 }) : s.play.dioramaHint}</p>
+      <CodeLock task={{ lock: task.lock, prompt: '', answer: task.answer }} solved={solved} onSubmit={onSubmit} />
+    </>
+  );
+}
+
 function SearchScene({
   task,
   solved,
