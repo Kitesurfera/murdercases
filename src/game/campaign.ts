@@ -24,6 +24,7 @@ export const CAMPAIGNS: readonly CampaignDef[] = [
   { id: 'cupido', emoji: '💘', chapters: ['cupido-1', 'cupido-2', 'cupido-3'], season: { from: [2, 1], to: [2, 15] } },
   { id: 'relojero', emoji: '🕰️', chapters: ['relojero-1', 'relojero-2', 'relojero-3', 'relojero-4', 'relojero-5'] },
   { id: 'europa', emoji: '🚆', chapters: ['europa-1', 'europa-2', 'europa-3', 'europa-4', 'europa-5'] },
+  { id: 'barcelona', emoji: '♠️', chapters: ['barcelona-1', 'barcelona-2', 'barcelona-3', 'barcelona-4', 'barcelona-5'] },
 ];
 
 export const CHAPTER_IDS: ReadonlySet<string> = new Set(CAMPAIGNS.flatMap((c) => c.chapters));

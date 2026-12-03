@@ -1458,6 +1458,34 @@ summary.mission-head::-webkit-details-marker {
 .doc-letter {
   background: #f7f1e1;
 }
+/* Telegrama: papel amarillento con tiras pegadas, en mayúsculas de teletipo */
+.doc-telegram {
+  background: linear-gradient(#f4e7b8, #eadb9f);
+  color: #2b2414;
+  font-family: var(--font-type);
+  box-shadow: 0 10px 22px #000a, inset 0 0 40px #b89a4a55;
+  border-top: 6px double #7a6430;
+}
+.doc-telegram .doc-title {
+  text-align: center;
+  letter-spacing: 0.3em;
+}
+.doc-telegram p,
+.doc-telegram .doc-log > div {
+  text-transform: uppercase;
+  background: #fbf6e4;
+  padding: 3px 8px;
+  margin: 0 0 6px;
+  box-shadow: 0 1px 0 #0002;
+  letter-spacing: 0.04em;
+}
+.doc-telegram .doc-note,
+.doc-telegram .doc-tip {
+  text-transform: none;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
 .doc-notebook {
   background:
     linear-gradient(90deg, transparent 32px, #e0303f55 32px 34px, transparent 34px),
@@ -2584,6 +2612,24 @@ summary.mission-head::-webkit-details-marker {
 }
 .cctv .rec {
   animation: pulse 1s infinite;
+}
+/* Película de época: sepia y un parpadeo de proyector */
+.cctv.film {
+  border-color: #0d0a07;
+}
+.cctv.film svg {
+  filter: sepia(0.6) contrast(1.05);
+  animation: film-flicker 0.18s steps(2) infinite;
+}
+@keyframes film-flicker {
+  50% {
+    opacity: 0.93;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cctv.film svg {
+    animation: none;
+  }
 }
 .scrub {
   display: flex;

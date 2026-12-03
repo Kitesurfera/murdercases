@@ -235,13 +235,13 @@ export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; sol
   return (
     <div className="frames">
       <p className="lock-prompt">{task.prompt}</p>
-      <div className="cctv">
+      <div className={`cctv ${task.film ? 'film' : ''}`}>
         <svg viewBox="0 0 160 100" aria-hidden>
-          <rect width="160" height="100" fill="#1b2026" />
-          <polygon points="0,100 160,100 140,92 20,92" fill="#262c33" />
-          <line x1="0" y1={FLOOR} x2="160" y2={FLOOR} stroke="#3a424c" strokeWidth="0.6" />
+          <rect width="160" height="100" fill={task.film ? '#2a2118' : '#1b2026'} />
+          <polygon points="0,100 160,100 140,92 20,92" fill={task.film ? '#3a2e22' : '#262c33'} />
+          <line x1="0" y1={FLOOR} x2="160" y2={FLOOR} stroke={task.film ? '#54442f' : '#3a424c'} strokeWidth="0.6" />
           {[30, 60, 90].map((x) => (
-            <rect key={x} x={x - 10} y="14" width="18" height="10" fill="#2f3741" />
+            <rect key={x} x={x - 10} y="14" width="18" height="10" fill={task.film ? '#43362a' : '#2f3741'} />
           ))}
           <rect x="112" y={FLOOR - 200 * PX_PER_CM} width="30" height={200 * PX_PER_CM} fill={fr.door ? '#0c0e11' : '#4a3a2c'} stroke="#6a5a48" strokeWidth="0.8" />
           {!fr.door && <circle cx="137" cy={FLOOR - 100 * PX_PER_CM} r="1.1" fill="#c9b37a" />}
@@ -264,11 +264,29 @@ export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; sol
               />
             </g>
           )}
-          <rect width="160" height="100" fill="url(#scan)" opacity="0.25" />
-          <text x="4" y="7" fontSize="4.2" fill="#7dffa8" fontFamily="Courier Prime, monospace">
-            {task.cam} · {fr.t}
-          </text>
-          <circle cx="152" cy="5" r="1.8" fill="#e0303f" className="rec" />
+          {task.film ? (
+            <>
+              {/* Perforaciones de la película y rayas del celuloide */}
+              {Array.from({ length: 10 }, (_, k) => (
+                <g key={k} fill="#0d0a07">
+                  <rect x="1" y={3 + k * 10} width="3" height="5" rx="0.8" />
+                  <rect x="156" y={3 + k * 10} width="3" height="5" rx="0.8" />
+                </g>
+              ))}
+              <line x1={20 + ((i * 37) % 110)} y1="0" x2={22 + ((i * 37) % 110)} y2="100" stroke="#f3e6c4" strokeWidth="0.25" opacity="0.5" />
+              <text x="8" y="7" fontSize="4.2" fill="#f3e6c4" fontFamily="Special Elite, Courier Prime, monospace">
+                {task.cam} · {fr.t}
+              </text>
+            </>
+          ) : (
+            <>
+              <rect width="160" height="100" fill="url(#scan)" opacity="0.25" />
+              <text x="4" y="7" fontSize="4.2" fill="#7dffa8" fontFamily="Courier Prime, monospace">
+                {task.cam} · {fr.t}
+              </text>
+              <circle cx="152" cy="5" r="1.8" fill="#e0303f" className="rec" />
+            </>
+          )}
           <defs>
             <pattern id="scan" width="2" height="2" patternUnits="userSpaceOnUse">
               <rect width="2" height="1" fill="#000" />

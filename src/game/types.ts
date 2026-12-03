@@ -23,7 +23,7 @@ export type Block =
   | { t: 'note'; text: string }
   | { t: 'tip'; text: string };
 
-export type DocStyle = 'report' | 'phone' | 'terminal' | 'file' | 'letter' | 'notebook';
+export type DocStyle = 'report' | 'phone' | 'terminal' | 'file' | 'letter' | 'notebook' | 'telegram';
 
 export interface Doc {
   style: DocStyle;
@@ -195,6 +195,8 @@ export interface FramesTask extends TaskBase {
   prompt: string;
   cam: string;
   marks: boolean;
+  /** Película de época (noticiario, cinematógrafo): sepia, con perforaciones y sin piloto de grabación. */
+  film?: boolean;
   frames: Frame[];
   question: string;
   options: Option[];

@@ -30,6 +30,11 @@ import { europa2 } from './cases/europa2.js';
 import { europa3 } from './cases/europa3.js';
 import { europa4 } from './cases/europa4.js';
 import { europa5 } from './cases/europa5.js';
+import { barcelona1 } from './cases/barcelona1.js';
+import { barcelona2 } from './cases/barcelona2.js';
+import { barcelona3 } from './cases/barcelona3.js';
+import { barcelona4 } from './cases/barcelona4.js';
+import { barcelona5 } from './cases/barcelona5.js';
 import { generateCase } from './gen/index.js';
 import { dictFor, localizeCase, onDicts } from './i18n.js';
 
@@ -68,6 +73,12 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'europa-3': europa3,
   'europa-4': europa4,
   'europa-5': europa5,
+  // Campaña «Barcelona, 1929» (escrita en español)
+  'barcelona-1': barcelona1,
+  'barcelona-2': barcelona2,
+  'barcelona-3': barcelona3,
+  'barcelona-4': barcelona4,
+  'barcelona-5': barcelona5,
 };
 
 /** Idiomas que cada caso trae escritos en su propio archivo (el resto sale de los diccionarios). */
@@ -93,6 +104,11 @@ const NATIVE: Record<string, readonly Lang[]> = {
   'europa-3': ['es'],
   'europa-4': ['es'],
   'europa-5': ['es'],
+  'barcelona-1': ['es'],
+  'barcelona-2': ['es'],
+  'barcelona-3': ['es'],
+  'barcelona-4': ['es'],
+  'barcelona-5': ['es'],
 };
 const NATIVE_DEFAULT: readonly Lang[] = ['es', 'en', 'fr', 'pt'];
 

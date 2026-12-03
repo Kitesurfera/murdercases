@@ -176,6 +176,13 @@ const es = {
       newClue: 'Nueva pista para el expediente del Revisor',
       done: 'Campaña cerrada: el Revisor se ha bajado en la última parada.',
     },
+    barcelona: {
+      name: 'Barcelona, 1929',
+      pitch: 'Cinco crímenes durante la Exposición Internacional y, en cada escena, un as de espadas. En una timba del Barrio Chino, quien no puede pagar se juega a las cartas la vida de otro. Desenmascara al As antes de que acabe la fiesta.',
+      dossier: 'Expediente del As de Espadas',
+      newClue: 'Nueva pista para el expediente del As de Espadas',
+      done: 'Campaña cerrada: el As de Espadas ha perdido su última partida.',
+    },
   },
   settings: {
     language: 'Idioma',
@@ -615,6 +622,13 @@ const en: Strings = {
       newClue: 'New clue for the Conductor’s file',
       done: 'Campaign closed: the Conductor got off at the last stop.',
     },
+    barcelona: {
+      name: 'Barcelona, 1929',
+      pitch: 'Five murders during the International Exposition and, at every scene, an ace of swords from a Spanish deck. In a card den in the Barrio Chino, whoever can’t pay gambles away someone else’s life. Unmask the Ace before the party ends.',
+      dossier: 'The Ace of Swords file',
+      newClue: 'New clue for the Ace of Swords file',
+      done: 'Campaign closed: the Ace of Swords has lost his last hand.',
+    },
   },
   settings: {
     language: 'Language',
@@ -1051,6 +1065,13 @@ const fr: Strings = {
       dossier: 'Dossier du Contrôleur',
       newClue: 'Nouvel indice pour le dossier du Contrôleur',
       done: 'Campagne close : le Contrôleur est descendu au terminus.',
+    },
+    barcelona: {
+      name: 'Barcelone, 1929',
+      pitch: 'Cinq crimes pendant l’Exposition internationale et, sur chaque scène, un as d’épée. Dans un tripot du Barrio Chino, qui ne peut pas payer joue aux cartes la vie d’un autre. Démasquez l’As avant la fin de la fête.',
+      dossier: 'Dossier de l’As d’Épée',
+      newClue: 'Nouvel indice pour le dossier de l’As d’Épée',
+      done: 'Campagne close : l’As d’Épée a perdu sa dernière partie.',
     },
   },
   settings: {
@@ -1489,6 +1510,13 @@ const pt: Strings = {
       newClue: 'Nova pista para o dossiê do Revisor',
       done: 'Campanha encerrada: o Revisor saiu na última paragem.',
     },
+    barcelona: {
+      name: 'Barcelona, 1929',
+      pitch: 'Cinco crimes durante a Exposição Internacional e, em cada cena, um ás de espadas. Numa casa de jogo do Barrio Chino, quem não pode pagar joga às cartas a vida de outro. Desmascara o Ás antes que a festa acabe.',
+      dossier: 'Dossiê do Ás de Espadas',
+      newClue: 'Nova pista para o dossiê do Ás de Espadas',
+      done: 'Campanha encerrada: o Ás de Espadas perdeu a última partida.',
+    },
   },
   settings: {
     language: 'Idioma',
@@ -1926,6 +1954,13 @@ const it: Strings = {
       newClue: 'Nuovo indizio per il fascicolo del Controllore',
       done: 'Campagna chiusa: il Controllore è sceso all’ultima fermata.',
     },
+    barcelona: {
+      name: 'Barcellona, 1929',
+      pitch: 'Cinque delitti durante l’Esposizione Internazionale e, su ogni scena, un asso di spade. In una bisca del Barrio Chino, chi non può pagare si gioca a carte la vita di un altro. Smaschera l’Asso prima che finisca la festa.',
+      dossier: 'Fascicolo dell’Asso di Spade',
+      newClue: 'Nuovo indizio per il fascicolo dell’Asso di Spade',
+      done: 'Campagna chiusa: l’Asso di Spade ha perso l’ultima partita.',
+    },
   },
   settings: {
     language: 'Lingua',
@@ -2362,6 +2397,13 @@ const de: Strings = {
       dossier: 'Akte Schaffner',
       newClue: 'Neuer Hinweis für die Akte Schaffner',
       done: 'Kampagne abgeschlossen: Der Schaffner ist an der Endstation ausgestiegen.',
+    },
+    barcelona: {
+      name: 'Barcelona, 1929',
+      pitch: 'Fünf Morde während der Weltausstellung und an jedem Tatort ein Schwert-Ass aus einem spanischen Blatt. In einer Spielhölle im Barrio Chino verspielt, wer nicht zahlen kann, beim Kartenspiel das Leben eines anderen. Entlarve das Ass, bevor das Fest zu Ende ist.',
+      dossier: 'Akte Schwert-Ass',
+      newClue: 'Neuer Hinweis für die Akte Schwert-Ass',
+      done: 'Kampagne abgeschlossen: Das Schwert-Ass hat seine letzte Partie verloren.',
     },
   },
   settings: {
