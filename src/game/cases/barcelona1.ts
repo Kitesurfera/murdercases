@@ -40,7 +40,7 @@ export function barcelona1(): Case {
       name: n.andreu,
       gender: 'm',
       avatar: 2201,
-      age: 47,
+      age: 41,
       outfit: 'suit',
       role: 'Ingeniero de la iluminación de la Fuente Mágica',
       bio: 'Llevaba un año sin dormir para que el agua bailara con la luz. Esta noche era su noche.',
@@ -179,7 +179,7 @@ export function barcelona1(): Case {
             {
               t: 'kv',
               rows: [
-                ['Víctima', 'Andreu Puigvert, 47 años, ingeniero'],
+                ['Víctima', 'Andreu Puigvert, 41 años, ingeniero'],
                 ['Lugar', 'Sala de máquinas, bajo la Fuente Mágica de Montjuïc'],
                 ['Hallazgo', '22:40, por su ayudante, en el depósito de agua'],
                 ['En el borde del depósito', 'Un naipe: el as de espadas'],

@@ -46,7 +46,7 @@ export function barcelona4(): Case {
       age: 63,
       outfit: 'suit',
       role: 'Director de «La Gaceta del Vespre»',
-      bio: 'Fundó su periódico con veinte años y lo dirige con un puro en la boca. Dice que un periodista que tiene miedo debería dedicarse a otra cosa.',
+      bio: 'Fundó su periódico con treinta y dos años y lo dirige con un puro en la boca. Dice que un periodista que tiene miedo debería dedicarse a otra cosa.',
     },
     suspects: [
       {
@@ -74,7 +74,7 @@ export function barcelona4(): Case {
         name: n.clara,
         gender: 'f',
         avatar: 2534,
-        age: 32,
+        age: 29,
         outfit: 'evening',
         role: 'Hija de Gustau',
         bio: 'Escribe en el periódico de su padre y filma todo con su cámara de cine Pathé-Baby. Se casó con Víctor contra la opinión de todos.',
@@ -505,7 +505,7 @@ export function barcelona4(): Case {
               t: 'kv',
               rows: [
                 ['Profesión', 'Director de «La Gaceta del Vespre»'],
-                ['«La Gaceta del Vespre»', 'Fundada por él en 1898, con veinte años'],
+                ['«La Gaceta del Vespre»', 'Fundada por él en 1898, con treinta y dos años'],
                 ['Familia', 'Esposa, Teresa; una hija, Clara, casada con Víctor Puig'],
               ],
             },
