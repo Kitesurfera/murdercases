@@ -16,6 +16,8 @@ import { LiveBanner } from '../ui/Cast';
 import { VoteBanner, VotePanel } from '../ui/Vote';
 import { ListenButton } from '../ui/Listen';
 import { NARRATOR, briefingSpeech } from '../lib/narration';
+import { guideStep } from '../game/tutorial';
+import { GuideCard, TutTip, guideTarget, useSharedClues } from '../ui/Guide';
 
 type Act = ReturnType<typeof useRoom>['act'];
 type Tab = 'tasks' | 'board' | 'radio' | 'accuse';
@@ -123,6 +125,10 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
   const solvedCount = Object.keys(state.solved).length;
   const task = openTask ? findTask(c, openTask) ?? null : null;
 
+  // Tutorial guiado: qué le toca ahora a este jugador.
+  const [shared, markShared] = useSharedClues(state.code);
+  const step = c.tutorial && myRoles.length ? guideStep(c, state, profile.playerId, shared) : null;
+
   return (
     <div className="app play">
       <header className="play-head">
@@ -156,9 +162,34 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
       <LiveBanner c={c} state={state} act={act} now={now} />
       <VoteBanner c={c} state={state} act={act} now={now} />
       <main className="page play-page">
-        {tab === 'tasks' && (role ? <TasksView c={c} state={state} role={role} onOpen={setOpenTask} /> : <p className="notice">{s.play.noRoles}</p>)}
+        {tab === 'tasks' && step && (
+          <GuideCard
+            c={c}
+            state={state}
+            me={profile.playerId}
+            step={step}
+            onShared={markShared}
+            onTask={(t) => {
+              setRole(t.role);
+              setOpenTask(t.id);
+            }}
+            onTab={setTab}
+            paused={!!openTask}
+          />
+        )}
+        {tab === 'tasks' && (role ? <TasksView c={c} state={state} role={role} onOpen={setOpenTask} target={guideTarget(step)} /> : <p className="notice">{s.play.noRoles}</p>)}
+        {tab === 'board' && c.tutorial && (
+          <TutTip code={state.code} id="board">
+            {s.tut.tipBoard}
+          </TutTip>
+        )}
         {tab === 'board' && <BoardView c={c} state={state} act={act} />}
         {tab === 'radio' && <RadioView c={c} state={state} s={s} />}
+        {tab === 'accuse' && c.tutorial && (
+          <TutTip code={state.code} id="accuse">
+            {s.tut.tipAccuse}
+          </TutTip>
+        )}
         {tab === 'accuse' && <AccuseView c={c} state={state} act={act} isInspector={isInspector} />}
       </main>
 
@@ -205,7 +236,7 @@ function Timer({ start, minutes, now }: { start: number; minutes: number; now: (
   return <div className={`timer ${over ? 'over' : ''}`}>⏱ {formatDuration(elapsed)}</div>;
 }
 
-function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role: RoleId; onOpen: (id: string) => void }) {
+function TasksView({ c, state, role, onOpen, target }: { c: Case; state: RoomState; role: RoleId; onOpen: (id: string) => void; target?: string | null }) {
   const { s, f } = useT();
   const tasks = c.tasks.filter((t) => t.role === role);
   const priv = privateCluesFor(c, state, [role]);
@@ -242,7 +273,7 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
           const needs = st === 'locked' ? (t.requires ?? []).filter((r) => !state.solved[r]).map((r) => findTask(c, r)!) : [];
           return (
             <li key={t.id}>
-              <button className={`task-card ${st}`} data-task={t.id} disabled={st === 'locked'} onClick={() => onOpen(t.id)}>
+              <button className={`task-card ${st}${t.id === target ? ' guide-target' : ''}`} data-task={t.id} disabled={st === 'locked'} onClick={() => onOpen(t.id)}>
                 <span className="task-ico">{st === 'locked' ? '🔒' : t.icon}</span>
                 <span className="task-main">
                   <b>{t.title}</b>
@@ -269,6 +300,11 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
         };
         return (
           <>
+            {c.tutorial && active.some((t) => taskStatus(c, state, t) === 'locked') && (
+              <TutTip code={state.code} id="locked">
+                {s.tut.tipLocked}
+              </TutTip>
+            )}
             <ul className="task-list">{active.map(card)}</ul>
             {done.length > 0 && (
               <details className="done-tasks" open={active.length === 0}>

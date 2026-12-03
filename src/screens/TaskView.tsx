@@ -16,6 +16,7 @@ import { CastScope, useCast } from '../ui/Cast';
 import { speak, stopSpeaking } from '../lib/voice';
 import { ArLens } from '../ar/ArLens';
 import { Loading } from '../ui/Kit';
+import { TutTip } from '../ui/Guide';
 const DioramaView = lazy(() => import('../ar/DioramaView'));
 const CardScanner = lazy(() => import('../ar/CardScanner'));
 import { cardTag, caseCards, cardsOfTask, type CaseCard } from '../game/cards';
@@ -61,6 +62,11 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
     <Sheet open onClose={onClose} title={<>{task.icon} {task.title}</>}>
       <CastScope task={task} state={state} act={act} now={now}>
       <div className={`task task-${task.kind}`} data-task={task.id}>
+        {c.tutorial && !solved && s.tut.kinds[task.kind] && (
+          <p className="tut-how" data-tip-kind={task.kind}>
+            🎓 {s.tut.kinds[task.kind]}
+          </p>
+        )}
         {task.kind === 'read' && <DocView doc={task.doc} />}
         {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'diorama' && <DioramaTaskView task={task} solved={solved} onSubmit={solve} />}
@@ -86,6 +92,11 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
           </button>
         )}
 
+        {steps > 0 && !solved && c.tutorial && (
+          <TutTip code={state.code} id="hint">
+            {s.tut.tipHint}
+          </TutTip>
+        )}
         {steps > 0 && !solved && (
           <div className="hint-box">
             {written.slice(0, Math.min(level, written.length)).map((h, i) => (

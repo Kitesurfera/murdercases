@@ -23,7 +23,8 @@
     "e2e:ballistics": "node e2e/ballistics.mjs",
     "e2e:tv": "node e2e/tv.mjs",
     "e2e:cast": "node e2e/cast.mjs",
-    "e2e:tv3": "node e2e/tv3.mjs"
+    "e2e:tv3": "node e2e/tv3.mjs",
+    "e2e:tutorial": "node e2e/tutorial.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

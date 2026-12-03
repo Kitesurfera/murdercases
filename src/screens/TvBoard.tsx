@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boardClues, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
 import { formatClock } from '../game/gen';
+import { tvTip } from '../game/tutorial';
 import type { Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
@@ -395,6 +396,20 @@ export function TvTicker({ c, state, lite }: { c: Case; state: RoomState; lite: 
   const entries = state.log.filter((e) => e.at >= start && e.kind !== 'join').slice(-6).reverse();
   const text = entries.map((e) => `${formatDuration(e.at - start)} · ${radioLine(e, c, state, s)}`);
   const line = text.length ? text.join('   ✦   ') : s.radio.empty;
+  // En el tutorial, la cinta da el consejo que toca en vez de la radio (que sigue en los móviles).
+  if (c.tutorial) {
+    const tip = tvTip(c, state);
+    return (
+      <div className="tv-ticker tip" data-tvtip={tip}>
+        <span className="tv-ticker-label">🎓 {s.tut.tvLabel}</span>
+        <div className="tv-ticker-track">
+          <span key={tip} className="tv-ticker-tip">
+            {s.tut.tv[tip]}
+          </span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={`tv-ticker ${lite ? 'static' : ''}`} aria-label={s.play.radio}>
       <span className="tv-ticker-label">📻 {s.play.radio}</span>

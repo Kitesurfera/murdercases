@@ -91,7 +91,7 @@ Además de los casos generados, hay trece casos con historia propia. Cada uno ti
 
 | Caso | Dificultad | Tiempo | Lo que lo hace distinto |
 |---|---|---|---|
-| 🛗 *Ascensor 7* | Novato | 25 min | Tutorial: un poco de cada rol |
+| 🛗 *Ascensor 7* | Novato | 25 min | Tutorial guiado: un poco de cada rol, y el juego va diciendo qué hacer |
 | 🥂 *El último brindis* | Novato | 25 min | Una copa envenenada en una boda en una bodega: la toxicología dice cuándo se bebió el veneno |
 | 🔪 *El chef no sale de la cocina* | Detective | 35 min | Cámara frigorífica cerrada por dentro, y una sartén recién fregada… salvo el mango |
 | 🎟️ *La función debe continuar* | Detective | 45 min | Un actor muere en escena: el arma de atrezo era real; balística y libro de regiduría |
@@ -104,6 +104,18 @@ Además de los casos generados, hay trece casos con historia propia. Cada uno ti
 | ♟️ *Jaque mate* | Detective | 40 min | Veneno en la infusión de la campeona: el tablero electrónico registra quién paró los relojes, y su libreta está cifrada |
 | 🪁 *Viento de levante* | Experto | 60 min | Kitesurf en Tarifa: un quick release relleno de resina y un reloj GPS que «navega» 45 minutos sin moverse de una boya |
 | 🏔️ *Ventisca en el refugio* | Leyenda | 95 min | Refugio aislado por la nieve: la hora a la que dejó de nevar data las huellas, y las botas del botero dicen de quién son |
+
+### El tutorial guiado
+
+*Ascensor 7* no es solo el caso más corto: va llevando de la mano. Arriba de cada móvil, la tarjeta **«👉 Ahora te toca»** dice qué hacer a continuación, con el progreso de tus tareas («Tus tareas: 3 de 10»):
+
+- **Abre esta tarea**, con una línea de cómo se juega (la maqueta se gira con el dedo, el número va en el candado…). La tarea se resalta en la lista y el botón **Abrir** cambia de rol si es de otro de tus roles. Primero salen las que dan un dato a otro o abren tareas ajenas; las que esperan un código, al final.
+- **Díselo en voz alta**: cuando encuentras una pista 🔒 que necesita otro (el precinto para el maletín del criminalista, la fecha de nacimiento para el móvil de la víctima), la tarjeta la enseña, dice a quién (por su nombre) y para qué tarea. Se marca con **«✓ Ya se lo he dicho»**.
+- **Pídeselo**: si tu tarea se abre con un dato que encuentra otro, dice a quién pedírselo.
+- **Espera**: si solo te queda lo bloqueado, dice qué falta y quién lo tiene, y te manda mientras al tablón.
+- **Al terminar**, al tablón a relacionar pistas con sospechosos (🧵); el inspector, en cuanto está la cronología, a **votar y acusar**.
+
+Si cambia el paso mientras has bajado por la lista, la tarjeta vuelve a la vista. Además, sale un **consejo la primera vez** que aparece cada cosa —una tarea bloqueada, las ayudas («Pedir pista»), el tablón y la acusación— y no vuelve al cerrarlo con «Entendido». Dentro de cada tarea, una línea explica cómo se juega. En la tele, la cinta de abajo deja la radio y da el **consejo que toca** según va la partida: empezad por lo que no está bloqueado, decid en voz alta las pistas 🔒, tended hilos, la cronología llegará, ya podéis acusar. La lógica está en `src/game/tutorial.ts` y la interfaz en `src/ui/Guide.tsx`; los demás casos no llevan guía.
 
 ## Campañas
 
@@ -421,6 +433,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:tv3` prueba la Tele 3 con una tele y dos móviles: la apertura (título, parte, víctima, sospechosos y equipo; se salta y no se repite al recargar), la votación secreta (el voto de cada uno no se ve en los demás móviles hasta abrir los sobres, se puede cambiar y los sobres se abren solos con todos los votos), la votación en equipo elegida en Ajustes (los votos se ven en directo y se termina antes con «Dar el resultado ya»), la reconstrucción con el sello sobre el culpable, las puntuaciones sin desbordes en la tele y el cartel de 1080×1620 en la tele y en el móvil. Con `SHOTS=1` guarda capturas (y el cartel) en `e2e/shots/tv3/`.
 
+`npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
+
 `npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, el título entero en la sala de espera, el panel «Quién hace qué», la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, el tablón con muchas pistas (todas a la vez, sin páginas, la última en grande, sin notas montadas ni texto que se salga, a 720p, 1080p y 960×540), el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. La Smart TV entra sin iniciar sesión (también con un enlace de sala), ofrece volver a su sala y «No es una tele» lo deshace; un portátil usa «Esta pantalla es la tele». También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max, en horizontal y en un portátil (1366×768). Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
@@ -568,3 +582,4 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | — | Casos y campañas en pestañas distintas: la línea de capítulos, el siguiente capítulo en un botón y el aviso de temporada | ✅ |
 | — | Archivo de casos resueltos, música policiaca durante la partida y la tele que entra sin iniciar sesión | ✅ |
 | — | Pantallas anchas a lo ancho (portátil, monitor, tele) y el tablón de la tele entero de un vistazo, sin páginas | ✅ |
+| — | Tutorial guiado: «Ahora te toca» en cada móvil, consejos la primera vez y consejos en la tele | ✅ |

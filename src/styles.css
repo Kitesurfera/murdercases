@@ -8024,3 +8024,128 @@ ol.tv-cast-rows {
 .tv-cork.dense .tv-sus-tag {
   font-size: 15px;
 }
+
+/* Tutorial guiado: la tarjeta «Ahora te toca…», la tarea señalada y los consejos de una vez */
+.guide {
+  margin: 12px 0 14px;
+  padding: 12px 16px 16px;
+  background: linear-gradient(#f2c23017, #f2c23008), var(--panel);
+  border: 2px solid var(--tape);
+  border-radius: 12px;
+  box-shadow: 0 8px 22px #0007;
+  animation: guide-in 0.35s ease-out;
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.guide-badge {
+  font-family: var(--font-head);
+  letter-spacing: 0.08em;
+  background: var(--tape);
+  color: var(--tape-ink);
+  padding: 2px 10px;
+  border-radius: 4px;
+}
+.guide-progress {
+  font-size: 0.85rem;
+  color: var(--ink-dim);
+}
+.guide .progress {
+  margin: 8px 0 2px;
+}
+.guide-now {
+  margin: 10px 0 4px;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 1.5rem;
+  letter-spacing: 0.05em;
+  color: var(--tape);
+}
+.guide p {
+  margin: 6px 0 12px;
+  line-height: 1.45;
+}
+.guide p.guide-task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+}
+.guide p.guide-how {
+  font-family: var(--font-type);
+  font-size: 0.92rem;
+  color: var(--ink-dim);
+}
+.guide .guide-clue {
+  margin: 0 0 12px;
+}
+.task-card.guide-target {
+  outline: 3px solid var(--tape);
+  outline-offset: 3px;
+  animation: guide-pulse 1.6s ease-in-out infinite;
+}
+@keyframes guide-pulse {
+  50% {
+    outline-color: #f2c23040;
+  }
+}
+@keyframes guide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.tut-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 10px 8px 10px 12px;
+  background: #3a74ff1c;
+  border-left: 4px solid var(--blue);
+  border-radius: 6px;
+  font-size: 0.92rem;
+}
+.tut-tip p {
+  flex: 1;
+  margin: 2px 0 0;
+  line-height: 1.45;
+}
+.tut-tip .btn-link {
+  flex: none;
+  min-height: 40px;
+  padding: 0 8px;
+}
+.tut-how {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: #f2c2301a;
+  border-left: 4px solid var(--tape);
+  border-radius: 6px;
+  font-family: var(--font-type);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide,
+  .task-card.guide-target {
+    animation: none;
+  }
+}
+/* En la tele, la cinta de abajo da el consejo del tutorial (hasta dos líneas) */
+.tv-ticker-tip {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding: 0 40px;
+  font: 25px/1.12 var(--font-type);
+  animation: guide-in 0.5s ease-out;
+}
