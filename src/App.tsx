@@ -5,7 +5,8 @@ import { useLocal } from './lib/storage';
 import { STRINGS } from './i18n/strings';
 import { Auth } from './screens/Auth';
 import { Home } from './screens/Home';
-import { Room } from './screens/Room';
+import { Room, Shell } from './screens/Room';
+import { ScreenGate } from './ui/ScreenChoice';
 import { Tv, TvEnter } from './screens/Tv';
 import { CardSheet } from './screens/CardSheet';
 import { NotesFab } from './ui/Notes';
@@ -42,15 +43,30 @@ function Routes() {
   if (path.split('?')[0].replace(/\/$/, '') === '/tv') return <TvEnter />;
   // La hoja de tarjetas impresas tampoco: se puede abrir en la tele o en otro aparato.
   if (path.split('?')[0] === '/cards') return <CardSheet />;
+  const roomCode = (match(path, '/join/:code') ?? match(path, '/room/:code'))?.code.toUpperCase();
   // Registro o inicio de sesión antes de nada (también al entrar por un QR: después sigue a la sala).
-  if (!session.token && !session.guest)
+  const auth = !session.token && !session.guest;
+  // Un iPad o una tableta que entra en una sala: ¿pantalla del tablón para todos o de jugador?
+  if (roomCode)
+    return (
+      <ScreenGate key={roomCode} code={roomCode} shell={(c) => <Shell>{c}</Shell>}>
+        {auth ? (
+          <>
+            <Auth />
+            <NotesFab />
+          </>
+        ) : (
+          <Room code={roomCode} />
+        )}
+      </ScreenGate>
+    );
+  if (auth)
     return (
       <>
         <Auth />
         <NotesFab />
       </>
     );
-  if ((m = match(path, '/join/:code')) || (m = match(path, '/room/:code'))) return <Room code={m.code.toUpperCase()} />;
   return (
     <>
       <Home />

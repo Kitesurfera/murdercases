@@ -21,11 +21,14 @@ import {
   toggleFullscreen,
   useIdle,
   useIsFullscreen,
+  isTablet,
   useRemoteNav,
-  useStageScale,
+  useStage,
   useTvLite,
   useWakeLock,
+  type Stage,
 } from '../lib/tvDevice';
+import { setScreenUse } from '../ui/ScreenChoice';
 
 /**
  * Pantalla compartida (tele, portátil, AirPlay, Chromecast): un escenario de 1920×1080 que se escala a
@@ -55,7 +58,7 @@ export function Tv({ code }: { code: string }) {
   const activated = (navigator as any).userActivation?.hasBeenActive ?? true;
   const needSound = profile.sound && (audioState() !== 'running' || (voice && !activated));
 
-  const k = useStageScale();
+  const stage = useStage();
   const [lite, setLite] = useTvLite();
   const [help, setHelp] = useState(false);
   const idle = useIdle(4500);
@@ -130,11 +133,24 @@ export function Tv({ code }: { code: string }) {
       <button className="tv-ctl" data-act="tv-lite" data-tvnav aria-pressed={lite} title={s.tv.liteHint} onClick={() => setLite(!lite)}>
         {lite ? '☑' : '☐'} {s.tv.lite}
       </button>
+      {isTablet() && (
+        <button
+          className="tv-ctl"
+          data-act="tv-as-player"
+          data-tvnav
+          onClick={() => {
+            setScreenUse(state.code, 'player');
+            navigate(`/join/${state.code}`);
+          }}
+        >
+          🙋 {s.tv.asPlayer}
+        </button>
+      )}
     </div>
   );
 
   return (
-    <TvFrame k={k} lite={lite} rootRef={root} rotate={s.tv.rotate}>
+    <TvFrame stage={stage} lite={lite} rootRef={root}>
       <div className={`tv tv-staged ${playing ? 'is-playing' : 'is-lobby'}`}>
         <header className="tv-head">
           <Siren />
@@ -208,7 +224,7 @@ export function Tv({ code }: { code: string }) {
         {playing && (
           <div className="tv-play">
             <section className="tv-board" aria-label={s.play.board}>
-              <TvCork c={c} state={state} scale={k} />
+              <TvCork c={c} state={state} stage={stage} />
             </section>
             <aside className="tv-aside">
               <TvTimeline c={c} state={state} perPage={(state.notes ?? []).length ? 4 : 6} />
@@ -234,19 +250,19 @@ export function Tv({ code }: { code: string }) {
   );
 }
 
-/** Marco de la tele: escala el escenario de 1920×1080 y avisa si la pantalla está en vertical. */
-function TvFrame({ k, lite, rootRef, rotate, children }: { k: number; lite: boolean; rootRef: React.RefObject<HTMLDivElement | null>; rotate: string; children: ReactNode }) {
-  const portrait = window.innerHeight > window.innerWidth * 1.1;
+/** Marco de la tele: escala el escenario a la pantalla (tele, portátil, iPad en horizontal o de pie). */
+function TvFrame({ stage, lite, rootRef, children }: { stage: Stage; lite: boolean; rootRef: React.RefObject<HTMLDivElement | null>; children: ReactNode }) {
   return (
-    <div className={`tv-screen ${lite ? 'lite' : ''}`} ref={rootRef}>
-      <div className="tv-stage" style={{ transform: `translate(-50%, -50%) scale(${k})` }} data-scale={k.toFixed(3)}>
+    <div className={`tv-screen ${lite ? 'lite' : ''} ${stage.portrait ? 'portrait' : ''}`} ref={rootRef}>
+      <div
+        className="tv-stage"
+        style={{ width: stage.w, height: stage.h, transform: `translate(-50%, -50%) scale(${stage.k})`, '--k': stage.k } as React.CSSProperties}
+        data-scale={stage.k.toFixed(3)}
+        data-w={stage.w}
+        data-h={stage.h}
+      >
         {children}
       </div>
-      {portrait && (
-        <div className="tv-rotate" role="status">
-          ↻ {rotate}
-        </div>
-      )}
     </div>
   );
 }
@@ -254,14 +270,14 @@ function TvFrame({ k, lite, rootRef, rotate, children }: { k: number; lite: bool
 /** /tv sin código: para la Smart TV, donde es más cómodo escribir 4 letras con el mando que una dirección. */
 export function TvEnter() {
   const { s } = useT();
-  const k = useStageScale();
+  const stage = useStage();
   const [lite] = useTvLite();
   const [code, setCode] = useState('');
   const root = useRef<HTMLDivElement>(null);
   useRemoteNav(root);
   const go = () => code.length === 4 && navigate(`/tv/${code}`);
   return (
-    <TvFrame k={k} lite={lite} rootRef={root} rotate={s.tv.rotate}>
+    <TvFrame stage={stage} lite={lite} rootRef={root}>
       <div className="tv tv-staged tv-enter">
         <header className="tv-head">
           <Siren />

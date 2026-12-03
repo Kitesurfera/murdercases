@@ -16,6 +16,8 @@ import { hasVoiceFor, speak, speechSupported } from '../lib/voice';
 import { NARRATOR } from '../lib/narration';
 import { createLocalRoom, isLocalCode, loadLocalRoom } from '../lib/localRoom';
 import { ensureCaseLang } from '../lib/caseDicts';
+import { isTablet } from '../lib/tvDevice';
+import { ScreenChoice, setScreenUse } from '../ui/ScreenChoice';
 
 type Tab = 'cases' | 'achievements' | 'settings';
 
@@ -402,6 +404,8 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   const { profile } = useLocal();
   const [name, setName] = useState(profile.name);
   const [busy, setBusy] = useState(false);
+  // En un iPad, «Abrir sala» pregunta antes si el iPad será el tablón para todos o un jugador más.
+  const [askScreen, setAskScreen] = useState(false);
   useEffect(() => setName(local.get().profile.name), [item]);
   const online = useOnline();
   if (!item) return null;
@@ -426,6 +430,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
     const r = await sendAction(undefined, { type: 'create', caseRef: item.ref, name: n, tv });
     setBusy(false);
     if (!r.ok || !r.state) return toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
+    setScreenUse(r.state.code, tv ? 'board' : 'player');
     navigate(tv ? `/tv/${r.state.code}` : `/room/${r.state.code}`);
   };
 
@@ -465,13 +470,21 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
           <input value={name} onChange={(e) => setName(e.target.value.slice(0, 20))} placeholder="Sam Spade" maxLength={20} />
         </label>
         {!online && <p className="notice">📵 {s.offline.needNet}</p>}
-        <button className="btn btn-primary btn-block" disabled={busy || !online} onClick={() => create(false)}>
-          {busy ? s.cases.creating : `🚨 ${s.cases.openRoom}`}
-        </button>
-        <button className="btn btn-ghost btn-block" disabled={busy || !online} onClick={() => create(true)}>
-          📺 {s.cases.openTv}
-        </button>
-        <p className="muted small">{s.cases.tvExplain}</p>
+        {askScreen ? (
+          <ScreenChoice compact onPick={(v) => create(v === 'board')} />
+        ) : (
+          <button className="btn btn-primary btn-block" disabled={busy || !online} onClick={() => (isTablet() ? setAskScreen(true) : create(false))}>
+            {busy ? s.cases.creating : `🚨 ${s.cases.openRoom}`}
+          </button>
+        )}
+        {!askScreen && (
+          <>
+            <button className="btn btn-ghost btn-block" disabled={busy || !online} onClick={() => create(true)}>
+              📺 {s.cases.openTv}
+            </button>
+            <p className="muted small">{s.cases.tvExplain}</p>
+          </>
+        )}
         <button className="btn btn-ghost btn-block" data-act="solo" disabled={busy} onClick={solo}>
           📱 {s.offline.solo}
         </button>

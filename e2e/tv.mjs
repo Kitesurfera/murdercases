@@ -1,11 +1,12 @@
 // Tele 1: escenario 1920×1080 que cabe en cualquier pantalla (720p, 1080p, 4K) sin desplazarse, pista
 // nueva en grande, hilos que se tienden desde el móvil y aparecen en la tele, páginas que pasan solas,
-// mando a distancia, ayuda para conectar, /tv con código y modo ligero para Smart TV.
+// mando a distancia, ayuda para conectar, /tv con código, modo ligero para Smart TV y un iPad que pregunta
+// si es la pantalla del tablón o la de un jugador.
 // Uso: arranca `npm run dev` y luego `npm run e2e:tv`.
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const post = async (body) => {
   const r = await (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
@@ -42,16 +43,19 @@ const stageCheck = (page) =>
   page.evaluate(() => {
     const stage = document.querySelector('.tv-stage');
     const k = parseFloat(stage.dataset.scale);
+    const [W, H] = [Number(stage.dataset.w), Number(stage.dataset.h)];
     const b = stage.getBoundingClientRect();
     const out = [];
     for (const el of stage.querySelectorAll('*')) {
       if (el.closest('.tv-strings, .siren, .tv-ticker-track, .tape')) continue;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
-      if ((r.left - b.left) / k < -2 || (r.top - b.top) / k < -2 || (r.right - b.left) / k > 1922 || (r.bottom - b.top) / k > 1082) out.push(String(el.className).split(' ')[0] || el.tagName);
+      if ((r.left - b.left) / k < -2 || (r.top - b.top) / k < -2 || (r.right - b.left) / k > W + 2 || (r.bottom - b.top) / k > H + 2) out.push(String(el.className).split(' ')[0] || el.tagName);
     }
     return {
       k,
+      portrait: stage.closest('.tv-screen').classList.contains('portrait'),
+      cols: getComputedStyle(document.querySelector('.tv-notes-grid') ?? document.body).gridTemplateColumns.split(' ').length,
       w: b.width,
       h: b.height,
       scroll: [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight],
@@ -144,14 +148,14 @@ try {
   await phone.locator(`.pin-picker [data-pin-suspect="${sus}"]`).click();
   await phone.locator(`[data-clue="${clue}"] .note-string.on`).waitFor();
   await tv.locator('.tv-banner[data-banner="pin"]').waitFor({ timeout: 6000 });
-  await tv.locator(`.tv-strings path[data-string="${clue}>${sus}"]`).waitFor({ state: 'attached', timeout: 6000 });
+  await tv.locator(`.tv-strings [data-string="${clue}>${sus}"]`).waitFor({ state: 'attached', timeout: 6000 });
   await tv.locator(`.tv-suspect[data-suspect="${sus}"] .tv-sus-count[data-count="1"]`).waitFor();
   assert((await get(code)).pins[clue] === sus, 'el hilo queda guardado en la sala');
 
   // Bea lo corta desde el móvil y desaparece de la tele.
   await phone.locator(`[data-clue="${clue}"] [data-act="pin"]`).click();
   await phone.locator('.pin-picker [data-act="unpin"]').click();
-  await tv.locator(`.tv-strings path[data-string="${clue}>${sus}"]`).waitFor({ state: 'detached', timeout: 6000 });
+  await tv.locator(`.tv-strings [data-string="${clue}>${sus}"]`).waitFor({ state: 'detached', timeout: 6000 });
 
   // 5. Con muchas pistas el tablón pasa a varias páginas y sigue sin salirse de la pantalla.
   for (let i = 0; i < 12; i++) await solveOne().catch(() => {});
@@ -192,8 +196,67 @@ try {
   await stv.locator('.tv-screen:not(.lite)').waitFor();
   await smart.close();
 
+  // 8. Un iPad que abre el enlace de la sala pregunta para qué es. «Tablón»: hace de tele, de pie o tumbado.
+  const ipadCtx = await browser.newContext({ ...devices['iPad Pro 11'], locale: 'es-ES' });
+  const ipad = await ipadCtx.newPage();
+  ipad.on('pageerror', (e) => errors.push(`iPad: ${e.message}`));
+  await ipad.goto(`${BASE}/join/${code}`);
+  await ipad.locator('[data-screen-choice]').waitFor();
+  assert((await ipad.locator('[data-screen-choice] h2').textContent()).includes('iPad'), 'la pregunta nombra el iPad');
+  await ipad.locator('[data-screen="board"]').click();
+  await ipad.waitForURL(`**/tv/${code}`);
+  await ipad.locator('.tv-screen.portrait .tv-cork .tv-note').first().waitFor();
+  await ipad.waitForTimeout(800);
+  let r = await stageCheck(ipad);
+  assert(r.portrait && r.cols === 2, `de pie, el tablón va a dos columnas (${r.cols})`);
+  assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `de pie cabe entero: ${r.out.join(', ')}`);
+  assert(await ipad.locator('.tv-strings').count(), 'los hilos también se dibujan en el iPad');
+  await ipad.setViewportSize({ width: 1194, height: 834 });
+  await ipad.waitForTimeout(800);
+  r = await stageCheck(ipad);
+  assert(!r.portrait && r.cols === 3, `tumbado, tres columnas (${r.cols})`);
+  assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `tumbado cabe entero: ${r.out.join(', ')}`);
+  const ctlH = await ipad.evaluate(() => document.querySelector('[data-act="tv-help"]').getBoundingClientRect().height);
+  assert(ctlH >= 44, `los botones se pueden tocar con el dedo en el iPad (${ctlH.toFixed(0)} px)`);
+  // Se recuerda: volver a abrir el enlace lleva directo al tablón, sin preguntar.
+  await ipad.goto(`${BASE}/join/${code}`);
+  await ipad.waitForURL(`**/tv/${code}`);
+  // «Usar como jugador» lo convierte en un móvil más: pide nombre para unirse.
+  await ipad.mouse.move(300, 300);
+  await ipad.locator('[data-act="tv-as-player"]').click();
+  await ipad.waitForURL(`**/join/${code}`);
+  await ipad.locator('.auth-card, .join-gate').first().waitFor();
+  assert((await ipad.locator('[data-screen-choice]').count()) === 0, 'como jugador ya no pregunta');
+  await ipadCtx.close();
+  // Un iPad que eligió ser jugador puede pasar a tablón desde la sala de espera (y deja de contar como jugador).
+  const code2 = (await post({ playerId: `${A}-2`, action: { type: 'create', caseRef: { id: 'europa-1' }, name: 'Ana' } })).state.code;
+  const ipad2Ctx = await browser.newContext({ ...devices['iPad Pro 11'], locale: 'es-ES' });
+  await ipad2Ctx.addInitScript(() => {
+    localStorage.setItem('murdercase:session', '{"guest":true}');
+    if (!localStorage.getItem('murdercase:v1'))
+      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: 'ipad-e2e-' + Math.random().toString(36).slice(2), name: 'Iris', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+  });
+  const ipad2 = await ipad2Ctx.newPage();
+  ipad2.on('pageerror', (e) => errors.push(`iPad 2: ${e.message}`));
+  await ipad2.goto(`${BASE}/join/${code2}`);
+  await ipad2.locator('[data-screen="player"]').click();
+  await ipad2.locator('.join-gate button.btn-primary').click();
+  await ipad2.locator('[data-act="as-board"]').waitFor();
+  assert((await get(code2)).players.length === 2, 'el iPad se ha unido como jugador');
+  await ipad2.locator('[data-act="as-board"]').click();
+  await ipad2.waitForURL(`**/tv/${code2}`);
+  await ipad2.locator('.tv-lobby').waitFor();
+  assert((await get(code2)).players.length === 1, 'como tablón ya no ocupa sitio de jugador');
+  await ipad2Ctx.close();
+  // En un móvil nunca se pregunta.
+  const phone2 = await browser.newPage({ ...devices['iPhone 13'], locale: 'es-ES' });
+  await phone2.goto(`${BASE}/join/${code}`);
+  await phone2.locator('.auth-card, .join-gate').first().waitFor();
+  assert((await phone2.locator('[data-screen-choice]').count()) === 0, 'el móvil no pregunta');
+  await phone2.close();
+
   assert(errors.length === 0, `errores de página: ${errors.join(' | ')}`);
-  console.log(`OK: tele a 720p/1080p/4K sin desbordes, pista en grande (${px.toFixed(0)} px), hilo desde el móvil, ${pages} páginas, mando, /tv y modo ligero.`);
+  console.log(`OK: tele a 720p/1080p/4K sin desbordes, pista en grande (${px.toFixed(0)} px), hilo desde el móvil, ${pages} páginas, mando, /tv, modo ligero e iPad (tablón de pie y tumbado, o jugador).`);
 } finally {
   await browser.close();
   await vite.close();

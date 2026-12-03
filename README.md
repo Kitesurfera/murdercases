@@ -46,9 +46,10 @@ Idiomas: español, inglés, francés, portugués, italiano y alemán (en **Ajust
 
 La tele es opcional, pero no es un espejo del móvil: es el tablón de la comisaría, para mirarlo todos juntos desde el sofá.
 
-- **Escenario de 1920×1080** que se escala a cualquier pantalla (720p, 1080p, 4K, con bandas si no es 16:9). Nada se sale ni hay que desplazarse: lo que no cabe pasa a otra página sola. La letra está pensada para leerse a unos 3 m (notas de 18 a 30 px, la pista nueva a 36–58 px) y cada nota baja de tamaño hasta caber en su hueco.
+- **Escenario de 1920×1080** que se escala a cualquier pantalla (720p, 1080p, 4K). En pantallas más altas que 16:9 crece hacia abajo (hasta 1920×1500) y en vertical pasa a 1200 de ancho. Nada se sale ni hay que desplazarse: lo que no cabe pasa a otra página sola. La letra está pensada para leerse a unos 3 m (notas de 18 a 30 px, la pista nueva a 36–58 px) y cada nota baja de tamaño hasta caber en su hueco.
 - **Lo nuevo en grande**: cada pista nueva ocupa la tele unos segundos (lo que tarda el narrador en leerla), con quién la encontró, y luego vuela al tablón. Si llegan varias, esperan su turno (+N).
-- **Tablón con hilos**: los sospechosos arriba y las notas debajo. Desde el móvil, en **Tablón**, el botón 🧵 de cada pista la relaciona con un sospechoso (o corta el hilo). En la tele se tiende un hilo rojo de la chincheta al sospechoso y su ficha cuenta los hilos que tiene. Las fichas muestran también quién está marcado como sospechoso o descartado.
+- **Tablón con hilos**: los sospechosos arriba y las notas debajo. Desde el móvil, en **Tablón**, el botón 🧵 de cada pista la relaciona con un sospechoso (o corta el hilo). En la tele se tiende un hilo rojo de la chincheta al sospechoso y su ficha cuenta los hilos que tiene. Los hilos van por encima de las notas, pero por los huecos: suben por el pasillo de encima de su fila y por el hueco entre columnas más a mano hasta el pasillo de debajo de las fichas, así que no tapan el texto (`stringRoute` en `src/lib/tvLayout.ts`). Las fichas muestran también quién está marcado como sospechoso o descartado.
+- **En un iPad**: al abrir el enlace de una sala (o «Abrir sala» desde el iPad), pregunta si será la **pantalla del tablón** (lo mismo que la tele, para todos) o una **pantalla de jugador**. Se recuerda por sala. El tablón se adapta al iPad tumbado (3×3 notas) o de pie (2×3, con la cronología y las notas debajo), y los botones miden al menos 44 px reales para el dedo. Se puede cambiar: «Usar como jugador» en el tablón, o «Usar este iPad como tablón» en la sala de espera. Las tabletas Android hacen lo mismo.
 - **Avisos**: hilos nuevos, notas del equipo y la cronología desbloqueada salen en un aviso arriba. La cinta de abajo hace de radio.
 - **Cómo conectarla** (botón en la tele y en la sala de espera del móvil): portátil por HDMI, navegador de la Smart TV (en `/tv` se escribe el código de 4 letras con el mando), AirPlay y Chromecast.
 - **Mando a distancia**: las flechas pasan de un botón a otro, OK pulsa y Atrás cierra. Los controles se esconden solos si nadie toca nada.
@@ -363,7 +364,7 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
 
-`npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, las páginas del tablón, el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV.
+`npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, las páginas del tablón, el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
 
@@ -429,7 +430,8 @@ src/screens/Tv.tsx       La tele: escenario escalado, sala de espera, partida, a
 src/screens/TvBoard.tsx  Tablón de la tele con hilos, cronología, notas del equipo y radio
 src/screens/TvSpotlight.tsx  La pista nueva en grande y los avisos
 src/lib/tvDevice.ts      La tele como aparato: escala, pantalla completa, mando, modo ligero, letra que cabe
-src/lib/tvLayout.ts      Reparto del tablón en páginas y tamaño de cada nota
+src/lib/tvLayout.ts      Reparto del tablón en páginas, tamaño de cada nota y por dónde van los hilos
+src/ui/ScreenChoice.tsx  En un iPad: ¿pantalla del tablón o de jugador?
 src/ui/TvHelp.tsx        Cómo poner la partida en la tele
 src/screens/Minigames.tsx  Autopsia, huellas, cifrado, cámara e interrogatorio
 src/screens/BloodTask.tsx  Manchas de sangre: calibre, ángulos, hilos, origen y golpes

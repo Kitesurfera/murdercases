@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clueMs, notePages, noteSize } from '../src/lib/tvLayout';
+import { boardGrid, clueMs, notePages, noteSize, roundedPath, stringRoute } from '../src/lib/tvLayout';
+import { isTablet, stageFor } from '../src/lib/tvDevice';
 
 const note = (n: number) => ({ clue: { text: 'x'.repeat(n) } });
 
@@ -28,5 +29,72 @@ describe('tablón de la tele', () => {
     expect(clueMs('corta')).toBe(6500);
     expect(clueMs('x'.repeat(120))).toBe(3500 + 120 * 45);
     expect(clueMs('x'.repeat(900))).toBe(14000);
+  });
+
+  it('en pantallas más altas (iPad) caben más filas; de pie, dos columnas', () => {
+    expect(boardGrid({ h: 1080, portrait: false })).toEqual({ cols: 3, rows: 2 });
+    expect(boardGrid({ h: 1334, portrait: false })).toEqual({ cols: 3, rows: 3 });
+    expect(boardGrid({ h: 1727, portrait: true })).toEqual({ cols: 2, rows: 3 });
+    expect(boardGrid({ h: 2000, portrait: true })).toEqual({ cols: 2, rows: 4 });
+    // 3×3: nueve normales por página; de pie, 2×3: seis, y una ancha ocupa una fila entera.
+    expect(notePages(Array.from({ length: 13 }, () => note(80)), 3, 3).map((p) => p.length)).toEqual([9, 4]);
+    expect(notePages([note(700), note(80), note(80), note(700), note(80)], 2, 3).map((p) => p.length)).toEqual([4, 1]);
+  });
+
+  it('los hilos de la primera fila suben recto al pasillo y van a su sospechoso', () => {
+    const r = stringRoute({ pin: { x: 300, y: 420 }, card: { x: 820, y: 380 }, row: 0, channel: 395, rowGaps: [395, 690], gutters: [40, 480, 900], lane: 2 });
+    expect(r).toEqual([{ x: 300, y: 420 }, { x: 300, y: 395 }, { x: 820, y: 395 }, { x: 820, y: 380 }]);
+  });
+
+  it('los de filas de abajo suben por el hueco entre columnas más a mano, sin cruzar ninguna nota', () => {
+    const r = stringRoute({ pin: { x: 300, y: 700 }, card: { x: 820, y: 380 }, row: 1, channel: 395, rowGaps: [395, 680], gutters: [40, 480, 900], lane: 2 });
+    // Sube al pasillo de su fila, va al hueco x=480 (el que menos rodeo da), sube y llega al sospechoso.
+    expect(r).toEqual([
+      { x: 300, y: 700 },
+      { x: 300, y: 680 },
+      { x: 480, y: 680 },
+      { x: 480, y: 395 },
+      { x: 820, y: 395 },
+      { x: 820, y: 380 },
+    ]);
+    // Todos los tramos son horizontales o verticales.
+    for (let i = 1; i < r.length; i++) expect(r[i].x === r[i - 1].x || r[i].y === r[i - 1].y).toBe(true);
+    // Otro hilo por el mismo sitio va unos píxeles al lado.
+    const other = stringRoute({ pin: { x: 300, y: 700 }, card: { x: 820, y: 380 }, row: 1, channel: 395, rowGaps: [395, 680], gutters: [40, 480, 900], lane: 3 });
+    expect(other[2].x).toBe(485);
+    expect(other[3].y).toBe(400);
+  });
+
+  it('el trazado redondea las esquinas y empieza y acaba en la chincheta y en la ficha', () => {
+    const d = roundedPath([{ x: 0, y: 100 }, { x: 0, y: 0 }, { x: 100, y: 0 }], 16);
+    expect(d).toBe('M0,100 L0,16 Q0,0 16,0 L100,0');
+    expect(roundedPath([{ x: 5, y: 5 }])).toBe('');
+    // Una esquina corta no se pasa de la mitad del tramo.
+    expect(roundedPath([{ x: 0, y: 10 }, { x: 0, y: 0 }, { x: 100, y: 0 }], 16)).toBe('M0,10 L0,5 Q0,0 5,0 L100,0');
+  });
+
+  it('el escenario se adapta a tele, iPad tumbado e iPad de pie', () => {
+    expect(stageFor(1920, 1080)).toEqual({ w: 1920, h: 1080, k: 1, portrait: false });
+    expect(stageFor(3840, 2160).k).toBe(2);
+    const h = stageFor(1180, 820);
+    expect(h.portrait).toBe(false);
+    expect(h.h).toBe(1334);
+    expect(h.w * h.k).toBeLessThanOrEqual(1180.01);
+    expect(h.h * h.k).toBeLessThanOrEqual(820.01);
+    const v = stageFor(820, 1180);
+    expect(v).toMatchObject({ w: 1200, portrait: true });
+    expect(v.h * v.k).toBeLessThanOrEqual(1180.01);
+    expect(v.w * v.k).toBeCloseTo(820, 0);
+  });
+
+  it('reconoce un iPad (también el que se hace pasar por Mac) y una tableta Android', () => {
+    const ipad = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15';
+    const ipadDesk = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15';
+    expect(isTablet(ipad, 5)).toBe(true);
+    expect(isTablet(ipadDesk, 5)).toBe(true);
+    expect(isTablet(ipadDesk, 0)).toBe(false); // un Mac de verdad
+    expect(isTablet('Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 Safari/537.36', 10)).toBe(true);
+    expect(isTablet('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Mobile Safari/537.36', 5)).toBe(false);
+    expect(isTablet('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 5)).toBe(false);
   });
 });

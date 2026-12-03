@@ -8,8 +8,8 @@ import type { Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { radioLine } from './Play';
-import { fitText, onFontsReady } from '../lib/tvDevice';
-import { notePages, noteSize } from '../lib/tvLayout';
+import { fitText, onFontsReady, type Stage } from '../lib/tvDevice';
+import { boardGrid, notePages, noteSize, roundedPath, stringRoute, type Pt } from '../lib/tvLayout';
 
 /** Páginas que pasan solas cada `ms`; vuelve a la primera cuando cambia `reset`. */
 export function useAutoPage(total: number, ms: number, reset: unknown): [number, number] {
@@ -38,26 +38,28 @@ export function PageDots({ page, pages }: { page: number; pages: number }) {
 }
 
 interface Line {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
+  d: string;
+  start: Pt;
+  end: Pt;
   clue: string;
   suspect: string;
 }
 
-export function TvCork({ c, state, scale }: { c: Case; state: RoomState; scale: number }) {
+export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: Stage }) {
   const { s } = useT();
+  const scale = stage.k;
+  const { cols, rows } = boardGrid(stage);
   const all = boardClues(c, state).slice().reverse();
   const pins = state.pins ?? {};
-  const paged = notePages(all);
+  const paged = notePages(all, cols, rows);
   const [page, pages] = useAutoPage(paged.length, 14000, all.length);
   const shown = paged[page] ?? [];
   const player = (id: string) => state.players.find((p) => p.id === id);
   const counts: Record<string, number> = {};
   for (const sid of Object.values(pins)) counts[sid] = (counts[sid] ?? 0) + 1;
 
-  // Hilos: de la chincheta de cada nota visible a la ficha de su sospechoso (coordenadas del escenario).
+  // Hilos: de la chincheta de cada nota visible a la ficha de su sospechoso, por los pasillos que dejan
+  // las notas (entre filas, entre columnas y bajo las fichas) para no tapar el texto. En px del escenario.
   const root = useRef<HTMLDivElement>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const pinKey = JSON.stringify(pins);
@@ -66,29 +68,62 @@ export function TvCork({ c, state, scale }: { c: Case; state: RoomState; scale: 
     const fit = () => root.current && fitText(root.current.querySelectorAll<HTMLElement>('.tv-note p'), 15);
     fit();
     return onFontsReady(fit);
-  }, [pageKey]);
+  }, [pageKey, stage.w, stage.h]);
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
     const measure = () => {
+      const grid = el.querySelector<HTMLElement>('.tv-notes-grid');
+      const strip = el.querySelector<HTMLElement>('.tv-suspects');
+      if (!grid || !strip) return setLines([]);
       const base = el.getBoundingClientRect();
+      const X = (v: number) => (v - base.left) / scale;
+      const Y = (v: number) => (v - base.top) / scale;
+      // Pasillos de la rejilla, a partir de sus columnas y filas ya calculadas (px sin escalar).
+      const gb = grid.getBoundingClientRect();
+      const cs = getComputedStyle(grid);
+      const colW = cs.gridTemplateColumns.split(' ').map(parseFloat);
+      const rowH = cs.gridTemplateRows.split(' ').map(parseFloat);
+      const cGap = parseFloat(cs.columnGap) || 0;
+      const rGap = parseFloat(cs.rowGap) || 0;
+      const left = X(gb.left) + parseFloat(cs.paddingLeft);
+      const top = Y(gb.top) + parseFloat(cs.paddingTop);
+      const gutters = [left - 13];
+      let x = left;
+      colW.forEach((w, i) => {
+        x += w;
+        if (i < colW.length - 1) gutters.push(x + cGap / 2);
+        x += cGap;
+      });
+      gutters.push(x - cGap + 13);
+      const rowTops: number[] = [];
+      let y = top;
+      for (const h of rowH) {
+        rowTops.push(y);
+        y += h + rGap;
+      }
+      const rowGaps = rowTops.map((t) => t - rGap / 2);
+      const channel = (Y(strip.getBoundingClientRect().bottom) + rowTops[0]) / 2 - 3;
       const out: Line[] = [];
       for (const b of shown) {
         const sid = pins[b.clue.id];
         if (!sid) continue;
-        const pin = el.querySelector(`[data-note="${b.clue.id}"] .pin`);
+        const note = el.querySelector(`[data-note="${b.clue.id}"]`);
+        const pin = note?.querySelector('.pin');
         const card = el.querySelector(`[data-suspect="${sid}"]`);
-        if (!pin || !card) continue;
+        if (!note || !pin || !card) continue;
         const a = pin.getBoundingClientRect();
         const z = card.getBoundingClientRect();
-        out.push({
-          x1: (a.left + a.width / 2 - base.left) / scale,
-          y1: (a.top + a.height / 2 - base.top) / scale,
-          x2: (z.left + z.width / 2 - base.left) / scale,
-          y2: (z.bottom - base.top) / scale - 10,
-          clue: b.clue.id,
-          suspect: sid,
+        const n = note.getBoundingClientRect();
+        const mid = Y(n.top + n.height / 2);
+        let row = 0;
+        rowTops.forEach((t, i) => {
+          if (mid >= t) row = i;
         });
+        const start = { x: X(a.left + a.width / 2), y: Y(a.top + a.height / 2) };
+        const end = { x: X(z.left + z.width / 2), y: Y(z.bottom) - 4 };
+        const pts = stringRoute({ pin: start, card: end, row, channel, rowGaps, gutters, lane: out.length });
+        out.push({ d: roundedPath(pts, 18), start, end, clue: b.clue.id, suspect: sid });
       }
       setLines(out);
     };
@@ -100,7 +135,7 @@ export function TvCork({ c, state, scale }: { c: Case; state: RoomState; scale: 
       clearTimeout(t);
       off();
     };
-  }, [pageKey, pinKey, scale]);
+  }, [pageKey, pinKey, scale, stage.w, stage.h]);
 
   return (
     <div className="tv-cork" ref={root}>
@@ -129,7 +164,7 @@ export function TvCork({ c, state, scale }: { c: Case; state: RoomState; scale: 
       {all.length === 0 ? (
         <p className="tv-empty">{s.play.emptyBoard}</p>
       ) : (
-        <div className="tv-notes-grid" data-page={page}>
+        <div className="tv-notes-grid" data-page={page} style={{ ['--cols' as string]: cols, ['--rows' as string]: rows }}>
           {shown.map(({ clue, task, by }, i) => {
             const p = player(by);
             const sid = pins[clue.id];
@@ -151,12 +186,20 @@ export function TvCork({ c, state, scale }: { c: Case; state: RoomState; scale: 
         </div>
       )}
       <svg className="tv-strings" width="100%" height="100%" aria-hidden>
-        {lines.map((l) => {
-          // Cuelga un poco por su peso, como un hilo de verdad.
-          const mx = (l.x1 + l.x2) / 2;
-          const my = (l.y1 + l.y2) / 2 + 36;
-          return <path key={l.clue} d={`M${l.x1},${l.y1} Q${mx},${my} ${l.x2},${l.y2}`} data-string={`${l.clue}>${l.suspect}`} />;
-        })}
+        <defs>
+          <radialGradient id="tv-pin-head" cx="35%" cy="35%">
+            <stop offset="0" stopColor="#ff8a8a" />
+            <stop offset="0.6" stopColor="#e0303f" />
+            <stop offset="1" stopColor="#6b0d16" />
+          </radialGradient>
+        </defs>
+        {lines.map((l) => (
+          <g key={l.clue} data-string={`${l.clue}>${l.suspect}`}>
+            <path d={l.d} />
+            <circle className="knot" cx={l.end.x} cy={l.end.y} r={7} />
+            <circle className="head" cx={l.start.x} cy={l.start.y} r={11} fill="url(#tv-pin-head)" />
+          </g>
+        ))}
       </svg>
       <PageDots page={page} pages={pages} />
     </div>

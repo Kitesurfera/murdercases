@@ -34,12 +34,37 @@ export function useTvLite(): [boolean, (v: boolean) => void] {
   return [lite, set];
 }
 
-/** Escala del escenario para que quepa entero (con bandas si la pantalla no es 16:9). */
-export function useStageScale(): number {
-  const calc = () => Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
-  const [k, setK] = useState(calc);
+export interface Stage {
+  /** Escala del escenario a la pantalla. */
+  k: number;
+  /** Tamaño del escenario en sus propios píxeles. */
+  w: number;
+  h: number;
+  /** Pantalla en vertical (iPad de pie): tablón arriba y paneles debajo. */
+  portrait: boolean;
+}
+
+/**
+ * Escenario según la forma de la pantalla. En horizontal mide 1920 de ancho y crece hacia abajo en
+ * pantallas más altas que 16:9 (un iPad es 4:3), para no dejar bandas negras; en vertical mide 1200 de
+ * ancho. Siempre cabe entero.
+ */
+export function stageFor(vw: number, vh: number): Stage {
+  if (vh > vw * 1.05) {
+    const w = 1200;
+    const h = Math.round(Math.min(2200, Math.max(1500, (w * vh) / vw)));
+    return { w, h, k: Math.min(vw / w, vh / h), portrait: true };
+  }
+  const w = STAGE_W;
+  const h = Math.round(Math.min(1500, Math.max(STAGE_H, (w * vh) / vw)));
+  return { w, h, k: Math.min(vw / w, vh / h), portrait: false };
+}
+
+export function useStage(): Stage {
+  const calc = () => stageFor(window.innerWidth, window.innerHeight);
+  const [st, setSt] = useState(calc);
   useEffect(() => {
-    const on = () => setK(calc());
+    const on = () => setSt(calc());
     window.addEventListener('resize', on);
     window.visualViewport?.addEventListener('resize', on);
     return () => {
@@ -47,7 +72,14 @@ export function useStageScale(): number {
       window.visualViewport?.removeEventListener('resize', on);
     };
   }, []);
-  return k;
+  return st;
+}
+
+/** iPad (también el iPadOS que se hace pasar por Mac) y tabletas Android. */
+export function isTablet(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent, touch = typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints ?? 0): boolean {
+  if (/iPad/.test(ua)) return true;
+  if (/Macintosh/.test(ua) && touch > 1) return true;
+  return /Android/.test(ua) && !/Mobile/.test(ua);
 }
 
 type FsDoc = Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };

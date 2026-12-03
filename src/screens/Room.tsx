@@ -10,6 +10,8 @@ import { local, useLocal } from '../lib/storage';
 import { Chapa, DiffPips, Mugshot, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
 import { Loading, Overlays, Sheet, feedback, toast } from '../ui/Kit';
 import { TvHelp } from '../ui/TvHelp';
+import { isTablet } from '../lib/tvDevice';
+import { setScreenUse, useDeviceName } from '../ui/ScreenChoice';
 import { Play } from './Play';
 import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
@@ -173,6 +175,9 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
   const { profile } = useLocal();
   const [storage, setStorage] = useState<string | null>(null);
   const [tvHelp, setTvHelp] = useState(false);
+  // En un iPad que eligió ser jugador, todavía puede pasar a ser el tablón antes de empezar.
+  const tablet = isTablet();
+  const device = useDeviceName();
   useEffect(() => {
     health().then(setStorage);
   }, []);
@@ -297,6 +302,19 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
           <button className="btn btn-ghost" onClick={() => run(act({ type: 'autoAssign' }))}>
             🎲 {s.lobby.auto}
           </button>
+          {tablet && (
+            <button
+              className="btn btn-ghost"
+              data-act="as-board"
+              onClick={async () => {
+                await act({ type: 'leave' });
+                setScreenUse(state.code, 'board');
+                navigate(`/tv/${state.code}`);
+              }}
+            >
+              📌 {f(s.screen.asBoard, { device })}
+            </button>
+          )}
           <button
             className="btn btn-link"
             onClick={async () => {
