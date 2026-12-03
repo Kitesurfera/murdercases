@@ -194,6 +194,9 @@ async function scanCards(page, task, label) {
 }
 
 /** Resuelve la tarea abierta en la hoja. Devuelve false si aún no se puede (careo sin prueba en el tablón). */
+/** La tele de la sala, cuando la hay: los interrogatorios y careos se siguen en ella. */
+let liveTv = null;
+
 async function solveTask(page, task, label) {
   const sheet = page.locator('.sheet');
   switch (task.kind) {
@@ -288,6 +291,7 @@ async function solveTask(page, task, label) {
     case 'confront': {
       const card = sheet.locator(`[data-clue="${task.answer}"]`);
       if (!(await card.count())) return false;
+      if (liveTv) await liveTv.locator(`[data-cast="${task.id}"]`).waitFor();
       await card.click();
       await sheet.locator('[data-act="present"]').click();
       break;
@@ -327,7 +331,12 @@ async function solveTask(page, task, label) {
       await sheet.locator(`[data-opt="${task.answer}"]`).click();
       break;
     case 'interview':
-      for (const q of task.answer) await sheet.locator(`[data-q="${q}"]`).click();
+      // Con la tele abierta, el interrogatorio es en directo: se pregunta mirando la tele (Tele 2).
+      if (liveTv) await liveTv.locator(`[data-cast="${task.id}"]`).waitFor();
+      for (const q of task.answer) {
+        await sheet.locator(`[data-q="${q}"]`).click();
+        if (liveTv) await liveTv.locator('.tv-iv-now .q', { hasText: task.questions.find((x) => x.id === q).text }).waitFor();
+      }
       await shot(page, `${label}-entrevista`);
       break;
     case 'blood': {
@@ -542,6 +551,7 @@ try {
   console.log('Tutorial, sala', code);
 
   await TV.goto(`${BASE}/tv/${code}`);
+  liveTv = TV;
   await B.goto(`${BASE}/join/${code}`);
   await B.locator('[data-act="guest"]').click();
   await B.locator('.join-gate input').fill('Bea');
@@ -607,17 +617,25 @@ try {
   const tvSaid = (await spoken(TV)).map((x) => x.text);
   const clueLines = tvSaid.filter((x) => x.startsWith('Nueva pista:'));
   assert(clueLines.length >= 3, `la tele anuncia las pistas nuevas (${clueLines.length})`);
+  // Con la tele abierta, interrogatorios y careos se ven (y se oyen) en la tele: el móvil hace de mando (Tele 2).
   const phoneSaid = [...(await spoken(A)), ...(await spoken(B))];
+  const tvSuspect = await spoken(TV);
+  let onTv = 0;
   for (const t of tutorial.tasks.filter((x) => x.kind === 'interview' || x.kind === 'confront')) {
     const who = tutorial.suspects.find((x) => x.id === t.suspectId);
     const v = pickVoice(FAKE_VOICES, 'es', { gender: who.gender, seed: who.name });
     const lines = t.kind === 'interview' ? t.questions.map((q) => q.reply) : [t.statement, t.reply];
-    const heard = phoneSaid.filter((x) => lines.some((l) => splitForSpeech(l)[0] === x.text));
+    const said = (x) => lines.some((l) => splitForSpeech(l)[0] === x.text);
+    const tvHeard = tvSuspect.filter(said);
+    const heard = [...phoneSaid.filter(said), ...tvHeard];
+    onTv += tvHeard.length;
     assert(heard.length > 0, `${who.name} habla en «${t.title}»`);
     assert(heard.every((x) => x.voice === v.voice.name && x.pitch === v.pitch), `${who.name} tiene su propia voz`);
+    if (t.kind === 'interview') assert(tvHeard.length > 0, `con tele, «${t.title}» se oye en la tele`);
   }
-  console.log(`Voz: parte, ${clueLines.length} pistas en la tele y ${phoneSaid.length} frases de sospechosos en los móviles`);
+  console.log(`Voz: parte, ${clueLines.length} pistas en la tele, ${onTv} frases de sospechosos en la tele y ${phoneSaid.length} en los móviles`);
 
+  liveTv = null;
   await A.getByRole('button', { name: /Tablón/ }).click();
   await A.locator('.board-seg button', { hasText: 'Cronología' }).click();
   await A.locator('.timeline li.tod').waitFor();

@@ -98,3 +98,40 @@ describe('tablón de la tele', () => {
     expect(isTablet('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 5)).toBe(false);
   });
 });
+
+import { castable, liveCast, openQuestions, tvPresent } from '../src/game/cast';
+import { buildCase } from '../src/game/catalog';
+import type { RoomState } from '../src/game/types';
+
+describe('enviar a la tele (sin servidor)', () => {
+  const c = buildCase({ id: 'europa-1' }, 'es')!;
+  const base = { phase: 'playing', players: [{ id: 'p1', seenAt: 1_000_000 }], cast: { taskId: 'x', by: 'p1', at: 1 } } as unknown as RoomState;
+
+  it('qué se puede ver en grande', () => {
+    const kinds = Object.fromEntries(c.tasks.map((t) => [t.kind, castable(t)]));
+    expect(kinds).toMatchObject({ interview: true, frames: true, confront: true, body: true, read: true, diorama: false, code: false, search: false, blood: false });
+  });
+
+  it('la tele cuenta como abierta un minuto desde su última señal', () => {
+    expect(tvPresent({ ...base, tvAt: 1_000_000 }, 1_059_000)).toBe(true);
+    expect(tvPresent({ ...base, tvAt: 1_000_000 }, 1_061_000)).toBe(false);
+    expect(tvPresent(base, 1_000_000)).toBe(false);
+  });
+
+  it('lo enviado deja de verse si quien lo mandó desaparece o la partida acaba', () => {
+    expect(liveCast(base, 1_050_000)?.taskId).toBe('x');
+    expect(liveCast(base, 1_100_000)).toBeNull();
+    expect(liveCast({ ...base, phase: 'ended' }, 1_000_000)).toBeNull();
+    expect(liveCast({ ...base, players: [] }, 1_000_000)).toBeNull();
+  });
+
+  it('solo se sugieren preguntas que se pueden hacer ya', () => {
+    const iv = c.tasks.find((t) => t.kind === 'interview')!;
+    if (iv.kind !== 'interview') throw new Error();
+    const first = openQuestions(iv, []);
+    expect(first.every((q) => !q.after)).toBe(true);
+    const after = iv.questions.find((q) => q.after);
+    if (after) expect(openQuestions(iv, [after.after!]).some((q) => q.id === after.id)).toBe(true);
+    expect(openQuestions(iv, iv.answer)).toEqual([]);
+  });
+});

@@ -11,6 +11,7 @@ import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { sfx } from '../lib/sfx';
 import { TaskSheet } from './TaskView';
+import { LiveBanner } from '../ui/Cast';
 import { ListenButton } from '../ui/Listen';
 import { NARRATOR, briefingSpeech } from '../lib/narration';
 
@@ -129,6 +130,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
         )}
       </div>
 
+      <LiveBanner c={c} state={state} act={act} now={now} />
       <main className="page play-page">
         {tab === 'tasks' && (role ? <TasksView c={c} state={state} role={role} onOpen={setOpenTask} /> : <p className="notice">{s.play.noRoles}</p>)}
         {tab === 'board' && <BoardView c={c} state={state} act={act} />}
@@ -147,7 +149,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
         ))}
       </nav>
 
-      <TaskSheet task={task} c={c} state={state} act={act} onClose={() => setOpenTask(null)} />
+      <TaskSheet task={task} c={c} state={state} act={act} now={now} onClose={() => setOpenTask(null)} />
       {briefing && <Briefing c={c} roles={myRoles} onClose={closeBriefing} />}
       <TeamSheet open={team} onClose={() => setTeam(false)} state={state} act={act} />
     </div>
@@ -494,6 +496,8 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
       const suspect = e.suspect ? c.suspects.find((x) => x.id === e.suspect)?.name : undefined;
       return suspect ? fmt(s.radio.pin, { name, suspect }) : fmt(s.radio.unpin, { name });
     }
+    case 'cast':
+      return fmt(s.radio.cast, { name, task: task?.title ?? '' });
   }
 }
 

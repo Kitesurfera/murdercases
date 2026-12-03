@@ -1,0 +1,146 @@
+// «Enviar a la tele» en el móvil: el botón de cada tarea, y lo que las tareas (interrogatorio, cámara,
+// careo) necesitan saber para seguir en la tele: si se está viendo allí y cómo avanzarla.
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { castable, liveCast, openQuestions, tvPresent } from '../game/cast';
+import { findTask } from '../game/engine';
+import type { Case, RoomState, Task } from '../game/types';
+import { Sheet, feedback, toast } from './Kit';
+import { useT } from '../i18n';
+import type { useRoom } from '../lib/api';
+import { useLocal } from '../lib/storage';
+
+type Act = ReturnType<typeof useRoom>['act'];
+export type CastPatch = { asked?: string[]; frame?: number; play?: boolean };
+
+export interface CastApi {
+  /** Hay una tele abierta en la sala y esta tarea se puede enseñar en ella. */
+  tv: boolean;
+  /** Esta tarea se está viendo ahora en la tele (la mandó este móvil). */
+  live: boolean;
+  /** Avanza lo que se ve en la tele; con `start`, además la manda si aún no está. */
+  push: (patch: CastPatch, start?: boolean) => void;
+  /** Interrogatorio en directo: pregunta sugerida → quién la sugiere. */
+  tips: Record<string, string>;
+}
+
+const CastCtx = createContext<CastApi>({ tv: false, live: false, push: () => {}, tips: {} });
+export const useCast = () => useContext(CastCtx);
+
+/** Envuelve una tarea abierta: barra «Enviar a la tele» y, al cerrarla, la quita de la tele. */
+export function CastScope({ task, state, act, now, children }: { task: Task; state: RoomState; act: Act; now: () => number; children: ReactNode }) {
+  const { s } = useT();
+  const { profile } = useLocal();
+  const tv = castable(task) && tvPresent(state, now());
+  const live = state.cast?.taskId === task.id && state.cast.by === profile.playerId;
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  // Al cerrar la tarea se quita de la tele. Se espera un instante: si la tarea se vuelve a montar enseguida
+  // (React en desarrollo monta dos veces), no se quita.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      setTimeout(() => {
+        if (!mounted.current && liveRef.current) act({ type: 'cast', taskId: null });
+      }, 0);
+    };
+  }, []);
+  const tips: Record<string, string> = {};
+  if (live) for (const t of state.cast?.tips ?? []) tips[t.q] = state.players.find((p) => p.id === t.by)?.name ?? '?';
+  const api: CastApi = {
+    tv,
+    live,
+    tips,
+    push: (patch, start) => {
+      if (!(liveRef.current || (start && tv))) return;
+      liveRef.current = true;
+      act({ type: 'cast', taskId: task.id, ...patch });
+    },
+  };
+  return (
+    <CastCtx.Provider value={api}>
+      {tv && (
+        <div className={`cast-bar ${live ? 'on' : ''}`} data-cast={live ? 'on' : 'off'}>
+          {live ? (
+            <>
+              <span className="cast-on">
+                <i className="rec-dot" aria-hidden /> 📺 {s.cast.onTv}
+              </span>
+              <button
+                className="btn btn-ghost btn-sm"
+                data-act="uncast"
+                onClick={() => {
+                  liveRef.current = false;
+                  act({ type: 'cast', taskId: null });
+                }}
+              >
+                ✕ {s.cast.stop}
+              </button>
+            </>
+          ) : (
+            <button className="btn btn-ghost btn-sm" data-act="cast" onClick={() => api.push({}, true)}>
+              📺 {s.cast.send}
+            </button>
+          )}
+        </div>
+      )}
+      {children}
+    </CastCtx.Provider>
+  );
+}
+
+/**
+ * En los demás móviles, mientras alguien interroga en directo en la tele: un aviso con el botón para
+ * sugerirle preguntas (le salen marcadas en su móvil y en la tele).
+ */
+export function LiveBanner({ c, state, act, now }: { c: Case; state: RoomState; act: Act; now: () => number }) {
+  const { s, f } = useT();
+  const { profile } = useLocal();
+  const [open, setOpen] = useState(false);
+  const cast = liveCast(state, now());
+  const task = cast ? findTask(c, cast.taskId) : undefined;
+  if (!cast || !task || task.kind !== 'interview' || cast.by === profile.playerId || state.solved[task.id]) return null;
+  const name = state.players.find((p) => p.id === cast.by)?.name ?? '?';
+  const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
+  const qs = openQuestions(task, cast.asked ?? []);
+  const tipped = new Set((cast.tips ?? []).map((t) => t.q));
+  return (
+    <>
+      <div className="live-banner" data-live={task.id} role="status">
+        <span className="rec-dot" aria-hidden />
+        <span>
+          🎙️ <b>{s.cast.live}</b> · {f(s.cast.liveBanner, { name, suspect: suspect.name })}
+        </span>
+        {qs.length > 0 && (
+          <button className="btn btn-ghost btn-sm" data-act="suggest" onClick={() => setOpen(true)}>
+            💡 {s.cast.suggest}
+          </button>
+        )}
+      </div>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`💡 ${f(s.cast.suggestTitle, { name })}`}>
+        <div className="questions suggest-list">
+          {qs.length === 0 && <p className="muted">{s.cast.noOpen}</p>}
+          {qs.map((q) => (
+            <button
+              key={q.id}
+              className={`option ${tipped.has(q.id) ? 'tipped' : ''}`}
+              data-tip={q.id}
+              disabled={tipped.has(q.id)}
+              onClick={async () => {
+                const r = await act({ type: 'tip', questionId: q.id });
+                if (r.ok) {
+                  feedback('clue', [20]);
+                  setOpen(false);
+                } else toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
+              }}
+            >
+              ❓ {q.text}
+              {tipped.has(q.id) && <span className="tip-badge">✔ {s.cast.suggested}</span>}
+            </button>
+          ))}
+        </div>
+      </Sheet>
+    </>
+  );
+}

@@ -416,7 +416,7 @@ export interface Accusation {
 
 export interface LogEntry {
   at: number;
-  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin';
+  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast';
   by?: string;
   task?: string;
   role?: RoleId;
@@ -487,6 +487,25 @@ export interface RoomState {
   cards?: boolean;
   /** Tablón con hilos: pista del tablón → sospechoso con el que el equipo la relaciona. */
   pins?: Record<string, string>;
+  /** Última señal de una tele abierta en la sala (/tv/CODE). Hay tele si llegó hace menos de un minuto. */
+  tvAt?: number;
+  /** Lo que un móvil está enseñando en la tele ahora mismo. */
+  cast?: Cast;
+}
+
+/** «Enviar a la tele»: una tarea que un jugador enseña en la tele, con lo que hace falta para seguirla. */
+export interface Cast {
+  taskId: string;
+  by: string;
+  at: number;
+  /** Interrogatorio en directo: las preguntas hechas, en orden (la tele saca los nervios de ahí). */
+  asked?: string[];
+  /** Cámara: el fotograma que se ve en la tele; el móvil hace de mando. */
+  frame?: number;
+  /** Careo: cuántas veces se ha pedido reproducir la declaración en la tele. */
+  play?: number;
+  /** Interrogatorio en directo: preguntas que sugieren los demás desde sus móviles. */
+  tips?: { by: string; q: string }[];
 }
 
 export interface TeamNote {
@@ -516,7 +535,13 @@ export type Action =
   | { type: 'accuse'; suspectId: string; methodId: string; motiveId: string }
   | { type: 'note'; text: string }
   | { type: 'unnote'; id: string }
-  | { type: 'pin'; clueId: string; suspectId: string | null };
+  | { type: 'pin'; clueId: string; suspectId: string | null }
+  /** La tele avisa de que está abierta (no hace falta ser jugador). */
+  | { type: 'tv' }
+  /** Enseñar una tarea en la tele (null = quitarla), o avanzar lo que se ve: preguntas, fotograma, reproducir. */
+  | { type: 'cast'; taskId: string | null; asked?: string[]; frame?: number; play?: boolean }
+  /** Sugerir una pregunta en un interrogatorio en directo. */
+  | { type: 'tip'; questionId: string };
 
 export interface ActionRequest {
   code?: string;

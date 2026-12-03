@@ -51,6 +51,9 @@ La tele es opcional, pero no es un espejo del móvil: es el tablón de la comisa
 - **Tablón con hilos**: los sospechosos arriba y las notas debajo. Desde el móvil, en **Tablón**, el botón 🧵 de cada pista la relaciona con un sospechoso (o corta el hilo). En la tele se tiende un hilo rojo de la chincheta al sospechoso y su ficha cuenta los hilos que tiene. Los hilos van por encima de las notas, pero por los huecos: suben por el pasillo de encima de su fila y por el hueco entre columnas más a mano hasta el pasillo de debajo de las fichas, así que no tapan el texto (`stringRoute` en `src/lib/tvLayout.ts`). Las fichas muestran también quién está marcado como sospechoso o descartado.
 - **En un iPad**: al abrir el enlace de una sala (o «Abrir sala» desde el iPad), pregunta si será la **pantalla del tablón** (lo mismo que la tele, para todos) o una **pantalla de jugador**. Se recuerda por sala. El tablón se adapta al iPad tumbado (3×3 notas) o de pie (2×3, con la cronología y las notas debajo), y los botones miden al menos 44 px reales para el dedo. Se puede cambiar: «Usar como jugador» en el tablón, o «Usar este iPad como tablón» en la sala de espera. Las tabletas Android hacen lo mismo.
 - **Avisos**: hilos nuevos, notas del equipo y la cronología desbloqueada salen en un aviso arriba. La cinta de abajo hace de radio.
+- **📺 Enviar a la tele**: con una tele abierta en la sala (avisa cada 20 s), cada tarea que se puede ver en grande tiene el botón **Enviar a la tele**: documentos, autopsia, huellas, cifrado, cámara, careo, interrogatorio, ordenar y emparejar (los candados, la búsqueda, la maqueta 3D y las manchas siguen solo en el móvil). Lo enviado ocupa el sitio del tablón hasta que se quita o se cierra la tarea; solo se ve una cosa a la vez y la última que se manda gana. La radio lo cuenta.
+- **Interrogatorio en directo**: si hay tele, el interrogatorio sale solo en directo. La tele enseña al sospechoso, sus nervios y cada pregunta con su respuesta en grande, y la dice con su voz. Los demás ven en su móvil el aviso **🎙️ En directo** y pueden **sugerir preguntas** (solo las que ya se pueden hacer); al interrogador le salen marcadas con quién las sugiere, y en la tele, en «El equipo sugiere».
+- **Pruebas que solo se ven en la tele**: con tele, la grabación de la cámara solo se ve allí y el móvil del analista hace de mando (fotograma a fotograma; «Ver también aquí» si hace falta). El careo suena en la tele como una grabación, con la voz del sospechoso, y el móvil la vuelve a poner con **Reproducir en la tele**. Sin tele, todo sigue en el móvil como siempre.
 - **Cómo conectarla** (botón en la tele y en la sala de espera del móvil): portátil por HDMI, navegador de la Smart TV (en `/tv` se escribe el código de 4 letras con el mando), AirPlay y Chromecast.
 - **Mando a distancia**: las flechas pasan de un botón a otro, OK pulsa y Atrás cierra. Los controles se esconden solos si nadie toca nada.
 - **Pantalla completa** y la pantalla no se apaga mientras está abierta (si el navegador lo permite).
@@ -364,6 +367,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
 
+`npm run e2e:cast` prueba «Enviar a la tele» con una tele y dos móviles: el interrogatorio en directo con una pregunta sugerida desde el otro móvil (y que desaparece al hacerla), la cámara que solo se ve en la tele con el móvil de mando, la autopsia enviada y quitada a mano, el careo que suena en la tele y se vuelve a poner, y que sin tele todo sigue en el móvil. Con `SHOTS=1` guarda capturas en `e2e/shots/tv2/`.
+
 `npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, las páginas del tablón, el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
@@ -429,6 +434,9 @@ src/screens/             Inicio, sala, juego, tareas y pantalla compartida
 src/screens/Tv.tsx       La tele: escenario escalado, sala de espera, partida, ayuda y /tv
 src/screens/TvBoard.tsx  Tablón de la tele con hilos, cronología, notas del equipo y radio
 src/screens/TvSpotlight.tsx  La pista nueva en grande y los avisos
+src/screens/TvCast.tsx   Lo que un móvil envía a la tele: pruebas en grande, cámara, careo e interrogatorio en directo
+src/game/cast.ts         Qué se puede enviar a la tele, si hay tele y qué se está viendo
+src/ui/Cast.tsx          «Enviar a la tele» en el móvil y el aviso «En directo» con las sugerencias
 src/lib/tvDevice.ts      La tele como aparato: escala, pantalla completa, mando, modo ligero, letra que cabe
 src/lib/tvLayout.ts      Reparto del tablón en páginas, tamaño de cada nota y por dónde van los hilos
 src/ui/ScreenChoice.tsx  En un iPad: ¿pantalla del tablón o de jugador?
@@ -490,7 +498,7 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 14 | Realidad aumentada: la escena del crimen a tamaño real, para entrar caminando, y la lente sobre tu suelo | ✅ |
 | 15 | Análisis de manchas de sangre: calibre, ángulos, hilos y zona de origen, golpes por los rastros proyectados, hilos en 3D y RA | ✅ |
 | T1 | La tele: escenario que cabe en cualquier pantalla, lo nuevo en grande, tablón con hilos, ayuda para conectar, mando y modo ligero | ✅ |
-| T2 | La tele: enviar a la tele desde el móvil, interrogatorios en directo, pruebas que solo se ven en la tele | Siguiente |
-| T3 | La tele: apertura de película, votación antes de acusar, reconstrucción final y cartel para guardar | Pendiente |
+| T2 | La tele: enviar a la tele desde el móvil, interrogatorios en directo, pruebas que solo se ven en la tele | ✅ |
+| T3 | La tele: apertura de película, votación antes de acusar, reconstrucción final y cartel para guardar | Siguiente |
 | 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales | Pendiente |
 | 17 | Balística en los casos escritos con disparos, seis idiomas | Pendiente |

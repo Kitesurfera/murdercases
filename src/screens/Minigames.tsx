@@ -10,6 +10,7 @@ import { Fingerprint } from '../ui/Fingerprint';
 import { feedback } from '../ui/Kit';
 import { ListenButton } from '../ui/Listen';
 import { speak, stopSpeaking } from '../lib/voice';
+import { useCast } from '../ui/Cast';
 
 type Submit<T> = (a: T) => Promise<boolean>;
 
@@ -220,80 +221,113 @@ function fmtHeight(cm: number, lang: string) {
   return lang === 'en' ? v : v.replace('.', ',');
 }
 
-export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; solved: boolean; onSubmit: Submit<string> }) {
-  const { s, f, lang } = useT();
-  const [i, setI] = useDraft('frame', 0, !solved);
-  const [wrong, setWrong] = useDraft<string[]>('wrong', [], !solved);
-  const [busy, setBusy] = useState(false);
+/** Un fotograma de la cámara (o de la película de época). Lo usan el móvil y la tele. */
+export function CctvFrame({ task, i }: { task: FramesTask; i: number }) {
+  const { lang } = useT();
   const fr = task.frames[i];
-  const n = task.frames.length;
   const marks = [];
   for (let cm = 150; cm <= 200; cm += 5) marks.push(cm);
   const fig = fr.fig;
   const fx = fig ? 8 + fig.x : 0;
   const fh = fig ? fig.h * PX_PER_CM : 0;
   return (
+    <svg viewBox="0 0 160 100" aria-hidden>
+      <rect width="160" height="100" fill={task.film ? '#2a2118' : '#1b2026'} />
+      <polygon points="0,100 160,100 140,92 20,92" fill={task.film ? '#3a2e22' : '#262c33'} />
+      <line x1="0" y1={FLOOR} x2="160" y2={FLOOR} stroke={task.film ? '#54442f' : '#3a424c'} strokeWidth="0.6" />
+      {[30, 60, 90].map((x) => (
+        <rect key={x} x={x - 10} y="14" width="18" height="10" fill={task.film ? '#43362a' : '#2f3741'} />
+      ))}
+      <rect x="112" y={FLOOR - 200 * PX_PER_CM} width="30" height={200 * PX_PER_CM} fill={fr.door ? '#0c0e11' : '#4a3a2c'} stroke="#6a5a48" strokeWidth="0.8" />
+      {!fr.door && <circle cx="137" cy={FLOOR - 100 * PX_PER_CM} r="1.1" fill="#c9b37a" />}
+      {task.marks &&
+        marks.map((cm) => (
+          <g key={cm}>
+            <line x1={cm % 10 === 0 ? 105 : 108} x2="111" y1={FLOOR - cm * PX_PER_CM} y2={FLOOR - cm * PX_PER_CM} stroke="#e8e2d0" strokeWidth="0.5" />
+            {cm % 10 === 0 && (
+              <text x="104" y={FLOOR - cm * PX_PER_CM + 1.2} fontSize="3.2" textAnchor="end" fill="#e8e2d0" fontFamily="Courier Prime, monospace">
+                {fmtHeight(cm, lang)}
+              </text>
+            )}
+          </g>
+        ))}
+      {fig && (
+        <g fill="#050607" opacity="0.92">
+          <circle cx={fx} cy={FLOOR - fh + fh * 0.065} r={fh * 0.065} />
+          <path
+            d={`M${fx - fh * 0.11} ${FLOOR - fh * 0.82} Q${fx} ${FLOOR - fh * 0.88} ${fx + fh * 0.11} ${FLOOR - fh * 0.82} L${fx + fh * 0.09} ${FLOOR - fh * 0.45} L${fx + fh * 0.06} ${FLOOR} L${fx + fh * 0.01} ${FLOOR} L${fx} ${FLOOR - fh * 0.42} L${fx - fh * 0.01} ${FLOOR} L${fx - fh * 0.06} ${FLOOR} L${fx - fh * 0.09} ${FLOOR - fh * 0.45} Z`}
+          />
+        </g>
+      )}
+      {task.film ? (
+        <>
+          {/* Perforaciones de la película y rayas del celuloide */}
+          {Array.from({ length: 10 }, (_, k) => (
+            <g key={k} fill="#0d0a07">
+              <rect x="1" y={3 + k * 10} width="3" height="5" rx="0.8" />
+              <rect x="156" y={3 + k * 10} width="3" height="5" rx="0.8" />
+            </g>
+          ))}
+          <line x1={20 + ((i * 37) % 110)} y1="0" x2={22 + ((i * 37) % 110)} y2="100" stroke="#f3e6c4" strokeWidth="0.25" opacity="0.5" />
+          <text x="8" y="7" fontSize="4.2" fill="#f3e6c4" fontFamily="Special Elite, Courier Prime, monospace">
+            {task.cam} · {fr.t}
+          </text>
+        </>
+      ) : (
+        <>
+          <rect width="160" height="100" fill="url(#scan)" opacity="0.25" />
+          <text x="4" y="7" fontSize="4.2" fill="#7dffa8" fontFamily="Courier Prime, monospace">
+            {task.cam} · {fr.t}
+          </text>
+          <circle cx="152" cy="5" r="1.8" fill="#e0303f" className="rec" />
+        </>
+      )}
+      <defs>
+        <pattern id="scan" width="2" height="2" patternUnits="userSpaceOnUse">
+          <rect width="2" height="1" fill="#000" />
+        </pattern>
+      </defs>
+    </svg>
+  );
+}
+
+export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; solved: boolean; onSubmit: Submit<string> }) {
+  const { s, f } = useT();
+  const [i, setI] = useDraft('frame', 0, !solved);
+  const [wrong, setWrong] = useDraft<string[]>('wrong', [], !solved);
+  const [busy, setBusy] = useState(false);
+  const n = task.frames.length;
+  // Con tele, la grabación solo se ve allí y este móvil hace de mando (se puede ver aquí también).
+  const cast = useCast();
+  const [here, setHere] = useState(false);
+  const auto = useRef(false);
+  useEffect(() => {
+    if (cast.tv && !solved && !auto.current) {
+      auto.current = true;
+      cast.push({ frame: i }, true);
+    }
+  }, [cast.tv]);
+  useEffect(() => {
+    if (!cast.live) return;
+    const t = setTimeout(() => cast.push({ frame: i }), 200);
+    return () => clearTimeout(t);
+  }, [i, cast.live]);
+  return (
     <div className="frames">
       <p className="lock-prompt">{task.prompt}</p>
+      {cast.live && !here ? (
+        <div className="cctv-remote" data-remote>
+          <span aria-hidden>📺</span>
+          <p>{s.cast.remote}</p>
+          <button className="btn btn-link" data-act="show-here" onClick={() => setHere(true)}>
+            👁 {s.cast.showHere}
+          </button>
+        </div>
+      ) : (
       <div className={`cctv ${task.film ? 'film' : ''}`}>
-        <svg viewBox="0 0 160 100" aria-hidden>
-          <rect width="160" height="100" fill={task.film ? '#2a2118' : '#1b2026'} />
-          <polygon points="0,100 160,100 140,92 20,92" fill={task.film ? '#3a2e22' : '#262c33'} />
-          <line x1="0" y1={FLOOR} x2="160" y2={FLOOR} stroke={task.film ? '#54442f' : '#3a424c'} strokeWidth="0.6" />
-          {[30, 60, 90].map((x) => (
-            <rect key={x} x={x - 10} y="14" width="18" height="10" fill={task.film ? '#43362a' : '#2f3741'} />
-          ))}
-          <rect x="112" y={FLOOR - 200 * PX_PER_CM} width="30" height={200 * PX_PER_CM} fill={fr.door ? '#0c0e11' : '#4a3a2c'} stroke="#6a5a48" strokeWidth="0.8" />
-          {!fr.door && <circle cx="137" cy={FLOOR - 100 * PX_PER_CM} r="1.1" fill="#c9b37a" />}
-          {task.marks &&
-            marks.map((cm) => (
-              <g key={cm}>
-                <line x1={cm % 10 === 0 ? 105 : 108} x2="111" y1={FLOOR - cm * PX_PER_CM} y2={FLOOR - cm * PX_PER_CM} stroke="#e8e2d0" strokeWidth="0.5" />
-                {cm % 10 === 0 && (
-                  <text x="104" y={FLOOR - cm * PX_PER_CM + 1.2} fontSize="3.2" textAnchor="end" fill="#e8e2d0" fontFamily="Courier Prime, monospace">
-                    {fmtHeight(cm, lang)}
-                  </text>
-                )}
-              </g>
-            ))}
-          {fig && (
-            <g fill="#050607" opacity="0.92">
-              <circle cx={fx} cy={FLOOR - fh + fh * 0.065} r={fh * 0.065} />
-              <path
-                d={`M${fx - fh * 0.11} ${FLOOR - fh * 0.82} Q${fx} ${FLOOR - fh * 0.88} ${fx + fh * 0.11} ${FLOOR - fh * 0.82} L${fx + fh * 0.09} ${FLOOR - fh * 0.45} L${fx + fh * 0.06} ${FLOOR} L${fx + fh * 0.01} ${FLOOR} L${fx} ${FLOOR - fh * 0.42} L${fx - fh * 0.01} ${FLOOR} L${fx - fh * 0.06} ${FLOOR} L${fx - fh * 0.09} ${FLOOR - fh * 0.45} Z`}
-              />
-            </g>
-          )}
-          {task.film ? (
-            <>
-              {/* Perforaciones de la película y rayas del celuloide */}
-              {Array.from({ length: 10 }, (_, k) => (
-                <g key={k} fill="#0d0a07">
-                  <rect x="1" y={3 + k * 10} width="3" height="5" rx="0.8" />
-                  <rect x="156" y={3 + k * 10} width="3" height="5" rx="0.8" />
-                </g>
-              ))}
-              <line x1={20 + ((i * 37) % 110)} y1="0" x2={22 + ((i * 37) % 110)} y2="100" stroke="#f3e6c4" strokeWidth="0.25" opacity="0.5" />
-              <text x="8" y="7" fontSize="4.2" fill="#f3e6c4" fontFamily="Special Elite, Courier Prime, monospace">
-                {task.cam} · {fr.t}
-              </text>
-            </>
-          ) : (
-            <>
-              <rect width="160" height="100" fill="url(#scan)" opacity="0.25" />
-              <text x="4" y="7" fontSize="4.2" fill="#7dffa8" fontFamily="Courier Prime, monospace">
-                {task.cam} · {fr.t}
-              </text>
-              <circle cx="152" cy="5" r="1.8" fill="#e0303f" className="rec" />
-            </>
-          )}
-          <defs>
-            <pattern id="scan" width="2" height="2" patternUnits="userSpaceOnUse">
-              <rect width="2" height="1" fill="#000" />
-            </pattern>
-          </defs>
-        </svg>
+        <CctvFrame task={task} i={i} />
       </div>
+      )}
       <div className="scrub">
         <button className="dial-btn" onClick={() => setI((x) => Math.max(0, x - 1))} aria-label="◀">
           ◀
@@ -332,7 +366,7 @@ export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; sol
 // ---------------------------------------------------------------- Interrogatorio
 
 export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; c: Case; solved: boolean; onSubmit: Submit<string[]> }) {
-  const { s, lang } = useT();
+  const { s, f, lang } = useT();
   const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
   // Cada sospechoso contesta en voz alta con su propia voz (si la voz está activada).
   const who = { gender: suspect.gender, seed: suspect.name };
@@ -348,12 +382,22 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
   const run = simulateInterview(task, seq);
   const nerves = run.nerves[run.nerves.length - 1];
   const done = solved || run.ok;
+  // Con tele, el interrogatorio va en directo: se ve y se oye allí, y el equipo sugiere preguntas.
+  const cast = useCast();
+  const auto = useRef(false);
+  useEffect(() => {
+    if (cast.tv && !solved && !auto.current) {
+      auto.current = true;
+      cast.push({ asked: seq }, true);
+    }
+  }, [cast.tv]);
   const ask = async (id: string) => {
     const next = [...seq, id];
     setSeq(next);
     const r = simulateInterview(task, next);
     const reply = task.questions.find((q) => q.id === id)?.reply ?? '';
-    spoke.current = speak(r.failed ? [reply, task.lawyer] : reply, lang, who, { interrupt: true }) || spoke.current;
+    if (cast.live) cast.push({ asked: next });
+    else spoke.current = speak(r.failed ? [reply, task.lawyer] : reply, lang, who, { interrupt: true }) || spoke.current;
     if (r.ok || r.failed) {
       if (r.ok) feedback('success', [30, 40, 60]);
       else feedback('error', [200, 80, 200]);
@@ -411,14 +455,22 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
       {done ? (
         <p className="good">✔ {s.play.interviewDone}</p>
       ) : run.failed ? (
-        <button className="btn btn-ghost btn-block" data-act="retry" onClick={() => setSeq([])}>
+        <button
+          className="btn btn-ghost btn-block"
+          data-act="retry"
+          onClick={() => {
+            setSeq([]);
+            cast.push({ asked: [] });
+          }}
+        >
           ↺ {s.play.retry}
         </button>
       ) : (
         <div className="questions">
           {available.map((q) => (
-            <button key={q.id} className="option" data-q={q.id} onClick={() => ask(q.id)}>
+            <button key={q.id} className={`option ${cast.tips[q.id] ? 'tipped' : ''}`} data-q={q.id} onClick={() => ask(q.id)}>
               ❓ {q.text}
+              {cast.tips[q.id] && <span className="tip-badge">💡 {f(s.cast.tipBy, { name: cast.tips[q.id] })}</span>}
             </button>
           ))}
         </div>

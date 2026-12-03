@@ -11,6 +11,7 @@ import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
 import { BloodExam } from './BloodTask';
 import { ListenButton } from '../ui/Listen';
+import { CastScope, useCast } from '../ui/Cast';
 import { speak, stopSpeaking } from '../lib/voice';
 import { ArLens } from '../ar/ArLens';
 import { Loading } from '../ui/Kit';
@@ -21,7 +22,7 @@ import { arLensCapable, requestMotionPermission } from '../ar/orientation';
 
 type Act = ReturnType<typeof useRoom>['act'];
 
-export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null; c: Case; state: RoomState; act: Act; onClose: () => void }) {
+export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { task: Task | null; c: Case; state: RoomState; act: Act; now?: () => number; onClose: () => void }) {
   const { s, f } = useT();
   if (!task) return null;
   const status = taskStatus(c, state, task);
@@ -57,6 +58,7 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
   return (
     <DraftScope.Provider value={`${state.code}:${task.id}`} key={task.id}>
     <Sheet open onClose={onClose} title={<>{task.icon} {task.title}</>}>
+      <CastScope task={task} state={state} act={act} now={now}>
       <div className={`task task-${task.kind}`} data-task={task.id}>
         {task.kind === 'read' && <DocView doc={task.doc} />}
         {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
@@ -125,6 +127,7 @@ export function TaskSheet({ task, c, state, act, onClose }: { task: Task | null;
           </div>
         )}
       </div>
+      </CastScope>
     </Sheet>
     </DraftScope.Provider>
   );
@@ -220,14 +223,21 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
   const who = { gender: suspect.gender, seed: suspect.name };
   const spoke = useRef(false);
   const wasSolved = useRef(solved);
+  // Con tele, el careo se ve y se oye allí, como una grabación: el móvil solo la vuelve a poner.
+  const cast = useCast();
+  const auto = useRef(false);
   useEffect(() => {
-    if (!solved) spoke.current = speak(task.statement, lang, who, { interrupt: true }) || spoke.current;
+    if (!auto.current) {
+      auto.current = true;
+      if (cast.tv && !solved) cast.push({ play: true }, true);
+      else if (!solved) spoke.current = speak(task.statement, lang, who, { interrupt: true }) || spoke.current;
+    }
     return () => {
       if (spoke.current) stopSpeaking();
     };
   }, []);
   useEffect(() => {
-    if (solved && !wasSolved.current) spoke.current = speak(task.reply, lang, who, { interrupt: true }) || spoke.current;
+    if (solved && !wasSolved.current && !cast.live) spoke.current = speak(task.reply, lang, who, { interrupt: true }) || spoke.current;
     wasSolved.current = solved;
   }, [solved]);
   const evidence = boardClues(c, state);
@@ -243,7 +253,13 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
           <p>{task.statement}</p>
         </div>
       </div>
-      <ListenButton text={solved ? task.reply : task.statement} spec={who} label={s.voice.repeat} className="btn btn-ghost voice-repeat" />
+      {cast.live && !solved ? (
+        <button className="btn btn-ghost voice-repeat" data-act="play-on-tv" onClick={() => cast.push({ play: true })}>
+          ▶ {s.cast.playOnTv}
+        </button>
+      ) : (
+        <ListenButton text={solved ? task.reply : task.statement} spec={who} label={s.voice.repeat} className="btn btn-ghost voice-repeat" />
+      )}
       {solved ? (
         <div className="speech reply">
           <div className="muted small">{s.play.reply}</div>

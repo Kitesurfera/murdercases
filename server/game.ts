@@ -21,10 +21,13 @@ import {
   ROLE_IDS,
   type Action,
   type CaseRef,
+  type Cast,
+  type InterviewTask,
   type LogEntry,
   type Player,
   type RoomState,
 } from '../src/game/types.js';
+import { TIPS_MAX, TV_BEAT_MS, castable, openQuestions } from '../src/game/cast.js';
 
 export class GameError extends Error {}
 
@@ -106,7 +109,8 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
   const caseData = () => buildCase(s.caseRef, 'es') ?? fail('unknown-case');
   let correct: boolean | undefined;
 
-  if (action.type !== 'join' && !me) fail('not-in-room');
+  // La tele no es un jugador: solo avisa de que está abierta.
+  if (action.type !== 'join' && action.type !== 'tv' && !me) fail('not-in-room');
   if (me) me.seenAt = now;
 
   switch (action.type) {
@@ -133,6 +137,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
     }
     case 'leave': {
       s.players = s.players.filter((p) => p.id !== playerId);
+      if (s.cast?.by === playerId) delete s.cast;
       pushLog(s, { at: now, kind: 'leave', by: playerId });
       if (s.phase === 'playing') s.players = autoAssign(s.players);
       break;
@@ -250,6 +255,62 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       pushLog(s, { at: now, kind: 'pin', by: playerId, clue: action.clueId, ...(action.suspectId ? { suspect: action.suspectId } : {}) });
       break;
     }
+    case 'tv': {
+      // Una señal cada 20 s basta: no se guarda (ni se avisa a los móviles) más a menudo.
+      if (prev.tvAt && now - prev.tvAt < TV_BEAT_MS - 2_000) return { state: prev, dirty: false };
+      s.tvAt = now;
+      break;
+    }
+    case 'cast': {
+      if (s.phase !== 'playing') fail('wrong-phase');
+      if (action.taskId === null) {
+        // Solo quien lo mandó lo quita (o cualquiera, si quien lo mandó ya no está).
+        if (!s.cast || (s.cast.by !== playerId && s.players.some((p) => p.id === s.cast!.by))) return { state: prev, dirty: false };
+        delete s.cast;
+        break;
+      }
+      const c = caseData();
+      const task = findTask(c, action.taskId) ?? fail('bad-request');
+      if (!castable(task)) fail('bad-request');
+      if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
+      if (taskStatus(c, s, task) === 'locked') fail('locked');
+      const same = s.cast?.taskId === task.id && s.cast.by === playerId;
+      const cast: Cast = same ? { ...s.cast! } : { taskId: task.id, by: playerId, at: now };
+      if (action.asked !== undefined) {
+        if (task.kind !== 'interview') return fail('bad-request');
+        if (!Array.isArray(action.asked) || action.asked.length > task.questions.length) fail('bad-request');
+        const ids = new Set(task.questions.map((q) => q.id));
+        if (!action.asked.every((id) => typeof id === 'string' && ids.has(id)) || new Set(action.asked).size !== action.asked.length) fail('bad-request');
+        cast.asked = [...action.asked];
+        // Lo que ya se ha preguntado deja de ser una sugerencia.
+        if (cast.tips) cast.tips = cast.tips.filter((t) => !cast.asked!.includes(t.q));
+      }
+      if (action.frame !== undefined) {
+        if (task.kind !== 'frames' || !Number.isInteger(action.frame) || action.frame < 0 || action.frame >= task.frames.length) fail('bad-request');
+        cast.frame = action.frame;
+      }
+      if (action.play) {
+        if (task.kind !== 'confront') fail('bad-request');
+        cast.play = (cast.play ?? 0) + 1;
+      }
+      if (same && JSON.stringify(cast) === JSON.stringify(s.cast)) return { state: prev, dirty: false };
+      if (!same) pushLog(s, { at: now, kind: 'cast', by: playerId, task: task.id });
+      s.cast = cast;
+      break;
+    }
+    case 'tip': {
+      // Interrogatorio en directo: cualquiera sugiere desde su móvil una pregunta que aún se pueda hacer.
+      const live = s.cast;
+      if (s.phase !== 'playing' || !live) return fail('wrong-phase');
+      const task = findTask(caseData(), live.taskId);
+      if (!task || task.kind !== 'interview') return fail('bad-request');
+      const open = openQuestions(task as InterviewTask, live.asked ?? []);
+      if (!open.some((q) => q.id === action.questionId)) fail('bad-request');
+      const tips = live.tips ?? [];
+      if (tips.some((t) => t.q === action.questionId)) return { state: prev, dirty: false };
+      s.cast = { ...live, tips: [...tips, { by: playerId, q: action.questionId }].slice(-TIPS_MAX) };
+      break;
+    }
     case 'accuse': {
       if (s.phase !== 'playing') fail('wrong-phase');
       if (!rolesOf(s, playerId).includes('inspector')) fail('not-inspector');
@@ -283,6 +344,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       fail('bad-request');
   }
 
+  if (s.phase === 'ended') delete s.cast;
   s.rev = prev.rev + 1;
   s.updatedAt = now;
   return { state: s, correct, dirty: true };

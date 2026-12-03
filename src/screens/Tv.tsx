@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildCase } from '../game/catalog';
 import { timelineUnlocked } from '../game/engine';
 import { formatDuration, useT } from '../i18n';
-import { useRoom } from '../lib/api';
+import { sendAction, useRoom } from '../lib/api';
+import { TV_BEAT_MS, liveCast } from '../game/cast';
 import { navigate } from '../lib/router';
 import { DiffPips, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
 import { Loading, feedback } from '../ui/Kit';
@@ -16,6 +17,7 @@ import { cardsUrl } from './CardSheet';
 import { TvHelp } from '../ui/TvHelp';
 import { TvCork, TvTeamNotes, TvTicker, TvTimeline } from './TvBoard';
 import { TvSpotlight } from './TvSpotlight';
+import { TvCast } from './TvCast';
 import {
   fullscreenSupported,
   toggleFullscreen,
@@ -57,6 +59,16 @@ export function Tv({ code }: { code: string }) {
   // Chrome no deja hablar hasta que alguien toca la página: el botón de sonido también sirve para eso.
   const activated = (navigator as any).userActivation?.hasBeenActive ?? true;
   const needSound = profile.sound && (audioState() !== 'running' || (voice && !activated));
+
+  // La tele avisa de que está abierta: así los móviles ofrecen «Enviar a la tele» y el directo.
+  const phase = state?.phase;
+  useEffect(() => {
+    if (!phase || phase === 'ended') return;
+    const beat = () => document.visibilityState === 'visible' && sendAction(code, { type: 'tv' });
+    beat();
+    const t = setInterval(beat, TV_BEAT_MS);
+    return () => clearInterval(t);
+  }, [code, phase]);
 
   const stage = useStage();
   const [lite, setLite] = useTvLite();
@@ -106,6 +118,8 @@ export function Tv({ code }: { code: string }) {
   const solved = Object.keys(state.solved).length;
   const playing = state.phase === 'playing';
   const over = playing && now() - state.startedAt! > c.minutes * 60_000;
+  // Lo que un móvil está enseñando en la tele ocupa el sitio del tablón hasta que lo quita.
+  const cast = liveCast(state, now());
 
   const controls = (
     <div className={`tv-controls ${idle && playing && !help ? 'idle' : ''}`}>
@@ -221,7 +235,12 @@ export function Tv({ code }: { code: string }) {
           </div>
         )}
 
-        {playing && (
+        {playing && cast && (
+          <div className="tv-play casting">
+            <TvCast key={`${cast.taskId}:${cast.by}:${cast.at}`} c={c} state={state} cast={cast} voice={voice} />
+          </div>
+        )}
+        {playing && !cast && (
           <div className="tv-play">
             <section className="tv-board" aria-label={s.play.board}>
               <TvCork c={c} state={state} stage={stage} />

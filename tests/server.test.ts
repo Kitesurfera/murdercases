@@ -241,3 +241,105 @@ describe('tablón con hilos', () => {
     expect((await post({ code, playerId: 'player-pin-x', action: { type: 'pin', clueId: hidden, suspectId: s1.id } })).error).toBe('not-in-room');
   });
 });
+
+describe('enviar a la tele', () => {
+  beforeEach(() => setStore(undefined));
+
+  async function room() {
+    const A = 'player-cast-a';
+    const B = 'player-cast-b';
+    const code = (await post({ playerId: A, action: { type: 'create', caseRef: { id: 'europa-1' }, name: 'Ana' } })).state!.code;
+    await post({ code, playerId: B, action: { type: 'join', name: 'Bea' } });
+    await post({ code, playerId: B, action: { type: 'role', role: 'interrogator', take: true } });
+    for (const r of ['inspector', 'forensic', 'csi', 'analyst', 'archivist'] as const) await post({ code, playerId: A, action: { type: 'role', role: r, take: true } });
+    const c = buildCase({ id: 'europa-1' }, 'es')!;
+    return { A, B, code, c };
+  }
+
+  it('la tele avisa sin ser jugadora, y no se guarda más de una vez cada 20 s', async () => {
+    const { code } = await room();
+    const r1 = await post({ code, playerId: 'tele-salon-1', action: { type: 'tv' } });
+    expect(r1.ok).toBe(true);
+    expect(r1.state!.tvAt).toBeGreaterThan(0);
+    expect(r1.state!.players.some((p) => p.id === 'tele-salon-1')).toBe(false);
+    const r2 = await post({ code, playerId: 'tele-salon-1', action: { type: 'tv' } });
+    expect(r2.state!.rev).toBe(r1.state!.rev);
+    // Cualquier otra acción sigue pidiendo estar en la sala.
+    expect((await post({ code, playerId: 'tele-salon-1', action: { type: 'note', text: 'hola' } })).error).toBe('not-in-room');
+  });
+
+  it('solo se envían tareas propias, abiertas y que se pueden ver en grande', async () => {
+    const { A, B, code, c } = await room();
+    const interview = c.tasks.find((t) => t.kind === 'interview')!;
+    const diorama = c.tasks.find((t) => t.kind === 'diorama')!;
+    const locked = c.tasks.find((t) => t.kind === 'confront')!;
+    expect((await post({ code, playerId: B, action: { type: 'cast', taskId: interview.id } })).error).toBe('wrong-phase');
+    await post({ code, playerId: A, action: { type: 'start' } });
+    expect((await post({ code, playerId: A, action: { type: 'cast', taskId: interview.id } })).error).toBe('not-your-task');
+    expect((await post({ code, playerId: A, action: { type: 'cast', taskId: diorama.id } })).error).toBe('bad-request');
+    expect((await post({ code, playerId: B, action: { type: 'cast', taskId: locked.id } })).error).toBe('locked');
+    const r = await post({ code, playerId: B, action: { type: 'cast', taskId: interview.id, asked: [] } });
+    expect(r.state!.cast).toMatchObject({ taskId: interview.id, by: B, asked: [] });
+    expect(r.state!.log.at(-1)).toMatchObject({ kind: 'cast', by: B, task: interview.id });
+  });
+
+  it('interrogatorio en directo: preguntas, sugerencias del equipo y nada inventado', async () => {
+    const { A, B, code, c } = await room();
+    const iv = c.tasks.find((t) => t.kind === 'interview')!;
+    if (iv.kind !== 'interview') throw new Error();
+    await post({ code, playerId: A, action: { type: 'start' } });
+    // Sin interrogatorio en la tele no hay nada que sugerir.
+    expect((await post({ code, playerId: A, action: { type: 'tip', questionId: iv.questions[0].id } })).error).toBe('wrong-phase');
+    await post({ code, playerId: B, action: { type: 'cast', taskId: iv.id, asked: [] } });
+    const open = iv.questions.filter((q) => !q.after);
+    const later = iv.questions.find((q) => q.after);
+    // Ana sugiere una pregunta que se puede hacer; repetirla no cambia nada; una que aún no toca, error.
+    const t1 = await post({ code, playerId: A, action: { type: 'tip', questionId: open[0].id } });
+    expect(t1.state!.cast!.tips).toEqual([{ by: A, q: open[0].id }]);
+    expect((await post({ code, playerId: A, action: { type: 'tip', questionId: open[0].id } })).state!.rev).toBe(t1.state!.rev);
+    if (later) expect((await post({ code, playerId: A, action: { type: 'tip', questionId: later.id } })).error).toBe('bad-request');
+    expect((await post({ code, playerId: A, action: { type: 'tip', questionId: 'inventada' } })).error).toBe('bad-request');
+    // Bea la hace: la sugerencia desaparece.
+    const a1 = await post({ code, playerId: B, action: { type: 'cast', taskId: iv.id, asked: [open[0].id] } });
+    expect(a1.state!.cast!.asked).toEqual([open[0].id]);
+    expect(a1.state!.cast!.tips).toEqual([]);
+    // Preguntas que no son de este interrogatorio, o repetidas: error.
+    expect((await post({ code, playerId: B, action: { type: 'cast', taskId: iv.id, asked: ['otra'] } })).error).toBe('bad-request');
+    expect((await post({ code, playerId: B, action: { type: 'cast', taskId: iv.id, asked: [open[0].id, open[0].id] } })).error).toBe('bad-request');
+  });
+
+  it('cámara con el móvil de mando y careo que se reproduce', async () => {
+    const { A, B, code, c } = await room();
+    const frames = c.tasks.find((t) => t.kind === 'frames')!;
+    if (frames.kind !== 'frames') throw new Error();
+    let state = (await post({ code, playerId: A, action: { type: 'start' } })).state!;
+    expect((await post({ code, playerId: A, action: { type: 'cast', taskId: frames.id, frame: 2 } })).state!.cast!.frame).toBe(2);
+    expect((await post({ code, playerId: A, action: { type: 'cast', taskId: frames.id, frame: frames.frames.length } })).error).toBe('bad-request');
+    expect((await post({ code, playerId: A, action: { type: 'cast', taskId: frames.id, play: true } })).error).toBe('bad-request');
+    // Lo que hace falta para el careo.
+    const confront = c.tasks.find((t) => t.kind === 'confront')!;
+    const need = (id: string): string[] => [...(c.tasks.find((t) => t.id === id)!.requires ?? []).flatMap(need), id];
+    for (const id of [...new Set(need(confront.id))].slice(0, -1)) {
+      const t = c.tasks.find((x) => x.id === id)!;
+      const answer = t.kind === 'search' ? t.scene.items.map((i) => i.id) : t.kind === 'read' ? undefined : ((t as { answer?: unknown }).answer as string | undefined);
+      state = (await post({ code, playerId: t.role === 'interrogator' ? B : A, action: { type: 'solve', taskId: id, answer } })).state!;
+    }
+    expect(taskStatus(c, state, confront)).toBe('open');
+    // Bea manda el careo (le quita la tele a la cámara de Ana) y lo reproduce dos veces.
+    const p1 = await post({ code, playerId: B, action: { type: 'cast', taskId: confront.id, play: true } });
+    expect(p1.state!.cast).toMatchObject({ taskId: confront.id, by: B, play: 1 });
+    expect((await post({ code, playerId: B, action: { type: 'cast', taskId: confront.id, play: true } })).state!.cast!.play).toBe(2);
+  });
+
+  it('solo quien lo mandó lo quita; al irse o al acabar la partida, la tele se libera', async () => {
+    const { A, B, code, c } = await room();
+    const frames = c.tasks.find((t) => t.kind === 'frames')!;
+    await post({ code, playerId: A, action: { type: 'start' } });
+    await post({ code, playerId: A, action: { type: 'cast', taskId: frames.id } });
+    const r = await post({ code, playerId: B, action: { type: 'cast', taskId: null } });
+    expect(r.state!.cast?.by).toBe(A);
+    expect((await post({ code, playerId: A, action: { type: 'cast', taskId: null } })).state!.cast).toBeUndefined();
+    await post({ code, playerId: A, action: { type: 'cast', taskId: frames.id } });
+    expect((await post({ code, playerId: A, action: { type: 'leave' } })).state!.cast).toBeUndefined();
+  });
+});

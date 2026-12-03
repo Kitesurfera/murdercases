@@ -268,6 +268,18 @@ try {
   await tv.locator('[data-act="tv-help"]').click();
   await tv.locator('.tv-overlay [data-tv-help]').waitFor();
   await check(tv, 'tv', 'tv-ayuda');
+  // Tele 2: un interrogatorio en directo, con una pregunta hecha y otra sugerida por Bea.
+  const tut = buildCase(tutorial, 'es');
+  const iv = tut.tasks.find((t) => t.kind === 'interview');
+  if (iv) {
+    const free = iv.questions.filter((q) => !q.after);
+    await post({ code: mid, playerId: ME, action: { type: 'cast', taskId: iv.id, asked: [free[0].id] } });
+    if (free[1]) await post({ code: mid, playerId: 'audit-player-b', action: { type: 'tip', questionId: free[1].id } });
+    await tv.goto(`${BASE}/tv/${mid}`);
+    await tv.locator('.tv-cast').waitFor();
+    await check(tv, 'tv', 'tv-directo');
+    await post({ code: mid, playerId: ME, action: { type: 'cast', taskId: null } });
+  }
   await tv.goto(`${BASE}/tv`);
   await tv.locator('#tv-code').waitFor();
   await check(tv, 'tv', 'tv-entrar');
