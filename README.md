@@ -208,7 +208,7 @@ Todo el sonido se sintetiza en el aparato con Web Audio: no hay archivos que des
 
 - **Efectos** al tocar, acertar, fallar, encontrar pistas o abrir candados.
 - **Ambiente de cada caso**, con una base de música negra muy suave: lluvia y truenos lejanos, mar y gaviotas, viento con rachas, murmullo de gente y copas, zumbido de máquinas, el traqueteo del tren o una sala en silencio con un reloj. En los casos generados depende del escenario. Suena en la sala y, más fuerte, en la pantalla compartida (que muestra **🔊 Activar sonido** hasta que alguien la toca, porque los navegadores no dejan sonar sin un gesto). Todos los ambientes están igualados a un volumen parecido.
-- **🎷 Música policiaca** mientras se resuelve el caso: jazz negro compuesto al vuelo (contrabajo andando, escobillas y platillo, piano eléctrico y trompeta con sordina) en forma AABA de 32 compases. Cada caso tiene su tonalidad y su tempo, y la música **se tensa a medida que avanzáis**: con más tareas resueltas entran más instrumentos, y en la votación final suenan cuerdas de tensión. Baja sola cuando habla una voz. Para que no se pisen varios móviles desfasados, suena **en la tele** y, si no hay tele, **solo en un móvil** (el primero que entró), que tiene el botón 🎷 arriba para callarla. Se quita en **Ajustes → Música policiaca** y en la tele con su botón.
+- **🎷 Música policiaca** mientras se resuelve el caso: piezas de jazz de cine negro compuestas para el juego y tocadas con instrumentos de verdad (contrabajo, piano, escobillas, saxo tenor suave, trompeta con sordina, vibráfono, guitarra, clarinete, cuerdas, timbales). Van por ambientes: **tranquilas** mientras se investiga («Humo en el despacho», «La segunda copa», «Lluvia en el cristal»), **más movidas** cuando el caso pasa de la mitad («Pista caliente», «La coartada no cuadra») y **«Veredicto»** en cuanto se abre la votación, con un fundido cruzado. Para que no canse en partidas de una hora, las piezas se turnan sin repetirse y entre una y otra hay un silencio en el que solo queda el ambiente del caso (de 40 a 90 s al investigar, de 15 a 35 s con el caso avanzado). Baja sola cuando habla una voz. Para que no se pisen varios móviles desfasados, suena **en la tele** y, si no hay tele, **solo en un móvil** (el primero que entró), que tiene el botón 🎷 arriba para callarla. Los archivos (unos 1,7 MB por pieza) solo se descargan con la música puesta y se guardan para jugar sin conexión. Se quita en **Ajustes → Música policiaca** y en la tele con su botón.
 - **Ajustes**: sonido sí/no, ambiente sí/no, música sí/no, **Probar sonido** y, en iPhone, **Con el iPhone en silencio: Sonar igual / Callar**.
 
 Lo que hace falta para que suene bien en el iPhone (Safari y app añadida a la pantalla de inicio):
@@ -433,6 +433,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:tv3` prueba la Tele 3 con una tele y dos móviles: la apertura (título, parte, víctima, sospechosos y equipo; se salta y no se repite al recargar), la votación secreta (el voto de cada uno no se ve en los demás móviles hasta abrir los sobres, se puede cambiar y los sobres se abren solos con todos los votos), la votación en equipo elegida en Ajustes (los votos se ven en directo y se termina antes con «Dar el resultado ya»), la reconstrucción con el sello sobre el culpable, las puntuaciones sin desbordes en la tele y el cartel de 1080×1620 en la tele y en el móvil. Con `SHOTS=1` guarda capturas (y el cartel) en `e2e/shots/tv3/`.
 
+`npm run e2e:music` prueba la música en una tele: que descargue y toque una pieza tranquila con su volumen, que al acabar venga un silencio y otra distinta (ya descargada), que con medio caso resuelto la siguiente sea movida, que la votación entre al momento con «Veredicto» y al cerrarla vuelva el silencio, y que se quite y se ponga desde la tele.
+
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
 
 `npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, el título entero en la sala de espera, el panel «Quién hace qué», la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, el tablón con muchas pistas (todas a la vez, sin páginas, la última en grande, sin notas montadas ni texto que se salga, a 720p, 1080p y 960×540), el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. La Smart TV entra sin iniciar sesión (también con un enlace de sala), ofrece volver a su sala y «No es una tele» lo deshace; un portátil usa «Esta pantalla es la tele». También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
@@ -537,7 +539,10 @@ src/lib/draft.ts         Trabajo a medias de cada tarea, a salvo de recargas
 src/lib/notes.ts         Bloc personal de la herramienta «Notas»
 src/lib/sfx.ts           Audio: efectos, preferencias y todo lo de iPhone (silencio, segundo plano)
 src/lib/ambient.ts       Ambientes sonoros sintetizados de cada caso
-src/lib/music.ts         Música policiaca generativa (jazz negro que se tensa con el avance)
+src/lib/music.ts         Música policiaca: reproductor con fundidos, silencios y ambientes
+src/lib/musicPlan.ts     Qué pieza suena (sin repetir, tema de campaña) y cuánto silencio
+src/lib/musicTracks.ts   Lista de piezas (la genera tools/music/build.py)
+tools/music/             Compositor: piezas en Python → MIDI → FluidSynth → MP3 en public/music
 src/lib/voice.ts         Voces: elegir la voz de cada personaje, trocear y decir
 src/lib/narration.ts     Narrador: parte, pistas nuevas y desenlace
 src/ui/Listen.tsx        Botón «Escuchar» / «Parar»
@@ -552,6 +557,18 @@ src/i18n/strings.ts      Textos de la interfaz (6 idiomas)
 ```
 
 Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la misma semilla, el mismo caso aparece igual en todos los móviles y en el servidor, en cualquier idioma. `v` es la versión del generador: si cambia su lógica, sube `GEN_VERSION` para no alterar casos ya asignados.
+
+## La música
+
+Las piezas están escritas como partitura en Python (`tools/music/pieces/*.py`) con una pequeña librería (`tools/music/mclib.py`): acordes con buena conducción de voces, contrabajo que camina, escobillas, acompañamiento de piano, colchones de cuerda, líneas improvisadas y un fraseo humano para los solistas (swing, un poco por detrás del pulso, dinámica nota a nota, vibrato que entra tarde, alguna caída). Se guardan como MIDI y `tools/music/render.py` las toca pista a pista con [FluidSynth](https://www.fluidsynth.org/) y el banco de sonidos **MuseScore General** (licencia MIT), ecualiza y pone reverb a cada instrumento con sox, iguala los volúmenes, mezcla y deja un MP3 de 112 kbps. El saxo va más oscuro y más bajo que el resto de solistas.
+
+```bash
+sudo apt-get install fluidsynth musescore-general-soundfont sox ffmpeg && pip install mido
+python3 tools/music/build.py              # todas las piezas
+python3 tools/music/build.py humo         # solo una (el resto de la lista se conserva)
+```
+
+Cada pieza lleva en `META` su título y sus ambientes (`calm`, `hot`, `verdict`) y, si es el tema de una campaña, `campaign`. El script escribe los MP3 con huella en el nombre en `public/music/` y la lista en `src/lib/musicTracks.ts`, con la sonoridad de cada pieza para que el reproductor las iguale. El service worker guarda la música en un almacén aparte que no se borra con cada versión de la app (solo las piezas que ya no existen).
 
 ## Hoja de ruta
 
@@ -583,3 +600,4 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | — | Archivo de casos resueltos, música policiaca durante la partida y la tele que entra sin iniciar sesión | ✅ |
 | — | Pantallas anchas a lo ancho (portátil, monitor, tele) y el tablón de la tele entero de un vistazo, sin páginas | ✅ |
 | — | Tutorial guiado: «Ahora te toca» en cada móvil, consejos la primera vez y consejos en la tele | ✅ |
+| — | Música grabada 1: compositor, seis piezas con instrumentos de verdad, saxo más suave, silencios entre piezas y «Veredicto» en la votación | ✅ |

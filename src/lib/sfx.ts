@@ -134,7 +134,7 @@ function applySession() {
 }
 
 /** WAV de medio segundo de silencio (8 kHz, 8 bits), como data URI. */
-function silentWav(): string {
+export function silentWav(): string {
   const n = 4000;
   const bytes = new Uint8Array(44 + n);
   const v = new DataView(bytes.buffer);

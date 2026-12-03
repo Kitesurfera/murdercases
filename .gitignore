@@ -5,3 +5,4 @@ dist
 !.env.example
 e2e/shots
 *.log
+__pycache__
