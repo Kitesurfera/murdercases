@@ -31,6 +31,8 @@ LOUDNESS = -20.0  # todas las piezas suenan igual de fuertes en el reproductor (
 # Orden = orden en el manifiesto.
 PIECES = [
     'humo', 'segunda_copa', 'lluvia', 'pista_caliente', 'coartada', 'veredicto',
+    # Temas de campaña (suenan solo en sus capítulos).
+    'relojero', 'europa', 'barcelona', 'belenista', 'cupido',
 ]
 
 

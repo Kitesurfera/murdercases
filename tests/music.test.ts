@@ -27,6 +27,12 @@ describe('banda sonora', () => {
       expect(Math.abs(x.gain)).toBeLessThan(8);
       if (x.campaign) expect(CAMPAIGNS.some((c) => c.id === x.campaign), x.campaign).toBe(true);
     }
+    // Cada campaña tiene su tema, que suena al investigar y con el caso avanzado (no en la votación).
+    for (const c of CAMPAIGNS) {
+      const theme = MUSIC_TRACKS.find((x) => x.campaign === c.id);
+      expect(theme, c.id).toBeTruthy();
+      expect(theme!.moods).toEqual(['calm', 'hot']);
+    }
   });
 });
 

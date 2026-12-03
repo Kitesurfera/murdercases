@@ -64,5 +64,70 @@
   "seconds": 84.3,
   "gain": -3.06,
   "kb": 1153
+ },
+ {
+  "id": "relojero",
+  "title": "El taller del relojero",
+  "file": "/music/relojero.6df48f1e.mp3",
+  "moods": [
+   "calm",
+   "hot"
+  ],
+  "campaign": "relojero",
+  "seconds": 77.5,
+  "gain": -2.73,
+  "kb": 1060
+ },
+ {
+  "id": "europa",
+  "title": "Coche cama",
+  "file": "/music/europa.4ce62721.mp3",
+  "moods": [
+   "calm",
+   "hot"
+  ],
+  "campaign": "europa",
+  "seconds": 112.7,
+  "gain": -4.03,
+  "kb": 1542
+ },
+ {
+  "id": "barcelona",
+  "title": "Noche en el Paralelo",
+  "file": "/music/barcelona.ed4b0601.mp3",
+  "moods": [
+   "calm",
+   "hot"
+  ],
+  "campaign": "barcelona",
+  "seconds": 118.6,
+  "gain": -3.61,
+  "kb": 1623
+ },
+ {
+  "id": "belenista",
+  "title": "Nieve sobre el belén",
+  "file": "/music/belenista.6b3bf27f.mp3",
+  "moods": [
+   "calm",
+   "hot"
+  ],
+  "campaign": "belenista",
+  "seconds": 103.4,
+  "gain": -0.34,
+  "kb": 1415
+ },
+ {
+  "id": "cupido",
+  "title": "Bolero para un sospechoso",
+  "file": "/music/cupido.f3ae24cb.mp3",
+  "moods": [
+   "calm",
+   "hot"
+  ],
+  "campaign": "cupido",
+  "seconds": 124.9,
+  "gain": -2.16,
+  "kb": 1709
  }
 ]

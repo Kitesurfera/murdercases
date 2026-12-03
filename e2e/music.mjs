@@ -1,5 +1,5 @@
-// Música policiaca con piezas grabadas: la tele descarga y toca una pieza tranquila, entre pieza y pieza hay
-// silencio y no se repite; cuando el caso avanza la música se anima, la votación entra al momento con
+// Música policiaca con piezas grabadas: la tele descarga y toca una pieza tranquila (en un capítulo de campaña,
+// su tema), entre pieza y pieza hay silencio y no se repite; cuando el caso avanza la música se anima, la votación entra al momento con
 // «Veredicto» (fundido cruzado), al cerrarla vuelve el silencio, y se puede quitar desde la tele.
 // Uso: arranca `npm run dev` y luego `npm run e2e:music`.
 import { createRequire } from 'node:module';
@@ -54,6 +54,9 @@ try {
   assert(m.gain > 0.05 && m.gain < 1.2, `con volumen (${m.gain}; más bajo si narra la tele)`);
   assert(fetched.some((f) => f.startsWith(`/music/${m.track}.`)), `se descarga la pieza (${fetched})`);
   const first = m.track;
+  // En un capítulo de campaña, la primera es el tema de la campaña.
+  const theme = MUSIC_TRACKS.find((t) => t.campaign && t.campaign === campaign);
+  if (theme) assert(first === theme.id, `en un capítulo de «${campaign}» empieza su tema (${first})`);
 
   // 2. Al acabar, silencio (solo el ambiente) y otra distinta, que ya se iba descargando.
   await tv.evaluate(() => globalThis.__mcMusicTest.skip());
