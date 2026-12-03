@@ -30,7 +30,7 @@ if (LANG !== 'es') {
 // CARDS=1 (con CASES=…): partida con tarjetas impresas; una cámara simulada enseña cada tarjeta.
 const CARDS = process.env.CARDS === '1';
 const { caseCards } = await vite.ssrLoadModule('/src/game/cards.ts');
-const { nextChapter, campaignOf } = await vite.ssrLoadModule('/src/game/campaign.ts');
+const { nextChapter, campaignOf, CAMPAIGNS } = await vite.ssrLoadModule('/src/game/campaign.ts');
 const QRCode = createRequire(import.meta.url)('qrcode');
 /** Sustituye la cámara por un lienzo que pinta la tarjeta que diga `window.__showCard(dataUrl)`, algo girada. */
 // Voz simulada (fase 10): apunta lo que se dice (texto, voz, tono) en window.__spoken; cada frase «dura» 10 ms.
@@ -555,6 +555,16 @@ try {
   await A.locator('[data-act="auth-submit"]').click();
   await A.locator('.folder').first().waitFor();
   await shot(A, 'inicio');
+  // Casos y campañas, en pestañas distintas: el primer caso se ve sin deslizar y las campañas tienen la suya.
+  assert(!(await A.locator('.campaign').count()), 'las campañas no van en «Casos»');
+  const firstTop = await A.locator('.folder').first().evaluate((el) => el.getBoundingClientRect().top);
+  assert(firstTop < A.viewportSize().height - 120, `el primer caso se ve sin deslizar (${Math.round(firstTop)} px)`);
+  await A.locator('.tabbar [data-tab="campaigns"]').click();
+  await A.locator('[data-campaign="relojero"] [data-act="campaign-next"][data-case="relojero-1"]').waitFor();
+  assert((await A.locator('.campaign').count()) === CAMPAIGNS.length, 'todas las campañas en su pestaña');
+  assert(await A.locator('[data-campaign="relojero"] .track-node[data-node="2"]').isDisabled(), 'el capítulo 2 empieza cerrado');
+  await shot(A, 'campanas');
+  await A.locator('.tabbar [data-tab="cases"]').click();
   await A.locator('.folder', { hasText: 'Ascensor 7' }).click();
   await A.locator('.case-sheet input').fill('Ana');
   await A.getByRole('button', { name: /Abrir sala/ }).click();

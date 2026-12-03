@@ -3,7 +3,7 @@ import type { AwardId, Lang, RoleId } from '../game/types';
 const es = {
   brand: 'Murdercase',
   tagline: 'Casos de asesinato cooperativos. Cada móvil, un especialista.',
-  tabs: { cases: 'Casos', achievements: 'Logros', settings: 'Ajustes' },
+  tabs: { cases: 'Casos', campaigns: 'Campañas', achievements: 'Logros', settings: 'Ajustes' },
   join: {
     title: 'Unirse a una sala',
     code: 'CÓDIGO',
@@ -136,6 +136,10 @@ const es = {
     locked: 'Resuelve antes el capítulo {n}',
     progress: '{n} de {m} capítulos',
     dossierHint: 'Cada capítulo resuelto añade una pista sobre él.',
+    intro: 'Casos que se juegan en orden, con un villano que se repite. Cada capítulo resuelto añade una pista a su expediente.',
+    play: 'Jugar el capítulo {n}',
+    chaptersAndDossier: 'Capítulos y expediente',
+    seasonNow: 'Especial de temporada · {until}',
     unknown: 'Pista por descubrir',
     next: 'Siguiente capítulo',
     medal: 'Medalla de campaña',
@@ -757,7 +761,7 @@ export type Strings = typeof es;
 const en: Strings = {
   brand: 'Murdercase',
   tagline: 'Co-op murder cases. Every phone, a different specialist.',
-  tabs: { cases: 'Cases', achievements: 'Badges', settings: 'Settings' },
+  tabs: { cases: 'Cases', campaigns: 'Campaigns', achievements: 'Badges', settings: 'Settings' },
   join: {
     title: 'Join a room',
     code: 'CODE',
@@ -890,6 +894,10 @@ const en: Strings = {
     locked: 'Solve chapter {n} first',
     progress: '{n} of {m} chapters',
     dossierHint: 'Every chapter you solve adds a clue about him.',
+    intro: 'Cases played in order, with a recurring villain. Every chapter you solve adds a clue to their file.',
+    play: 'Play chapter {n}',
+    chaptersAndDossier: 'Chapters and file',
+    seasonNow: 'Seasonal special · {until}',
     unknown: 'Clue still to find',
     next: 'Next chapter',
     medal: 'Campaign medal',
@@ -1509,7 +1517,7 @@ const en: Strings = {
 const fr: Strings = {
   brand: 'Murdercase',
   tagline: 'Enquêtes criminelles coopératives. Chaque téléphone, un spécialiste.',
-  tabs: { cases: 'Affaires', achievements: 'Insignes', settings: 'Réglages' },
+  tabs: { cases: 'Affaires', campaigns: 'Campagnes', achievements: 'Insignes', settings: 'Réglages' },
   join: {
     title: 'Rejoindre une salle',
     code: 'CODE',
@@ -1642,6 +1650,10 @@ const fr: Strings = {
     locked: 'Résolvez d’abord le chapitre {n}',
     progress: '{n} chapitres sur {m}',
     dossierHint: 'Chaque chapitre résolu ajoute un indice sur lui.',
+    intro: 'Des affaires à jouer dans l’ordre, avec un méchant qui revient. Chaque chapitre résolu ajoute un indice à son dossier.',
+    play: 'Jouer le chapitre {n}',
+    chaptersAndDossier: 'Chapitres et dossier',
+    seasonNow: 'Spécial de saison · {until}',
     unknown: 'Indice à découvrir',
     next: 'Chapitre suivant',
     medal: 'Médaille de campagne',
@@ -2261,7 +2273,7 @@ const fr: Strings = {
 const pt: Strings = {
   brand: 'Murdercase',
   tagline: 'Casos de homicídio cooperativos. Cada telemóvel, um especialista.',
-  tabs: { cases: 'Casos', achievements: 'Insígnias', settings: 'Definições' },
+  tabs: { cases: 'Casos', campaigns: 'Campanhas', achievements: 'Insígnias', settings: 'Definições' },
   join: {
     title: 'Entrar numa sala',
     code: 'CÓDIGO',
@@ -2394,6 +2406,10 @@ const pt: Strings = {
     locked: 'Resolve primeiro o capítulo {n}',
     progress: '{n} de {m} capítulos',
     dossierHint: 'Cada capítulo resolvido acrescenta uma pista sobre ele.',
+    intro: 'Casos para jogar por ordem, com um vilão que regressa. Cada capítulo resolvido acrescenta uma pista ao seu dossiê.',
+    play: 'Jogar o capítulo {n}',
+    chaptersAndDossier: 'Capítulos e dossiê',
+    seasonNow: 'Especial de época · {until}',
     unknown: 'Pista por descobrir',
     next: 'Capítulo seguinte',
     medal: 'Medalha de campanha',
@@ -3013,7 +3029,7 @@ const pt: Strings = {
 const it: Strings = {
   brand: 'Murdercase',
   tagline: 'Casi di omicidio cooperativi. Ogni telefono, uno specialista diverso.',
-  tabs: { cases: 'Casi', achievements: 'Distintivi', settings: 'Impostazioni' },
+  tabs: { cases: 'Casi', campaigns: 'Campagne', achievements: 'Distintivi', settings: 'Impostazioni' },
   join: {
     title: 'Entra in una stanza',
     code: 'CODICE',
@@ -3146,6 +3162,10 @@ const it: Strings = {
     locked: 'Risolvi prima il capitolo {n}',
     progress: '{n} capitoli su {m}',
     dossierHint: 'Ogni capitolo risolto aggiunge un indizio su di lui.',
+    intro: 'Casi da giocare in ordine, con un cattivo che ritorna. Ogni capitolo risolto aggiunge un indizio al suo fascicolo.',
+    play: 'Gioca il capitolo {n}',
+    chaptersAndDossier: 'Capitoli e fascicolo',
+    seasonNow: 'Speciale di stagione · {until}',
     unknown: 'Indizio da scoprire',
     next: 'Capitolo successivo',
     medal: 'Medaglia della campagna',
@@ -3765,7 +3785,7 @@ const it: Strings = {
 const de: Strings = {
   brand: 'Murdercase',
   tagline: 'Mordfälle im Team. Jedes Handy, ein anderer Spezialist.',
-  tabs: { cases: 'Fälle', achievements: 'Abzeichen', settings: 'Einstellungen' },
+  tabs: { cases: 'Fälle', campaigns: 'Kampagnen', achievements: 'Abzeichen', settings: 'Einstellungen' },
   join: {
     title: 'Einem Raum beitreten',
     code: 'CODE',
@@ -3898,6 +3918,10 @@ const de: Strings = {
     locked: 'Löse zuerst Kapitel {n}',
     progress: '{n} von {m} Kapiteln',
     dossierHint: 'Jedes gelöste Kapitel fügt einen Hinweis über ihn hinzu.',
+    intro: 'Fälle, die der Reihe nach gespielt werden, mit einem wiederkehrenden Schurken. Jedes gelöste Kapitel fügt seiner Akte einen Hinweis hinzu.',
+    play: 'Kapitel {n} spielen',
+    chaptersAndDossier: 'Kapitel und Akte',
+    seasonNow: 'Saison-Spezial · {until}',
     unknown: 'Noch unbekannter Hinweis',
     next: 'Nächstes Kapitel',
     medal: 'Kampagnenmedaille',

@@ -569,7 +569,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
         {!tv && (
           <div className="result-actions">
             {nextChId && r.solved && (
-              <button className="btn btn-primary btn-block" data-act="next-chapter" onClick={() => navigate(`/?open=${nextChId}`)}>
+              <button className="btn btn-primary btn-block" data-act="next-chapter" onClick={() => navigate(`/?tab=campaigns&open=${nextChId}`)}>
                 📕 {s.campaign.next}
               </button>
             )}

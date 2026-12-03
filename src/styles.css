@@ -4012,6 +4012,228 @@ body.with-notes-fab::after {
   color: var(--ink-dim);
 }
 
+/* ---------- Pestaña «Campañas»: cada campaña, una caja con su color, la línea de capítulos y el siguiente ---------- */
+.campaigns-intro {
+  margin: 6px 2px 14px;
+  color: var(--ink-dim);
+  font-size: 0.92rem;
+}
+.campaign,
+.campaign.special {
+  border: 1px solid color-mix(in srgb, var(--camp, #c39a5c) 55%, var(--line));
+  border-left: 6px solid var(--camp, #c39a5c);
+  background:
+    radial-gradient(120% 90% at 100% 0, color-mix(in srgb, var(--camp, #c39a5c) 18%, transparent), transparent 60%),
+    linear-gradient(180deg, #16181d, var(--panel));
+}
+.campaign.closed {
+  border-style: dashed;
+  border-left-style: solid;
+  border-color: var(--line);
+  border-left-color: color-mix(in srgb, var(--camp, #c39a5c) 40%, var(--line));
+  background: linear-gradient(180deg, #15161a, var(--panel));
+}
+.campaign-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.campaign-cover {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  background: color-mix(in srgb, var(--camp, #c39a5c) 22%, var(--bg-2));
+  border: 1px solid color-mix(in srgb, var(--camp, #c39a5c) 60%, transparent);
+  box-shadow: inset 0 0 0 3px #0004;
+}
+.campaign.closed .campaign-cover {
+  filter: grayscale(0.7);
+  opacity: 0.75;
+}
+.campaign-head {
+  min-width: 0;
+}
+.campaign-head h2 {
+  margin: 0;
+  font-size: 1.65rem;
+}
+.campaign-head .season-line {
+  margin: 2px 0 0;
+}
+.campaign-pitch {
+  margin: 10px 0 14px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.chapter-track ol {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.chapter-track ol::before,
+.chapter-track ol::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  right: 20px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.chapter-track ol::after {
+  right: auto;
+  width: calc((100% - 40px) * var(--p, 0));
+  background: var(--camp, #c39a5c);
+}
+.chapter-track li {
+  position: relative;
+  z-index: 1;
+}
+.track-node {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  line-height: 1;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.track-node.solved {
+  background: var(--camp, #c39a5c);
+  border-color: var(--camp, #c39a5c);
+  color: #111;
+}
+.track-node.open {
+  background: var(--bg-2);
+  border-color: var(--camp, #c39a5c);
+  color: var(--ink);
+}
+.track-node.next {
+  border-color: var(--tape);
+  color: var(--tape);
+  animation: node-pulse 2.2s ease-in-out infinite;
+}
+.track-node.locked {
+  border-style: dashed;
+  cursor: default;
+}
+@keyframes node-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #f2c23066;
+  }
+  50% {
+    box-shadow: 0 0 0 7px #f2c23000;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-node.next {
+    animation: none;
+    box-shadow: 0 0 0 4px #f2c23040;
+  }
+}
+.campaign-next {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 14px;
+}
+.campaign-next .cn-kicker {
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+}
+.campaign-next .cn-title {
+  font-size: 1.35rem;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+}
+.campaign-next .cn-meta {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0;
+}
+.campaign-done {
+  margin: 0 0 6px;
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: #e8c860;
+}
+.campaign .dossier {
+  margin-top: 8px;
+}
+.dossier ol.chapters {
+  margin: 8px 0 4px;
+  padding: 0;
+  font-size: inherit;
+}
+.dossier-h {
+  margin: 14px 0 2px;
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: var(--tape);
+}
+.season-banner {
+  width: 100%;
+  min-height: 60px;
+  margin: 14px 0 4px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--camp, #c39a5c) 55%, var(--line));
+  border-left: 6px solid var(--camp, #c39a5c);
+  background:
+    radial-gradient(120% 120% at 100% 0, color-mix(in srgb, var(--camp, #c39a5c) 20%, transparent), transparent 60%),
+    var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sb-emoji {
+  font-size: 1.8rem;
+}
+.sb-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.sb-main b {
+  font-family: var(--font-head);
+  font-weight: normal;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+}
+.sb-main .small {
+  color: #e8c860;
+}
+.sb-go {
+  font-size: 1.8rem;
+  line-height: 1;
+  color: var(--ink-dim);
+}
+
 /* ---------- Luz ultravioleta y tarjetas en 3D (fase 12) ---------- */
 .uv-btn.on {
   background: #3b2a7a;

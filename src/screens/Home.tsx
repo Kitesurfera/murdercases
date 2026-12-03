@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CATALOG_REFS, UPCOMING, buildCase } from '../game/catalog';
-import { CAMPAIGNS, campaignOpen, chapterStatuses, seasonInfo, type CampaignDef, type ChapterStatus } from '../game/campaign';
+import { CAMPAIGNS, CHAPTER_IDS, campaignOpen, chapterStatuses, seasonInfo, type CampaignDef, type ChapterStatus } from '../game/campaign';
 import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
 import { useT, formatDuration, campaignText, formatDay } from '../i18n';
 import { today } from '../lib/today';
@@ -19,7 +19,9 @@ import { ensureCaseLang } from '../lib/caseDicts';
 import { isTablet } from '../lib/tvDevice';
 import { ScreenChoice, setScreenUse } from '../ui/ScreenChoice';
 
-type Tab = 'cases' | 'achievements' | 'settings';
+type Tab = 'cases' | 'campaigns' | 'achievements' | 'settings';
+const TABS: Tab[] = ['cases', 'campaigns', 'achievements', 'settings'];
+const TAB_ICON: Record<Tab, string> = { cases: '📁', campaigns: '🗃️', achievements: '🎖️', settings: '⚙️' };
 
 export function Home() {
   const path = usePath();
@@ -38,13 +40,14 @@ export function Home() {
       <main className="page">
         <NoDbWarning />
         {tab === 'cases' && <CasesTab />}
+        {tab === 'campaigns' && <CampaignsTab />}
         {tab === 'achievements' && <AchievementsTab />}
         {tab === 'settings' && <SettingsTab />}
       </main>
       <nav className="tabbar">
-        {(['cases', 'achievements', 'settings'] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
-            <span className="tab-ico">{t === 'cases' ? '📁' : t === 'achievements' ? '🎖️' : '⚙️'}</span>
+        {TABS.map((t) => (
+          <button key={t} className={tab === t ? 'active' : ''} data-tab={t} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
+            <span className="tab-ico">{TAB_ICON[t]}</span>
             <span>{s.tabs[t]}</span>
           </button>
         ))}
@@ -182,38 +185,17 @@ function CasesTab() {
     }
     return out;
   }, [badges, assigned, lang]);
-  // Campañas: primero las especiales que están en temporada, luego las normales y al final las especiales cerradas.
-  const day = today();
-  const dayKey = day.toDateString();
-  const campaigns = useMemo(() => {
-    const solvedIds = new Set(badges.map((b) => b.caseRef.id));
-    const rank = (d: CampaignDef) => (d.season ? (campaignOpen(d, day) ? 0 : 2) : 1);
-    return [...CAMPAIGNS]
-      .sort((a, b) => rank(a) - rank(b))
-      .map((def) => {
-        const st = chapterStatuses(def, solvedIds);
-        const items: ListItem[] = def.chapters.map((id, i) => ({
-          ref: { id },
-          c: buildCase({ id }, lang)!,
-          solved: st[i] === 'solved',
-          isNew: false,
-          chapter: i + 1,
-          status: st[i],
-          campaign: def,
-        }));
-        return { def, items: items.filter((it) => it.c) };
-      });
-  }, [badges, lang, dayKey]);
-  const chapters = useMemo(() => campaigns.flatMap((x) => x.items), [campaigns]);
 
+  // ?open=<id> abre la ficha de un caso; los capítulos de campaña se abren en su pestaña.
   const path = usePath();
   useEffect(() => {
     const id = query(path).get('open');
     if (!id) return;
-    const it = items.find((i) => i.ref.id === id) ?? chapters.find((i) => i.ref.id === id);
+    if (CHAPTER_IDS.has(id)) return navigate(`/?tab=campaigns&open=${id}`, true);
+    const it = items.find((i) => i.ref.id === id);
     if (it) setOpen(it);
     navigate('/', true);
-  }, [path, items, chapters]);
+  }, [path, items]);
 
   const shown = items.filter((i) => !filter || i.c.difficulty === filter);
   const upcoming = UPCOMING.filter((u) => !filter || u.difficulty === filter);
@@ -223,9 +205,7 @@ function CasesTab() {
       <OfflineBanner />
       <ResumeBanner />
       <JoinBox />
-      {campaigns.map(({ def, items }) => (
-        <CampaignBlock key={def.id} def={def} chapters={items} onOpen={setOpen} />
-      ))}
+      <SeasonBanner />
       <div className="chips" role="tablist">
         {([0, 1, 2, 3, 4] as const).map((d) => (
           <button key={d} role="tab" aria-selected={filter === d} className={`chip ${filter === d ? 'active' : ''}`} onClick={() => setFilter(d)}>
@@ -288,64 +268,191 @@ function CasesTab() {
   );
 }
 
-/** Una campaña: capítulos en orden (cada uno abre el siguiente) y el expediente del villano, que crece con cada uno.
+/** Campañas: primero las especiales que están en temporada, luego las normales y al final las especiales cerradas. */
+function useCampaigns() {
+  const { lang } = useT();
+  const { badges } = useLocal();
+  const dayKey = today().toDateString();
+  return useMemo(() => {
+    const day = today();
+    const solvedIds = new Set(badges.map((b) => b.caseRef.id));
+    const rank = (d: CampaignDef) => (d.season ? (campaignOpen(d, day) ? 0 : 2) : 1);
+    return [...CAMPAIGNS]
+      .sort((a, b) => rank(a) - rank(b))
+      .map((def) => {
+        const st = chapterStatuses(def, solvedIds);
+        const items: ListItem[] = def.chapters.map((id, i) => ({
+          ref: { id },
+          c: buildCase({ id }, lang)!,
+          solved: st[i] === 'solved',
+          isNew: false,
+          chapter: i + 1,
+          status: st[i],
+          campaign: def,
+        }));
+        return { def, items: items.filter((it) => it.c) };
+      });
+  }, [badges, lang, dayKey]);
+}
+
+/** Color de cada campaña (lomo de la caja, chapa de los capítulos) y la tinta que se lee encima. */
+const CAMPAIGN_COLOR: Record<string, string> = {
+  belenista: '#d9b33a',
+  cupido: '#e0628f',
+  relojero: '#c39a5c',
+  europa: '#4aa391',
+  barcelona: '#e05a4a',
+};
+const campColor = (def: CampaignDef) => ({ ['--camp' as string]: CAMPAIGN_COLOR[def.id] ?? '#c39a5c' }) as CSSProperties;
+
+/** En «Casos», una sola línea para la campaña especial que esté en temporada: lleva a la pestaña de campañas. */
+function SeasonBanner() {
+  const { s, f, lang } = useT();
+  const day = today();
+  const def = CAMPAIGNS.find((d) => d.season && campaignOpen(d, day));
+  if (!def) return null;
+  const info = seasonInfo(def.season!, day);
+  const until = info.days === 0 ? s.campaign.lastDay : f(s.campaign.until, { date: formatDay(info.date, lang) });
+  return (
+    <button className="season-banner" data-act="season-banner" data-campaign={def.id} style={campColor(def)} onClick={() => navigate('/?tab=campaigns')}>
+      <span className="sb-emoji" aria-hidden>
+        {def.emoji}
+      </span>
+      <span className="sb-main">
+        <b>{campaignText(s, def.id).name}</b>
+        <span className="small">{f(s.campaign.seasonNow, { until })}</span>
+      </span>
+      <span className="sb-go" aria-hidden>
+        ›
+      </span>
+    </button>
+  );
+}
+
+function CampaignsTab() {
+  const { s } = useT();
+  const campaigns = useCampaigns();
+  const [open, setOpen] = useState<ListItem | null>(null);
+  const path = usePath();
+  useEffect(() => {
+    const id = query(path).get('open');
+    if (!id) return;
+    const it = campaigns.flatMap((x) => x.items).find((i) => i.ref.id === id);
+    if (it) setOpen(it);
+    navigate('/?tab=campaigns', true);
+  }, [path, campaigns]);
+  return (
+    <>
+      <OfflineBanner />
+      <p className="campaigns-intro">{s.campaign.intro}</p>
+      {campaigns.map(({ def, items }) => (
+        <CampaignCard key={def.id} def={def} chapters={items} onOpen={setOpen} />
+      ))}
+      <CaseSheet item={open} onClose={() => setOpen(null)} />
+    </>
+  );
+}
+
+/** Una campaña como una caja de pruebas: portada, la línea de capítulos (cada uno abre el siguiente) y un botón
+ *  para jugar el que toca. La lista de capítulos y el expediente del villano, plegados.
  *  Las especiales solo se juegan en su temporada: fuera de ella se ven cerradas, con la cuenta atrás. */
-function CampaignBlock({ def, chapters, onOpen }: { def: CampaignDef; chapters: ListItem[]; onOpen: (it: ListItem) => void }) {
+function CampaignCard({ def, chapters, onOpen }: { def: CampaignDef; chapters: ListItem[]; onOpen: (it: ListItem) => void }) {
   const { s, f } = useT();
   const txt = campaignText(s, def.id);
   const done = chapters.filter((c) => c.solved).length;
   const m = chapters.length;
   const season = def.season ? seasonInfo(def.season, today()) : null;
   const closed = !!season && !season.open;
+  const next = chapters.find((c) => c.status === 'open');
+  const label = (it: ListItem) =>
+    `${f(s.campaign.chapter, { n: it.chapter! })}: ${it.c.title} · ${it.solved ? s.cases.solved : it.status === 'locked' ? f(s.campaign.locked, { n: it.chapter! - 1 }) : s.diff[it.c.difficulty]}`;
   return (
-    <section className={`campaign ${def.season ? 'special' : ''} ${closed ? 'closed' : ''}`} data-campaign={def.id} data-season={season ? (season.open ? 'open' : 'closed') : undefined}>
-      <div className="campaign-head">
-        <span className="campaign-kicker">
-          {def.emoji} {def.season ? s.campaign.special : s.campaign.title}
+    <section
+      className={`campaign ${def.season ? 'special' : ''} ${closed ? 'closed' : ''}`}
+      style={campColor(def)}
+      data-campaign={def.id}
+      data-season={season ? (season.open ? 'open' : 'closed') : undefined}
+    >
+      <div className="campaign-top">
+        <span className="campaign-cover" aria-hidden>
+          {def.emoji}
         </span>
-        <h2>{txt.name}</h2>
-        <p>{txt.pitch}</p>
-        {season && <SeasonLine info={season} />}
-        {(!closed || done > 0) && (
-          <div className="campaign-progress">
-            <div className="progress">
-              <i style={{ width: `${(done / m) * 100}%` }} />
-            </div>
-            <span>{f(s.campaign.progress, { n: done, m })}</span>
-          </div>
-        )}
+        <div className="campaign-head">
+          <span className="campaign-kicker">{def.season ? s.campaign.special : s.campaign.title}</span>
+          <h2>{txt.name}</h2>
+          {season && <SeasonLine info={season} />}
+        </div>
       </div>
+      <p className="campaign-pitch">{txt.pitch}</p>
       {!closed && (
-        <ol className="chapters">
-          {chapters.map((it) => {
-            const locked = it.status === 'locked';
-            return (
+        <div className="chapter-track" style={{ ['--p' as string]: m > 1 ? Math.min(done, m - 1) / (m - 1) : 1 } as CSSProperties}>
+          <ol>
+            {chapters.map((it) => (
               <li key={it.ref.id}>
-                <button className={`chapter ${it.status}`} data-chapter={it.chapter} data-case={it.ref.id} disabled={locked} onClick={() => onOpen(it)}>
-                  <span className="chapter-n">{it.chapter}</span>
-                  <span className="chapter-emoji" aria-hidden>
-                    {locked ? '🔒' : it.c.emoji}
-                  </span>
-                  <span className="chapter-main">
-                    <b>{it.c.title}</b>
-                    <span className="small">
-                      {locked ? f(s.campaign.locked, { n: it.chapter! - 1 }) : `${s.diff[it.c.difficulty]} · ⏱ ${f(s.cases.minutes, { n: it.c.minutes })}`}
-                    </span>
-                  </span>
-                  {it.solved && <span className="tag tag-solved">✔</span>}
+                <button
+                  className={`track-node ${it.status}${it === next ? ' next' : ''}`}
+                  data-node={it.chapter}
+                  disabled={it.status === 'locked'}
+                  aria-label={label(it)}
+                  title={label(it)}
+                  onClick={() => onOpen(it)}
+                >
+                  {it.solved ? '✔' : it.chapter}
                 </button>
               </li>
-            );
-          })}
-        </ol>
+            ))}
+          </ol>
+          <span className="sr-only">{f(s.campaign.progress, { n: done, m })}</span>
+        </div>
       )}
+      {!closed && next && (
+        <button className="btn btn-primary btn-block campaign-next" data-act="campaign-next" data-case={next.ref.id} onClick={() => onOpen(next)}>
+          <span className="cn-kicker">
+            {done ? '▶' : '🚨'} {f(s.campaign.play, { n: next.chapter! })}
+          </span>
+          <span className="cn-title">
+            {next.c.emoji} {next.c.title}
+          </span>
+          <span className="cn-meta">
+            {s.diff[next.c.difficulty]} · ⏱ {f(s.cases.minutes, { n: next.c.minutes })}
+          </span>
+        </button>
+      )}
+      {!closed && !next && done === m && <p className="campaign-done">🏅 {txt.done}</p>}
       {(!closed || done > 0) && (
         <details className="dossier">
           <summary>
-            {def.emoji} {txt.dossier} · {done}/{m}
+            📂 {s.campaign.chaptersAndDossier} · {done}/{m}
           </summary>
+          {!closed && (
+            <ol className="chapters">
+              {chapters.map((it) => {
+                const locked = it.status === 'locked';
+                return (
+                  <li key={it.ref.id}>
+                    <button className={`chapter ${it.status}`} data-chapter={it.chapter} data-case={it.ref.id} disabled={locked} onClick={() => onOpen(it)}>
+                      <span className="chapter-n">{it.chapter}</span>
+                      <span className="chapter-emoji" aria-hidden>
+                        {locked ? '🔒' : it.c.emoji}
+                      </span>
+                      <span className="chapter-main">
+                        <b>{it.c.title}</b>
+                        <span className="small">
+                          {locked ? f(s.campaign.locked, { n: it.chapter! - 1 }) : `${s.diff[it.c.difficulty]} · ⏱ ${f(s.cases.minutes, { n: it.c.minutes })}`}
+                        </span>
+                      </span>
+                      {it.solved && <span className="tag tag-solved">✔</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <p className="dossier-h">
+            {def.emoji} {txt.dossier}
+          </p>
           <p className="muted small">{s.campaign.dossierHint}</p>
-          <ol>
+          <ol className="dossier-list">
             {chapters.map((it) => (
               <li key={it.ref.id} className={it.solved ? '' : 'muted'}>
                 {it.solved ? it.c.campaign!.dossier : `❔ ${s.campaign.unknown}`}

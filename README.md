@@ -105,7 +105,8 @@ Además de los casos generados, hay trece casos con historia propia. Cada uno ti
 
 Las campañas son casos que se juegan en orden, con un villano que se repite. Cada capítulo es un caso completo, con su culpable, pero al resolverlo se añade una pista al **expediente del villano**. En el último capítulo el archivista tiene el expediente entero y el equipo lo cruza con los sospechosos para descubrir quién es.
 
-- Cada campaña tiene su bloque en la pestaña **Casos**, con el expediente desplegable. Los capítulos no salen en la lista normal.
+- Las campañas tienen su propia pestaña, **🗃️ Campañas**, para que la lista de **Casos** empiece por los casos sueltos (el primero se ve sin deslizar). Los capítulos no salen en la lista de casos.
+- Cada campaña es una caja con su color: portada, la **línea de capítulos** (como un mapa de metro: los resueltos con ✔, el que toca latiendo y los cerrados con borde discontinuo; se tocan para abrir la ficha) y un botón grande para **jugar el capítulo que toca**. La lista de capítulos y el expediente del villano van plegados en **Capítulos y expediente**.
 - Un capítulo se abre al resolver el anterior. Cuenta lo resuelto en el móvil que abre la sala (o en su cuenta).
 - Al terminar un capítulo, la pantalla de resultado enseña la pista nueva y el botón **Siguiente capítulo**. **Logros** tiene una medalla por campaña.
 - Todas están en los seis idiomas.
@@ -148,7 +149,7 @@ La Exposición Internacional llena Barcelona de dinero, y una timba clandestina 
 
 ### Campañas especiales de temporada
 
-Solo se juegan en sus fechas, como un evento que vuelve cada año. En temporada salen las primeras, destacadas, con «Solo hasta el 7 de enero». Fuera de ella se ven cerradas al final de la lista, con la cuenta atrás («Vuelve el 1 de diciembre · Faltan 266 días»), y la ficha de cada capítulo dice cuándo vuelve en vez de dejar abrir sala. Lo resuelto se guarda de un año a otro. La fecha es la del aparato.
+Solo se juegan en sus fechas, como un evento que vuelve cada año. En temporada salen las primeras en **Campañas**, con «Solo hasta el 7 de enero», y **Casos** muestra un aviso de una línea que lleva a ellas. Fuera de ella se ven cerradas al final de la lista, con la cuenta atrás («Vuelve el 1 de diciembre · Faltan 266 días»), y la ficha de cada capítulo dice cuándo vuelve en vez de dejar abrir sala. Lo resuelto se guarda de un año a otro. La fecha es la del aparato.
 
 **«El Belenista»**: Navidad y Reyes, del 1 de diciembre al 7 de enero. En cada crimen aparece una figura del belén: alguien envía crímenes envueltos para regalo, firmados «tu Amigo Invisible».
 
@@ -558,3 +559,4 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales, método «disparo» en los casos generados | ✅ |
 | 17 | Balística en los casos escritos con disparos, seis idiomas | ✅ |
 | — | Mejoras: botón de notas redondo, qué abre cada tarea bloqueada, pestaña «Pistas», sala de espera compacta con el QR a la vista, móvil en horizontal, «Quién hace qué» y título entero en la tele | ✅ |
+| — | Casos y campañas en pestañas distintas: la línea de capítulos, el siguiente capítulo en un botón y el aviso de temporada | ✅ |

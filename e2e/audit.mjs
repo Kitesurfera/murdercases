@@ -160,6 +160,11 @@ try {
     await page.goto(BASE);
     await page.locator('.folder').first().waitFor();
     await check(page, vp, '01-inicio');
+    await page.goto(`${BASE}/?tab=campaigns`);
+    await page.locator('.campaign .track-node').first().waitFor();
+    await check(page, vp, '01b-campanas');
+    await page.locator('.campaign .dossier summary').first().click();
+    await check(page, vp, '01c-campana-abierta');
     await page.goto(`${BASE}/?tab=achievements`);
     await check(page, vp, '02-logros');
     await page.goto(`${BASE}/?tab=settings`);
