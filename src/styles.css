@@ -6763,3 +6763,20 @@ ol.tv-cast-rows {
 .tv-screen.lite .tv-op-rain {
   display: none;
 }
+
+/* Votación en equipo (ajuste): los votos se ven en directo; el que va ganando se marca sin el rojo del final. */
+.tv-vote.team.open .tv-vote-col.lead {
+  border-color: var(--tape);
+  background: #f2c94c14;
+}
+.tv-vote.team.open .tv-vote-col.lead .tv-vote-n {
+  color: var(--tape);
+}
+.vote-mode-hint {
+  display: block;
+  margin-top: 4px;
+  font-style: italic;
+}
+.vote-tally.live .vote-result {
+  color: var(--tape);
+}

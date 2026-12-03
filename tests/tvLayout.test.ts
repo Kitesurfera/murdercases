@@ -136,7 +136,8 @@ describe('enviar a la tele (sin servidor)', () => {
   });
 });
 
-import { redactVote, voteOnTv, voteTally, VOTE_SHOW_MS, voters } from '../src/game/vote';
+import { VOTE_SHOW_MS, isTeamVote, redactVote, voteOnTv, voteTally, voters } from '../src/game/vote';
+import { sanitizeData } from '../src/game/account';
 import { openingScenes } from '../src/screens/TvOpening';
 import { finaleScenes } from '../src/screens/TvFinale';
 
@@ -181,6 +182,22 @@ describe('Tele 3 (sin servidor)', () => {
     expect(s.vote!.ballots).toEqual({ a: 'x', b: 'y' });
     const shown = base({ vote: { at: 0, by: 'a', ballots: { a: 'x', b: 'y' }, revealedAt: 5 } });
     expect(redactVote(shown, 'a').vote!.ballots).toEqual({ a: 'x', b: 'y' });
+  });
+
+  it('en la votación en equipo no hay sobres: todos ven todos los votos desde el principio', () => {
+    const s = base({ vote: { at: 0, by: 'a', mode: 'team', ballots: { a: 'x', b: 'y' } } });
+    expect(isTeamVote(s.vote)).toBe(true);
+    expect(isTeamVote(base({ vote: { at: 0, by: 'a', ballots: {} } }).vote)).toBe(false);
+    expect(redactVote(s, 'a').vote!.ballots).toEqual({ a: 'x', b: 'y' });
+    expect(redactVote(s).vote!.ballots).toEqual({ a: 'x', b: 'y' });
+  });
+
+  it('el ajuste de votación se guarda en la cuenta (secreta si no es «team»)', () => {
+    const d = (voteMode: unknown) => sanitizeData({ profile: { name: 'Ana', lang: 'es', voteMode }, badges: [], assigned: [] })!.profile.voteMode;
+    expect(d('team')).toBe('team');
+    expect(d('secret')).toBe('secret');
+    expect(d(undefined)).toBe('secret');
+    expect(d('<script>')).toBe('secret');
   });
 
   it('votan los que están conectados (o ya votaron); la tele enseña el resultado un minuto', () => {

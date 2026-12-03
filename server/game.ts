@@ -319,8 +319,8 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
         case 'open':
           // Una votación abierta no se reinicia; una ya revelada se sustituye por otra nueva.
           if (v && !v.revealedAt) return { state: prev, dirty: false };
-          s.vote = { at: now, by: playerId, ballots: {} };
-          pushLog(s, { at: now, kind: 'vote', by: playerId });
+          s.vote = { at: now, by: playerId, ...(action.mode === 'team' ? { mode: 'team' as const } : {}), ballots: {} };
+          pushLog(s, { at: now, kind: 'vote', by: playerId, ...(s.vote.mode ? { team: true } : {}) });
           break;
         case 'cast': {
           if (!v || v.revealedAt) return fail('wrong-phase');
@@ -329,7 +329,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
           v.ballots[playerId] = action.suspectId;
           if (allVoted(s, v, now)) {
             v.revealedAt = now;
-            pushLog(s, { at: now, kind: 'reveal', by: playerId });
+            pushLog(s, { at: now, kind: 'reveal', by: playerId, ...(v.mode ? { team: true } : {}) });
           }
           break;
         }
@@ -337,7 +337,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
           if (!v || v.revealedAt) return { state: prev, dirty: false };
           if (!Object.keys(v.ballots).length) return fail('no-votes');
           v.revealedAt = now;
-          pushLog(s, { at: now, kind: 'reveal', by: playerId });
+          pushLog(s, { at: now, kind: 'reveal', by: playerId, ...(v.mode ? { team: true } : {}) });
           break;
         case 'close':
           if (!v) return { state: prev, dirty: false };

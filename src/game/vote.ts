@@ -1,5 +1,5 @@
-// Votación secreta antes de acusar (Tele 3), sin React para poder probarla: quién puede votar, el recuento
-// y lo que el servidor deja ver de los votos antes de revelarlos.
+// Votación antes de acusar (Tele 3), sin React para poder probarla: quién puede votar, el recuento y lo que
+// el servidor deja ver de los votos antes de revelarlos (en la secreta; en la de equipo se ve todo en directo).
 import type { Person, RoomState, Vote } from './types.js';
 
 /** Vota quien está en la sala y ha dado señales hace poco (un móvil apagado no bloquea la votación). */
@@ -30,10 +30,13 @@ export function voteTally(suspects: Person[], v: Vote): { rows: TallyRow[]; lead
   return { rows, leaders, top };
 }
 
-/** Lo que ve cada móvil: antes de revelar, los votos ajenos solo dicen «ha votado». */
+/** ¿Votación en equipo (votos a la vista en directo)? Si no, es secreta. */
+export const isTeamVote = (v: Vote | undefined) => v?.mode === 'team';
+
+/** Lo que ve cada móvil: en la secreta, antes de revelar, los votos ajenos solo dicen «ha votado». */
 export function redactVote(s: RoomState, viewer?: string): RoomState {
   const v = s.vote;
-  if (!v || v.revealedAt) return s;
+  if (!v || v.revealedAt || isTeamVote(v)) return s;
   const ballots: Record<string, string> = {};
   for (const [p, sus] of Object.entries(v.ballots)) ballots[p] = p === viewer ? sus : '';
   return { ...s, vote: { ...v, ballots } };

@@ -170,6 +170,42 @@ try {
     await ipadCtx.close();
   }
 
+  // 3b. Votación en equipo (Ajustes): sin sobres, los votos se ven en directo en los móviles y en la tele.
+  await ana.locator('[data-act="vote-result"]').click();
+  await ana.locator('.vote-body [data-act="vote-close"]').click();
+  await tv.locator('.tv-vote').waitFor({ state: 'detached', timeout: 6000 });
+  await ana.goto(`${BASE}/`);
+  await tab(ana, 'Ajustes');
+  await ana.locator('[data-setting="vote-mode"]').scrollIntoViewIfNeeded();
+  assert((await ana.locator('[data-act="vote-mode-secret"]').getAttribute('aria-pressed')) === 'true', 'por defecto, secreta');
+  await ana.locator('[data-act="vote-mode-team"]').click();
+  await ana.locator('[data-act="vote-mode-team"][aria-pressed="true"]').waitFor();
+  await shot(ana, 'ajustes-votacion');
+  await ana.goto(`${BASE}/room/${code}`);
+  await ana.locator('.play-head').waitFor();
+  await tab(ana, 'Acusar');
+  await ana.locator('[data-vote-panel="none"][data-mode="team"]').waitFor();
+  await ana.locator('[data-act="vote-open"]').click();
+  await tv.locator('.tv-vote[data-tv-vote="open"][data-mode="team"]').waitFor({ timeout: 6000 });
+  await bea.locator('.vote-banner[data-vote="open"][data-mode="team"]').waitFor({ timeout: 6000 });
+  await bea.locator('[data-act="vote"]').click();
+  await bea.locator(`[data-ballot="${innocent.id}"]`).click();
+  // Sin sobres: Ana (y la tele) ven ya a quién ha votado Bea, antes de terminar.
+  assert((await get(code, A)).vote.ballots[B] === innocent.id, 'en equipo, el voto de Bea se ve en directo');
+  await tv.locator(`.tv-vote-col.lead[data-suspect="${innocent.id}"][data-votes="1"] .tv-vote-chip`, { hasText: 'Bea' }).waitFor({ timeout: 6000 });
+  assert((await tv.locator('.tv-vote-count').textContent()) === '1/2', 'en equipo también cuenta quién falta');
+  await bea.locator('.vote-body[data-mode="team"] [data-tally="live"] li.lead[data-votes="1"]').waitFor();
+  await bea.locator('[data-waiting="1"]', { hasText: 'Ana' }).waitFor();
+  await shot(bea, 'movil-votar-equipo');
+  await tv.waitForTimeout(800);
+  await shot(tv, 'votacion-equipo');
+  // Bea termina antes de que vote Ana: «Dar el resultado ya».
+  await bea.locator('[data-act="vote-reveal"]', { hasText: 'Dar el resultado ya' }).click();
+  await tv.locator('.tv-vote[data-tv-vote="revealed"][data-mode="team"] .tv-vote-result', { hasText: innocent.name }).waitFor({ timeout: 6000 });
+  const teamLog = (await get(code, A)).log.slice(-2);
+  assert(teamLog[0].kind === 'vote' && teamLog[0].team && teamLog[1].kind === 'reveal' && teamLog[1].team, 'la radio sabe que fue en equipo');
+  await bea.locator('.sheet .icon-btn').click();
+
   // 4. La acusación: la tele hace la reconstrucción y el sello cae sobre el culpable.
   await post({ code, playerId: A, action: { type: 'accuse', suspectId: c.solution.suspectId, methodId: c.solution.methodId, motiveId: c.solution.motiveId } });
   await tv.locator('.tv-recon[data-recon="title"]').waitFor({ timeout: 6000 });
@@ -247,7 +283,7 @@ try {
 
   assert(!errors.length, `sin errores en las páginas: ${errors.join(' | ')}`);
   console.log(
-    `OK: apertura (título, parte, víctima, ${c.suspects.length} sospechosos, equipo; se salta y no se repite), votación secreta (voto oculto hasta revelar, cambio de voto, sobres abiertos solos), reconstrucción con el sello sobre el culpable, puntuaciones en la tele y cartel de 1080×1620.`,
+    `OK: apertura (título, parte, víctima, ${c.suspects.length} sospechosos, equipo; se salta y no se repite), votación secreta (voto oculto hasta revelar, cambio de voto, sobres abiertos solos), votación en equipo desde Ajustes (votos en directo, resultado ya), reconstrucción con el sello sobre el culpable, puntuaciones en la tele y cartel de 1080×1620.`,
   );
   if (path) writeFileSync(`${SHOTS}ok.txt`, 'ok');
 } finally {

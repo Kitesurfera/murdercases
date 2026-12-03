@@ -413,4 +413,27 @@ describe('votación secreta (Tele 3)', () => {
     expect(acc.state!.phase).toBe('ended');
     expect(acc.state!.vote).toBeUndefined();
   });
+
+  it('en equipo (ajuste), los votos se ven en directo y al terminar dice el resultado', async () => {
+    const { A, B, code, c } = await room();
+    await post({ code, playerId: A, action: { type: 'start' } });
+    const opened = await post({ code, playerId: A, action: { type: 'vote', op: 'open', mode: 'team' } });
+    expect(opened.state!.vote).toMatchObject({ by: A, mode: 'team', ballots: {} });
+    expect(opened.state!.log.at(-1)).toMatchObject({ kind: 'vote', by: A, team: true });
+    const [s1, s2] = c.suspects;
+    await post({ code, playerId: B, action: { type: 'vote', op: 'cast', suspectId: s1.id } });
+    // Nada de sobres: Ana (y la tele) ven ya a quién ha votado Bea.
+    expect((await pollAs(code, A)).vote!.ballots).toEqual({ [B]: s1.id });
+    expect((await poll(code)).state!.vote!.ballots).toEqual({ [B]: s1.id });
+    expect((await pollAs(code, A)).vote!.revealedAt).toBeUndefined();
+    // «Dar el resultado ya» con un voto.
+    const done = await post({ code, playerId: A, action: { type: 'vote', op: 'reveal' } });
+    expect(done.state!.vote!.revealedAt).toBeGreaterThan(0);
+    expect(done.state!.log.at(-1)).toMatchObject({ kind: 'reveal', team: true });
+    // Una nueva, sin modo, vuelve a ser secreta.
+    await post({ code, playerId: B, action: { type: 'vote', op: 'open' } });
+    await post({ code, playerId: B, action: { type: 'vote', op: 'cast', suspectId: s2.id } });
+    expect((await pollAs(code, A)).vote!.ballots).toEqual({ [B]: '' });
+    expect((await pollAs(code, A)).vote!.mode).toBeUndefined();
+  });
 });

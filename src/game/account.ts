@@ -7,6 +7,8 @@ export interface Profile {
   lang: Lang;
   vibrate: boolean;
   sound: boolean;
+  /** Votación antes de acusar que abre este jugador: secreta (sin valor) o en equipo. */
+  voteMode?: 'secret' | 'team';
 }
 
 export interface BadgeEntry {
@@ -84,6 +86,7 @@ export function sanitizeData(x: unknown): SyncData | null {
     lang: (LANGS as readonly string[]).includes(p.lang as string) ? (p.lang as Lang) : 'es',
     vibrate: p.vibrate !== false,
     sound: p.sound !== false,
+    voteMode: p.voteMode === 'team' ? ('team' as const) : ('secret' as const),
     at: typeof p.at === 'number' ? p.at : 0,
   };
   const badges = (Array.isArray(x.badges) ? x.badges : [])

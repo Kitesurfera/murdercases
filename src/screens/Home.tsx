@@ -793,6 +793,18 @@ function SettingsTab() {
         </div>
       </section>
       {profile.sound && <AudioSettings />}
+      <section data-setting="vote-mode">
+        <h3>{s.settings.voteMode}</h3>
+        <div className="seg">
+          <button className={profile.voteMode !== 'team' ? 'active' : ''} data-act="vote-mode-secret" aria-pressed={profile.voteMode !== 'team'} onClick={() => local.setProfile({ voteMode: 'secret' })}>
+            ✉️ {s.settings.voteSecret}
+          </button>
+          <button className={profile.voteMode === 'team' ? 'active' : ''} data-act="vote-mode-team" aria-pressed={profile.voteMode === 'team'} onClick={() => local.setProfile({ voteMode: 'team' })}>
+            👥 {s.settings.voteTeam}
+          </button>
+        </div>
+        <p className="muted small">{s.settings.voteModeHint}</p>
+      </section>
       <section>
         <h3>{s.settings.server}</h3>
         <p className="muted">

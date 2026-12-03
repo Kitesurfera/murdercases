@@ -501,9 +501,9 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
     case 'cast':
       return fmt(s.radio.cast, { name, task: task?.title ?? '' });
     case 'vote':
-      return fmt(s.radio.vote, { name });
+      return fmt(e.team ? s.radio.voteTeam : s.radio.vote, { name });
     case 'reveal':
-      return s.radio.reveal;
+      return e.team ? s.radio.revealTeam : s.radio.reveal;
   }
 }
 

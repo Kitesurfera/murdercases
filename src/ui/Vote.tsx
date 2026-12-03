@@ -1,7 +1,8 @@
-// Votación secreta en el móvil (Tele 3): el aviso con «Votar», la hoja para votar en secreto y el
-// recuento cuando se abren los sobres. Con tele, la revelación se ve allí en grande.
+// Votación en el móvil (Tele 3): el aviso con «Votar», la hoja para votar y el recuento. Secreta (lo normal):
+// nadie ve los votos ajenos hasta abrir los sobres. En equipo (se elige en Ajustes): el recuento se ve en
+// directo mientras se vota. Con tele, el resultado se ve allí en grande.
 import { useEffect, useRef, useState } from 'react';
-import { voteTally, voters, votedCount } from '../game/vote';
+import { isTeamVote, voteTally, voters, votedCount } from '../game/vote';
 import type { Case, RoomState, Vote } from '../game/types';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
@@ -36,16 +37,17 @@ export function VoteBanner({ c, state, act, now }: { c: Case; state: RoomState; 
   if (!v || state.phase !== 'playing') return null;
   const mine = v.ballots[profile.playerId];
   const total = voters(state, now()).length;
+  const team = isTeamVote(v);
   return (
     <>
-      <div className={`vote-banner ${v.revealedAt ? 'revealed' : ''}`} data-vote={v.revealedAt ? 'revealed' : 'open'} role="status">
-        <span aria-hidden>🗳️</span>
-        <span>{v.revealedAt ? <b>{result}</b> : f(s.vote.banner, { n: votedCount(v), m: Math.max(total, votedCount(v)) })}</span>
+      <div className={`vote-banner ${v.revealedAt ? 'revealed' : ''}`} data-vote={v.revealedAt ? 'revealed' : 'open'} data-mode={team ? 'team' : 'secret'} role="status">
+        <span aria-hidden>{team ? '👥' : '🗳️'}</span>
+        <span>{v.revealedAt ? <b>{result}</b> : f(team ? s.vote.teamBanner : s.vote.banner, { n: votedCount(v), m: Math.max(total, votedCount(v)) })}</span>
         <button className="btn btn-ghost btn-sm" data-act={v.revealedAt ? 'vote-result' : 'vote'} onClick={() => setOpen(true)}>
           {v.revealedAt ? s.vote.seeResult : mine ? s.vote.change : s.vote.vote}
         </button>
       </div>
-      <Sheet open={open} onClose={() => setOpen(false)} title={`🗳️ ${s.vote.title}`}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={team ? `👥 ${s.vote.teamTitle}` : `🗳️ ${s.vote.title}`}>
         <VoteBody c={c} state={state} act={act} now={now} onDone={() => setOpen(false)} />
       </Sheet>
     </>
@@ -72,10 +74,12 @@ function VoteBody({ c, state, act, now, onDone }: { c: Case; state: RoomState; a
       </div>
     );
   const total = voters(state, now()).length;
+  const team = isTeamVote(v);
+  const waiting = voters(state, now()).filter((p) => v.ballots[p.id] === undefined);
   return (
-    <div className="vote-body">
+    <div className="vote-body" data-mode={team ? 'team' : 'secret'}>
       <p className="vote-q">{f(s.vote.question, { victim: c.victim.name })}</p>
-      <p className="muted small">{s.vote.pick}</p>
+      <p className="muted small">{team ? s.vote.teamPick : s.vote.pick}</p>
       <div className="pick-suspects vote-pick">
         {c.suspects.map((x) => (
           <button
@@ -94,21 +98,32 @@ function VoteBody({ c, state, act, now, onDone }: { c: Case; state: RoomState; a
       </div>
       {mine && (
         <p className="good small" data-mine={mine}>
-          ✉️ {f(s.vote.yours, { name: c.suspects.find((x) => x.id === mine)?.name ?? '?' })} · {s.vote.canChange}
+          {team ? '☝️' : '✉️'} {f(s.vote.yours, { name: c.suspects.find((x) => x.id === mine)?.name ?? '?' })} · {team ? s.vote.teamCanChange : s.vote.canChange}
         </p>
       )}
-      <ul className="vote-envelopes">
-        {state.players.map((p) => (
-          <li key={p.id} className={v.ballots[p.id] !== undefined ? 'sealed' : ''} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
-            <span aria-hidden>{v.ballots[p.id] !== undefined ? '✉️' : '…'}</span> {p.name}
-            <span className="sr-only"> · {v.ballots[p.id] !== undefined ? s.vote.sealed : s.vote.pending}</span>
-          </li>
-        ))}
-      </ul>
+      {team ? (
+        <>
+          {votedCount(v) > 0 && <VoteTally c={c} state={state} v={v} live />}
+          {waiting.length > 0 && (
+            <p className="muted small" data-waiting={waiting.length}>
+              ⏳ {f(s.vote.waiting, { names: waiting.map((p) => p.name).join(', ') })}
+            </p>
+          )}
+        </>
+      ) : (
+        <ul className="vote-envelopes">
+          {state.players.map((p) => (
+            <li key={p.id} className={v.ballots[p.id] !== undefined ? 'sealed' : ''} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
+              <span aria-hidden>{v.ballots[p.id] !== undefined ? '✉️' : '…'}</span> {p.name}
+              <span className="sr-only"> · {v.ballots[p.id] !== undefined ? s.vote.sealed : s.vote.pending}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="vote-actions">
         {votedCount(v) > 0 && votedCount(v) < total && (
           <button className="btn btn-ghost btn-sm" data-act="vote-reveal" onClick={() => send({ type: 'vote', op: 'reveal' })}>
-            📨 {s.vote.reveal}
+            {team ? `🏁 ${s.vote.finish}` : `📨 ${s.vote.reveal}`}
           </button>
         )}
         <button className="btn btn-link" data-act="vote-close" onClick={async () => (await send({ type: 'vote', op: 'close' })) && onDone()}>
@@ -119,14 +134,15 @@ function VoteBody({ c, state, act, now, onDone }: { c: Case; state: RoomState; a
   );
 }
 
-/** Recuento: cada sospechoso con quién le votó; los más votados, marcados. */
-export function VoteTally({ c, state, v }: { c: Case; state: RoomState; v: Vote }) {
+/** Recuento: cada sospechoso con quién le votó; los más votados, marcados. `live`: en equipo, mientras se vota. */
+export function VoteTally({ c, state, v, live }: { c: Case; state: RoomState; v: Vote; live?: boolean }) {
   const { s, f } = useT();
   const { rows, leaders, top } = voteTally(c.suspects, v);
   const result = useVoteText(c, v);
+  const now = leaders.length === 1 ? f(s.vote.leading, { name: leaders[0].name }) : leaders.length ? f(s.vote.tie, { names: leaders.map((x) => x.name).join(' · ') }) : '';
   return (
-    <div className="vote-tally" data-tally>
-      <p className="vote-result">{result}</p>
+    <div className={`vote-tally ${live ? 'live' : ''}`} data-tally={live ? 'live' : 'final'}>
+      <p className="vote-result">{live ? now : result}</p>
       <ul>
         {rows.map((r) => (
           <li key={r.suspect.id} className={leaders.includes(r.suspect) ? 'lead' : ''} data-votes={r.voters.length}>
@@ -158,6 +174,8 @@ export function VoteTally({ c, state, v }: { c: Case; state: RoomState; v: Vote 
 /** En la pestaña Acusar: abrir la votación, o lo que señaló (con «Usar en la acusación» para el inspector). */
 export function VotePanel({ c, state, act, isInspector, onUse }: { c: Case; state: RoomState; act: Act; isInspector: boolean; onUse: (id: string) => void }) {
   const { s, f } = useT();
+  const { profile } = useLocal();
+  const team = profile.voteMode === 'team';
   const v = state.vote;
   if (v && !v.revealedAt) return null; // El aviso de arriba ya lleva a votar.
   if (v?.revealedAt) {
@@ -176,17 +194,19 @@ export function VotePanel({ c, state, act, isInspector, onUse }: { c: Case; stat
     );
   }
   return (
-    <div className="vote-panel" data-vote-panel="none">
-      <p className="muted small">{s.vote.intro}</p>
+    <div className="vote-panel" data-vote-panel="none" data-mode={team ? 'team' : 'secret'}>
+      <p className="muted small">
+        {team ? s.vote.teamIntro : s.vote.intro} <span className="vote-mode-hint">{s.vote.modeHint}</span>
+      </p>
       <button
         className="btn btn-ghost btn-block"
         data-act="vote-open"
         onClick={async () => {
-          const r = await act({ type: 'vote', op: 'open' });
+          const r = await act(team ? { type: 'vote', op: 'open', mode: 'team' } : { type: 'vote', op: 'open' });
           if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
         }}
       >
-        🗳️ {s.vote.open}
+        {team ? `👥 ${s.vote.teamOpen}` : `🗳️ ${s.vote.open}`}
       </button>
     </div>
   );

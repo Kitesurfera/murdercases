@@ -424,6 +424,8 @@ export interface LogEntry {
   /** 'pin': pista y sospechoso del hilo (sin sospechoso, el hilo se quitó). */
   clue?: string;
   suspect?: string;
+  /** 'vote' y 'reveal': votación en equipo (sin valor, secreta). */
+  team?: boolean;
 }
 
 export type AwardId = 'mvp' | 'flawless' | 'sharp' | 'speed' | 'closer';
@@ -496,13 +498,16 @@ export interface RoomState {
 }
 
 /**
- * Votación secreta: cada jugador vota en secreto quién cree que fue. Hasta revelarla, el servidor solo dice
- * quién ha votado (cada móvil ve su propio voto); al revelarla, todos ven todos los votos a la vez.
+ * Votación antes de acusar: cada jugador vota quién cree que fue. En secreto (lo normal), hasta revelarla el
+ * servidor solo dice quién ha votado (cada móvil ve su propio voto) y al revelarla todos ven todos los votos a
+ * la vez. En equipo (`mode: 'team'`, se elige en Ajustes), los votos se ven en directo desde el principio.
  */
 export interface Vote {
   at: number;
   by: string;
-  /** Jugador → sospechoso. Antes de revelar, los votos ajenos llegan como '' («ha votado»). */
+  /** Sin valor: secreta. */
+  mode?: 'team';
+  /** Jugador → sospechoso. En la secreta, antes de revelar, los votos ajenos llegan como '' («ha votado»). */
   ballots: Record<string, string>;
   revealedAt?: number;
 }
@@ -557,7 +562,8 @@ export type Action =
   /** Sugerir una pregunta en un interrogatorio en directo. */
   | { type: 'tip'; questionId: string }
   /** Votación secreta: abrirla, votar (o cambiar el voto), revelarla ya o cerrarla. */
-  | { type: 'vote'; op: 'open' | 'reveal' | 'close' }
+  | { type: 'vote'; op: 'open'; mode?: 'team' }
+  | { type: 'vote'; op: 'reveal' | 'close' }
   | { type: 'vote'; op: 'cast'; suspectId: string };
 
 export interface ActionRequest {
