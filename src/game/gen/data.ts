@@ -68,7 +68,11 @@ export const SETTING_OUTFITS: Record<SettingId, { rels: Outfit[]; occ: Outfit[] 
 };
 
 export const METHODS = ['blunt', 'stab', 'poison', 'strangle', 'fall'] as const;
-export type MethodId = (typeof METHODS)[number];
+/** Desde la versión 3 del generador también hay disparos (con balística). */
+export const METHODS_V3 = [...METHODS, 'shot'] as const;
+export type MethodId = (typeof METHODS_V3)[number];
+/** Métodos que puede salir en un caso de esa versión del generador. */
+export const methodsFor = (v: number | undefined): readonly MethodId[] => ((v ?? 1) >= 3 ? METHODS_V3 : METHODS);
 
 /** Un emoji por cada una de las tres variantes de arma de cada método (mismo orden que en los textos). */
 export const WEAPON_EMOJI: Record<MethodId, [string, string, string]> = {
@@ -77,6 +81,7 @@ export const WEAPON_EMOJI: Record<MethodId, [string, string, string]> = {
   poison: ['🍷', '☕', '💊'],
   strangle: ['🧣', '👔', '🔌'],
   fall: ['🪟', '🪜', '🧱'],
+  shot: ['🔫', '🔫', '🔫'],
 };
 
 export const MOTIVES = ['inheritance', 'debt', 'fraud', 'jealousy', 'blackmail', 'revenge', 'firing', 'rivalry'] as const;
@@ -109,4 +114,4 @@ export const DIFF_SPEC = {
 } as const;
 
 /** Versión del generador: si cambia la lógica, los casos antiguos se siguen generando igual con su versión. */
-export const GEN_VERSION = 2;
+export const GEN_VERSION = 3;

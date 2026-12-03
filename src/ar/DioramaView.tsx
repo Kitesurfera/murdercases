@@ -2,36 +2,51 @@
 // WebXR en Android y, si no hay RA, deja girarla con el dedo.
 import '@google/model-viewer';
 import { useEffect, useState } from 'react';
-import type { BloodSpec, DioramaSpec } from '../game/types';
+import type { BloodSpec, DioramaSpec, TrajectorySpec } from '../game/types';
 import { bloodLayout, convergence } from '../game/blood';
+import { trajectoryLayout } from '../game/ballistics';
 import { dioramaUrl } from './diorama';
 
 /** `real`: la escena a tamaño real (1:1) para entrar caminando; si no, la maqueta para la mesa. */
-export default function DioramaView({ spec, arLabel, alt, real = false, blood }: { spec: DioramaSpec; arLabel: string; alt: string; real?: boolean; blood?: BloodSpec }) {
+export default function DioramaView({
+  spec,
+  arLabel,
+  alt,
+  real = false,
+  blood,
+  gun,
+}: {
+  spec: DioramaSpec;
+  arLabel: string;
+  alt: string;
+  real?: boolean;
+  blood?: BloodSpec;
+  gun?: TrajectorySpec;
+}) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     let made: string | null = null;
     setUrl(null);
-    dioramaUrl(spec, real, blood).then(({ url: u, scene }) => {
+    dioramaUrl(spec, real, blood, gun).then(({ url: u, scene }) => {
       made = u;
       if (!alive) return URL.revokeObjectURL(u);
       setUrl(u);
-      (window as any)[blood ? '__bloodRoom' : real ? '__room' : '__diorama'] = scene; // para las pruebas (exportación USDZ)
+      (window as any)[gun ? '__gunRoom' : blood ? '__bloodRoom' : real ? '__room' : '__diorama'] = scene; // para las pruebas (exportación USDZ)
     });
     return () => {
       alive = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [spec, real, blood]);
-  // Con manchas de sangre, la cámara mira a la zona de convergencia.
-  const target = blood ? convergence(bloodLayout(spec, blood).stains) : null;
+  }, [spec, real, blood, gun]);
+  // Con manchas de sangre, la cámara mira a la zona de convergencia; con balística, al tirador.
+  const target = blood ? convergence(bloodLayout(spec, blood).stains) : gun ? trajectoryLayout(spec, gun).shooter : null;
 
   return (
     <div className="diorama">
       {url && (
         <model-viewer
-          key={blood ? 'sangre' : real ? 'real' : 'mesa'}
+          key={gun ? 'balistica' : blood ? 'sangre' : real ? 'real' : 'mesa'}
           src={url}
           alt={alt}
           ar
@@ -56,6 +71,7 @@ export default function DioramaView({ spec, arLabel, alt, real = false, blood }:
           class={`diorama-viewer ${real ? 'diorama-real' : ''}`}
           data-scale={real ? 'real' : 'mesa'}
           data-blood={blood ? '1' : undefined}
+          data-gun={gun ? '1' : undefined}
         >
           <button slot="ar-button" className="btn btn-primary ar-diorama-btn" data-act="ar-diorama">
             📱 {arLabel}

@@ -1,5 +1,5 @@
 import type { GenText, G } from './types.js';
-import { BLOOD_TEXT } from '../../forensicText.js';
+import { BALLISTICS_TEXT, BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -30,6 +30,7 @@ const post = (s: string) =>
 
 export const it: GenText = {
   blood: BLOOD_TEXT.it,
+  gun: BALLISTICS_TEXT.it,
   time: hhmm,
   list,
   post,
@@ -222,6 +223,15 @@ export const it: GenText = {
       clue: (w) => `Punto della caduta: ${w}, con segni di colluttazione.`,
       item: (w) => `Segni di colluttazione presso ${w}`,
       story: (a) => `Verso le ${a.time}, ${a.culprit} litigò con ${a.victim} presso ${a.weapon} e diede la spinta fatale.`,
+    },
+    shot: {
+      label: 'Arma da fuoco',
+      weapons: ['un revolver calibro 38', 'una pistola da 9 mm', 'un vecchio revolver a tamburo'],
+      findings: () => 'Un foro d’ingresso di proiettile con il suo orletto escoriativo. Il proiettile è ancora nel corpo.',
+      manual: 'foro d’ingresso rotondo, con un anello rossastro e, da vicino, fuliggine o puntini di polvere.',
+      clue: (w) => `Arma: ${w}, usata da poco: odora ancora di polvere da sparo.`,
+      item: (w) => cap(w),
+      story: (a) => `Verso le ${a.time}, ${a.culprit} aspettò ${a.victim} in ${a.spot} e sparò con ${a.weapon}.`,
     },
   },
   motives: {
@@ -511,6 +521,7 @@ export const it: GenText = {
       poison: 'Contenuto gastrico con uno strano odore e ustioni chimiche. Labbra bluastre.',
       strangle: 'Un solco intorno al collo e minuscole emorragie negli occhi (petecchie).',
       fall: 'Fratture multiple alle gambe compatibili con una caduta dall’alto e un livido sul petto, come per una spinta.',
+      shot: 'Foro d’ingresso di proiettile con orletto escoriativo. Il proiettile è ancora nel corpo.',
     },
     normal: {
       head: 'Nessuna lesione alla testa.',

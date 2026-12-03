@@ -246,6 +246,20 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
           </g>
         )}
         {contusion?.back && <ellipse cx={50 + sx(contusion.side) * (f.fw + 0.4)} cy={48} rx={2.4} ry={4} fill={`url(#${uid}-bruise)`} />}
+        {has('gunshot')?.zone === 'head' &&
+          (() => {
+            // Disparo en la sien: orificio con su anillo y un hilo de sangre hacia la oreja.
+            const g = has('gunshot')!;
+            const x = 50 + sx(g.side) * (f.fw - 3.2);
+            return (
+              <g data-mark="gunshot-head">
+                <circle cx={x} cy={38.5} r={3.2} fill={`url(#${uid}-bruise)`} opacity={0.55} />
+                <circle cx={x} cy={38.5} r={1.5} fill="none" stroke="#6b2a2a" strokeWidth={0.6} opacity={0.85} />
+                <circle cx={x} cy={38.5} r={0.9} fill="#1c0506" />
+                <path d={d`M${x + sx(g.side) * 0.6} 39.4 q${sx(g.side) * 1.6} 2.4 ${sx(g.side) * 2.2} 6.4`} stroke="#6b1418" strokeWidth={0.7} fill="none" opacity={0.8} strokeLinecap="round" />
+              </g>
+            );
+          })()}
       </g>
 
       {/* marcas en el cuerpo */}
@@ -273,6 +287,7 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
         </g>
       )}
       {has('gunshot') &&
+        has('gunshot')!.zone !== 'head' &&
         (() => {
           const g = has('gunshot')!;
           const x = CX + sx(g.side) * 4.2;

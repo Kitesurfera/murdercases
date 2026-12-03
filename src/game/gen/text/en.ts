@@ -1,5 +1,5 @@
 import type { GenText } from './types.js';
-import { BLOOD_TEXT } from '../../forensicText.js';
+import { BALLISTICS_TEXT, BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -20,6 +20,7 @@ const list = (items: string[]) =>
 
 export const en: GenText = {
   blood: BLOOD_TEXT.en,
+  gun: BALLISTICS_TEXT.en,
   time: hhmm,
   list,
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1)),
@@ -211,6 +212,15 @@ export const en: GenText = {
       clue: (w) => `Where the fall happened: ${w}, with signs of a struggle.`,
       item: (w) => `Signs of a struggle by ${w}`,
       story: (a) => `At around ${a.time}, ${a.culprit} argued with ${a.victim} by ${a.weapon} and gave a shove.`,
+    },
+    shot: {
+      label: 'Firearm',
+      weapons: ['a .38 revolver', 'a 9 mm pistol', 'an old-fashioned revolver'],
+      findings: () => 'A bullet entrance wound with its abrasion ring. The bullet is still lodged in the body.',
+      manual: 'round entrance hole with a reddish ring and, at close range, soot or powder specks.',
+      clue: (w) => `Weapon: ${w}, recently fired: it still smells of gunpowder.`,
+      item: (w) => cap(w),
+      story: (a) => `At around ${a.time}, ${a.culprit} lay in wait in ${a.spot} and shot ${a.victim} with ${a.weapon}.`,
     },
   },
   motives: {
@@ -498,6 +508,7 @@ export const en: GenText = {
       poison: 'Stomach contents with a strange smell and chemical burns. Bluish lips.',
       strangle: 'A ligature mark around the neck and tiny haemorrhages in the eyes (petechiae).',
       fall: 'Multiple leg fractures consistent with a fall from height, and a bruise on the chest, as if from a shove.',
+      shot: 'Bullet entrance wound with an abrasion ring. The bullet is still lodged in the body.',
     },
     normal: {
       head: 'No head injuries.',

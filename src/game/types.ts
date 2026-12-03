@@ -290,7 +290,64 @@ export interface BloodTask extends TaskBase {
   answer: string;
 }
 
+// ---------- Balística (fase 16) ----------
+
+/**
+ * Trayectorias: orificios de bala en las paredes con su varilla, el láser hasta el tirador y, si hay, una
+ * ventana con dos orificios. La geometría sale de la semilla y de la habitación: ver game/ballistics.ts.
+ */
+export interface TrajectorySpec {
+  seed: number;
+  /** Cómo disparó el tirador (altura de la boca del cañón): de pie, sentado o de rodillas, o tumbado. */
+  posture: Posture;
+  /** Orificios en las paredes que se miden con varilla (2–3). */
+  holes: number;
+  /** Ventana de la pared del fondo con dos orificios: de qué lado vinieron y cuál atravesó primero. */
+  glass?: { from: 'in' | 'out'; first: 'A' | 'B' };
+  /** Quién hace las cuentas: la app ('auto') o el jugador ('manual': lee el inclinómetro y calcula las alturas). */
+  calc: 'auto' | 'manual';
+}
+
+/** Reconstrucción de trayectorias (criminalista): varillas, láser, altura del cañón y cristal. */
+export interface TrajectoryTask extends TaskBase {
+  kind: 'trajectory';
+  prompt: string;
+  room: DioramaSpec;
+  gun: TrajectorySpec;
+  /** Las tres posturas del tirador, en el orden de POSTURES. */
+  options: Option[];
+  /** Con ventana: «Desde dentro», «Desde fuera» y «Primero el orificio {x}» (para la solución). */
+  glassText?: { in: string; out: string; first: string };
+  /** `postura` o, con ventana, `postura-lado-primero` (p. ej. «standing-in-B»): ver trajectoryAnswer. */
+  answer: string;
+}
+
+/** Distancia de disparo por los residuos en la piel (forense). */
+export interface RangeSpec {
+  seed: number;
+  /** Distancia de la boca del cañón a la piel (cm): 0 = apoyado; más allá del tatuaje, larga distancia. */
+  cm: number;
+  /** Arma de los disparos de prueba: el revólver escupe más pólvora (por el hueco del tambor). */
+  weapon: 'revolver' | 'pistol';
+  /** Dónde está el orificio de entrada (piel descubierta). */
+  zone: 'head' | 'chest';
+  /** La app interpola en la tabla de disparos de prueba ('auto') o el jugador ('manual'). */
+  calc: 'auto' | 'manual';
+}
+
+/** Distancia de disparo: hollín, tatuaje de pólvora, su diámetro y los disparos de prueba. */
+export interface GunshotTask extends TaskBase {
+  kind: 'gunshot';
+  prompt: string;
+  range: RangeSpec;
+  /** «contact», «d35» (unos 35 cm)… y «distant»: ver rangeOptions. */
+  options: Option[];
+  answer: string;
+}
+
 export type Task =
+  | GunshotTask
+  | TrajectoryTask
   | BloodTask
   | DioramaTask
   | ReadTask

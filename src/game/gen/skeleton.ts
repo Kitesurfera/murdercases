@@ -7,7 +7,7 @@ import {
   FEMALE,
   HAIR,
   MALE,
-  METHODS,
+  methodsFor,
   MOTIVES,
   SETTING_IDS,
   SURNAMES,
@@ -130,7 +130,7 @@ export function buildSkeleton(p: GenParams): Skeleton {
   const spec = DIFF_SPEC[p.difficulty];
   const setting = r.pick(SETTING_IDS);
   const titleIdx = r.int(3);
-  const method = r.pick(METHODS);
+  const method = r.pick(methodsFor(p.v));
   const weapon = r.int(3);
 
   // ---- Personas ----

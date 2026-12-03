@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { rng } from '../game/rng';
-import type { BloodSpec, DioramaProp, DioramaSpec } from '../game/types';
+import type { BloodSpec, DioramaProp, DioramaSpec, TrajectorySpec } from '../game/types';
 import { bloodLayout, convergence } from '../game/blood';
+import { trajectoryLayout } from '../game/ballistics';
 import { BODY_K, REAL_SIZE, WALL_T, roomLayout } from '../game/roomLayout';
 
 const SIZE = 0.5; // metros: cabe en una mesa
@@ -383,7 +384,7 @@ function realProp(p: DioramaProp, accent: string): { g: THREE.Group; w: number; 
 }
 
 /** Construye la escena a tamaño real (en metros; el origen es el centro del suelo). */
-export function buildRoom(spec: DioramaSpec, blood?: BloodSpec): THREE.Group {
+export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: TrajectorySpec): THREE.Group {
   // Misma distribución que la maqueta (game/roomLayout.ts): el cuerpo, los muebles y los marcadores caen en el mismo sitio.
   const L = roomLayout(spec);
   const root = new THREE.Group();
@@ -457,6 +458,7 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec): THREE.Group {
     root.add(tg);
   });
   if (blood) addBloodstains(root, spec, blood);
+  if (gun) addBallistics(root, spec, gun);
   return root;
 }
 
@@ -616,9 +618,137 @@ function addBloodstains(root: THREE.Group, spec: DioramaSpec, blood: BloodSpec) 
   root.add(g);
 }
 
+/** Etiqueta amarilla de orificio de bala («1», «2»…) para la pared. */
+function holeLabelTexture(text: string) {
+  return canvasTex(96, 96, (g) => {
+    g.fillStyle = '#f2c230';
+    g.fillRect(0, 0, 96, 96);
+    g.strokeStyle = '#111';
+    g.lineWidth = 5;
+    g.strokeRect(3, 3, 90, 90);
+    g.fillStyle = '#111';
+    g.font = 'bold 64px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, 48, 52);
+  });
+}
+
+/**
+ * Balística a tamaño real: los orificios de bala en las paredes con su etiqueta, una varilla en cada uno con
+ * el ángulo de la bala, el láser que sale de cada varilla hacia atrás hasta la boca del cañón y, allí, la
+ * silueta del tirador. Con ventana, el cristal con los dos orificios y sus grietas.
+ */
+function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec) {
+  const lay = trajectoryLayout(spec, gun);
+  const half = REAL_SIZE[spec.kind] / 2;
+  const inner = half - WALL_T;
+  const g = new THREE.Group();
+  g.name = 'balistica';
+  const up = new THREE.Vector3(0, 1, 0);
+  const rodMat = mat('#f29a0c', { roughness: 0.4 });
+  const laserMat = new THREE.MeshStandardMaterial({ color: '#ff1a1a', emissive: '#ff0000', emissiveIntensity: 1.4, roughness: 0.3 });
+  const holeMat = mat('#111111', { roughness: 1 });
+  const muzzle = new THREE.Vector3(lay.shooter.x, lay.shooter.h, lay.shooter.z);
+  const stick = (a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material, name: string) => {
+    const len = a.distanceTo(b);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), m);
+    c.name = name;
+    c.position.copy(a).add(b).multiplyScalar(0.5);
+    c.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+    g.add(c);
+  };
+  for (const h of lay.holes) {
+    const n = h.wall === 'back' ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+    const at = new THREE.Vector3(h.x, h.y, h.z);
+    // Orificio y etiqueta (algo más grandes de lo real, para que se vean en la RA).
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.012, 16), holeMat);
+    hole.position.copy(at).addScaledVector(n, 0.003);
+    if (h.wall === 'left') hole.rotation.y = Math.PI / 2;
+    g.add(hole);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.07), new THREE.MeshStandardMaterial({ map: holeLabelTexture(String(h.n)), roughness: 0.7 }));
+    label.position.set(h.x, h.y + 0.08, h.z).addScaledVector(n, 0.003);
+    if (h.wall === 'left') label.rotation.y = Math.PI / 2;
+    g.add(label);
+    // Varilla: 35 cm hacia el tirador, con el ángulo de la bala; láser desde su punta hasta la boca del cañón.
+    const e = (h.elev * Math.PI) / 180;
+    const dir = new THREE.Vector3(Math.cos(h.dir) * Math.cos(e), Math.sin(e), Math.sin(h.dir) * Math.cos(e));
+    const tip = at.clone().addScaledVector(dir, 0.35);
+    stick(at, tip, 0.004, rodMat, 'varilla');
+    stick(tip, muzzle, 0.0025, laserMat, 'laser');
+  }
+  // El tirador: una silueta translúcida hasta la boca del cañón y un punto rojo en ella.
+  const tall = gun.posture === 'standing' ? 1.75 : gun.posture === 'low' ? 1.15 : 0.32;
+  const ghostMat = new THREE.MeshStandardMaterial({ color: '#3a74ff', transparent: true, opacity: 0.22, roughness: 0.4, depthWrite: false });
+  const ghost = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, tall, 16), ghostMat);
+  ghost.name = 'tirador';
+  if (gun.posture === 'floor') {
+    ghost.geometry = new THREE.CylinderGeometry(0.16, 0.16, 1.6, 16);
+    ghost.rotation.z = Math.PI / 2;
+    ghost.rotation.y = Math.atan2(lay.shooter.z, -lay.shooter.x);
+    ghost.position.set(lay.shooter.x, 0.17, lay.shooter.z);
+  } else ghost.position.set(lay.shooter.x, tall / 2, lay.shooter.z);
+  g.add(ghost);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), laserMat);
+  dot.name = 'boca-del-canon';
+  dot.position.copy(muzzle);
+  g.add(dot);
+
+  // La ventana: un hueco oscuro (la noche) con su marco y el cristal agrietado delante.
+  const gl = lay.glass;
+  if (gl) {
+    const z = -inner;
+    const cx = gl.u;
+    const cy = gl.y0 + gl.h / 2;
+    const night = new THREE.Mesh(new THREE.PlaneGeometry(gl.w, gl.h), mat('#0d1624', { roughness: 1 }));
+    night.position.set(cx, cy, z + 0.002);
+    g.add(night);
+    const frameM = mat('#5b4632', { roughness: 0.7 });
+    g.add(box(gl.w + 0.1, 0.05, 0.05, frameM, cx, gl.y0 - 0.025, z + 0.025));
+    g.add(box(gl.w + 0.1, 0.05, 0.05, frameM, cx, gl.y0 + gl.h + 0.025, z + 0.025));
+    g.add(box(0.05, gl.h, 0.05, frameM, cx - gl.w / 2 - 0.025, cy, z + 0.025));
+    g.add(box(0.05, gl.h, 0.05, frameM, cx + gl.w / 2 + 0.025, cy, z + 0.025));
+    const px = 1000;
+    const pane = new THREE.Mesh(
+      new THREE.PlaneGeometry(gl.w, gl.h),
+      new THREE.MeshStandardMaterial({
+        map: canvasTex(Math.round(gl.w * px), Math.round(gl.h * px), (c) => {
+          c.fillStyle = 'rgba(190,220,235,0.18)';
+          c.fillRect(0, 0, gl.w * px, gl.h * px);
+          c.strokeStyle = 'rgba(245,250,255,0.95)';
+          c.lineCap = 'round';
+          for (const k of gl.cracks) {
+            c.lineWidth = k.kind === 'radial' ? 2.4 : 1.6;
+            c.beginPath();
+            k.pts.forEach(([x, y], i) => (i ? c.lineTo(x * px, (gl.h - y) * px) : c.moveTo(x * px, (gl.h - y) * px)));
+            c.stroke();
+          }
+          for (const hh of gl.holes) {
+            c.fillStyle = '#05080c';
+            c.beginPath();
+            c.arc(hh.x * px, (gl.h - hh.y) * px, 7, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#f2c230';
+            c.font = 'bold 44px sans-serif';
+            c.fillText(hh.id, hh.x * px + 14, (gl.h - hh.y) * px - 14);
+          }
+        }),
+        transparent: true,
+        depthWrite: false,
+        roughness: 0.1,
+        metalness: 0.2,
+      }),
+    );
+    pane.name = 'cristal';
+    pane.position.set(cx, cy, z + 0.03);
+    g.add(pane);
+  }
+  root.add(g);
+}
+
 /** Exporta la escena a GLB y devuelve una URL blob para model-viewer. */
-export async function dioramaUrl(spec: DioramaSpec, real = false, blood?: BloodSpec): Promise<{ url: string; scene: THREE.Group }> {
-  const scene = real ? buildRoom(spec, blood) : buildDiorama(spec);
+export async function dioramaUrl(spec: DioramaSpec, real = false, blood?: BloodSpec, gun?: TrajectorySpec): Promise<{ url: string; scene: THREE.Group }> {
+  const scene = real ? buildRoom(spec, blood, gun) : buildDiorama(spec);
   const glb = (await new GLTFExporter().parseAsync(scene, { binary: true })) as ArrayBuffer;
   return { url: URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })), scene };
 }

@@ -4338,6 +4338,379 @@ body.with-notes-fab::after {
   border-color: var(--tape);
 }
 
+/* ---------- Balística: trayectorias (paredes, inclinómetro, láser, cristal) y distancia de disparo ---------- */
+.gun-wall-fig,
+.incl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.gun-wall,
+.glass-pane,
+.wound-photo,
+.gsr-plot {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.gun-wall .wall-shade {
+  fill: #ffffff40;
+}
+.gun-wall .wall-scale line {
+  stroke: var(--ink-dim);
+  stroke-width: 0.01;
+}
+.gun-wall .wall-scale text,
+.gun-wall .wall-scale-unit {
+  font: 0.09px var(--font-mono);
+  fill: var(--ink-dim);
+  text-anchor: end;
+}
+.gun-wall .wall-skirting {
+  fill: #0003;
+}
+.gun-win .frame,
+.glass-pane .frame {
+  fill: #5b4632;
+}
+.gun-win .glass,
+.glass-pane .glass {
+  fill: #1c2a3a;
+}
+.gun-win polyline,
+.glass-pane polyline {
+  fill: none;
+  stroke: #eef6ff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gun-win polyline {
+  stroke-width: 0.005;
+}
+.gun-win .win-label {
+  font: 0.08px var(--font-mono);
+  fill: #ffffff66;
+  text-anchor: middle;
+}
+.gun-hole {
+  cursor: pointer;
+}
+.gun-hole .hit {
+  fill: transparent;
+}
+/* El contorno de foco normal se escalaría con el dibujo (metros): se marca el aro del orificio. */
+.gun-hole:focus,
+.gun-hole:focus-visible {
+  outline: none;
+}
+.gun-hole:focus-visible .hit {
+  stroke: var(--tape);
+  stroke-width: 0.03;
+}
+.gun-hole:not(.rod) .hit {
+  fill: #f2c23033;
+  stroke: var(--tape);
+  stroke-width: 0.012;
+}
+.gun-hole.rod.cur .hit {
+  fill: #3a74ff1f;
+  stroke: var(--blue);
+  stroke-width: 0.012;
+}
+.gun-hole .halo {
+  fill: #3a2a1a99;
+}
+.gun-hole .bore {
+  fill: #0a0a0a;
+}
+.gun-hole .rod {
+  stroke: #f29a0c;
+  stroke-width: 0.024;
+  stroke-linecap: round;
+}
+.gun-hole .rod-end {
+  fill: #b86400;
+}
+.gun-hole .num {
+  font: bold 0.12px var(--font-mono);
+  fill: #111;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 0.03;
+}
+.bpa-table tr.cur td {
+  background: #f2c2301f;
+}
+.bpa-table tr.hl td {
+  background: #3a74ff26;
+  font-weight: 700;
+}
+.bpa-table caption {
+  font-size: 0.85rem;
+  padding-bottom: 4px;
+}
+.incl svg {
+  width: 100%;
+  max-width: 320px;
+}
+.incl .face {
+  fill: #1b1f24;
+  stroke: #4b5157;
+  stroke-width: 2;
+}
+.incl line {
+  stroke: #e8e4da;
+  stroke-width: 1;
+}
+.incl line.big {
+  stroke-width: 2;
+}
+.incl text {
+  font: 11px var(--font-mono);
+  fill: #e8e4da;
+  text-anchor: middle;
+}
+.incl .sign {
+  fill: var(--tape);
+  font-size: 10px;
+}
+.incl .needle {
+  stroke: #ff3b30;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.incl .hub {
+  fill: #c8ccd2;
+}
+.bpa-plan .plan-window {
+  fill: #9cc7e6;
+}
+.bpa-plan .plan-hole .hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.bpa-plan .plan-hole:not(.on) .hit {
+  fill: #f2c23033;
+  stroke: var(--tape);
+  stroke-width: 0.012;
+}
+.bpa-plan .plan-rod {
+  stroke: #f29a0c;
+  stroke-width: 0.03;
+  stroke-linecap: round;
+}
+.bpa-plan .plan-bore {
+  fill: #111;
+}
+.bpa-plan .plan-laser {
+  stroke: #ff1a1a;
+  stroke-width: 0.012;
+}
+.bpa-plan .plan-laser.glow {
+  stroke: #ff1a1a55;
+  stroke-width: 0.045;
+}
+.bpa-side .side-band rect {
+  opacity: 0.35;
+}
+.bpa-side .side-band.standing rect {
+  fill: #3a74ff;
+}
+.bpa-side .side-band.low rect {
+  fill: #f2c230;
+}
+.bpa-side .side-band.floor rect {
+  fill: #4ad08a;
+}
+.bpa-side .side-band text {
+  font-size: 0.16px;
+  text-anchor: middle;
+}
+.bpa-side .side-wallmark {
+  stroke: #4a4f57;
+  stroke-width: 0.012;
+  stroke-dasharray: 0.04 0.03;
+}
+.bpa-side .side-bullet {
+  stroke: #ff1a1a;
+}
+.glass-pane {
+  max-width: 420px;
+  align-self: center;
+}
+.glass-pane .sheen {
+  stroke: #ffffff12;
+  stroke-width: 0.1;
+}
+.glass-pane polyline.radial {
+  stroke-width: 0.0035;
+}
+.glass-pane polyline.concentric {
+  stroke-width: 0.0025;
+}
+.glass-pane .hole {
+  fill: #000;
+  stroke: #fff;
+  stroke-width: 0.003;
+}
+.glass-pane .lbl {
+  font: bold 0.05px var(--font-mono);
+  fill: var(--tape);
+  paint-order: stroke;
+  stroke: #000;
+  stroke-width: 0.012;
+}
+.glass-faces {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.glass-faces figure {
+  margin: 0;
+  text-align: center;
+}
+.glass-faces svg {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.glass-faces .glass {
+  fill: #2a3a4c;
+}
+.glass-faces .chip {
+  fill: #dfefff59;
+  stroke: #fff;
+  stroke-width: 0.012;
+}
+.glass-faces .ripple {
+  fill: none;
+  stroke: #ffffff59;
+  stroke-width: 0.01;
+}
+.glass-faces .crack {
+  stroke: #e8f3ff;
+  stroke-width: 0.008;
+}
+.glass-faces .bore {
+  fill: #05080c;
+}
+.glass-faces .edge {
+  fill: none;
+  stroke: #ffffffaa;
+  stroke-width: 0.01;
+}
+.glass-faces .lbl {
+  font: bold 0.16px var(--font-mono);
+  fill: var(--tape);
+  text-anchor: middle;
+}
+.wound-photo {
+  background: #d6a58b;
+}
+.wound-photo .stipple {
+  fill: #3a1810;
+  opacity: 0.85;
+}
+.wound-photo .imprint {
+  fill: none;
+  stroke: #9b3d33;
+  stroke-width: 0.9;
+  opacity: 0.75;
+}
+.wound-photo .tear {
+  fill: #5a1a14;
+}
+.wound-photo .collar {
+  fill: #8c3b2c;
+}
+.wound-photo .seared {
+  fill: #1a1210;
+}
+.wound-photo .wound {
+  fill: #1a0606;
+}
+.wound-photo .ruler rect {
+  fill: #f8f6f0;
+  stroke: #222;
+  stroke-width: calc(var(--k) * 0.3px);
+}
+.wound-photo .ruler-ticks line {
+  stroke: #111;
+  stroke-width: calc(var(--k) * 0.25px);
+}
+.wound-photo .ruler-num {
+  font: calc(var(--k) * 3.4px) var(--font-mono);
+  fill: #111;
+  text-anchor: middle;
+}
+.wound-photo .ruler-num.unit {
+  text-anchor: end;
+}
+.gsr-feats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gsr-feats .btn {
+  min-height: 44px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.gsr-feats .btn.picked {
+  background: var(--tape);
+  color: var(--tape-ink);
+  border-color: var(--tape);
+}
+.gsr-est {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gsr-plot {
+  background: #f3efe6;
+}
+.gsr-plot .axis {
+  stroke: #333;
+  stroke-width: 0.4;
+}
+.gsr-plot .tick {
+  font: 3px var(--font-mono);
+  fill: #333;
+  text-anchor: middle;
+}
+.gsr-plot .tick.end {
+  text-anchor: end;
+}
+.gsr-plot .tick.start {
+  text-anchor: start;
+}
+.gsr-plot .curve {
+  fill: none;
+  stroke: #555;
+  stroke-width: 0.5;
+}
+.gsr-plot .pt {
+  fill: #3a1810;
+}
+.gsr-plot .pt.soot {
+  fill: #111;
+  stroke: #999;
+  stroke-width: 0.3;
+}
+.gsr-plot .yours {
+  stroke: #3a74ff;
+  stroke-width: 0.6;
+  stroke-dasharray: 1.5 1;
+}
+.gsr-plot .hit {
+  fill: #3a74ff;
+}
+
 /* ---------- Tele 1: escenario de 1920×1080 escalado, tablón con hilos, lo nuevo en grande ----------
    Todo se mide en píxeles del escenario: a 720p se ve a 2/3 y en 4K al doble. Letra pensada para leer
    desde el sofá (unos 3 m): notas de 18 a 30 px, la pista nueva a 34–56 px, controles de 64 px. */

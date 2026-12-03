@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveBlood } from './bloodSolver.mjs';
+import { solveGunshot, solveTrajectory } from './ballisticsSolver.mjs';
 
 // Playwright viene preinstalado en el entorno; si no, instálalo con npm i -D playwright.
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -121,6 +122,7 @@ const fakeCamera = () => {
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 const { bloodLayout, convergence } = await vite.ssrLoadModule('/src/game/blood.ts');
+const BAL = await vite.ssrLoadModule('/src/game/ballistics.ts');
 
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' };
 
@@ -349,6 +351,16 @@ async function solveTask(page, task, label) {
       });
       break;
     }
+    case 'trajectory': {
+      // Trayectorias de bala (fase 16): varillas, láseres, altura del cañón y, con ventana, el cristal.
+      const lay = BAL.trajectoryLayout(task.room, task.gun);
+      await solveTrajectory(page, task, lay, BAL.shooterSpot(lay.holes), BAL, { label, shot, assert });
+      break;
+    }
+    case 'gunshot':
+      // Distancia de disparo (fase 16): hollín, tatuaje, calibre y disparos de prueba.
+      await solveGunshot(page, task, BAL.rangeLayout(task.range), BAL, { label, shot, assert });
+      break;
   }
   await sheet.locator('.revealed, .lock.open, .speech.reply, .option.right, .scene.lit, .order-item:disabled, select:disabled').first().waitFor({ timeout: 5000 }).catch(() => {});
   return true;
@@ -676,7 +688,7 @@ try {
   console.log('Segundo caso nuevo', after.assigned[0].ref.id, JSON.stringify(after.assigned[0].ref.gen));
 
   // ================= 3. Caso Leyenda (con todos los minijuegos) =================
-  const legParams = similarParams({ difficulty: 4, minutes: 90 }, 'e2e-leyenda-1');
+  const legParams = similarParams({ difficulty: 4, minutes: 90 }, 'e2e-leyenda-2');
   const legRef = { id: `gen-${legParams.seed.toString(36)}`, gen: legParams };
   const legend = buildCase(legRef, 'es');
   console.log(`Leyenda: «${legend.title}» · ${legend.tasks.length} tareas · tipos: ${[...new Set(legend.tasks.map((t) => t.kind))].join(', ')}`);

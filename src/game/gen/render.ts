@@ -1,8 +1,26 @@
-import { POSTURES, type BloodSpec, type Block, type BodyMark, type BodyZone, type Case, type Clue, type DioramaSpec, type Frame, type Option, type Person, type PrintPattern, type Task } from '../types.js';
+import {
+  POSTURES,
+  type BloodSpec,
+  type Block,
+  type BodyMark,
+  type BodyZone,
+  type Case,
+  type Clue,
+  type DioramaSpec,
+  type Frame,
+  type Option,
+  type Person,
+  type PrintPattern,
+  type RangeSpec,
+  type Task,
+  type TrajectorySpec,
+} from '../types.js';
 import { bloodAnswer, bloodLayout } from '../blood.js';
+import { RANGE_LIMITS, rangeAnswer, trajectoryLayout } from '../ballistics.js';
+import { gunshotTask, rangeLabel, trajectoryTask } from '../forensicText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
-import { METHODS, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
+import { methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
 import type { Skeleton, SSuspect } from './skeleton.js';
 import type { GenText } from './text/types.js';
 
@@ -134,7 +152,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   ];
   autopsyBlocks.push({ t: 'note', text: T.autopsy.rule });
   autopsyBlocks.push({ t: 'h', text: T.autopsy.manualTitle });
-  autopsyBlocks.push({ t: 'list', items: METHODS.map((m) => `${T.methods[m].label}: ${T.methods[m].manual}`) });
+  const methods = methodsFor(s.p.v);
+  autopsyBlocks.push({ t: 'list', items: methods.map((m) => `${T.methods[m].label}: ${T.methods[m].manual}`) });
 
   tasks.push({
     id: 'g-autopsy',
@@ -146,7 +165,9 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     doc: { style: 'report', title: T.autopsy.docTitle, blocks: autopsyBlocks },
   });
 
-  const mainZone: BodyZone = ({ blunt: 'head', stab: 'chest', poison: 'abdomen', strangle: 'neck', fall: 'legs' } as const)[s.method];
+  // Disparo: en la cabeza o en el pecho, según el caso.
+  const shotZone = (s.p.seed >> 5) & 1 ? 'chest' : 'head';
+  const mainZone: BodyZone = ({ blunt: 'head', stab: 'chest', poison: 'abdomen', strangle: 'neck', fall: 'legs', shot: shotZone } as const)[s.method];
   const relevant: BodyZone[] = [mainZone, 'pocket', ...(s.dims.includes('blood') ? (['hands'] as BodyZone[]) : [])];
   const zones: BodyZone[] = ['head', 'neck', 'chest', 'abdomen', 'arms', 'hands', 'legs', 'pocket'];
   const decoyZone = r2.pick(['abdomen', 'arms'] as const);
@@ -177,7 +198,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     reveals: [add('c-keytag', T.autopsy.clueKeyTag(s.codes.keyTag), true)],
   });
 
-  const methodOptions: Option[] = METHODS.map((m) => ({ id: `m-${m}`, label: T.methods[m].label }));
+  const methodOptions: Option[] = methods.map((m) => ({ id: `m-${m}`, label: T.methods[m].label }));
   tasks.push({
     id: 'g-cause',
     role: 'forensic',
@@ -239,6 +260,31 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       hints: [B.hintMeasure, blood.wound === 'head' ? B.hintHead : B.hintChest, ...(blood.castoff > 0 ? [B.hintCast] : [])],
       reveals: [add('c-bpa', B.clue(label, T.num(Math.round(lay.origin.h * 10) / 10), blows))],
     });
+  }
+
+  // Versión 3 del generador: balística en los casos de disparo. El forense saca la distancia de disparo de
+  // la herida y el criminalista, la postura del tirador por las trayectorias (y, con ventana, el lado y el orden
+  // de los disparos). Secuencia aleatoria propia: no cambia nada de lo que ya generaban las versiones anteriores.
+  if ((s.p.v ?? 1) >= 3 && s.method === 'shot') {
+    const r4 = rng(s.p.seed ^ 0xba11);
+    const G = T.gun;
+    const weapon: RangeSpec['weapon'] = s.weapon === 1 ? 'pistol' : 'revolver';
+    const lim = RANGE_LIMITS[weapon];
+    const kind = r4.pick(['contact', 'close', 'intermediate', 'intermediate', 'distant'] as const);
+    const cm = kind === 'contact' ? 0 : kind === 'close' ? r4.range(8, lim.soot - 4) : kind === 'intermediate' ? r4.range(lim.soot + 6, lim.stipple - 6) : r4.range(150, 400);
+    const range: RangeSpec = { seed: s.p.seed ^ 0x6a5, cm, weapon, zone: shotZone, calc: s.p.difficulty >= 3 ? 'manual' : 'auto' };
+    tasks.push(gunshotTask(G, { id: 'g-range', range, requires: ['g-body'], reveals: [add('c-range', G.rangeClue(rangeLabel(G, rangeAnswer(range))))] }));
+    const gun: TrajectorySpec = {
+      seed: s.p.seed ^ 0x7a3,
+      posture: r4.pick(POSTURES),
+      holes: s.p.difficulty >= 3 ? 3 : 2,
+      calc: s.p.difficulty >= 3 ? 'manual' : 'auto',
+      ...(s.p.difficulty >= 2 ? { glass: { from: r4.bool() ? ('in' as const) : ('out' as const), first: r4.bool() ? ('A' as const) : ('B' as const) } } : {}),
+    };
+    const shooter = trajectoryLayout(room, gun).shooter;
+    const posture = G.postures[POSTURES.indexOf(gun.posture)];
+    const glass = gun.glass ? `${gun.glass.from === 'in' ? G.glassIn : G.glassOut}, ${G.glassFirst.replace('{x}', gun.glass.first)}` : undefined;
+    tasks.push(trajectoryTask(G, { id: 'g-traj', room, gun, requires: ['g-locker'], reveals: [add('c-traj', G.trajClue(posture, T.num(Math.round(shooter.h * 10) / 10), glass))] }));
   }
 
   if (s.dims.includes('hand') && s.wound) {
@@ -822,6 +868,7 @@ function bodyMarks(
     poison: { zone: 'abdomen', kind: 'chemical' },
     strangle: { zone: 'neck', kind: 'ligature' },
     fall: { zone: 'legs', kind: 'fracture', side },
+    shot: { zone: mainZone, kind: 'gunshot', side },
   };
   const marks: BodyMark[] = [main[method], { zone: 'pocket', kind: 'keys' }];
   if (nails) marks.push({ zone: 'hands', kind: 'nails' });

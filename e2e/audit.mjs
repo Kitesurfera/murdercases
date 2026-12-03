@@ -113,6 +113,16 @@ try {
   const cardsPlay = await room(tutorial, { cards: true, untilSearch: true });
   const ended = await room(tutorial, { solveUntil: 99, accuse: true });
   const leg = await room(legend);
+  // Caso con disparo (fase 16): se resuelven las tareas previas para abrir trayectorias y distancia de disparo.
+  const gunP = similarParams({ difficulty: 4, minutes: 90 }, 'audit-leyenda-9');
+  const gunCase = buildCase({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP }, LANG);
+  const gun = await room({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP });
+  const solveReq = async (t) => {
+    for (const id of t.requires ?? []) await solveReq(gunCase.tasks.find((x) => x.id === id));
+    const answer = t.kind === 'search' ? t.scene.items.map((i) => i.id) : t.kind === 'read' ? undefined : t.answer;
+    if (!['trajectory', 'gunshot'].includes(t.kind)) await post({ code: gun, playerId: ME, action: { type: 'solve', taskId: t.id, answer } });
+  };
+  for (const t of gunCase.tasks.filter((x) => x.kind === 'trajectory' || x.kind === 'gunshot')) await solveReq(t);
   const tutorialCase = buildCase(tutorial, LANG);
   const legendCase = buildCase(legend, LANG);
 
@@ -245,6 +255,19 @@ try {
       if (!(await card.isEnabled())) continue;
       await card.click();
       await check(page, vp, `16-leyenda-${kind}`);
+      await page.locator('.sheet .icon-btn').click();
+    }
+
+    // Balística (fase 16)
+    await page.goto(`${BASE}/room/${gun}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    for (const kind of ['trajectory', 'gunshot']) {
+      const t = gunCase.tasks.find((x) => x.kind === kind);
+      await page.locator('.role-chips .chip').nth(ROLES.indexOf(t.role)).click();
+      await page.locator(`.task-card.open[data-task="${t.id}"]`).click();
+      await page.locator(kind === 'gunshot' ? '.sheet svg.wound-photo' : '.sheet [data-hole]').first().waitFor();
+      await check(page, vp, `17-balistica-${kind}`);
       await page.locator('.sheet .icon-btn').click();
     }
 

@@ -1,4 +1,5 @@
 import { bloodAnswer, bloodLayout } from './blood.js';
+import { rangeAnswer, rangeOptionIds, shooterPostureFor, trajectoryAnswer, trajectoryLayout } from './ballistics.js';
 import {
   MAX_ACCUSATIONS,
   POSTURES,
@@ -92,6 +93,8 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'interview':
       return Array.isArray(answer) && simulateInterview(task, answer as string[]).ok;
     case 'blood':
+    case 'trajectory':
+    case 'gunshot':
       return answer === task.answer;
   }
 }
@@ -191,6 +194,14 @@ export function solutionText(c: Case, task: Task): string {
       const label = task.options.find((o) => o.id === posture)?.label ?? posture;
       return blows ? `${label} · ${task.blows.replace('{n}', blows)}` : label;
     }
+    case 'trajectory': {
+      const [posture, side, first] = task.answer.split('-');
+      const label = task.options.find((o) => o.id === posture)?.label ?? posture;
+      const g = task.glassText;
+      return side && g ? `${label} · ${side === 'in' ? g.in : g.out} · ${g.first.replace('{x}', first)}` : label;
+    }
+    case 'gunshot':
+      return task.options.find((o) => o.id === task.answer)?.label ?? '';
   }
 }
 
@@ -309,6 +320,18 @@ export function validateCase(c: Case): string[] {
       if (t.room.kind !== 'room') errors.push(`${t.id} blood needs a room`);
       const lay = bloodLayout(t.room, t.blood);
       if (lay.stains.length !== t.blood.stains) errors.push(`${t.id} blood stains do not fit`);
+    }
+    if (t.kind === 'trajectory') {
+      if (t.answer !== trajectoryAnswer(t.gun)) errors.push(`${t.id} trajectory answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== POSTURES.join()) errors.push(`${t.id} trajectory options must be the postures`);
+      if (t.gun.glass && (t.room.kind !== 'room' || !t.glassText || !t.glassText.first.includes('{x}'))) errors.push(`${t.id} trajectory glass needs a room and its texts`);
+      const lay = trajectoryLayout(t.room, t.gun);
+      if (lay.holes.length !== t.gun.holes) errors.push(`${t.id} trajectory holes do not fit`);
+      if (shooterPostureFor(lay.shooter.h) !== t.gun.posture) errors.push(`${t.id} trajectory muzzle height off its posture`);
+    }
+    if (t.kind === 'gunshot') {
+      if (t.answer !== rangeAnswer(t.range)) errors.push(`${t.id} gunshot answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== rangeOptionIds(t.range).join()) errors.push(`${t.id} gunshot options mismatch`);
     }
     if (t.kind === 'interview') {
       if (!simulateInterview(t, t.answer).ok) errors.push(`${t.id} interview answer fails`);

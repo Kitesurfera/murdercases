@@ -1,5 +1,5 @@
 import type { GenText, G } from './types.js';
-import { BLOOD_TEXT } from '../../forensicText.js';
+import { BALLISTICS_TEXT, BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -39,6 +39,7 @@ const PRINT_ART: Record<string, string> = { Bogen: 'ein', Tannenbogen: 'ein', Sc
 
 export const de: GenText = {
   blood: BLOOD_TEXT.de,
+  gun: BALLISTICS_TEXT.de,
   time: hhmm,
   list,
   post,
@@ -231,6 +232,15 @@ export const de: GenText = {
       clue: (w) => `Ort des Sturzes: ${w}, mit Kampfspuren.`,
       item: (w) => `Kampfspuren an ${dat(w)}`,
       story: (a) => `Gegen ${a.time} Uhr stritt ${a.culprit} mit ${a.victim} an ${dat(a.weapon)} und gab den tödlichen Stoß.`,
+    },
+    shot: {
+      label: 'Schusswaffe',
+      weapons: ['ein Revolver Kaliber 38', 'eine 9-mm-Pistole', 'ein Trommelrevolver'],
+      findings: () => 'Ein Einschuss mit Schürfsaum. Das Projektil steckt noch im Körper.',
+      manual: 'runder Einschuss mit rötlichem Saum, aus der Nähe auch Schmauch oder Pulverpünktchen.',
+      clue: (w) => `Waffe: ${w}, vor Kurzem abgefeuert: Sie riecht noch nach Pulver.`,
+      item: (w) => cap(w),
+      story: (a) => `Gegen ${a.time} Uhr lauerte ${a.culprit} ${a.victim} in ${dat(a.spot)} auf und schoss mit ${dat(a.weapon)}.`,
     },
   },
   motives: {
@@ -520,6 +530,7 @@ export const de: GenText = {
       poison: 'Mageninhalt mit seltsamem Geruch und Verätzungen. Bläuliche Lippen.',
       strangle: 'Eine Strangmarke um den Hals und winzige Blutungen in den Augen (Petechien).',
       fall: 'Mehrere Beinbrüche wie bei einem Sturz aus der Höhe und ein Bluterguss auf der Brust, wie von einem Stoß.',
+      shot: 'Einschuss mit Schürfsaum. Das Projektil steckt noch im Körper.',
     },
     normal: {
       head: 'Keine Kopfverletzungen.',

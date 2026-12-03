@@ -289,6 +289,34 @@ npm run e2e:blood
 
 Esta prueba resuelve la tarea en la interfaz, como un jugador, en un caso fácil y en otro difícil con las cuentas a mano, y exporta a USDZ la escena con los hilos.
 
+### Balística (trayectorias y distancia de disparo)
+
+Desde la fase 16, en los casos con **disparo** hay dos tareas de balística (`src/screens/BallisticsTask.tsx`).
+
+**🔦 Trayectorias** (criminalista):
+
+1. **Varillas.** Los orificios de bala están en las paredes. Al tocar cada uno se mete una varilla y se lee su inclinación. En los casos fáciles la app la lee sola. En los difíciles (dificultad 3 o más) se lee en un inclinómetro y se apunta a mano, con 1° de margen.
+2. **Láser.** En la planta se enciende un láser desde cada varilla. Donde se cruzan estaba el tirador, y ese punto se marca en la planta.
+3. **Altura del cañón.** La altura de la boca del cañón es h = altura del orificio + d · tan α, con d la distancia en la planta. En los casos difíciles se calcula con la calculadora pericial. La altura dice la postura: de pie (1,2 a 1,8 m), sentado o de rodillas (0,6 a 1,2 m) o tumbado en el suelo.
+4. **Cristal** (dificultad 2 o más, cuando la bala cruzó la ventana). El cráter, el bisel en forma de cono, sale en la cara por donde salió la bala, así que dice si se disparó desde dentro o desde fuera. Si hay dos orificios, las fracturas del segundo se paran al llegar a las del primero, y eso da el orden.
+
+El botón **Ver el láser en la escena** abre la habitación a tamaño real con las varillas en los orificios, los láseres rojos hasta la boca del cañón, la silueta del tirador y, si la hay, la ventana con el cristal agrietado (`addBallistics` en `src/ar/diorama.ts`). En el iPhone se ve con AR Quick Look.
+
+**🎯 Distancia de disparo** (forense):
+
+1. **Examinar.** La herida sale en una foto, tal cual o limpia (al limpiarla, el hollín se va y se ve el tatuaje de pólvora debajo). Hay que marcar lo que se ve: anillo de contusión, hollín, tatuaje e impronta de la boca del cañón. Con impronta es un disparo a cañón tocante; sin hollín ni tatuaje, a distancia.
+2. **Medir el tatuaje.** Con el calibre se mide el diámetro del tatuaje, de punto a punto, sobre la foto con escala.
+3. **Disparos de prueba.** Se compara con la tabla de disparos de prueba hechos con la misma arma y la misma munición. Entre las dos distancias de la tabla se interpola. En los casos fáciles lo hace la app y en los difíciles se hace a mano.
+4. **Informe.** Se elige la distancia. La tabla solo vale para esa arma y esa munición. Más allá de unos 90 cm (revólver) o 70 cm (pistola) no queda tatuaje, y solo se puede decir «a distancia». La tarea recuerda también que la ropa o el pelo pueden frenar la pólvora.
+
+El modelo es puro y determinista (`src/game/ballistics.ts`). Los orificios están en paredes libres, no detrás de un mueble. Las inclinaciones salen de la boca del cañón real, y el tatuaje crece casi en línea recta con la distancia (más en un revólver que en una pistola). `tests/ballistics.test.ts` comprueba en cientos de combinaciones que los láseres se cruzan cerca del tirador y que la postura y la distancia salen bien con el error máximo que se acepta. Los casos generados tienen el método «disparo» desde la **versión 3 del generador**. Los casos de las versiones 1 y 2 se generan igual que antes.
+
+```bash
+npm run e2e:ballistics
+```
+
+Esta prueba resuelve las dos tareas en la interfaz en tres casos generados: uno fácil (la app hace las cuentas), uno intermedio (ventana y herida a distancia) y uno difícil (inclinómetro, tangentes e interpolación a mano). Además exporta a USDZ la escena con las varillas y el láser.
+
 ## Tarjetas impresas
 
 Es opcional: al abrir la sala, cualquiera puede activar **«Partida con tarjetas impresas»**. Entonces las pruebas de la escena no se buscan en la pantalla, sino en papel:
@@ -457,6 +485,8 @@ src/ui/TvHelp.tsx        Cómo poner la partida en la tele
 src/screens/Minigames.tsx  Autopsia, huellas, cifrado, cámara e interrogatorio
 src/screens/BloodTask.tsx  Manchas de sangre: calibre, ángulos, hilos, origen y golpes
 src/game/blood.ts        Geometría de las salpicaduras (manchas, convergencia, altura de origen)
+src/screens/BallisticsTask.tsx  Balística: varillas, láser, altura del cañón, cristal y distancia de disparo
+src/game/ballistics.ts   Modelo balístico (orificios, tirador, cristal, tatuaje y disparos de prueba)
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -513,5 +543,5 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | T1 | La tele: escenario que cabe en cualquier pantalla, lo nuevo en grande, tablón con hilos, ayuda para conectar, mando y modo ligero | ✅ |
 | T2 | La tele: enviar a la tele desde el móvil, interrogatorios en directo, pruebas que solo se ven en la tele | ✅ |
 | T3 | La tele: apertura de película, votación antes de acusar, reconstrucción final y cartel para guardar | ✅ |
-| 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales | Siguiente |
-| 17 | Balística en los casos escritos con disparos, seis idiomas | Pendiente |
+| 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales, método «disparo» en los casos generados | ✅ |
+| 17 | Balística en los casos escritos con disparos, seis idiomas | Siguiente |

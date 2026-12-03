@@ -72,7 +72,7 @@ export function BloodExam({ task, solved, onSubmit }: { task: BloodTask; solved:
       <p className="lock-prompt">{task.prompt}</p>
       <ol className="bpa-steps" role="tablist">
         {labels.map((l, i) => (
-          <li key={i}>
+          <li key={i} role="presentation">
             <button
               type="button"
               role="tab"
@@ -291,7 +291,7 @@ export function BloodExam({ task, solved, onSubmit }: { task: BloodTask; solved:
   );
 }
 
-function Question({
+export function Question({
   q,
   options,
   value,
@@ -329,7 +329,7 @@ function Question({
 }
 
 /** Casilla numérica que se comprueba al pulsar: si la cuenta está bien, queda fijada. */
-function NumInput({
+export function NumInput({
   id,
   label,
   unit,
@@ -789,7 +789,7 @@ function PlanView({
         ref={svgRef}
         className="bpa-plan"
         viewBox={`${-h} ${-h} ${2 * h} ${2 * h}`}
-        role="img"
+        role="group"
         aria-label={labels.plan}
         data-ring={`${at.x.toFixed(3)},${at.z.toFixed(3)}`}
         onPointerDown={(e) => {

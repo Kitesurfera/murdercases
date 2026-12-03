@@ -1,5 +1,5 @@
 import type { GenText, G } from './types.js';
-import { BLOOD_TEXT } from '../../forensicText.js';
+import { BALLISTICS_TEXT, BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -21,6 +21,7 @@ const list = (items: string[]) => (items.length <= 1 ? items.join('') : `${items
 
 export const fr: GenText = {
   blood: BLOOD_TEXT.fr,
+  gun: BALLISTICS_TEXT.fr,
   time: hm,
   list,
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')),
@@ -221,6 +222,15 @@ export const fr: GenText = {
       clue: (w) => `Lieu de la chute : ${w}, avec des traces de lutte.`,
       item: (w) => `Traces de lutte près de ${w}`,
       story: (a) => `Vers ${a.time}, ${a.culprit} a eu une dispute avec ${a.victim} près de ${a.weapon} et a donné une poussée fatale.`,
+    },
+    shot: {
+      label: 'Arme à feu',
+      weapons: ['un revolver de calibre 38', 'un pistolet de 9 mm', 'un vieux revolver à barillet'],
+      findings: () => 'Un orifice d’entrée de balle avec sa collerette érosive. Le projectile est resté dans le corps.',
+      manual: 'orifice d’entrée rond, avec un anneau rougeâtre et, de près, de la suie ou des grains de poudre.',
+      clue: (w) => `Arme : ${w}, tout juste utilisé : il sent encore la poudre.`,
+      item: (w) => cap(w),
+      story: (a) => `Vers ${a.time}, ${a.culprit} a attendu ${a.victim} dans ${a.spot} et a tiré avec ${a.weapon}.`,
     },
   },
   motives: {
@@ -511,6 +521,7 @@ export const fr: GenText = {
       poison: 'Contenu de l’estomac à l’odeur étrange et brûlures chimiques. Lèvres bleutées.',
       strangle: 'Un sillon autour du cou et de petites hémorragies dans les yeux (pétéchies).',
       fall: 'Fractures multiples aux jambes, typiques d’une chute de hauteur, et un hématome sur la poitrine, comme après une bousculade.',
+      shot: 'Orifice d’entrée de balle avec collerette érosive. Le projectile est resté dans le corps.',
     },
     normal: {
       head: 'Aucune lésion à la tête.',

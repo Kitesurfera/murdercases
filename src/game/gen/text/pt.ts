@@ -1,5 +1,5 @@
 import type { GenText, G } from './types.js';
-import { BLOOD_TEXT } from '../../forensicText.js';
+import { BALLISTICS_TEXT, BLOOD_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -29,6 +29,7 @@ const CONTRACTIONS: [RegExp, string][] = [
 
 export const pt: GenText = {
   blood: BLOOD_TEXT.pt,
+  gun: BALLISTICS_TEXT.pt,
   time: hm,
   list,
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')),
@@ -221,6 +222,15 @@ export const pt: GenText = {
       clue: (w) => `Local da queda: ${w}, com marcas de luta.`,
       item: (w) => `Marcas de luta junto a ${w}`,
       story: (a) => `Por volta das ${a.time}, ${a.culprit} discutiu com ${a.victim} junto a ${a.weapon} e deu-lhe um empurrão.`,
+    },
+    shot: {
+      label: 'Arma de fogo',
+      weapons: ['um revólver de calibre 38', 'uma pistola de 9 mm', 'um velho revólver de tambor'],
+      findings: () => 'Um orifício de entrada de bala com a sua orla de contusão. O projétil continua alojado no corpo.',
+      manual: 'orifício de entrada redondo, com uma orla avermelhada e, se foi de perto, fuligem ou pontinhos de pólvora.',
+      clue: (w) => `Arma: ${w}, disparada há pouco: ainda cheira a pólvora.`,
+      item: (w) => cap(w),
+      story: (a) => `Por volta das ${a.time}, ${a.culprit} esperou ${a.victim} em ${a.spot} e disparou com ${a.weapon}.`,
     },
   },
   motives: {
@@ -511,6 +521,7 @@ export const pt: GenText = {
       poison: 'Conteúdo do estômago com um cheiro estranho e queimaduras químicas. Lábios azulados.',
       strangle: 'Um sulco à volta do pescoço e pequenas hemorragias nos olhos (petéquias).',
       fall: 'Fraturas múltiplas nas pernas, típicas de uma queda de altura, e um hematoma no peito, como de um empurrão.',
+      shot: 'Orifício de entrada de bala com orla de contusão. O projétil continua alojado no corpo.',
     },
     normal: {
       head: 'Sem lesões na cabeça.',
