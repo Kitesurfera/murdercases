@@ -50,23 +50,11 @@ function Routes() {
   if (roomCode)
     return (
       <ScreenGate key={roomCode} code={roomCode} shell={(c) => <Shell>{c}</Shell>}>
-        {auth ? (
-          <>
-            <Auth />
-            <NotesFab />
-          </>
-        ) : (
-          <Room code={roomCode} />
-        )}
+        {auth ? <Auth /> : <Room code={roomCode} />}
       </ScreenGate>
     );
-  if (auth)
-    return (
-      <>
-        <Auth />
-        <NotesFab />
-      </>
-    );
+  // Al iniciar sesión todavía no hay nada que apuntar: sin botón de Notas.
+  if (auth) return <Auth />;
   return (
     <>
       <Home />

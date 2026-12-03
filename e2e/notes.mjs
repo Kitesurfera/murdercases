@@ -1,4 +1,4 @@
-// Herramienta «Notas»: botón flotante en todas las pantallas, bloc personal que sobrevive a recargar,
+// Herramienta «Notas»: botón flotante redondo (no al iniciar sesión ni en la sala de espera), bloc personal que sobrevive a recargar,
 // notas del equipo que ven todos (también en la tele) y botón que se puede arrastrar.
 // Uso: arranca `npm run dev` y luego `npm run e2e:notes`.
 import { createRequire } from 'node:module';
@@ -49,9 +49,24 @@ try {
   assert((await a.locator('.notes-paper').inputValue()) === 'Recordar: el PIN suele ser una fecha', 'el bloc general sigue tras recargar');
   await close(a);
 
-  // 2. En la sala: bloc propio de la sala (distinto del general) y notas del equipo
+  // 1b. Ni al iniciar sesión ni en la sala de espera hay botón (todavía no hay nada que apuntar)
+  const anon = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await anon.goto(BASE);
+  await anon.locator('.auth-card').waitFor();
+  assert((await anon.locator('.notes-fab').count()) === 0, 'al iniciar sesión no hay botón de notas');
+  await anon.close();
   await a.goto(`${BASE}/room/${code}`);
   await a.locator('.lobby, .lobby-case').first().waitFor();
+  await a.waitForTimeout(400);
+  assert((await fab(a).count()) === 0, 'en la sala de espera no hay botón de notas');
+
+  // 2. En la partida: bloc propio de la sala (distinto del general) y notas del equipo
+  for (const r of ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist']) await post({ code, playerId: A, action: { type: 'role', role: r, take: true } });
+  await post({ code, playerId: A, action: { type: 'start' } });
+  await a.locator('.play-head').waitFor();
+  await a.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+  const box0 = await fab(a).boundingBox();
+  assert(Math.abs(box0.width - box0.height) < 2 && box0.width <= 60, `el botón es redondo y pequeño (${box0.width}×${box0.height})`);
   await fab(a).click();
   assert((await a.locator('.notes-seg button').count()) === 2, 'dentro de la sala hay «Mías» y «Equipo»');
   assert((await a.locator('.notes-paper').inputValue()) === '', 'el bloc de la sala empieza vacío');
@@ -64,6 +79,8 @@ try {
 
   // 3. La otra persona ve el globo de nota nueva y la nota, pero no el bloc privado de Ana
   await b.goto(`${BASE}/room/${code}`);
+  await b.locator('.play-head').waitFor();
+  await b.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
   await b.locator('.notes-badge', { hasText: '1' }).waitFor();
   await fab(b).click();
   await b.locator('.team-notes li', { hasText: 'PIN del móvil: 1984' }).waitFor();
@@ -82,15 +99,12 @@ try {
   await a.locator('.notes-seg button', { hasText: 'Mías' }).click();
   await close(a);
   await a.reload();
+  await a.locator('.play-head').waitFor();
   await fab(a).click();
   assert((await a.locator('.notes-paper').inputValue()) === 'Sospecho del portero', 'el bloc de la sala sigue tras recargar');
   await close(a);
 
-  // 5. También durante la partida, y el botón se puede arrastrar sin abrir el bloc
-  for (const r of ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist']) await post({ code, playerId: A, action: { type: 'role', role: r, take: true } });
-  await post({ code, playerId: A, action: { type: 'start' } });
-  await a.locator('.play-head').waitFor();
-  await a.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+  // 5. El botón se puede arrastrar sin abrir el bloc
   const box = await fab(a).boundingBox();
   await a.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await a.mouse.down();

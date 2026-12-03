@@ -1,7 +1,7 @@
 // Tele 1: escenario 1920×1080 que cabe en cualquier pantalla (720p, 1080p, 4K) sin desplazarse, pista
 // nueva en grande, hilos que se tienden desde el móvil y aparecen en la tele, páginas que pasan solas,
-// mando a distancia, ayuda para conectar, /tv con código, modo ligero para Smart TV y un iPad que pregunta
-// si es la pantalla del tablón o la de un jugador.
+// mando a distancia, ayuda para conectar, /tv con código, modo ligero para Smart TV, un iPad que pregunta
+// si es la pantalla del tablón o la de un jugador, y el panel «Quién hace qué».
 // Uso: arranca `npm run dev` y luego `npm run e2e:tv`.
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
@@ -87,6 +87,13 @@ try {
   }
   await tv.setViewportSize({ width: 1280, height: 720 });
   assert(await tv.locator('.tv-lobby .qr').isVisible(), 'QR grande en la sala de espera');
+  // Los botones van bajo el equipo, no en la cabecera: el título del caso se lee entero.
+  assert((await tv.locator('.tv-side-col .tv-controls [data-act="tv-help"]').count()) === 1, 'los botones de la tele, bajo el equipo');
+  const cut = await tv.evaluate(() => {
+    const t = document.querySelector('.tv-case');
+    return t.scrollWidth - t.clientWidth;
+  });
+  assert(cut <= 1, `el título del caso no se corta en la sala de espera (${cut} px)`);
 
   // 2. Mando a distancia: las flechas pasan por los controles y OK abre la ayuda; Atrás la cierra.
   await tv.keyboard.press('ArrowRight');
@@ -107,6 +114,10 @@ try {
   // 3. Empieza la partida: cada pista nueva sale en grande, legible desde el sofá (≥ 24 px reales a 720p).
   await post({ code, playerId: A, action: { type: 'start' } });
   await tv.locator('.tv-cork').waitFor();
+  // Quién hace qué: con la cronología cerrada, cada jugador con roles, su progreso y lo que le queda.
+  await tv.locator(`.tv-team[data-team-mode="full"] li[data-player="${A}"]`).waitFor();
+  assert((await tv.locator('.tv-team li').count()) === 1, 'solo salen los jugadores con roles');
+  assert((await tv.locator('.tv-team .tt-count').textContent()).trim() === `0/${c.tasks.length}`, 'Ana lleva todas las tareas');
   const solved = new Set();
   const solveOne = async () => {
     const t = tasks.order.find((t) => !solved.has(t.id) && t.requires.every((r) => solved.has(r)) && t.reveals.length);

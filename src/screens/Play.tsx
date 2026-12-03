@@ -158,6 +158,20 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
   );
 }
 
+/** El mismo corte que en styles.css para el móvil tumbado. */
+const LANDSCAPE_PHONE = '(orientation: landscape) and (max-height: 500px)';
+function useMedia(query: string) {
+  const [on, setOn] = useState(() => typeof matchMedia === 'function' && matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const m = matchMedia(query);
+    const f = () => setOn(m.matches);
+    m.addEventListener?.('change', f);
+    return () => m.removeEventListener?.('change', f);
+  }, [query]);
+  return on;
+}
+
 function Timer({ start, minutes, now }: { start: number; minutes: number; now: () => number }) {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -173,7 +187,9 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
   const { s, f } = useT();
   const tasks = c.tasks.filter((t) => t.role === role);
   const priv = privateCluesFor(c, state, [role]);
-  const ownerName = (r: RoleId) => state.players.find((p) => p.roles.includes(r))?.name;
+  const owner = (r: RoleId) => state.players.find((p) => p.roles.includes(r));
+  const landscape = useMedia(LANDSCAPE_PHONE);
+  const meId = useLocal().profile.playerId;
   return (
     <div className="tasks-view">
       <details className="brief">
@@ -184,8 +200,8 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
           ))}
         </div>
       </details>
-      {/* La misión se pliega sola en cuanto el rol resuelve su primera tarea: deja sitio a la lista. */}
-      <details className="mission" open={!tasks.some((t) => state.solved[t.id])} key={role}>
+      {/* La misión se pliega sola en cuanto el rol resuelve su primera tarea (y siempre con el móvil tumbado): deja sitio a la lista. */}
+      <details className="mission" open={!landscape && !tasks.some((t) => state.solved[t.id])} key={role}>
         <summary className="mission-head">
           <RoleIcon role={role} /> <b>{s.roles[role]}</b>
           <span className="mission-more muted small">{s.play.mission}</span>
@@ -200,22 +216,31 @@ function TasksView({ c, state, role, onOpen }: { c: Case; state: RoomState; role
         const done = sorted.filter((t) => taskStatus(c, state, t) === 'solved');
         const card = (t: (typeof tasks)[number]) => {
           const st = taskStatus(c, state, t);
-          const needs = (t.requires ?? [])
-            .filter((r) => !state.solved[r])
-            .map((r) => {
-              const req = findTask(c, r)!;
-              const who = req.role !== role ? ` (${s.roles[req.role]}${ownerName(req.role) ? ` · ${ownerName(req.role)}` : ''})` : '';
-              return `${req.title}${who}`;
-            });
+          // Lo que falta para abrirla: una fila por tarea, con el rol y quién la lleva (en su color).
+          const needs = st === 'locked' ? (t.requires ?? []).filter((r) => !state.solved[r]).map((r) => findTask(c, r)!) : [];
           return (
             <li key={t.id}>
               <button className={`task-card ${st}`} data-task={t.id} disabled={st === 'locked'} onClick={() => onOpen(t.id)}>
                 <span className="task-ico">{st === 'locked' ? '🔒' : t.icon}</span>
                 <span className="task-main">
                   <b>{t.title}</b>
-                  {st === 'locked' && <span className="muted small">{f(s.play.needs, { x: needs.join(', ') })}</span>}
                 </span>
                 <span className={`status status-${st}`}>{st === 'solved' ? '✔' : st === 'open' ? s.play.pending : s.play.locked}</span>
+                {needs.length > 0 && (
+                  <span className="task-needs">
+                    <span className="task-needs-h">⏳ {s.play.needs}</span>
+                    {needs.map((req) => {
+                      const o = owner(req.role);
+                      return (
+                        <span key={req.id} className="task-need" data-need={req.id} style={o ? ({ ['--pc' as any]: PLAYER_COLORS[o.color] } as any) : undefined}>
+                          <RoleIcon role={req.role} />
+                          <span className="tn-title">{req.title}</span>
+                          <span className="tn-who">{!o ? s.roles[req.role] : o.id === meId ? s.notes.you : o.name}</span>
+                        </span>
+                      );
+                    })}
+                  </span>
+                )}
               </button>
             </li>
           );
@@ -460,7 +485,7 @@ function BoardView({ c, state, act }: { c: Case; state: RoomState; act: Act }) {
       <SuspectRow c={c} state={state} act={act} />
       <div className="seg board-seg">
         <button className={view === 'notes' ? 'active' : ''} onClick={() => setView('notes')}>
-          📌 {s.play.notesTab}
+          🧷 {s.play.notesTab}
         </button>
         <button className={view === 'timeline' ? 'active' : ''} onClick={() => setView('timeline')}>
           {unlocked ? '🕰️' : '🔒'} {s.play.timelineTab}

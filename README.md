@@ -20,8 +20,8 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 | 💻 Analista digital | Desbloquea el móvil, revisa las cámaras **fotograma a fotograma** (y lee estaturas en el marco de la puerta), descifra **notas con la rueda de César** y empareja el **registro de llamadas** |
 | 🗂️ Archivista | Fichas de todos: datos que solo ve quien tiene este rol |
 
-5. Las pistas 📌 van al **tablón compartido**. Las pistas 🔒 solo las ve quien las encuentra y **hay que decirlas en voz alta**: el PIN de un móvil está en la ficha que tiene otra persona, el número de expediente lo tiene el inspector…
-6. **Tablón → Cronología**: cuando el inspector reconstruye la noche, todo el equipo ve una línea temporal con la hora de la muerte marcada en rojo, también en la pantalla compartida.
+5. Las pistas 📌 van al **tablón compartido** (la pestaña **🧷 Pistas** del móvil). Las pistas 🔒 solo las ve quien las encuentra y **hay que decirlas en voz alta**: el PIN de un móvil está en la ficha que tiene otra persona, el número de expediente lo tiene el inspector…
+6. **Pistas → Cronología**: cuando el inspector reconstruye la noche, todo el equipo ve una línea temporal con la hora de la muerte marcada en rojo, también en la pantalla compartida.
 7. **Ayudas progresivas**: cada tarea tiene dos pistas (de la más vaga a la más concreta) y, como último recurso, la solución. Cada nivel cuesta puntos.
 8. **Puntuación**: puntos por tareas (menos errores y ayudas), acusación, bonus de tiempo y multiplicador de dificultad, con desglose por rol y distinciones (🥇 Placa de oro, 💎 Impecable, 🦅 Ojo de halcón, ⚡ Relámpago, 🎯 A la primera).
 9. **Minijuegos**: los casos generados incluyen siempre autopsia y entrevistas, y además uno de estos módulos por nivel de dificultad: huellas, nota cifrada, cámara y registro de llamadas (Leyenda los trae todos).
@@ -32,13 +32,15 @@ Idiomas: español, inglés, francés, portugués, italiano y alemán (en **Ajust
 ### Detalles pensados para jugar con el móvil en la mano
 
 - **Informe inicial**: al empezar, cada móvil muestra el parte del caso tecleado a máquina y la misión de sus roles.
-- **Tareas ordenadas**: primero las abiertas, luego las bloqueadas (con quién tiene que desbloquearlas) y las resueltas plegadas. La misión del rol se pliega sola tras la primera tarea resuelta. Cada chip de rol y la pestaña **Tareas** muestran cuántas quedan abiertas.
+- **Tareas ordenadas**: primero las abiertas, luego las bloqueadas y las resueltas plegadas. Cada tarea bloqueada dice qué la abre: «Se abre después de:» con la tarea que falta y quién la tiene, en su color (o «tú»). La misión del rol se pliega sola tras la primera tarea resuelta. Cada chip de rol y la pestaña **Tareas** muestran cuántas quedan abiertas.
 - **Avisos**: cuando otro jugador desbloquea una tarea tuya, sale un aviso con sonido.
 - **Sonidos** sintetizados (sin archivos): teclas, aciertos, errores, pistas, sello… Sirven de respuesta en el iPhone, donde Safari no vibra. Se apagan en **Ajustes**.
 - **Volver a la sala**: si se cierra la app o se bloquea el móvil, la portada ofrece volver a la partida en curso.
 - **Recargar no borra nada**: la partida vive en el servidor, y lo que llevas hecho dentro de cada tarea (preguntas del interrogatorio, pruebas encontradas, zonas de la autopsia, orden y parejas, rueda de cifrado, fotograma, cifras tecleadas, la acusación a medias), además de la pestaña, el rol y la tarea abierta, se guarda en el móvil por sala y por tarea. Así tampoco se puede recargar para devolver a cero los nervios de un sospechoso.
 - **Confirmaciones propias** (pedir ayuda, ver la solución, acusar), con el aspecto del juego en vez del diálogo del sistema.
-- **iPhone a pantalla completa**: respeta la isla dinámica y la barra de inicio, botones de al menos 44 px, y una versión compacta en horizontal. Se puede añadir a la pantalla de inicio.
+- **iPhone a pantalla completa**: respeta la isla dinámica y la barra de inicio y los botones miden al menos 44 px. Se puede añadir a la pantalla de inicio.
+- **Móvil en horizontal**: las pestañas pasan a una barra a la izquierda (con el botón de notas abajo), el progreso y los roles comparten fila y la misión empieza plegada, así que la primera tarea se ve sin desplazarse.
+- **Sala de espera compacta**: el QR se sigue viendo entero junto al código, con **Compartir**, **Abrir tele** y **Ayuda tele** debajo en tres botones. Abajo, cuántos roles quedan libres (al empezar se reparten solos).
 - **Pantalla compartida** ajustada a la tele: cabe entera en 720p, 1080p y 4K, sin desplazamiento (ver [La tele](#la-tele)).
 - **Accesibilidad**: contraste AA, etiquetas para lectores de pantalla y movimiento reducido si el sistema lo pide.
 
@@ -48,8 +50,10 @@ La tele es opcional, pero no es un espejo del móvil: es el tablón de la comisa
 
 - **Escenario de 1920×1080** que se escala a cualquier pantalla (720p, 1080p, 4K). En pantallas más altas que 16:9 crece hacia abajo (hasta 1920×1500) y en vertical pasa a 1200 de ancho. Nada se sale ni hay que desplazarse: lo que no cabe pasa a otra página sola. La letra está pensada para leerse a unos 3 m (notas de 18 a 30 px, la pista nueva a 36–58 px) y cada nota baja de tamaño hasta caber en su hueco.
 - **Lo nuevo en grande**: cada pista nueva ocupa la tele unos segundos (lo que tarda el narrador en leerla), con quién la encontró, y luego vuela al tablón. Si llegan varias, esperan su turno (+N).
-- **Tablón con hilos**: los sospechosos arriba y las notas debajo. Desde el móvil, en **Tablón**, el botón 🧵 de cada pista la relaciona con un sospechoso (o corta el hilo). En la tele se tiende un hilo rojo de la chincheta al sospechoso y su ficha cuenta los hilos que tiene. Los hilos van por encima de las notas, pero por los huecos: suben por el pasillo de encima de su fila y por el hueco entre columnas más a mano hasta el pasillo de debajo de las fichas, así que no tapan el texto (`stringRoute` en `src/lib/tvLayout.ts`). Las fichas muestran también quién está marcado como sospechoso o descartado.
+- **Tablón con hilos**: los sospechosos arriba y las notas debajo. Desde el móvil, en la pestaña **Pistas**, el botón 🧵 de cada pista la relaciona con un sospechoso (o corta el hilo). En la tele se tiende un hilo rojo de la chincheta al sospechoso y su ficha cuenta los hilos que tiene. Los hilos van por encima de las notas, pero por los huecos: suben por el pasillo de encima de su fila y por el hueco entre columnas más a mano hasta el pasillo de debajo de las fichas, así que no tapan el texto (`stringRoute` en `src/lib/tvLayout.ts`). Las fichas muestran también quién está marcado como sospechoso o descartado.
 - **En un iPad**: al abrir el enlace de una sala (o «Abrir sala» desde el iPad), pregunta si será la **pantalla del tablón** (lo mismo que la tele, para todos) o una **pantalla de jugador**. Se recuerda por sala. El tablón se adapta al iPad tumbado (3×3 notas) o de pie (2×3, con la cronología y las notas debajo), y los botones miden al menos 44 px reales para el dedo. Se puede cambiar: «Usar como jugador» en el tablón, o «Usar este iPad como tablón» en la sala de espera. Las tabletas Android hacen lo mismo.
+- **Quién hace qué**: a la derecha del tablón, cada jugador con sus roles, cuántas tareas lleva (y una barra), cuántas tiene por hacer o bloqueadas y la última que resolvió («Hace 3 min: …»). Con muchos jugadores se compacta en filas, y cuando se abre la cronología queda en una tira de chapas. Las notas del equipo se ven debajo mientras quepan enteras.
+- **Sala de espera**: el título del caso se lee entero; los botones de la tele (pantalla completa, sonido, ayuda…) van debajo del equipo.
 - **Avisos**: hilos nuevos, notas del equipo y la cronología desbloqueada salen en un aviso arriba. La cinta de abajo hace de radio.
 - **📺 Enviar a la tele**: con una tele abierta en la sala (avisa cada 20 s), cada tarea que se puede ver en grande tiene el botón **Enviar a la tele**: documentos, autopsia, huellas, cifrado, cámara, careo, interrogatorio, ordenar y emparejar (los candados, la búsqueda, la maqueta 3D y las manchas siguen solo en el móvil). Lo enviado ocupa el sitio del tablón hasta que se quita o se cierra la tarea; solo se ve una cosa a la vez y la última que se manda gana. La radio lo cuenta.
 - **Interrogatorio en directo**: si hay tele, el interrogatorio sale solo en directo. La tele enseña al sospechoso, sus nervios y cada pregunta con su respuesta en grande, y la dice con su voz. Los demás ven en su móvil el aviso **🎙️ En directo** y pueden **sugerir preguntas** (solo las que ya se pueden hacer); al interrogador le salen marcadas con quién las sugiere, y en la tele, en «El equipo sugiere».
@@ -65,7 +69,7 @@ La tele es opcional, pero no es un espejo del móvil: es el tablón de la comisa
 
 ### Notas
 
-Un botón flotante **📝 Notas** está en todas las pantallas (menos en la tele):
+Un botón redondo **📝** está en todas las pantallas de la partida (no en la portada de acceso, ni en la sala de espera, ni en la tele):
 
 - **Mías**: un bloc de papel rayado para apuntar PINs, horas o sospechas. Solo lo ves tú y se guarda en el móvil, uno general y otro para cada sala; sobrevive a recargar.
 - **Equipo** (dentro de una sala): notas que ve todo el mundo en la sala, con el nombre y el color de quien las escribe. Cada cual borra las suyas. Cuando un compañero comparte algo, el botón muestra un globo con las nuevas. La pantalla compartida enseña las últimas.
@@ -405,13 +409,13 @@ AUDIT_LANG=de npm run audit
 
 `CASES=all` juega de principio a fin los casos escritos a mano (o solo los que se listen, `CASES=carnaval,ventisca`), y `E2E_LANG` lo hace en otro idioma, con los botones de ese idioma. `AUDIT_LANG` pasa la auditoría de pantallas en otro idioma: el alemán, con sus palabras largas, es el que más desborda.
 
-`npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
+`npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: que el botón no salga en la portada ni en la sala de espera y sea redondo, bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
 
 `npm run e2e:cast` prueba «Enviar a la tele» con una tele y dos móviles: el interrogatorio en directo con una pregunta sugerida desde el otro móvil (y que desaparece al hacerla), la cámara que solo se ve en la tele con el móvil de mando, la autopsia enviada y quitada a mano, el careo que suena en la tele y se vuelve a poner, y que sin tele todo sigue en el móvil. Con `SHOTS=1` guarda capturas en `e2e/shots/tv2/`.
 
 `npm run e2e:tv3` prueba la Tele 3 con una tele y dos móviles: la apertura (título, parte, víctima, sospechosos y equipo; se salta y no se repite al recargar), la votación secreta (el voto de cada uno no se ve en los demás móviles hasta abrir los sobres, se puede cambiar y los sobres se abren solos con todos los votos), la votación en equipo elegida en Ajustes (los votos se ven en directo y se termina antes con «Dar el resultado ya»), la reconstrucción con el sello sobre el culpable, las puntuaciones sin desbordes en la tele y el cartel de 1080×1620 en la tele y en el móvil. Con `SHOTS=1` guarda capturas (y el cartel) en `e2e/shots/tv3/`.
 
-`npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, las páginas del tablón, el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
+`npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, el título entero en la sala de espera, el panel «Quién hace qué», la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, las páginas del tablón, el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
 
@@ -553,3 +557,4 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | T3 | La tele: apertura de película, votación antes de acusar, reconstrucción final y cartel para guardar | ✅ |
 | 16 | Balística: trayectoria con varillas y láser en RA, distancia de disparo y cristales, método «disparo» en los casos generados | ✅ |
 | 17 | Balística en los casos escritos con disparos, seis idiomas | ✅ |
+| — | Mejoras: botón de notas redondo, qué abre cada tarea bloqueada, pestaña «Pistas», sala de espera compacta con el QR a la vista, móvil en horizontal, «Quién hace qué» y título entero en la tele | ✅ |

@@ -805,7 +805,8 @@ h4 {
 }
 .invite {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px 16px;
   align-items: center;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -819,6 +820,36 @@ h4 {
   gap: 6px;
   align-items: flex-start;
   min-width: 0;
+}
+/* Compartir, tele y ayuda en una fila de tres, bajo el QR */
+.invite-actions {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.invite-actions .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 4px;
+  font-size: 0.9rem;
+  line-height: 1.1;
+  text-align: center;
+}
+.invite-actions .btn > span {
+  font-size: 1.25rem;
+}
+.sticky-cta .free-left {
+  margin: 0 -16px;
+  padding: 6px 16px 8px;
+  background: var(--bg);
+  text-align: center;
+  font-size: 0.86rem;
+  color: var(--ink-dim);
 }
 .qr {
   flex: none;
@@ -1117,6 +1148,42 @@ summary.mission-head::-webkit-details-marker {
   background: #3a3a3a;
   color: #bbb;
   box-shadow: none;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+/* Qué falta para abrir una tarea: una fila por tarea, con el rol y quién la lleva en su color. */
+.task-needs {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.task-needs-h {
+  font-size: 0.8rem;
+  color: #d8cfb8;
+  letter-spacing: 0.04em;
+}
+.task-need {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid #ffffff1f;
+  background: #ffffff10;
+  color: #f1e9d4;
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+.task-need .tn-title {
+  flex: 1;
+  min-width: 0;
+}
+.task-need .tn-who {
+  font-family: var(--font-head);
+  letter-spacing: 0.05em;
+  color: var(--pc, #d8cfb8);
+  white-space: nowrap;
 }
 .task-card.solved {
   background: var(--paper-2);
@@ -3082,6 +3149,7 @@ label {
 @media (orientation: landscape) and (max-height: 500px) {
   :root {
     --tabbar-h: 46px;
+    --rail-w: 86px;
   }
   .app {
     max-width: 920px;
@@ -3138,6 +3206,75 @@ label {
   }
   .briefing-card {
     width: min(100%, 720px);
+  }
+  /* Partida en horizontal: las pestañas pasan a una columna a la izquierda y el progreso y los roles
+     van en una sola línea, para que se vean las tareas. */
+  .app.play {
+    max-width: none;
+    padding-left: calc(var(--rail-w) + env(safe-area-inset-left));
+  }
+  .play .tabbar {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: calc(var(--rail-w) + env(safe-area-inset-left));
+    padding: 0 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    padding-top: calc(8px + env(safe-area-inset-top));
+    border-top: 0;
+    border-right: 1px solid var(--line);
+  }
+  /* El botón de Notas, al pie de la columna de pestañas: así no tapa ninguna tarea. */
+  .app.play ~ .notes-fab {
+    left: calc(16px + env(safe-area-inset-left));
+    right: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+  }
+  .play .tabbar button {
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 66px;
+    font-size: 0.9rem;
+  }
+  .play .tabbar button.active::before {
+    top: 14%;
+    bottom: 14%;
+    left: 0;
+    right: auto;
+    width: 3px;
+    height: auto;
+    border-radius: 0 3px 3px 0;
+  }
+  .play .tabbar .dot-badge {
+    position: absolute;
+    top: 6px;
+    right: 12px;
+  }
+  .play .page {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .play-sub {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .play-sub > span {
+    white-space: nowrap;
+  }
+  .play-sub .progress {
+    flex: 0 0 140px;
+  }
+  .play-sub .role-chips {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
   }
 }
 
@@ -3244,20 +3381,17 @@ label {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
   z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 48px;
-  padding: 0 16px 0 13px;
-  border-radius: 24px;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 50%;
   background: var(--paper);
   color: var(--paper-ink);
   border: 2px solid var(--paper-ink);
   box-shadow: 0 6px 18px #000a, inset 0 0 14px #b9a57a66;
-  font-family: var(--font-head);
-  font-size: 1.15rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 1.45rem;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -4787,9 +4921,21 @@ body.with-notes-fab::after {
   flex: none;
   transition: opacity 0.4s;
 }
-.is-lobby .tv-controls,
 .tv-enter .tv-controls {
   margin-left: auto;
+}
+/* Sala de espera: los botones, bajo la lista del equipo (la cabecera queda para el título). */
+.tv-side-col {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.tv-side-col > .tv-side {
+  flex: 1 1 auto;
+}
+.is-lobby .tv-controls {
+  flex-wrap: wrap;
 }
 .is-playing .tv-controls {
   position: absolute;
@@ -5265,8 +5411,9 @@ body.with-notes-fab::after {
   font-size: 24px;
   color: var(--ink-dim);
 }
+/* Las notas no se encogen: si no caben enteras, TvTeamNotes las quita (y la cronología cede su sitio). */
 .tv-team-notes {
-  flex: 0 1 auto;
+  flex: none;
 }
 .tv-team-notes ul {
   list-style: none;
@@ -5293,6 +5440,148 @@ body.with-notes-fab::after {
 }
 .tv-team-notes li b {
   font-family: var(--font-mono);
+}
+
+/* Quién hace qué: cada jugador, sus roles y cuánto lleva */
+.tv-team {
+  flex: none;
+}
+.tv-team ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tv-team li {
+  padding: 8px 16px 10px;
+  border-left: 6px solid var(--pc);
+  border-radius: 10px;
+  background: #ffffff0a;
+}
+.tt-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 30px;
+}
+.tt-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--pc);
+}
+.tt-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tt-roles {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  font-size: 26px;
+}
+.tt-count {
+  font-family: var(--font-head);
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.tv-team.full .tt-count,
+.tv-team.rows .tt-count {
+  min-width: 70px;
+  text-align: right;
+}
+.tt-bar {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 5px;
+  background: #ffffff1a;
+  overflow: hidden;
+}
+.tt-bar i {
+  display: block;
+  height: 100%;
+  background: var(--pc);
+}
+.tt-meta {
+  display: flex;
+  gap: 22px;
+  margin-top: 6px;
+  font-size: 23px;
+  color: #d8cfb8;
+}
+.tt-last {
+  margin-top: 2px;
+  font-size: 20px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-team.rows ul {
+  gap: 8px;
+}
+.tv-team.rows li {
+  padding: 4px 14px 7px;
+}
+.tv-team.rows .tt-top {
+  font-size: 25px;
+}
+.tv-team.rows .tt-roles {
+  font-size: 23px;
+}
+.tv-team.rows .tt-count {
+  font-size: 27px;
+}
+.tv-team.rows .tt-bar {
+  height: 7px;
+  margin-top: 4px;
+}
+/* Con el equipo a la vista, la cronología cerrada ocupa poco */
+.tv-team + .tv-timeline.locked {
+  gap: 6px;
+  padding: 14px 22px 12px;
+}
+.tv-team + .tv-timeline.locked h2 {
+  font-size: 30px;
+}
+.tv-team + .tv-timeline.locked .tv-locked {
+  font-size: 20px;
+}
+/* Con la cronología abierta: una tira de jugadores */
+.tv-team.chips {
+  padding: 12px 16px;
+}
+.tv-team.chips ul {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tv-team.chips li {
+  flex: 1 1 140px;
+  padding: 6px 12px 8px;
+  border-left-width: 5px;
+}
+.tv-team.chips .tt-top {
+  font-size: 24px;
+  gap: 8px;
+}
+.tv-team.chips .tt-count {
+  margin-left: auto;
+  font-size: 24px;
+}
+.tv-team.chips .tt-dot {
+  display: none;
+}
+.tv-team.chips .tt-bar {
+  height: 6px;
+  margin-top: 4px;
 }
 
 /* La cinta de abajo hace de radio */
@@ -5758,9 +6047,7 @@ body.with-notes-fab::after {
 .tv-screen.portrait .is-lobby .tv-case {
   flex: 1 1 100%;
 }
-.tv-screen.portrait .is-lobby .tv-controls {
-  margin: 0 auto;
-}
+
 .tv-screen.portrait .tv-help.big .tv-help-grid {
   grid-template-columns: repeat(2, 1fr);
 }

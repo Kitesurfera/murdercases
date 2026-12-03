@@ -1,4 +1,4 @@
-// Herramienta «Notas»: botón flotante en todas las pantallas (menos la tele) que abre un bloc.
+// Herramienta «Notas»: botón flotante redondo que abre un bloc. No sale en la tele, ni al iniciar sesión ni en la sala de espera.
 // Fuera de una sala, un bloc general. Dentro, «Mías» (solo en este móvil) y «Equipo» (lo ve toda la sala).
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { NOTE_MAX_CHARS, type Action, type ActionResponse, type Player, type RoomState } from '../game/types';
@@ -87,6 +87,7 @@ export function NotesFab({ room }: { room?: NotesRoom }) {
         className={`notes-fab ${drag.current?.moved ? 'dragging' : ''}`}
         style={{ bottom: `calc(${bottom}px + env(safe-area-inset-bottom))` }}
         aria-label={label}
+        title={s.notes.fab}
         aria-haspopup="dialog"
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -100,7 +101,6 @@ export function NotesFab({ room }: { room?: NotesRoom }) {
         }}
       >
         <span aria-hidden>📝</span>
-        <span className="notes-fab-label">{s.notes.fab}</span>
         {unread > 0 && (
           <span className="notes-badge" aria-hidden>
             {unread}

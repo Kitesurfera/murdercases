@@ -82,7 +82,6 @@ export function Room({ code }: { code: string }) {
     return (
       <Shell>
         <Loading label={room.offline ? s.errors.network : undefined} />
-        <NotesFab />
       </Shell>
     );
 
@@ -100,7 +99,8 @@ export function Room({ code }: { code: string }) {
       ) : (
         <Result state={state} c={c} />
       )}
-      <NotesFab room={{ code, state, me, act: room.act }} />
+      {/* En la sala de espera aún no hay nada que apuntar, y el botón taparía los roles. */}
+      {me && state.phase !== 'lobby' && <NotesFab room={{ code, state, me, act: room.act }} />}
       <Overlays />
     </>
   );
@@ -185,6 +185,8 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
   const url = joinUrl(state.code);
   const isLocalhost = /^(localhost|127\.)/.test(location.hostname);
   const ownerOf = (r: string) => state.players.find((p) => p.roles.includes(r as any));
+  // Al empezar, el servidor reparte solo los roles que nadie ha cogido.
+  const freeRoles = ROLE_IDS.filter((r) => !ownerOf(r)).length;
 
   const share = async () => {
     try {
@@ -216,20 +218,26 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
           </div>
         </div>
 
+        {/* Invitación compacta: el QR sigue a la vista, y los tres botones van en una fila para que los roles suban. */}
         <div className="invite">
-          <Qr value={url} size={150} />
+          <Qr value={url} size={124} />
           <div className="invite-side">
             <div className="muted small">{s.lobby.code}</div>
             <div className="code-big">{state.code}</div>
             <div className="muted small">{s.lobby.scan}</div>
-            <button className="btn btn-ghost btn-sm" onClick={share}>
-              🔗 {s.lobby.share}
+          </div>
+          <div className="invite-actions">
+            <button className="btn btn-ghost" data-act="share" title={s.lobby.share} onClick={share}>
+              <span aria-hidden>🔗</span>
+              {s.lobby.shareShort}
             </button>
-            <a className="btn btn-ghost btn-sm" href={`/tv/${state.code}`} target="_blank" rel="noreferrer">
-              📺 {s.lobby.tv}
+            <a className="btn btn-ghost" data-act="open-tv" title={s.lobby.tv} href={`/tv/${state.code}`} target="_blank" rel="noreferrer">
+              <span aria-hidden>📺</span>
+              {s.lobby.tvShort}
             </a>
-            <button className="btn btn-ghost btn-sm" data-act="tv-help" onClick={() => setTvHelp(true)}>
-              ❔ {s.lobby.tvHelp}
+            <button className="btn btn-ghost" data-act="tv-help" title={s.lobby.tvHelp} onClick={() => setTvHelp(true)}>
+              <span aria-hidden>❔</span>
+              {s.lobby.tvHelpShort}
             </button>
           </div>
         </div>
@@ -327,7 +335,15 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
           </button>
         </div>
         <div className="sticky-cta">
-          {state.players.length < MIN_PLAYERS && <p className="muted small center">{s.lobby.needPlayers}</p>}
+          {state.players.length < MIN_PLAYERS ? (
+            <p className="muted small center">{s.lobby.needPlayers}</p>
+          ) : (
+            freeRoles > 0 && (
+              <p className="free-left" data-free={freeRoles}>
+                🎲 {f(s.lobby.freeLeft, { n: freeRoles })}
+              </p>
+            )
+          )}
           <button className="btn btn-primary btn-big btn-block" disabled={state.players.length < MIN_PLAYERS} onClick={() => run(act({ type: 'start' }))}>
             🚨 {s.lobby.start}
           </button>

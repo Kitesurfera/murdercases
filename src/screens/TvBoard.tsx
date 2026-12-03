@@ -2,7 +2,7 @@
 // los hilos rojos que tiende el equipo desde cada pista hasta su sospechoso. Nada se sale ni hay que
 // desplazarse: lo que no cabe va a otra página.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { boardClues, timelineClues, timelineUnlocked } from '../game/engine';
+import { boardClues, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
 import { formatClock } from '../game/gen';
 import type { Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
@@ -246,12 +246,99 @@ export function TvTimeline({ c, state, perPage }: { c: Case; state: RoomState; p
   );
 }
 
-export function TvTeamNotes({ state, max }: { state: RoomState; max: number }) {
+export type TeamMode = 'full' | 'rows' | 'chips';
+
+/** Quién hace qué: cada jugador con sus roles, cuánto lleva y qué le queda. Ocupa la columna mientras la
+ *  cronología está cerrada ('full' con pocos jugadores, 'rows' con muchos); abierta, se queda en una tira ('chips'). */
+export function TvTeam({ c, state, mode, title, now }: { c: Case; state: RoomState; mode: TeamMode; title: boolean; now: () => number }) {
+  const { s, f } = useT();
+  const players = state.players.filter((p) => p.roles.length);
+  if (!players.length) return null;
+  return (
+    <section className={`tv-panel tv-team ${mode}`} data-team-mode={mode}>
+      {title && <h2>👥 {s.tv.whoDoesWhat}</h2>}
+      <ul>
+        {players.map((p) => {
+          const mine = c.tasks.filter((t) => p.roles.includes(t.role));
+          const done = mine.filter((t) => state.solved[t.id]).length;
+          const open = mine.filter((t) => taskStatus(c, state, t) === 'open').length;
+          const locked = mine.length - done - open;
+          const last = Object.entries(state.solved)
+            .filter(([, v]) => v.by === p.id)
+            .sort((a, b) => b[1].at - a[1].at)[0];
+          const lastTask = last && c.tasks.find((t) => t.id === last[0]);
+          const mins = last ? Math.max(1, Math.round((now() - last[1].at) / 60000)) : 0;
+          return (
+            <li key={p.id} data-player={p.id} style={{ ['--pc' as string]: PLAYER_COLORS[p.color % PLAYER_COLORS.length] }}>
+              <div className="tt-top">
+                <span className="tt-dot" />
+                <b className="tt-name">{p.name}</b>
+                {mode !== 'chips' && (
+                  <span className="tt-roles">
+                    {p.roles.map((r) => (
+                      <RoleIcon key={r} role={r} />
+                    ))}
+                  </span>
+                )}
+                <span className="tt-count">
+                  {done}/{mine.length}
+                </span>
+              </div>
+              <div className="tt-bar">
+                <i style={{ width: `${mine.length ? (100 * done) / mine.length : 0}%` }} />
+              </div>
+              {mode === 'full' && (
+                <>
+                  <div className="tt-meta">
+                    {open + locked === 0 ? (
+                      <span>✔ {s.tv.allDone}</span>
+                    ) : (
+                      <>
+                        <span>🟡 {f(s.tv.todo, { n: open })}</span>
+                        {locked > 0 && <span>🔒 {locked}</span>}
+                      </>
+                    )}
+                  </div>
+                  <div className="tt-last">{lastTask ? f(s.tv.lastSolved, { t: lastTask.title, n: mins }) : s.tv.nothingYet}</div>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function TvTeamNotes({ state, max, fit }: { state: RoomState; max: number; fit?: string }) {
   const { s } = useT();
   const notes = (state.notes ?? []).slice(-max).reverse();
+  // Solo las notas que caben enteras en lo que deja la columna; si no cabe ninguna, el panel no sale.
+  const ref = useRef<HTMLElement>(null);
+  const key = notes.map((n) => n.id).join();
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const col = el?.parentElement;
+    if (!el || !col) return;
+    const run = () => {
+      const items = [...el.querySelectorAll<HTMLElement>('li')];
+      el.style.display = '';
+      items.forEach((li) => (li.style.display = ''));
+      // En píxeles de pantalla (el escenario va escalado): basta con que la nota quepa en la columna.
+      const bottom = col.getBoundingClientRect().bottom;
+      let shown = 0;
+      for (const li of items) {
+        if (li.getBoundingClientRect().bottom > bottom + 0.5) li.style.display = 'none';
+        else shown++;
+      }
+      if (!shown) el.style.display = 'none';
+    };
+    run();
+    return onFontsReady(run);
+  }, [key, fit]);
   if (!notes.length) return null;
   return (
-    <section className="tv-panel tv-team-notes">
+    <section className="tv-panel tv-team-notes" ref={ref}>
       <h2>📝 {s.tv.teamNotes}</h2>
       <ul>
         {notes.map((n) => {

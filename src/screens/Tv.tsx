@@ -15,7 +15,7 @@ import { speechSupported, unlockSpeechNow } from '../lib/voice';
 import { useLocal } from '../lib/storage';
 import { cardsUrl } from './CardSheet';
 import { TvHelp } from '../ui/TvHelp';
-import { TvCork, TvTeamNotes, TvTicker, TvTimeline } from './TvBoard';
+import { TvCork, TvTeam, TvTeamNotes, TvTicker, TvTimeline, type TeamMode } from './TvBoard';
 import { TvSpotlight } from './TvSpotlight';
 import { TvCast } from './TvCast';
 import { TvVote } from './TvVote';
@@ -146,6 +146,14 @@ export function Tv({ code }: { code: string }) {
   const over = playing && now() - state.startedAt! > c.minutes * 60_000;
   // Lo que un móvil está enseñando en la tele ocupa el sitio del tablón hasta que lo quita; una votación
   // secreta, por encima de todo (hasta un minuto después de abrir los sobres).
+  // Columna derecha: con la cronología cerrada, el equipo ocupa el sitio; abierta, se queda en una tira.
+  const timelineOpen = timelineUnlocked(c, state);
+  const withRoles = state.players.filter((p) => p.roles.length).length;
+  // De pie (iPad), los paneles van en fila con poca altura: con muchos jugadores, también en tira.
+  // Con notas del equipo, las fichas detalladas solo para dos jugadores: así las notas caben debajo.
+  const full = withRoles <= 2 || (withRoles === 3 && !(state.notes ?? []).length);
+  const teamMode: TeamMode = timelineOpen ? 'chips' : stage.portrait ? (withRoles <= 4 ? 'rows' : 'chips') : full ? 'full' : 'rows';
+  const notesMax = timelineOpen ? 2 : 3;
   const cast = liveCast(state, now());
   const vote = playing && voteOnTv(state, now()) ? state.vote : undefined;
 
@@ -201,7 +209,6 @@ export function Tv({ code }: { code: string }) {
           <span className="tv-case">
             {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
           </span>
-          {!playing && controls}
           {playing && (
             <>
               <div className="tv-progress" aria-label={f(s.play.progress, { n: solved, m: c.tasks.length })}>
@@ -241,6 +248,8 @@ export function Tv({ code }: { code: string }) {
                 </p>
               )}
             </div>
+            {/* Los botones de la tele van debajo del equipo, en el hueco libre: así no cortan el título del caso. */}
+            <div className="tv-side-col">
             <div className="tv-side">
               <p className="tv-place">📍 {c.place}</p>
               <div className="paper intro">
@@ -264,6 +273,8 @@ export function Tv({ code }: { code: string }) {
                 ))}
               </ul>
             </div>
+            {controls}
+            </div>
           </div>
         )}
 
@@ -283,8 +294,9 @@ export function Tv({ code }: { code: string }) {
               <TvCork c={c} state={state} stage={stage} />
             </section>
             <aside className="tv-aside">
-              <TvTimeline c={c} state={state} perPage={(state.notes ?? []).length ? 4 : 6} />
-              <TvTeamNotes state={state} max={timelineUnlocked(c, state) ? 2 : 4} />
+              <TvTeam c={c} state={state} mode={teamMode} title={!timelineOpen} now={now} />
+              <TvTimeline c={c} state={state} perPage={(state.notes ?? []).length ? 3 : 5} />
+              <TvTeamNotes state={state} max={notesMax} fit={`${teamMode}:${withRoles}:${Object.keys(state.solved).length}:${stage.w}x${stage.h}`} />
             </aside>
           </div>
         )}
