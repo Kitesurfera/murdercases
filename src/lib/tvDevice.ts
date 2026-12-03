@@ -5,9 +5,60 @@ import { useEffect, useState, type RefObject } from 'react';
 export const STAGE_W = 1920;
 export const STAGE_H = 1080;
 
-/** Navegadores de Smart TV y similares: suelen ir justos de potencia. */
+/** Navegadores de Smart TV y similares (Samsung, LG, Sony, Philips, Hisense, Fire TV, Android TV, Chromecast,
+ *  consolas…): suelen ir justos de potencia y nadie inicia sesión en ellos. */
 export function isSmartTv(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
-  return /SMART-TV|SmartTV|SMART TV|Tizen|Web0S|webOS|NetCast|HbbTV|BRAVIA|VIDAA|AFT[A-Z]|CrKey|GoogleTV|Android TV|AndroidTV|Viera|Roku|PlayStation|Xbox/i.test(ua);
+  // Un móvil o una tableta de esas marcas (Hisense, Xiaomi…) no es una tele.
+  if (/Mobile|iPhone|iPad/i.test(ua) && !/SMART-TV|SmartTV|Web0S/i.test(ua)) return false;
+  return /TV Safari|SMART-TV|SmartTV|SMART TV|Tizen|Web0S|webOS|NetCast|LG Browser|HbbTV|BRAVIA|SonyDTV|VIDAA|Hisense|NETTV|NetTV|TPVision|Opera TV|OMI\/|SmartHub|Large Screen|AFT[A-Z]|Fire TV|CrKey|GoogleTV|Google TV|Android TV|AndroidTV|SHIELD Android TV|Mi TV|MiTV|BeyondTV|Viera|Roku|AppleTV|PlayStation|Xbox|; TV;/i.test(ua);
+}
+
+const DEVICE_KEY = 'mc:device';
+
+/** ¿Este aparato es la tele? Por su navegador o porque alguien lo dijo («Esta pantalla es la tele» / «No es una tele»).
+ *  Una tele no inicia sesión: hace de tablón para todos (`/tv`). */
+export function isTvDevice(): boolean {
+  try {
+    const v = localStorage.getItem(DEVICE_KEY);
+    if (v === 'tv') return true;
+    if (v === 'other') return false;
+  } catch {
+    /* sin almacenamiento */
+  }
+  return isSmartTv();
+}
+
+export function setTvDevice(tv: boolean) {
+  try {
+    localStorage.setItem(DEVICE_KEY, tv ? 'tv' : 'other');
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+/** Un móvil (no un portátil, tableta ni tele): no se le ofrece hacer de tele en el acceso. */
+export function isPhone(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
+  return /iPhone|iPod|Android.*Mobile|Mobile.*Android|Windows Phone/i.test(ua);
+}
+
+const LAST_KEY = 'mc:tv:last';
+
+/** La última sala que enseñó esta tele (para ofrecer volver a ella). */
+export function lastTvRoom(): string | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAST_KEY) ?? 'null') as { code: string; at: number } | null;
+    return v && Date.now() - v.at < 8 * 3600_000 ? v.code : null;
+  } catch {
+    return null;
+  }
+}
+export function setLastTvRoom(code: string | null) {
+  try {
+    if (code) localStorage.setItem(LAST_KEY, JSON.stringify({ code, at: Date.now() }));
+    else localStorage.removeItem(LAST_KEY);
+  } catch {
+    /* sin almacenamiento */
+  }
 }
 
 const LITE_KEY = 'mc:tvlite';
@@ -110,6 +161,8 @@ export function useStage(): Stage {
 
 /** iPad (también el iPadOS que se hace pasar por Mac) y tabletas Android. */
 export function isTablet(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent, touch = typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints ?? 0): boolean {
+  // Android TV también dice «Android» sin «Mobile»: es una tele, no una tableta.
+  if (isSmartTv(ua)) return false;
   if (/iPad/.test(ua)) return true;
   if (/Macintosh/.test(ua) && touch > 1) return true;
   return /Android/.test(ua) && !/Mobile/.test(ua);

@@ -697,6 +697,17 @@ try {
   assert(after.assigned.length === 2, 'otro caso nuevo asignado');
   console.log('Segundo caso nuevo', after.assigned[0].ref.id, JSON.stringify(after.assigned[0].ref.gen));
 
+  // Archivo: los dos casos resueltos salen de la lista y van al cajón de abajo; se pueden volver a jugar.
+  await A.goto(BASE);
+  await A.locator('.archive[data-archive="2"]').waitFor();
+  assert(!(await A.locator('.folders .folder', { hasText: 'Ascensor 7' }).count()), 'el tutorial resuelto ya no está en la lista');
+  await A.locator('.folders .folder', { hasText: buildCase(after.assigned[0].ref, 'es').title }).waitFor();
+  await A.locator('.archive > summary').click();
+  await A.locator('.archive-row[data-case="ascensor-7"]').scrollIntoViewIfNeeded();
+  await shot(A, 'archivo');
+  await A.locator('.archive-row[data-case="ascensor-7"]').click();
+  await A.locator('.case-sheet').waitFor();
+
   // ================= 3. Caso Leyenda (con todos los minijuegos) =================
   const legParams = similarParams({ difficulty: 4, minutes: 90 }, 'e2e-leyenda-2');
   const legRef = { id: `gen-${legParams.seed.toString(36)}`, gen: legParams };

@@ -45,15 +45,15 @@ async function room() {
 
 const browser = await chromium.launch();
 const errors = [];
-async function phone(id, name) {
+async function phone(id, name, sound = false) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, locale: 'es-ES' });
   await ctx.addInitScript(
-    ([id, name]) => {
+    ([id, name, sound]) => {
       localStorage.setItem('murdercase:session', '{"guest":true}');
       if (!localStorage.getItem('murdercase:v1'))
-        localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+        localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name, lang: 'es', vibrate: false, sound }, badges: [], assigned: [] }));
     },
-    [id, name],
+    [id, name, sound],
   );
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
@@ -89,6 +89,18 @@ try {
   await tv.locator('.tv-cork').waitFor();
   for (let i = 0; i < 20 && !(await get(code)).tvAt; i++) await tv.waitForTimeout(250);
   assert((await get(code)).tvAt, 'la tele avisa a la sala de que está abierta');
+
+  // Música policiaca: con tele, suena en la tele (ya animada: hay tareas resueltas) y en ningún móvil.
+  await tv.waitForFunction(() => globalThis.__mcMusic?.().playing, null, { timeout: 8000 });
+  const tvMusic = await tv.evaluate(() => globalThis.__mcMusic());
+  assert(tvMusic.seed === 'europa-1' && tvMusic.intensity > 0, `música en la tele (${JSON.stringify(tvMusic)})`);
+  const anaMusic = await phone(A, 'Ana', true);
+  await anaMusic.goto(`${BASE}/room/${code}`);
+  await anaMusic.locator('.play-head').waitFor();
+  await anaMusic.waitForTimeout(1500);
+  assert(!(await anaMusic.evaluate(() => globalThis.__mcMusic().playing)), 'con tele, el móvil de quien abrió la sala no pone música');
+  assert(!(await anaMusic.locator('[data-act="music"]').count()), 'con tele, el móvil no enseña el botón de música');
+  await anaMusic.context().close();
 
   // 2. Bea abre el interrogatorio: va en directo a la tele sin tocar nada.
   const bea = await phone(B, 'Bea');
@@ -184,9 +196,24 @@ try {
   await openTask(solo, code2, frames.id, A);
   await solo.locator('.frames .cctv svg').waitFor();
   assert((await solo.locator('.cast-bar').count()) === 0, 'sin tele no se ofrece enviar');
+  // Sin tele, la música suena solo en el móvil de quien abrió la sala, que la puede callar.
+  const host = await phone(A, 'Ana', true);
+  const guest = await phone(B, 'Bea', true);
+  for (const p of [host, guest]) {
+    await p.goto(`${BASE}/room/${code2}`);
+    await p.locator('.play-head').waitFor();
+    await p.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+  }
+  await host.waitForFunction(() => globalThis.__mcMusic?.().playing, null, { timeout: 8000 });
+  await guest.waitForTimeout(1000);
+  assert(!(await guest.evaluate(() => globalThis.__mcMusic().playing)), 'sin tele, los demás móviles no ponen música');
+  assert(!(await guest.locator('[data-act="music"]').count()), 'el botón de música solo sale donde suena');
+  await host.locator('[data-act="music"]').click();
+  await host.waitForFunction(() => !globalThis.__mcMusic().playing);
+  await host.locator('[data-act="music"][aria-pressed="false"]').waitFor();
 
   assert(errors.length === 0, `errores de página: ${errors.join(' | ')}`);
-  console.log('OK: tele presente, interrogatorio en directo con sugerencias, cámara con el móvil de mando, autopsia enviada y quitada, careo en la tele y sin tele todo en el móvil.');
+  console.log('OK: tele presente, interrogatorio en directo con sugerencias, cámara con el móvil de mando, autopsia enviada y quitada, careo en la tele, sin tele todo en el móvil, y la música en la tele o en un solo móvil.');
 } finally {
   await browser.close();
   await vite.close();

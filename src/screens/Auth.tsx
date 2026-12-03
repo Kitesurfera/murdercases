@@ -8,6 +8,8 @@ import { local } from '../lib/storage';
 import { Siren, Tape } from '../ui/Art';
 import { feedback } from '../ui/Kit';
 import { ensureCaseLang } from '../lib/caseDicts';
+import { navigate } from '../lib/router';
+import { isPhone, setTvDevice } from '../lib/tvDevice';
 
 export function Auth() {
   const { s, lang } = useT();
@@ -110,6 +112,23 @@ export function Auth() {
           {s.auth.guest}
         </button>
         <p className="muted small center">{s.auth.guestNote}</p>
+        {!isPhone() && (
+          <div className="auth-tv">
+            <button
+              className="btn btn-ghost btn-block"
+              data-act="as-tv"
+              onClick={() => {
+                // Esta pantalla hace de tablón: sin cuenta, y la próxima vez entra directa.
+                setTvDevice(true);
+                const code = location.pathname.match(/^\/(?:join|room)\/([A-Za-z]{4})/)?.[1];
+                navigate(code ? `/tv/${code.toUpperCase()}` : '/tv', true);
+              }}
+            >
+              {s.auth.asTv}
+            </button>
+            <p className="muted small center">{s.auth.asTvHint}</p>
+          </div>
+        )}
         <div className="chips center auth-langs">
           {LANGS.map((l) => (
             <button key={l} className={`chip ${lang === l ? 'active' : ''}`} onClick={() => ensureCaseLang(l).then(() => local.setProfile({ lang: l }))}>

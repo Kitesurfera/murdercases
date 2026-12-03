@@ -15,6 +15,7 @@ import { setScreenUse, useDeviceName } from '../ui/ScreenChoice';
 import { Play } from './Play';
 import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
+import { musicHere, musicIntensity, useMusic } from '../lib/music';
 import { cardsUrl } from './CardSheet';
 import { campaignOf, nextChapter } from '../game/campaign';
 import { useAudioPrefs } from '../lib/sfx';
@@ -33,6 +34,9 @@ export function Room({ code }: { code: string }) {
 
   // Ambiente del caso en la sala de espera (suave) y durante la partida.
   useAmbience(state && c && me && state.phase !== 'ended' ? (c.ambience ?? 'rain') : null, state?.phase === 'playing' ? 0.6 : 0.4);
+  // Música policiaca: en la tele; sin tele, solo en un móvil (el de quien abrió la sala).
+  const music = !!state && !!c && !!me && state.phase === 'playing' && musicHere(state, me.id, Date.now());
+  useMusic(music ? state!.caseRef.id : null, state && c ? musicIntensity(state, c.tasks.length) : 0, 0.8);
 
   // Sin tele, el móvil que tenga activado «Narrador en este móvil» lee el parte, las pistas y el desenlace.
   const prefs = useAudioPrefs();

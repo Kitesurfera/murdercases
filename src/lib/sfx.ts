@@ -24,6 +24,8 @@ export interface AudioPrefs {
   voice: boolean;
   /** Este móvil hace de narrador (para jugar sin tele). */
   narrator: boolean;
+  /** Música policiaca mientras se juega (ver lib/music). */
+  music: boolean;
 }
 const PREFS_KEY = 'mc:audio';
 const prefListeners = new Set<() => void>();
@@ -32,9 +34,9 @@ let prefs: AudioPrefs = loadPrefs();
 function loadPrefs(): AudioPrefs {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<AudioPrefs>;
-    return { ambient: p.ambient !== false, ignoreMute: p.ignoreMute !== false, voice: p.voice !== false, narrator: p.narrator === true };
+    return { ambient: p.ambient !== false, ignoreMute: p.ignoreMute !== false, voice: p.voice !== false, narrator: p.narrator === true, music: p.music !== false };
   } catch {
-    return { ambient: true, ignoreMute: true, voice: true, narrator: false };
+    return { ambient: true, ignoreMute: true, voice: true, narrator: false, music: true };
   }
 }
 

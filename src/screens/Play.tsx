@@ -9,7 +9,8 @@ import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
-import { sfx } from '../lib/sfx';
+import { setAudioPrefs, sfx, useAudioPrefs } from '../lib/sfx';
+import { musicHere } from '../lib/music';
 import { TaskSheet } from './TaskView';
 import { LiveBanner } from '../ui/Cast';
 import { VoteBanner, VotePanel } from '../ui/Vote';
@@ -18,6 +19,26 @@ import { NARRATOR, briefingSpeech } from '../lib/narration';
 
 type Act = ReturnType<typeof useRoom>['act'];
 type Tab = 'tasks' | 'board' | 'radio' | 'accuse';
+
+/** En el móvil que pone la música (sin tele, el de quien abrió la sala), un botón para callarla o volver a ponerla. */
+function MusicToggle({ state, now }: { state: RoomState; now: () => number }) {
+  const { s } = useT();
+  const { profile } = useLocal();
+  const prefs = useAudioPrefs();
+  if (!profile.sound || !musicHere(state, profile.playerId, now())) return null;
+  return (
+    <button
+      className={`icon-btn music-btn ${prefs.music ? 'on' : ''}`}
+      data-act="music"
+      aria-pressed={prefs.music}
+      aria-label={s.settings.music}
+      title={s.settings.music}
+      onClick={() => setAudioPrefs({ music: !prefs.music })}
+    >
+      {prefs.music ? '🎷' : '🔇'}
+    </button>
+  );
+}
 
 export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: Act; now: () => number }) {
   const { s, f } = useT();
@@ -110,6 +131,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
           <b>{c.title}</b>
         </div>
         <Timer start={state.startedAt!} minutes={c.minutes} now={now} />
+        <MusicToggle state={state} now={now} />
         <button className="icon-btn" onClick={() => setTeam(true)} aria-label={s.play.team}>
           👥
         </button>

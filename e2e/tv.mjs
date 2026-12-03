@@ -205,7 +205,37 @@ try {
   assert(anim === 'none', `en modo ligero la cinta no se mueve (${anim})`);
   await stv.locator('[data-act="tv-lite"]').click();
   await stv.locator('.tv-screen:not(.lite)').waitFor();
+  // La tele pone la música policiaca (y se puede quitar desde sus botones).
+  await stv.waitForFunction(() => globalThis.__mcMusic?.().playing, null, { timeout: 8000 });
+  await stv.locator('[data-act="tv-music"][aria-pressed="true"]').waitFor();
+  // Abrir la app en la tele: sin pedir cuenta, directa al tablón; ofrece volver a la sala de antes.
+  await stv.goto(BASE);
+  await stv.waitForURL(/\/tv$/);
+  await stv.locator('.tv-enter').waitFor();
+  assert(!(await stv.locator('.auth-card').count()), 'la tele no pide iniciar sesión');
+  await stv.locator(`[data-act="tv-last"]`, { hasText: code }).waitFor();
+  // El enlace (o el QR) de una sala abre su tablón.
+  await stv.goto(`${BASE}/room/${code}`);
+  await stv.waitForURL(`**/tv/${code}`);
+  await stv.locator('.tv-cork').waitFor();
+  // «No es una tele»: vuelve a la app normal y se recuerda.
+  await stv.goto(`${BASE}/tv`);
+  await stv.locator('[data-act="not-tv"]').click();
+  await stv.locator('.auth-card').waitFor();
+  await stv.reload();
+  await stv.locator('.auth-card').waitFor();
   await smart.close();
+  // En un portátil (HDMI) no se adivina: el acceso ofrece «Esta pantalla es la tele», y se recuerda.
+  const laptop = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'es-ES' });
+  const lap = await laptop.newPage();
+  await lap.goto(BASE);
+  await lap.locator('.auth-card').waitFor();
+  await lap.locator('[data-act="as-tv"]').click();
+  await lap.waitForURL(/\/tv$/);
+  await lap.goto(BASE);
+  await lap.waitForURL(/\/tv$/);
+  await lap.locator('.tv-enter').waitFor();
+  await laptop.close();
 
   // 8. Un iPad que abre el enlace de la sala pregunta para qué es. «Tablón»: hace de tele, de pie o tumbado.
   const ipadCtx = await browser.newContext({ ...devices['iPad Pro 11'], locale: 'es-ES' });
@@ -259,15 +289,16 @@ try {
   await ipad2.locator('.tv-lobby').waitFor();
   assert((await get(code2)).players.length === 1, 'como tablón ya no ocupa sitio de jugador');
   await ipad2Ctx.close();
-  // En un móvil nunca se pregunta.
+  // En un móvil nunca se pregunta, ni se ofrece hacer de tele.
   const phone2 = await browser.newPage({ ...devices['iPhone 13'], locale: 'es-ES' });
   await phone2.goto(`${BASE}/join/${code}`);
   await phone2.locator('.auth-card, .join-gate').first().waitFor();
   assert((await phone2.locator('[data-screen-choice]').count()) === 0, 'el móvil no pregunta');
+  assert((await phone2.locator('[data-act="as-tv"]').count()) === 0, 'el móvil no ofrece hacer de tele');
   await phone2.close();
 
   assert(errors.length === 0, `errores de página: ${errors.join(' | ')}`);
-  console.log(`OK: tele a 720p/1080p/4K sin desbordes, pista en grande (${px.toFixed(0)} px), hilo desde el móvil, ${pages} páginas, mando, /tv, modo ligero e iPad (tablón de pie y tumbado, o jugador).`);
+  console.log(`OK: tele a 720p/1080p/4K sin desbordes, pista en grande (${px.toFixed(0)} px), hilo desde el móvil, ${pages} páginas, mando, /tv, modo ligero, música, la tele entra sin cuenta (o el portátil, si se le dice) e iPad (tablón de pie y tumbado, o jugador).`);
 } finally {
   await browser.close();
   await vite.close();

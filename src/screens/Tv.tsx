@@ -9,7 +9,8 @@ import { navigate } from '../lib/router';
 import { DiffPips, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
 import { Loading, feedback } from '../ui/Kit';
 import { useAmbience } from '../lib/ambient';
-import { audioState, useAudioPrefs } from '../lib/sfx';
+import { musicIntensity, useMusic } from '../lib/music';
+import { audioState, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
 import { useNarrator } from '../lib/narration';
 import { speechSupported, unlockSpeechNow } from '../lib/voice';
 import { useLocal } from '../lib/storage';
@@ -27,6 +28,10 @@ import {
   useIdle,
   useIsFullscreen,
   isTablet,
+  isTvDevice,
+  lastTvRoom,
+  setLastTvRoom,
+  setTvDevice,
   useRemoteNav,
   useStage,
   oncePerRoom,
@@ -59,14 +64,22 @@ export function Tv({ code }: { code: string }) {
 
   // La tele es el narrador: lee el parte al empezar, cada pista nueva y el desenlace.
   const prefs = useAudioPrefs();
+  // Y pone la música policiaca mientras se juega (los móviles se callan si hay tele).
+  useMusic(state?.phase === 'playing' && c ? state.caseRef.id : null, state && c ? musicIntensity(state, c.tasks.length) : 0, 1);
   const voice = profile.sound && prefs.voice && speechSupported();
   useNarrator(c, state, lang, s, voice);
   // Chrome no deja hablar hasta que alguien toca la página: el botón de sonido también sirve para eso.
   const activated = (navigator as any).userActivation?.hasBeenActive ?? true;
   const needSound = profile.sound && (audioState() !== 'running' || (voice && !activated));
 
-  // La tele avisa de que está abierta: así los móviles ofrecen «Enviar a la tele» y el directo.
+  // Recordar la sala para ofrecer volver a ella desde /tv (y olvidarla cuando termina o no existe).
   const phase = state?.phase;
+  useEffect(() => {
+    if (phase && phase !== 'ended') setLastTvRoom(code);
+    if (phase === 'ended' || error === 'not-found') setLastTvRoom(null);
+  }, [phase, error, code]);
+
+  // La tele avisa de que está abierta: así los móviles ofrecen «Enviar a la tele» y el directo.
   useEffect(() => {
     if (!phase || phase === 'ended') return;
     const beat = () => document.visibilityState === 'visible' && sendAction(code, { type: 'tv' });
@@ -107,7 +120,7 @@ export function Tv({ code }: { code: string }) {
 
   if (error === 'not-found')
     return (
-      <div className="tv center-box">
+      <div className="tv center-box" data-tv-404>
         <Stamp>404</Stamp>
         <p>{s.errors['not-found']}</p>
         <button className="btn btn-primary" onClick={() => navigate('/tv')}>
@@ -182,6 +195,9 @@ export function Tv({ code }: { code: string }) {
       </button>
       <button className="tv-ctl" data-act="tv-lite" data-tvnav aria-pressed={lite} title={s.tv.liteHint} onClick={() => setLite(!lite)}>
         {lite ? '☑' : '☐'} {s.tv.lite}
+      </button>
+      <button className="tv-ctl" data-act="tv-music" data-tvnav aria-pressed={prefs.music} title={s.settings.musicHint} onClick={() => setAudioPrefs({ music: !prefs.music })}>
+        {prefs.music ? '☑' : '☐'} 🎷 {s.settings.music}
       </button>
 
       {isTablet() && (
@@ -338,13 +354,14 @@ function TvFrame({ stage, lite, rootRef, children }: { stage: Stage; lite: boole
 
 /** /tv sin código: para la Smart TV, donde es más cómodo escribir 4 letras con el mando que una dirección. */
 export function TvEnter() {
-  const { s } = useT();
+  const { s, f } = useT();
   const stage = useStage();
   const [lite] = useTvLite();
   const [code, setCode] = useState('');
   const root = useRef<HTMLDivElement>(null);
   useRemoteNav(root);
   const go = () => code.length === 4 && navigate(`/tv/${code}`);
+  const last = lastTvRoom();
   return (
     <TvFrame stage={stage} lite={lite} rootRef={root}>
       <div className="tv tv-staged tv-enter">
@@ -376,6 +393,29 @@ export function TvEnter() {
             {s.tv.go} →
           </button>
         </form>
+        <p className="tv-enter-hint">{s.tv.enterHint}</p>
+        {(last || isTvDevice()) && (
+          <div className="tv-enter-more">
+            {last && (
+              <button className="tv-ctl" data-act="tv-last" data-tvnav onClick={() => navigate(`/tv/${last}`)}>
+                ↩ {f(s.tv.lastRoom, { code: last })}
+              </button>
+            )}
+            {isTvDevice() && (
+              <button
+                className="tv-ctl"
+                data-act="not-tv"
+                data-tvnav
+                onClick={() => {
+                  setTvDevice(false);
+                  navigate('/', true);
+                }}
+              >
+                {s.tv.notTv}
+              </button>
+            )}
+          </div>
+        )}
         <div className="tv-enter-help">
           <TvHelp big />
         </div>

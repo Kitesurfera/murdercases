@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardGrid, clueMs, notePages, noteSize, roundedPath, stringRoute } from '../src/lib/tvLayout';
-import { isTablet, stageFor } from '../src/lib/tvDevice';
+import { isPhone, isSmartTv, isTablet, stageFor } from '../src/lib/tvDevice';
 
 const note = (n: number) => ({ clue: { text: 'x'.repeat(n) } });
 
@@ -96,6 +96,35 @@ describe('tablón de la tele', () => {
     expect(isTablet('Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 Safari/537.36', 10)).toBe(true);
     expect(isTablet('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Mobile Safari/537.36', 5)).toBe(false);
     expect(isTablet('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 5)).toBe(false);
+  });
+
+  // Agentes de usuario reales de teles: la app va directa al tablón, sin pedir cuenta.
+  const TVS = [
+    'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 76.0.3809.146/6.0 TV Safari/537.36',
+    'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Safari/537.36 WebAppManager',
+    'Mozilla/5.0 (Linux; Android 9; AFTMM Build/PS7233) AppleWebKit/537.36 (KHTML, like Gecko) Silk/112.3.1 like Chrome/112.0.5615.213 Safari/537.36',
+    'Mozilla/5.0 (Linux; Android 10; BRAVIA 4K VH2 Build/QTG3.200305.006.S292) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.5735.196 Safari/537.36',
+    'Mozilla/5.0 (Linux; Andr0id 9; NETTV/4.6.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0 Safari/537.36 PHILIPSTV/1.1.1',
+    'Mozilla/5.0 (Linux; VIDAA) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3987.162 Safari/537.36 Hisense',
+    'Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/96.0 Safari/537.36 CrKey/1.56.500000',
+  ];
+  const NOT_TVS = [
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36',
+    'Mozilla/5.0 (Linux; Android 10; HLTE300E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0 Mobile Safari/537.36 Hisense',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
+    'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
+  ];
+  it('reconoce las teles (y no confunde móviles, tabletas ni ordenadores)', () => {
+    for (const ua of TVS) expect(isSmartTv(ua), ua).toBe(true);
+    for (const ua of NOT_TVS) expect(isSmartTv(ua), ua).toBe(false);
+    // Android TV no es una tableta aunque diga «Android» sin «Mobile».
+    expect(isTablet(TVS[3], 0)).toBe(false);
+    expect(isPhone(NOT_TVS[0])).toBe(true);
+    expect(isPhone(NOT_TVS[1])).toBe(true);
+    expect(isPhone(NOT_TVS[3])).toBe(false);
+    expect(isPhone(TVS[0])).toBe(false);
   });
 });
 

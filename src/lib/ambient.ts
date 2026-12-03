@@ -293,6 +293,22 @@ const LAYERS: Record<Ambience, (a: AudioContext, o: AudioNode, add: Add) => void
   },
 };
 
+// La base musical calla mientras suena la música policiaca (lib/music): dos armonías a la vez chocan.
+const PAD_LEVEL = 0.035;
+let padOn = true;
+let padGain: GainNode | null = null;
+export function setAmbientPad(on: boolean) {
+  if (padOn === on) return;
+  padOn = on;
+  const a = padGain ? audio() : null;
+  if (!padGain || !a) return;
+  try {
+    padGain.gain.setTargetAtTime(on ? PAD_LEVEL : 0.0001, a.currentTime, on ? 3 : 0.8);
+  } catch {
+    /* nada */
+  }
+}
+
 /** Base musical: acordes menores largos y muy suaves (Am · Fmaj7 · Dm · E). */
 function pad(a: AudioContext, o: AudioNode, add: Add) {
   const chords = [
@@ -304,7 +320,8 @@ function pad(a: AudioContext, o: AudioNode, add: Add) {
   const lp = filter(a, 'lowpass', 800);
   const g = gain(a, 0.0001);
   lp.connect(g).connect(o);
-  g.gain.setTargetAtTime(0.035, a.currentTime + 2, 3);
+  padGain = g;
+  if (padOn) g.gain.setTargetAtTime(PAD_LEVEL, a.currentTime + 2, 3);
   const voices = [0, 1, 2, 3].map(() => {
     const osc = a.createOscillator();
     osc.type = 'triangle';

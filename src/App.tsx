@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { match, usePath } from './lib/router';
+import { match, navigate, usePath } from './lib/router';
 import { useSession } from './lib/account';
 import { useLocal } from './lib/storage';
 import { STRINGS } from './i18n/strings';
@@ -8,6 +8,7 @@ import { Home } from './screens/Home';
 import { Room, Shell } from './screens/Room';
 import { ScreenGate } from './ui/ScreenChoice';
 import { Tv, TvEnter } from './screens/Tv';
+import { isTvDevice } from './lib/tvDevice';
 import { CardSheet } from './screens/CardSheet';
 import { NotesFab } from './ui/Notes';
 import { useCaseDicts } from './lib/caseDicts';
@@ -19,6 +20,12 @@ export function App() {
   // Al llegar traducciones de casos (cambio de idioma), se vuelve a montar todo con los textos nuevos.
   const dicts = useCaseDicts(profile.lang);
   return <Routes key={dicts} />;
+}
+
+/** Cambia de dirección sin dejar la anterior en el historial. */
+function Go({ to }: { to: string }) {
+  useEffect(() => navigate(to, true), [to]);
+  return null;
 }
 
 function Routes() {
@@ -44,6 +51,8 @@ function Routes() {
   // La hoja de tarjetas impresas tampoco: se puede abrir en la tele o en otro aparato.
   if (path.split('?')[0] === '/cards') return <CardSheet />;
   const roomCode = (match(path, '/join/:code') ?? match(path, '/room/:code'))?.code.toUpperCase();
+  // Una tele no inicia sesión: hace de tablón. La portada lleva a /tv y el enlace (o QR) de una sala, a su tablón.
+  if (isTvDevice()) return <Go to={roomCode ? `/tv/${roomCode}` : '/tv'} />;
   // Registro o inicio de sesión antes de nada (también al entrar por un QR: después sigue a la sala).
   const auth = !session.token && !session.guest;
   // Un iPad o una tableta que entra en una sala: ¿pantalla del tablón para todos o de jugador?

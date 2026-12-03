@@ -197,7 +197,10 @@ function CasesTab() {
     navigate('/', true);
   }, [path, items]);
 
-  const shown = items.filter((i) => !filter || i.c.difficulty === filter);
+  const filtered = items.filter((i) => !filter || i.c.difficulty === filter);
+  // Los resueltos se archivan: salen de la lista y van al cajón de abajo (se pueden volver a jugar).
+  const shown = filtered.filter((i) => !i.solved);
+  const archived = filtered.filter((i) => i.solved);
   const upcoming = UPCOMING.filter((u) => !filter || u.difficulty === filter);
 
   return (
@@ -242,7 +245,9 @@ function CasesTab() {
           </button>
         ))}
       </div>
+      {!shown.length && archived.length > 0 && <p className="notice" data-all-solved>🏅 {s.cases.allSolved}</p>}
       {!assigned.length && <p className="muted small">{s.cases.noGenerated}</p>}
+      {archived.length > 0 && <CaseArchive items={archived} onOpen={setOpen} />}
 
       {upcoming.length > 0 && <h2 className="section">{s.cases.upcoming}</h2>}
       {upcoming.length > 0 && <div className="folders">
@@ -265,6 +270,51 @@ function CasesTab() {
       </div>}
       <CaseSheet item={open} onClose={() => setOpen(null)} />
     </>
+  );
+}
+
+/** El archivo: un cajón plegado con los casos resueltos, como fichas, con las estrellas de la mejor partida. */
+function CaseArchive({ items, onOpen }: { items: ListItem[]; onOpen: (it: ListItem) => void }) {
+  const { s, f } = useT();
+  const { badges } = useLocal();
+  const best = (id: string) => badges.filter((b) => b.caseRef.id === id).reduce((m, b) => Math.max(m, b.stars), 0);
+  return (
+    <details className="archive" data-archive={items.length}>
+      <summary>
+        <span className="archive-ico" aria-hidden>
+          🗄️
+        </span>
+        <span>{f(s.cases.archive, { n: items.length })}</span>
+      </summary>
+      <p className="muted small">{s.cases.archiveHint}</p>
+      <ul className="archive-list">
+        {items.map((it) => {
+          const stars = best(it.ref.id);
+          return (
+            <li key={it.ref.id}>
+              <button className="archive-row" data-case={it.ref.id} onClick={() => onOpen(it)}>
+                <span className="ar-emoji" aria-hidden>
+                  {it.c.emoji}
+                </span>
+                <span className="ar-main">
+                  <b>{it.c.title}</b>
+                  <span className="small">
+                    {s.diff[it.c.difficulty]} · ⏱ {f(s.cases.minutes, { n: it.c.minutes })}
+                  </span>
+                </span>
+                <span className="ar-stars" aria-label={`${stars}/3 ★`}>
+                  {'★'.repeat(stars)}
+                  {'☆'.repeat(Math.max(0, 3 - stars))}
+                </span>
+                <span className="ar-stamp" aria-hidden>
+                  ✔
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
 
@@ -330,8 +380,12 @@ function SeasonBanner() {
 }
 
 function CampaignsTab() {
-  const { s } = useT();
+  const { s, f } = useT();
   const campaigns = useCampaigns();
+  // Las campañas terminadas se archivan al final, plegadas.
+  const done = (x: (typeof campaigns)[number]) => x.items.length > 0 && x.items.every((it) => it.solved);
+  const active = campaigns.filter((x) => !done(x));
+  const closed = campaigns.filter(done);
   const [open, setOpen] = useState<ListItem | null>(null);
   const path = usePath();
   useEffect(() => {
@@ -345,9 +399,22 @@ function CampaignsTab() {
     <>
       <OfflineBanner />
       <p className="campaigns-intro">{s.campaign.intro}</p>
-      {campaigns.map(({ def, items }) => (
+      {active.map(({ def, items }) => (
         <CampaignCard key={def.id} def={def} chapters={items} onOpen={setOpen} />
       ))}
+      {closed.length > 0 && (
+        <details className="archive" data-archive={closed.length}>
+          <summary>
+            <span className="archive-ico" aria-hidden>
+              🗄️
+            </span>
+            <span>{f(s.campaign.archived, { n: closed.length })}</span>
+          </summary>
+          {closed.map(({ def, items }) => (
+            <CampaignCard key={def.id} def={def} chapters={items} onOpen={setOpen} />
+          ))}
+        </details>
+      )}
       <CaseSheet item={open} onClose={() => setOpen(null)} />
     </>
   );
@@ -767,6 +834,18 @@ function AudioSettings() {
           </button>
         </div>
         <p className="muted small">{s.settings.ambientHint}</p>
+      </section>
+      <section>
+        <h3>{s.settings.music}</h3>
+        <div className="seg">
+          <button className={prefs.music ? 'active' : ''} data-act="music-on" onClick={() => setAudioPrefs({ music: true })}>
+            🎷 {s.settings.on}
+          </button>
+          <button className={!prefs.music ? 'active' : ''} data-act="music-off" onClick={() => setAudioPrefs({ music: false })}>
+            {s.settings.off}
+          </button>
+        </div>
+        <p className="muted small">{s.settings.musicHint}</p>
       </section>
       {isIOS && (
         <section>

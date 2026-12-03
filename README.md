@@ -26,6 +26,7 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 8. **Puntuación**: puntos por tareas (menos errores y ayudas), acusación, bonus de tiempo y multiplicador de dificultad, con desglose por rol y distinciones (🥇 Placa de oro, 💎 Impecable, 🦅 Ojo de halcón, ⚡ Relámpago, 🎯 A la primera).
 9. **Minijuegos**: los casos generados incluyen siempre autopsia y entrevistas, y además uno de estos módulos por nivel de dificultad: huellas, nota cifrada, cámara y registro de llamadas (Leyenda los trae todos).
 10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros** y la central asigna **un caso nuevo de dificultad y duración parecidas**. Es un caso generado: el mismo para todo el equipo.
+11. Los casos resueltos salen de la lista y pasan al **🗄️ Archivo** que hay al final de **Casos** (plegado, con las estrellas y el sello ✔ de cada uno), así que la lista solo enseña lo que queda por resolver. Desde el archivo se puede abrir cualquiera para volver a jugarlo.
 
 Idiomas: español, inglés, francés, portugués, italiano y alemán (en **Ajustes**). Todo está traducido: la interfaz, los casos generados y los trece casos escritos a mano.
 
@@ -63,6 +64,7 @@ La tele es opcional, pero no es un espejo del móvil: es el tablón de la comisa
 - **⚖️ Reconstrucción final**: al cerrarse el caso, la tele cuenta lo que pasó como subtítulos (con las fichas del método y el móvil) mientras el narrador lo lee, y hace una **rueda de reconocimiento**: los inocentes se apartan uno a uno y el sello **«CULPABLE»** cae sobre quien fue (si la acusación falló, dice a quién acusasteis y que se os escapó). Después, las **puntuaciones en el escenario de la tele**: el culpable, el sello del caso, la chapa, tiempo, pistas, errores, intentos, puntuación, el equipo con sus tareas, las distinciones y el siguiente capítulo. **Ver la reconstrucción otra vez** la repite.
 - **🖼️ El cartel del caso**: al terminar, cada móvil tiene **Guardar el cartel**: una imagen de 1080×1620 como el póster de una película, con el culpable y el sello, el título, el equipo como reparto (cada uno en su color), los créditos por rol, las estrellas, «Caso cerrado» y la ficha (expediente, tiempo y fecha). En el iPhone, **Compartir → Guardar imagen** lo lleva a Fotos; en otros, **Descargar**. La tele lo enseña en pequeño junto a las puntuaciones.
 - **Cómo conectarla** (botón en la tele y en la sala de espera del móvil): portátil por HDMI, navegador de la Smart TV (en `/tv` se escribe el código de 4 letras con el mando), AirPlay y Chromecast.
+- **La tele no inicia sesión**: el navegador de una Smart TV (Samsung, LG, Sony, Philips, Hisense, Fire TV, Android TV, Chromecast…) se reconoce solo y va directo a `/tv`, el tablón, sin la pantalla de acceso; con un enlace de sala va directo a esa sala. Ofrece **↩ Volver a la sala ABCD** si la tele ya estaba en una partida (durante 8 h). Un portátil por HDMI no se puede reconocer, así que la pantalla de acceso tiene **📺 Esta pantalla es la tele** (salvo en los móviles) y se recuerda. Si se equivoca, **📱 No es una tele** en `/tv` lo deshace.
 - **Mando a distancia**: las flechas pasan de un botón a otro, OK pulsa y Atrás cierra. Los controles se esconden solos si nadie toca nada.
 - **Pantalla completa** y la pantalla no se apaga mientras está abierta (si el navegador lo permite).
 - **Modo ligero**: sin animaciones ni sombras, para Smart TV lentas. Se activa solo en los navegadores de tele y se puede cambiar.
@@ -192,7 +194,8 @@ Todo el sonido se sintetiza en el aparato con Web Audio: no hay archivos que des
 
 - **Efectos** al tocar, acertar, fallar, encontrar pistas o abrir candados.
 - **Ambiente de cada caso**, con una base de música negra muy suave: lluvia y truenos lejanos, mar y gaviotas, viento con rachas, murmullo de gente y copas, zumbido de máquinas, el traqueteo del tren o una sala en silencio con un reloj. En los casos generados depende del escenario. Suena en la sala y, más fuerte, en la pantalla compartida (que muestra **🔊 Activar sonido** hasta que alguien la toca, porque los navegadores no dejan sonar sin un gesto). Todos los ambientes están igualados a un volumen parecido.
-- **Ajustes**: sonido sí/no, ambiente sí/no, **Probar sonido** y, en iPhone, **Con el iPhone en silencio: Sonar igual / Callar**.
+- **🎷 Música policiaca** mientras se resuelve el caso: jazz negro compuesto al vuelo (contrabajo andando, escobillas y platillo, piano eléctrico y trompeta con sordina) en forma AABA de 32 compases. Cada caso tiene su tonalidad y su tempo, y la música **se tensa a medida que avanzáis**: con más tareas resueltas entran más instrumentos, y en la votación final suenan cuerdas de tensión. Baja sola cuando habla una voz. Para que no se pisen varios móviles desfasados, suena **en la tele** y, si no hay tele, **solo en un móvil** (el primero que entró), que tiene el botón 🎷 arriba para callarla. Se quita en **Ajustes → Música policiaca** y en la tele con su botón.
+- **Ajustes**: sonido sí/no, ambiente sí/no, música sí/no, **Probar sonido** y, en iPhone, **Con el iPhone en silencio: Sonar igual / Callar**.
 
 Lo que hace falta para que suene bien en el iPhone (Safari y app añadida a la pantalla de inicio):
 
@@ -412,11 +415,11 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: que el botón no salga en la portada ni en la sala de espera y sea redondo, bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
 
-`npm run e2e:cast` prueba «Enviar a la tele» con una tele y dos móviles: el interrogatorio en directo con una pregunta sugerida desde el otro móvil (y que desaparece al hacerla), la cámara que solo se ve en la tele con el móvil de mando, la autopsia enviada y quitada a mano, el careo que suena en la tele y se vuelve a poner, y que sin tele todo sigue en el móvil. Con `SHOTS=1` guarda capturas en `e2e/shots/tv2/`.
+`npm run e2e:cast` prueba «Enviar a la tele» con una tele y dos móviles: el interrogatorio en directo con una pregunta sugerida desde el otro móvil (y que desaparece al hacerla), la cámara que solo se ve en la tele con el móvil de mando, la autopsia enviada y quitada a mano, el careo que suena en la tele y se vuelve a poner, y que sin tele todo sigue en el móvil. También la música: con tele suena solo en la tele; sin tele, solo en el primer móvil, que la calla con 🎷. Con `SHOTS=1` guarda capturas en `e2e/shots/tv2/`.
 
 `npm run e2e:tv3` prueba la Tele 3 con una tele y dos móviles: la apertura (título, parte, víctima, sospechosos y equipo; se salta y no se repite al recargar), la votación secreta (el voto de cada uno no se ve en los demás móviles hasta abrir los sobres, se puede cambiar y los sobres se abren solos con todos los votos), la votación en equipo elegida en Ajustes (los votos se ven en directo y se termina antes con «Dar el resultado ya»), la reconstrucción con el sello sobre el culpable, las puntuaciones sin desbordes en la tele y el cartel de 1080×1620 en la tele y en el móvil. Con `SHOTS=1` guarda capturas (y el cartel) en `e2e/shots/tv3/`.
 
-`npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, el título entero en la sala de espera, el panel «Quién hace qué», la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, las páginas del tablón, el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
+`npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, el título entero en la sala de espera, el panel «Quién hace qué», la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, las páginas del tablón, el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. La Smart TV entra sin iniciar sesión (también con un enlace de sala), ofrece volver a su sala y «No es una tele» lo deshace; un portátil usa «Esta pantalla es la tele». También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max y en horizontal. Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
 
@@ -518,6 +521,7 @@ src/lib/draft.ts         Trabajo a medias de cada tarea, a salvo de recargas
 src/lib/notes.ts         Bloc personal de la herramienta «Notas»
 src/lib/sfx.ts           Audio: efectos, preferencias y todo lo de iPhone (silencio, segundo plano)
 src/lib/ambient.ts       Ambientes sonoros sintetizados de cada caso
+src/lib/music.ts         Música policiaca generativa (jazz negro que se tensa con el avance)
 src/lib/voice.ts         Voces: elegir la voz de cada personaje, trocear y decir
 src/lib/narration.ts     Narrador: parte, pistas nuevas y desenlace
 src/ui/Listen.tsx        Botón «Escuchar» / «Parar»
@@ -560,3 +564,4 @@ Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la 
 | 17 | Balística en los casos escritos con disparos, seis idiomas | ✅ |
 | — | Mejoras: botón de notas redondo, qué abre cada tarea bloqueada, pestaña «Pistas», sala de espera compacta con el QR a la vista, móvil en horizontal, «Quién hace qué» y título entero en la tele | ✅ |
 | — | Casos y campañas en pestañas distintas: la línea de capítulos, el siguiente capítulo en un botón y el aviso de temporada | ✅ |
+| — | Archivo de casos resueltos, música policiaca durante la partida y la tele que entra sin iniciar sesión | ✅ |
