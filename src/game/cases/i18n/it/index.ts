@@ -11,6 +11,10 @@ import codigoMedianoche from './codigo-medianoche.js';
 import cupido1 from './cupido-1.js';
 import cupido2 from './cupido-2.js';
 import cupido3 from './cupido-3.js';
+import europa1 from './europa-1.js';
+import europa2 from './europa-2.js';
+import europa3 from './europa-3.js';
+import europa4 from './europa-4.js';
 import funcionContinuar from './funcion-continuar.js';
 import jaqueMate from './jaque-mate.js';
 import puntaNegra from './punta-negra.js';
@@ -38,6 +42,10 @@ const dicts: Record<string, Dict> = {
   "cupido-1": cupido1,
   "cupido-2": cupido2,
   "cupido-3": cupido3,
+  "europa-1": europa1,
+  "europa-2": europa2,
+  "europa-3": europa3,
+  "europa-4": europa4,
   "funcion-continuar": funcionContinuar,
   "jaque-mate": jaqueMate,
   "punta-negra": puntaNegra,

@@ -1,5 +1,10 @@
 // Diccionarios del portugués para los casos escritos a mano (se carga entero al elegir el idioma).
 import type { Dict } from '../../../i18n.js';
+import barcelona1 from './barcelona-1.js';
+import barcelona2 from './barcelona-2.js';
+import barcelona3 from './barcelona-3.js';
+import barcelona4 from './barcelona-4.js';
+import barcelona5 from './barcelona-5.js';
 import belenista1 from './belenista-1.js';
 import belenista2 from './belenista-2.js';
 import belenista3 from './belenista-3.js';
@@ -23,6 +28,11 @@ import ventisca from './ventisca.js';
 import vientoLevante from './viento-levante.js';
 
 const dicts: Record<string, Dict> = {
+  "barcelona-1": barcelona1,
+  "barcelona-2": barcelona2,
+  "barcelona-3": barcelona3,
+  "barcelona-4": barcelona4,
+  "barcelona-5": barcelona5,
   "belenista-1": belenista1,
   "belenista-2": belenista2,
   "belenista-3": belenista3,
