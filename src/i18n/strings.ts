@@ -755,7 +755,7 @@ const es = {
     gapsLeft: 'Huecos encontrados: {n} de {m}.',
     walTitle: 'msgstore.db-wal · volcado',
     walHelp: 'El diario (WAL) guarda copias de los registros hasta que se reescribe. Marca los que llenan los huecos.',
-    carveOld: 'Ese es una versión vieja de un mensaje que sigue en la tabla (se editó).',
+    carveOld: 'Esa es una versión vieja de un mensaje que sigue en la tabla (se editó).',
     carveOther: 'Ese es un registro de otra tabla (contactos): no tiene hora ni conversación.',
     recovered: 'Mensajes recuperados',
     convHelp: 'La base de datos guarda la hora en tiempo Unix: segundos desde el 1 de enero de 1970, en UTC. Toca una hora para convertirla.',
