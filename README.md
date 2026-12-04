@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **Fase 6 terminada**: sonido que funciona en el iPhone (también con el interruptor de silencio), ambiente sonoro de cada caso y modo sin conexión. Ver [Sonido](#sonido), [Sin conexión](#sin-conexión) y la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 17 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística y manchas de sangre, y música y efectos grabados con instrumentos de verdad. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -204,9 +204,9 @@ CASES=europa-1,europa-2,europa-3,europa-4,europa-5,barcelona-1,barcelona-2,barce
 
 ## Sonido
 
-Todo el sonido se sintetiza en el aparato con Web Audio: no hay archivos que descargar.
+La música y los efectos principales están **grabados con instrumentos de verdad** (MP3 que se guardan para jugar sin conexión). El ambiente de cada caso y los sonidos cortos (toque, tecla, sirena, obturador) se sintetizan en el aparato con Web Audio.
 
-- **Efectos** al tocar, acertar, fallar, encontrar pistas o abrir candados.
+- **Efectos** al tocar, acertar, fallar, encontrar pistas, abrir candados, sellar el voto, resolver el caso o fallar la acusación. Los de pista, tarea desbloqueada, acierto, fallo, sello, caso resuelto y acusación equivocada son grabaciones cortas (unos 175 KB entre todos) que se descargan con el primer toque; mientras llegan, suena su versión sintetizada.
 - **Ambiente de cada caso**, con una base de música negra muy suave: lluvia y truenos lejanos, mar y gaviotas, viento con rachas, murmullo de gente y copas, zumbido de máquinas, el traqueteo del tren o una sala en silencio con un reloj. En los casos generados depende del escenario. Suena en la sala y, más fuerte, en la pantalla compartida (que muestra **🔊 Activar sonido** hasta que alguien la toca, porque los navegadores no dejan sonar sin un gesto). Todos los ambientes están igualados a un volumen parecido.
 - **🎷 Música policiaca** mientras se resuelve el caso: piezas de jazz de cine negro compuestas para el juego y tocadas con instrumentos de verdad (contrabajo, piano, escobillas, saxo tenor suave, trompeta con sordina, vibráfono, guitarra, clarinete, cuerdas, timbales). Van por ambientes: **tranquilas** mientras se investiga («Humo en el despacho», «La segunda copa», «Lluvia en el cristal»), **más movidas** cuando el caso pasa de la mitad («Pista caliente», «La coartada no cuadra») y **«Veredicto»** en cuanto se abre la votación, con un fundido cruzado. Cada **campaña tiene su tema**, que suena una de cada tres piezas en sus capítulos (y nunca fuera de ellos): un vals de jazz con caja de música y tictac para «El Relojero» («El taller del relojero»), jazz manouche con violín, acordeón y el traqueteo del tren para «Europa Express» («Coche cama»), una habanera con guitarra española y castañuelas para «Barcelona, 1929» («Noche en el Paralelo»), un villancico negro con celesta, arpa, chelo y cascabeles para «El Belenista» («Nieve sobre el belén») y un bolero con vibráfono y trompeta con sordina para San Valentín («Bolero para un sospechoso»). Para que no canse en partidas de una hora, las piezas se turnan sin repetirse y entre una y otra hay un silencio en el que solo queda el ambiente del caso (de 40 a 90 s al investigar, de 15 a 35 s con el caso avanzado). Baja sola cuando habla una voz. Para que no se pisen varios móviles desfasados, suena **en la tele** y, si no hay tele, **solo en un móvil** (el primero que entró), que tiene el botón 🎷 arriba para callarla. Los archivos (unos 1,7 MB por pieza) solo se descargan con la música puesta y se guardan para jugar sin conexión. Se quita en **Ajustes → Música policiaca** y en la tele con su botón.
 - **Ajustes**: sonido sí/no, ambiente sí/no, música sí/no, **Probar sonido** y, en iPhone, **Con el iPhone en silencio: Sonar igual / Callar**.
