@@ -26,6 +26,7 @@ import { isSummer, unixOf } from '../digital.js';
 import { exifTask, patternTask, recoverTask } from '../digitalText.js';
 import { machineDefects } from '../documents.js';
 import { DOC_TEXT, dayMonth, handTime, printTask, signatureTask, typewriterTask, uvTask } from '../docText.js';
+import { insectWhen, insectsTask, weekday } from '../insectText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { FEMALE, MALE, SURNAMES, lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
@@ -90,6 +91,9 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   const tasks: Task[] = [];
 
   const suspectList = T.list(sus.map((x) => `${x.name} (${rel(x)})`));
+  // Versión 8: el cuerpo escondido, hallado días después.
+  const hid = s.hidden;
+  const H = T.hidden;
 
   // ---------- Inspector: parte inicial ----------
   tasks.push({
@@ -107,8 +111,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
           t: 'kv',
           rows: [
             [T.brief.kFile, s.codes.caseNo],
-            [T.brief.kPlace, `${st.name} · ${st.spot}`],
-            [T.brief.kReported, T.brief.reported(time(s.found), st.foundBy)],
+            [T.brief.kPlace, `${st.name} · ${hid ? H.hideouts[s.setting] : st.spot}`],
+            [T.brief.kReported, hid ? H.reported(hid.days, time(hid.found), st.foundBy) : T.brief.reported(time(s.found), st.foundBy)],
             [T.brief.kVictim, T.brief.victim(v.name, v.age, victimOcc)],
           ],
         },
@@ -118,9 +122,10 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     },
   });
 
-  events.push({ at: s.found, label: T.timeline.ev.found(st.foundBy), req: 'g-brief' });
+  if (hid) events.push({ at: hid.days * 1440 + hid.found, label: H.evFound(st.foundBy, hid.days), req: 'g-brief' });
+  else events.push({ at: s.found, label: T.timeline.ev.found(st.foundBy), req: 'g-brief' });
   // Con la ventana de la muerte (versión 4) la hora exacta no se sabe: la muerte no entra en la cronología.
-  if (!s.death) events.push({ at: s.tod, label: T.timeline.ev.tod(v.name), req: 'g-tod' });
+  if (!s.window) events.push({ at: s.tod, label: T.timeline.ev.tod(v.name), req: 'g-tod' });
 
   // ---------- Inspector: maqueta 3D (RA) con el precinto que abre el maletín del criminalista ----------
   let seal = String(r2.range(1000, 9899));
@@ -152,7 +157,21 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   // ---------- Forense ----------
   const ambient = 18 + (s.p.seed % 5);
   // Versión 4: las temperaturas y la hora de la muerte van en su propia tarea (método compuesto).
-  const autopsyBlocks: Block[] = s.death
+  const autopsyBlocks: Block[] = hid
+    ? [
+        {
+          t: 'kv',
+          rows: [
+            [H.kFound, H.foundDays(hid.days)],
+            [T.autopsy.kExam, time(hid.exam)],
+            [T.autopsy.kBody, H.bodyAmbient],
+            [H.kStomach, H.stomach(hid.pct)],
+            [H.kMeal, time(hid.meal)],
+          ],
+        },
+        { t: 'note', text: H.rule },
+      ]
+    : s.death
     ? [{ t: 'kv', rows: [[T.autopsy.kExam, time(s.exam)]] }]
     : [
         {
@@ -227,7 +246,29 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     reveals: [add('c-cause', T.cause.clue(T.methods[s.method].label))],
   });
 
-  if (s.death && s.window)
+  if (hid) {
+    // El estómago da la hora (en Inspector y Leyenda, con media hora de margen) y los insectos, el día.
+    const hours = T.num((100 - hid.pct) / 20);
+    tasks.push({
+      id: 'g-tod',
+      role: 'forensic',
+      kind: 'choice',
+      icon: '🍽️',
+      requires: ['g-autopsy'],
+      title: H.title,
+      question: H.question,
+      options: s.todOptions.map((m) => ({ id: `t${m}`, label: time(m) })),
+      answer: `t${s.tod}`,
+      hints: [H.hint1, H.hint(hid.pct, hours, time(hid.meal))],
+      reveals: [
+        s.window
+          ? add('c-tod', T.death.clue(time(s.window.from), time(s.window.to)), false, { time: s.window.from, until: s.window.to, tod: true })
+          : add('c-tod', T.tod.clue(time(s.tod)), false, { time: s.tod, tod: true }),
+      ],
+    });
+    const I = T.insects;
+    tasks.push(insectsTask(I, { id: 'g-insects', insects: hid.insects, requires: ['g-autopsy'], reveals: [add('c-insects', I.clue(insectWhen(I, hid.insects)))] }));
+  } else if (s.death && s.window)
     tasks.push(
       deathTask(T.death, {
         id: 'g-tod',
@@ -433,7 +474,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     const D = T.digital;
     const rd = rng(s.p.seed ^ 0xd161a2);
     const hard = s.p.difficulty >= 4;
-    tasks.push(patternTask(D, { id: 'g-phone', path: dig.path, decoys: dig.decoys, faint: dig.faint, owner: v.name, date: dig.date, at: s.exam, reveals: [] }));
+    tasks.push(patternTask(D, { id: 'g-phone', path: dig.path, decoys: dig.decoys, faint: dig.faint, owner: v.name, date: hid?.insects.date ?? dig.date, at: hid?.exam ?? s.exam, reveals: [] }));
 
     type Entry = { min: number; chat: string; fromMe: boolean; text: string; del?: number; old?: string };
     const contacts = Object.values(D.contacts);
@@ -1032,7 +1073,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     role: 'inspector',
     kind: 'order',
     icon: '🕰️',
-    requires: [...new Set(['g-tod', ...chosen.map((e) => e.req)])],
+    requires: [...new Set(['g-tod', ...(hid ? ['g-insects'] : []), ...chosen.map((e) => e.req)])],
     title: T.timeline.title,
     prompt: T.timeline.prompt,
     items: shown.map((e) => ({ id: ids.get(e)!, label: e.label })),
@@ -1073,7 +1114,12 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     difficulty: s.p.difficulty,
     minutes: s.p.minutes,
     ambience: SETTING_AMBIENCE[s.setting],
-    intro: [...st.intro({ victim: v.name, vg: v.g, occ: victimOcc, time: time(s.found), spot: st.spot, foundBy: st.foundBy }), T.introEnd(sus.length)],
+    intro: [
+      ...(hid
+        ? H.intro({ victim: v.name, vg: v.g, occ: victimOcc, name: st.name, days: hid.days, hideout: H.hideouts[s.setting], foundBy: st.foundBy, time: time(hid.found), weekday: weekday(T.insects.lang, hid.insects.date) })
+        : st.intro({ victim: v.name, vg: v.g, occ: victimOcc, time: time(s.found), spot: st.spot, foundBy: st.foundBy })),
+      T.introEnd(sus.length),
+    ],
     roleBriefs: T.roleBriefs,
     victim: { id: 'victim', name: v.name, gender: v.g, avatar: v.avatar, age: v.age, outfit: SETTING_OUTFITS[s.setting].occ[s.victim.occ], role: victimOcc, bio: '' },
     suspects: persons,

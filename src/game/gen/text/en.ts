@@ -1,6 +1,8 @@
 import type { GenText } from './types.js';
 import { BALLISTICS_TEXT, BLOOD_TEXT, DEATH_TEXT } from '../../forensicText.js';
 import { DIGITAL_TEXT } from '../../digitalText.js';
+import { INSECT_TEXT } from '../../insectText.js';
+import { HIDDEN_TEXT } from './hidden.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -23,6 +25,8 @@ export const en: GenText = {
   blood: BLOOD_TEXT.en,
   gun: BALLISTICS_TEXT.en,
   death: DEATH_TEXT.en,
+  insects: INSECT_TEXT.en,
+  hidden: HIDDEN_TEXT.en,
   digital: DIGITAL_TEXT.en,
   time: hhmm,
   list,

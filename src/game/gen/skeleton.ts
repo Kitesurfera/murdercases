@@ -1,6 +1,7 @@
-import type { CaseDate, DeathTimeSpec, GenParams, SignKind, SmudgeDecoy } from '../types.js';
+import type { CaseDate, DeathTimeSpec, FlySpecies, GenParams, InsectSpec, SignKind, SmudgeDecoy } from '../types.js';
 import { COVERS, deathSpecFor, deathWindow } from '../deathtime.js';
 import { caseDateFor, patternFor } from '../digital.js';
+import { blockDate, cumulative, insectErrors, SPECIES, specimensFor, stationTemps } from '../insects.js';
 import { rng, type Rng } from '../rng.js';
 import {
   BLOOD_TYPES,
@@ -71,6 +72,9 @@ export interface Skeleton {
   /** Versión 5 (Inspector y Leyenda): informática forense. Fecha del caso, patrón del móvil con sus manchas y la foto
    *  con la que el culpable quiso hacerse una coartada (cuándo la mandó y cuándo se hizo de verdad). */
   digital?: { date: CaseDate; path: number[]; decoys: SmudgeDecoy[]; faint: boolean; photoSent: number; photoTaken: number };
+  /** Versión 8: el cuerpo escondido aparece días después. La hora sale del contenido gástrico (`meal`, `pct`) y el
+   *  día, de los insectos. `found` y `exam` son minutos del día del hallazgo (`days` después de la noche del crimen). */
+  hidden?: { days: number; date: CaseDate; found: number; exam: number; meal: number; pct: number; insects: InsectSpec };
   wound?: { side: Hand; front: boolean };
   heightRange: [number, number];
   codes: { caseNo: string; keyTag: string; sample: string };
@@ -139,6 +143,54 @@ export const usesDeathTime = (p: GenParams) => (p.v ?? 1) >= 4 && p.difficulty >
 export const usesDigital = (p: GenParams) => (p.v ?? 1) >= 5 && p.difficulty >= 3;
 /** Versión 7: documentos (firma calcada, impresora o máquina de escribir y, en Leyenda, el registro retocado). */
 export const usesDocuments = (p: GenParams) => (p.v ?? 1) >= 7 && p.difficulty >= 3;
+/** Versión 8: cuerpo escondido con insectos (cualquier nivel; la app hace las cuentas en Novato y Detective). */
+export const usesInsects = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x1e5ec7).bool(0.3);
+
+/** Clima de cada especie: temperatura media de la estación (°C) y si es de verano. */
+const CLIMATE: Record<FlySpecies, { mean: [number, number]; summer: boolean }> = {
+  calliphora: { mean: [11, 15], summer: false },
+  lucilia: { mean: [17, 22], summer: true },
+  chrysomya: { mean: [21, 26], summer: true },
+  sarcophaga: { mean: [16, 22], summer: true },
+};
+
+/**
+ * El cuerpo escondido: las moscas ponen en el primer tramo de día tras la muerte (o uno más tarde, si el escondite
+ * las retrasa) y las muestras se recogen a las 12:00 o a las 18:00 del día del hallazgo. Prueba días hasta que la
+ * muestra más vieja cae justo en el bloque de la puesta. Secuencia aleatoria propia.
+ */
+function hiddenFor(p: GenParams, tod: number): Skeleton['hidden'] {
+  const rh = rng(p.seed ^ 0x1e5ec7a);
+  const hard = p.difficulty >= 3;
+  const pct = rh.pick([80, 70, 60, 50, 40, 30]);
+  const meal = round5(tod - ((100 - pct) / 20) * 60);
+  for (let tries = 0; tries < 8; tries++) {
+    const species = rh.pick(Object.keys(SPECIES) as FlySpecies[]);
+    const clim = CLIMATE[species];
+    const date = caseDateFor(rh, clim.summer);
+    const mean = rh.range(clim.mean[0], clim.mean[1]);
+    const offset = hard ? rh.pick([-3, -2, 2, 3]) : 0;
+    const pupae = hard && rh.bool(0.4);
+    // Primer tramo de día (06:00 o 12:00) después de la muerte, en minutos desde la medianoche de la noche del crimen.
+    let ovi = Math.ceil((tod + 1) / 360) * 360;
+    while (((ovi % 1440) + 1440) % 1440 < 360 || ((ovi % 1440) + 1440) % 1440 >= 1080) ovi += 360;
+    if (rh.bool(0.3)) ovi += 1440;
+    for (const days of rh.shuffle([3, 4, 5, 6, 7, 8, 9, 10])) {
+      const at = rh.pick([720, 1080]);
+      const k = (days * 1440 + at - ovi) / 360 - 1;
+      if (k < 4) continue;
+      const temps = stationTemps(rh, at, k + 4, mean);
+      const cum = cumulative({ temps, offset }, SPECIES[species].base);
+      const specimens = specimensFor(rh, species, cum, k, pupae);
+      if (!specimens) continue;
+      const insects: InsectSpec = { seed: p.seed ^ 0x1e5, species, specimens, date: blockDate(date, days * 1440), at, temps, offset, calc: hard ? 'manual' : 'auto' };
+      if (insectErrors(insects).length) continue;
+      const found = round5(at - rh.range(60, 150));
+      return { days, date, found, exam: round5(at + rh.range(30, 80)), meal, pct, insects };
+    }
+  }
+  return undefined;
+}
 
 export function buildSkeleton(p: GenParams): Skeleton {
   const r = rng(p.seed);
@@ -249,7 +301,8 @@ export function buildSkeleton(p: GenParams): Skeleton {
   let hours = r.pick([1.5, 2, 2.5, 3, 3.5]);
   // Versión 4, Inspector y Leyenda: el cuerpo lleva más tiempo muerto y la hora sale del método compuesto
   // (nomograma de Henssge y signos). Secuencia aleatoria propia: no cambia lo que generaban las versiones anteriores.
-  const r4 = usesDeathTime(p) ? rng(p.seed ^ 0x7d0d) : null;
+  const insects = usesInsects(p);
+  const r4 = usesDeathTime(p) && !insects ? rng(p.seed ^ 0x7d0d) : null;
   if (r4) hours = round5(r4.range(180, 450)) / 60;
   const tod = exam - hours * 60;
   const todOptions = r.shuffle([tod, tod - 60, tod + 60, r.bool() ? tod + 30 : tod - 90]).sort((a, b) => a - b);
@@ -308,6 +361,19 @@ export function buildSkeleton(p: GenParams): Skeleton {
       if (x.seen?.kind === 'alibi') x.seen = { ...x.seen, from: round5(w.from - r4.range(10, 40)), to: round5(w.to + r4.range(10, 40)) };
   }
 
+  // ---- Cuerpo escondido (versión 8) ----
+  let hidden: Skeleton['hidden'];
+  if (insects) {
+    hidden = hiddenFor(p, tod);
+    // Inspector y Leyenda: el estómago da la hora con media hora de margen, y las coartadas cubren la ventana.
+    if (hidden && p.difficulty >= 3) {
+      const rw = rng(p.seed ^ 0x51a7);
+      window = { from: tod - 30, to: tod + 30 };
+      for (const x of suspects)
+        if (x.seen?.kind === 'alibi') x.seen = { ...x.seen, from: round5(window.from - rw.range(10, 40)), to: round5(window.to + rw.range(10, 40)) };
+    }
+  }
+
   // ---- Informática forense (versión 5), con su propia secuencia aleatoria ----
   let digital: Skeleton['digital'];
   if (usesDigital(p) && window) {
@@ -319,7 +385,8 @@ export function buildSkeleton(p: GenParams): Skeleton {
     // El culpable manda al grupo, en plena ventana, una foto hecha horas antes en otro sitio.
     const photoSent = Math.min(window.to - 6, Math.max(window.from + 6, tod + rd.range(-14, 14)));
     const photoTaken = window.from - rd.range(60, 150);
-    digital = { date, path, decoys, faint: hard, photoSent, photoTaken };
+    // Con el cuerpo escondido, la noche del crimen es la de los insectos.
+    digital = { date: hidden?.date ?? date, path, decoys, faint: hard, photoSent, photoTaken };
   }
 
   return {
@@ -341,6 +408,7 @@ export function buildSkeleton(p: GenParams): Skeleton {
     todOptions,
     ...(death ? { death, window } : {}),
     ...(digital ? { digital } : {}),
+    ...(hidden ? { hidden, ...(window ? { window } : {}) } : {}),
     wound,
     heightRange,
     codes: uniqueCodes(r),

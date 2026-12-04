@@ -8,6 +8,7 @@ import { createServer } from 'vite';
 import { solveDeathTime } from './deathSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
+import { solveInsects } from './insectSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -41,6 +42,8 @@ const { taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
 const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
 const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
 const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
+const INS = await vite.ssrLoadModule('/src/game/insects.ts');
+const { usesInsects } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const post = async (body) =>
@@ -137,6 +140,16 @@ try {
   const todRoom = async () => {
     const code = await room({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP });
     for (const id of todTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: gunCase.tasks.find((x) => x.id === id).answer } });
+    return code;
+  };
+  // Insectos (fase 23): un caso Leyenda v8 con el cuerpo escondido; una sala por pantalla, con la autopsia leída.
+  let insSeed = 4100;
+  while (!usesInsects({ seed: insSeed, difficulty: 4, minutes: 90, v: 8 })) insSeed++;
+  const insRef = { id: `gen-${insSeed.toString(36)}`, gen: { seed: insSeed, difficulty: 4, minutes: 90, v: 8 } };
+  const insTask = buildCase(insRef, LANG).tasks.find((x) => x.kind === 'insects');
+  const insRoom = async () => {
+    const code = await room(insRef);
+    for (const id of insTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
     return code;
   };
   const tutorialCase = buildCase(tutorial, LANG);
@@ -350,6 +363,15 @@ try {
       await page.waitForTimeout(400);
       await page.locator('.sheet .icon-btn').click();
     }
+
+    // Insectos (fase 23): especie, muestras, grados-hora y temperaturas, a mano
+    await page.goto(`${BASE}/room/${await insRoom()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(insTask.role)).click();
+    await page.locator(`.task-card.open[data-task="${insTask.id}"]`).click();
+    await solveInsects(page, insTask, INS, { label: '20b-insectos', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20b-insectos', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
 
     await page.goto(`${BASE}/room/${ended}`);
     await page.locator('.result').waitFor();

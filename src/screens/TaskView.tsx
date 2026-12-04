@@ -12,6 +12,7 @@ import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from '.
 import { BloodExam } from './BloodTask';
 import { GunshotExam, TrajectoryExam } from './BallisticsTask';
 import { DeathTimeExam } from './DeathTimeTask';
+import { InsectsExam } from './InsectsTask';
 import { ExifExam, PatternExam, RecoverExam } from './DigitalTask';
 import { PrintDotsExam, SignatureExam, TypewriterExam, UvExam } from './DocumentTask';
 import { ListenButton } from '../ui/Listen';
@@ -89,6 +90,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
         {task.kind === 'trajectory' && <TrajectoryExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'gunshot' && <GunshotExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'deathtime' && <DeathTimeExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'insects' && <InsectsExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'pattern' && <PatternExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'recover' && <RecoverExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'exif' && <ExifExam task={task} solved={solved} onSubmit={solve} />}

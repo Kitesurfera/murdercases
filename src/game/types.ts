@@ -387,6 +387,50 @@ export interface DeathTimeTask extends TaskBase {
   answer: string;
 }
 
+// ---------------------------------------------------------------- Insectos (fase 23)
+
+/** Moscas que colonizan un cuerpo: moscarda azul, mosca verde, mosca verde de bandas y mosca de la carne (pone larvas). */
+export type FlySpecies = 'calliphora' | 'lucilia' | 'chrysomya' | 'sarcophaga';
+/** Fases: huevo, larva de primer, segundo y tercer estadio, tercer estadio que ya no come (se aleja a pupar) y pupa. */
+export type FlyStage = 'egg' | 'l1' | 'l2' | 'l3' | 'post' | 'pupa';
+
+/** Una muestra recogida: su fase, su longitud (mm) y dónde estaba (en el cuerpo, en la ropa, en el suelo o debajo). */
+export interface InsectSpecimen {
+  id: string;
+  stage: FlyStage;
+  mm: number;
+  where: 'body' | 'clothes' | 'floor' | 'under';
+}
+
+/** Datos de la entomología: la especie, las muestras, cuándo se recogieron y las temperaturas de la estación. */
+export interface InsectSpec {
+  seed: number;
+  species: FlySpecies;
+  specimens: InsectSpecimen[];
+  /** Día y hora (minutos, múltiplo de 360) en que se recogieron y fijaron las muestras. */
+  date: CaseDate;
+  at: number;
+  /** Temperatura media de la estación en cada bloque de 6 h, del más reciente (el que acaba en `at`) hacia atrás. */
+  temps: number[];
+  /** Corrección del lugar (°C que se suman a la estación); 0 si no hace falta. */
+  offset: number;
+  /** 'auto': la app mide las larvas y suma los grados-hora; 'manual': regla y cuentas a mano. */
+  calc: 'auto' | 'manual';
+}
+
+/** Insectos (forense): especie, la muestra más vieja, los grados-hora que necesita y las temperaturas hacia atrás. */
+export interface InsectsTask extends TaskBase {
+  kind: 'insects';
+  prompt: string;
+  insects: InsectSpec;
+  /** Dónde estaba el cuerpo (y por qué la temperatura del lugar no es la de la estación). */
+  scene: string;
+  question: string;
+  /** Bloques de 6 h (ver insectOptionIds); el bueno es insectAnswer. */
+  options: Option[];
+  answer: string;
+}
+
 // ---------------------------------------------------------------- Informática forense (fase 20)
 
 /** Día del caso (para las horas Unix y el horario de verano). */
@@ -560,6 +604,7 @@ export interface TypewriterTask extends TaskBase {
 }
 
 export type Task =
+  | InsectsTask
   | SignatureTask
   | UvTask
   | PrintTask

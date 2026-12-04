@@ -1,6 +1,7 @@
 import { bloodAnswer, bloodLayout } from './blood.js';
 import { deathAnswer, deathErrors, deathOptionIds } from './deathtime.js';
 import { digitalErrors } from './digital.js';
+import { insectAnswer, insectErrors, insectOptionIds } from './insects.js';
 import { documentErrors } from './documents.js';
 import { rangeAnswer, rangeOptionIds, shooterPostureFor, trajectoryAnswer, trajectoryLayout } from './ballistics.js';
 import {
@@ -106,6 +107,7 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'uvdoc':
     case 'printdots':
     case 'typewriter':
+    case 'insects':
       return answer === task.answer;
   }
 }
@@ -219,6 +221,7 @@ export function solutionText(c: Case, task: Task): string {
     case 'uvdoc':
     case 'printdots':
     case 'typewriter':
+    case 'insects':
       return task.options.find((o) => o.id === task.answer)?.label ?? '';
     case 'pattern':
       return task.smudge.path.map((d) => d + 1).join(' → ');
@@ -357,6 +360,11 @@ export function validateCase(c: Case): string[] {
       if (t.answer !== deathAnswer(t.death)) errors.push(`${t.id} deathtime answer mismatch`);
       if (t.options.map((o) => o.id).join() !== deathOptionIds(t.death).join()) errors.push(`${t.id} deathtime options mismatch`);
       for (const e of deathErrors(t.death)) errors.push(`${t.id} deathtime: ${e}`);
+    }
+    if (t.kind === 'insects') {
+      if (t.answer !== insectAnswer(t.insects)) errors.push(`${t.id} insects answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== insectOptionIds(t.insects).join()) errors.push(`${t.id} insects options mismatch`);
+      for (const e of insectErrors(t.insects)) errors.push(`${t.id} insects: ${e}`);
     }
     if (t.kind === 'pattern' || t.kind === 'recover' || t.kind === 'exif') {
       for (const e of digitalErrors(t)) errors.push(`${t.id} ${t.kind}: ${e}`);

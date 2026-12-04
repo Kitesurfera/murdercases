@@ -417,6 +417,25 @@ npm run e2e:documents
 
 Esta prueba resuelve las tareas en la interfaz en dos casos Inspector y dos Leyenda (en el móvil y a lo ancho), uno con impresora y otro con máquina de escribir en cada nivel. Comprueba que en Leyenda la transparencia sale descolocada y encaja al soltarla cerca, que una señal equivocada en la lupa, una suma mal hecha, otra impresora o una letra que sale bien no valen, que con luz blanca o en otra casilla no se encuentra el retoque y que con la luz alta no se leen los surcos. La partida completa (`npm run e2e`) y la auditoría también las recorren.
 
+### Insectos del cadáver (forense)
+
+Desde la fase 23, algunos casos generados empiezan de otra manera: el asesino escondió el cuerpo y no aparece hasta días después (en un trastero del sótano, el foso del escenario, el furgón de equipajes…). El cuerpo ya está a la temperatura del lugar, así que el nomograma no sirve. El forense saca la hora por el **contenido gástrico** (lo que queda de la última comida y a qué hora terminó) y el día por los **insectos**, como un entomólogo forense (`src/screens/InsectsTask.tsx`):
+
+1. **Especie.** La mosca adulta que se atrapó junto al cuerpo y una clave de dos o tres preguntas: si brilla como el metal, de qué color y si tiene bandas oscuras en el abdomen. Hay cuatro especies: la moscarda azul (*Calliphora vicina*, de tiempo fresco), la mosca verde (*Lucilia sericata*), la verde rayada (*Chrysomya albiceps*, de calor) y la mosca de la carne (*Sarcophaga*, gris y sin brillo, que deja larvas en vez de huevos).
+2. **Muestras.** Cada muestra se mira con la lupa: las ranuras de los espiráculos traseros dicen el estadio de la larva (una, dos o tres) y la mancha oscura del buche, si aún come. Las que ya no comen (prepupas) se alejan del cuerpo y las pupas son cápsulas marrones, como barriles. Las larvas de tercer estadio se miden con la regla. Manda la muestra más vieja: la fase más avanzada y, en el tercer estadio, la más larga. En Leyenda hay pupas debajo del cuerpo y larvas grandes encima para despistar.
+3. **Grados-hora.** Cada especie necesita una cantidad fija de calor para llegar a cada fase. La tabla de la especie (y la del tercer estadio, milímetro a milímetro) dice cuántos grados-hora necesita la muestra más vieja.
+4. **Temperaturas.** Las de la estación meteorológica, en bloques de 6 horas hacia atrás desde la recogida, corregidas al sitio del escondite (más caliente o más fresco que la calle). En cada bloque cuenta lo que la temperatura pasa del umbral de la especie, por 6. Donde la suma llega a lo que necesita la muestra, ahí pusieron las primeras moscas. La víctima ya estaba muerta como tarde entonces.
+
+En **Novato** y **Detective** la app hace las cuentas (fase de cada muestra, longitud, grados-hora y la tabla entera) y no hay corrección del lugar. En **Inspector** y **Leyenda** se ponen a mano la fase y la longitud de cada muestra, los grados-hora, la corrección del lugar, el umbral y los dos primeros bloques; luego la app suma el resto. Las opciones equivocadas salen de los errores típicos: no restar el umbral, confundir la especie, olvidar la corrección, quedarse con la larva más larga en vez de la pupa o equivocarse de bloque.
+
+La pista 🪰 dice el día y el tramo de horas en que llegaron las moscas («el viernes 10, entre las 06:00 y las 12:00»), y «Reconstruir la noche» la espera: sin ella no se sabe de qué noche hablamos. El contenido gástrico da la hora (en Inspector y Leyenda, con media hora de margen, y las coartadas cubren esa ventana). El modelo es puro (`src/game/insects.ts`): datos de desarrollo redondeados de las cuatro especies, grados-hora acumulados, temperaturas con su ciclo de día y noche, y las muestras que encajan en el bloque de la puesta. Los textos están en los seis idiomas (`src/game/insectText.ts` y `src/game/gen/text/hidden.ts`) y la tarea sirve también para los casos escritos. `tests/insects.test.ts` comprueba la clave, el orden de las fases, que la respuesta coincide con sumar hacia delante desde la puesta, que las trampas dan otros bloques y que los casos con el cuerpo escondido se validan en los seis idiomas, con las moscas después de la muerte y antes de la recogida. Es la **versión 8 del generador**, todavía sin estrenar: los casos nuevos siguen saliendo con la versión 7 hasta la fase 29, que reparte las técnicas. Los casos de las versiones 1 a 7 salen igual que antes.
+
+```bash
+npm run e2e:insects
+```
+
+Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda con pupas (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que una respuesta equivocada de la clave, una fase que no cuadra con la lupa, una muestra más joven, unos grados-hora equivocados o un bloque sin restar el umbral no dejan seguir, que la tabla llega a lo necesario justo en el bloque de la puesta y que la pista dice el día y la hora.
+
 ### Las técnicas nuevas en los casos escritos
 
 Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
@@ -532,6 +551,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:written` prueba las técnicas nuevas en los seis casos escritos difíciles (véase [Las técnicas nuevas en los casos escritos](#las-técnicas-nuevas-en-los-casos-escritos)).
 
+`npm run e2e:insects` prueba la tarea de insectos en tres casos generados v8 con el cuerpo escondido: Detective, Leyenda con pupas e Inspector en inglés (véase [Insectos del cadáver](#insectos-del-cadáver-forense)).
+
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
@@ -633,6 +654,9 @@ src/game/digitalText.ts  Textos de las tareas digitales en seis idiomas y funcio
 src/screens/DocumentTask.tsx  Documentos: firma en transparencia y lupa, luz UV y rasante, puntos de impresora y máquina de escribir
 src/game/documents.ts    Firmas y calcos, rejilla de puntos amarillos, defectos de las máquinas y luz rasante
 src/game/docText.ts      Textos de las tareas de documentos en seis idiomas y funciones que las montan
+src/screens/InsectsTask.tsx  Insectos: clave de la especie, muestras con lupa y regla, grados-hora y temperaturas
+src/game/insects.ts      Especies, fases, grados-hora acumulados, bloque de la puesta, opciones y muestras
+src/game/insectText.ts   Textos de la tarea de insectos en seis idiomas y la función que la monta
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -724,3 +748,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | — | Generador de casos con nivel y duración (ya no se crean casos solos al resolver) y tablón por páginas en iPad y ordenador, con hilos por encima | ✅ |
 | 21 | Documentos: firmas calcadas, luz UV y rasante, máquina de escribir y puntos amarillos de impresora | ✅ |
 | 22 | Las técnicas nuevas en los casos escritos difíciles, seis idiomas | ✅ |
+| 23 | Insectos del cadáver: clave de la especie, fases con la lupa, grados-hora y temperaturas; el cuerpo escondido con el contenido gástrico (generador v8, sin estrenar) | ✅ |
