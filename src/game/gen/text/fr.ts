@@ -4,6 +4,7 @@ import { DIGITAL_TEXT } from '../../digitalText.js';
 import { INSECT_TEXT } from '../../insectText.js';
 import { TOX_TEXT } from '../../toxText.js';
 import { SHOE_TEXT } from '../../shoeText.js';
+import { ANTENNA_TEXT } from '../../antennaText.js';
 import { HIDDEN_TEXT } from './hidden.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -32,6 +33,7 @@ export const fr: GenText = {
   hidden: HIDDEN_TEXT.fr,
   tox: TOX_TEXT.fr,
   shoe: SHOE_TEXT.fr,
+  antenna: ANTENNA_TEXT.fr,
   digital: DIGITAL_TEXT.fr,
   time: hm,
   list,

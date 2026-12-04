@@ -30,6 +30,7 @@ import { insectWhen, insectsTask, weekday } from '../insectText.js';
 import { toxDelta } from '../tox.js';
 import { toxClue, toxTask } from '../toxText.js';
 import { shoeClue, shoeTask } from '../shoeText.js';
+import { antennaTask } from '../antennaText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { FEMALE, MALE, SURNAMES, lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
@@ -651,6 +652,24 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         ],
       },
     });
+  }
+
+  // Versión 8: antenas de telefonía. El móvil del culpable, situado en la escena por el cruce de tres antenas (requiere
+  // el móvil desbloqueado, como el resto del analista).
+  if (s.antenna) {
+    const A = T.antenna;
+    const antLabels: Record<string, string> = { scene: st.spot };
+    let pi = 0;
+    for (const pl of s.antenna.places) if (pl.id !== 'scene') antLabels[pl.id] = placeOf(pi++ % 4);
+    tasks.push(
+      antennaTask(A, {
+        id: 'g-antenna',
+        antenna: s.antenna,
+        labels: antLabels,
+        requires: ['g-phone'],
+        reveals: [add('c-antenna', A.clue(culprit.name, st.spot, time(s.tod)), false, { time: s.tod })],
+      }),
+    );
   }
 
   const rows: { at: number; text: string }[] = [];

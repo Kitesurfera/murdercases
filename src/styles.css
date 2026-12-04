@@ -5827,6 +5827,82 @@ body.with-notes-fab::after {
   font-weight: 600;
 }
 
+/* ---------- Antenas de telefonía (fase 26): mapa, sectores, anillos y cruce ---------- */
+.ant h4 {
+  margin: 6px 0 2px;
+  font-family: var(--font-head);
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+}
+.ant-map {
+  width: 100%;
+  max-width: 340px;
+  display: block;
+  margin: 6px auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.ant-bg {
+  fill: color-mix(in srgb, var(--ink) 4%, var(--paper));
+}
+.ant-grid line {
+  stroke: color-mix(in srgb, var(--ink) 10%, transparent);
+  stroke-width: 0.4;
+}
+.ant-wedge {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke-width: 0.4;
+}
+.ant-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.8;
+  stroke-dasharray: 2.4 1.8;
+  opacity: 0.85;
+}
+.ant-zone {
+  fill: color-mix(in srgb, var(--accent) 26%, transparent);
+  stroke: var(--accent);
+  stroke-width: 0.8;
+  animation: ant-pulse 1.8s ease-in-out infinite;
+}
+@keyframes ant-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.ant-tower circle {
+  fill: var(--ink);
+}
+.ant-tower text {
+  font-size: 6px;
+}
+.ant-pin circle {
+  fill: color-mix(in srgb, var(--ink) 40%, var(--paper));
+  stroke: var(--ink);
+  stroke-width: 0.5;
+}
+.ant-pin.in circle {
+  fill: var(--accent);
+}
+.ant-pin text {
+  fill: var(--ink);
+  font-size: 5px;
+  font-weight: 700;
+}
+.ant-list {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.ant-list li {
+  margin: 2px 0;
+}
+.ant-rec b {
+  font-family: var(--font-head);
+  letter-spacing: 0.04em;
+}
+
 /* ---------- Balística: trayectorias (paredes, inclinómetro, láser, cristal) y distancia de disparo ---------- */
 .gun-wall-fig,
 .incl {

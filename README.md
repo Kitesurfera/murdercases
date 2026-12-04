@@ -474,6 +474,24 @@ npm run e2e:shoe
 
 Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que el modelo parecido no vale como respuesta, que un desgaste o una estatura equivocados no dejan seguir, y que la pista dice el modelo, la talla y la estatura por el paso.
 
+### Antenas de telefonía (analista)
+
+Desde la fase 26, en algunos casos generados el móvil del asesino **dejó rastro en la red** la noche del crimen. El analista lo localiza cruzando las antenas (estaciones base) a las que se conectó, como en un análisis de llamadas (`src/screens/AntennaTask.tsx`):
+
+1. **Alcance.** La antena servidora (la más cercana) responde con un **avance de tiempo** (timing advance): la red ajusta el reloj según lo que tarda la señal en ir y volver, y cada unidad son unos 550 m, así que da la distancia a la antena (un anillo). Distancia ≈ avance de tiempo × 550 m.
+2. **Cruce.** Cada antena cubre además un **sector** (un gajo del mapa, una dirección). Con el sector y el anillo de las tres antenas, el móvil queda en una sola zona.
+3. **Lugar.** En el mapa hay varios sitios marcados (la escena y lugares que alegan los sospechosos); solo uno cae en el cruce.
+
+En **Novato** y **Detective** la app calcula las distancias y dibuja el cruce; en **Inspector** y **Leyenda** se sacan a mano (el alcance de la servidora y el anillo de la segunda antena). El sitio se elige tocando.
+
+La pista 📡 dice que el móvil del culpable se conectó junto a la escena sobre la hora de la muerte. El modelo es puro (`src/game/antenna.ts`): sectores por la geometría, distancia por el avance de tiempo, bandas de cerca/media/lejos y un generador que reparte las antenas con sectores limpios y señuelos que coinciden con una o dos antenas pero nunca con las tres. Los textos están en los seis idiomas (`src/game/antennaText.ts`) y la tarea sirve también para los casos escritos. `tests/antenna.test.ts` comprueba que el sector y la banda salen de la geometría, que solo la escena cae en el cruce de las tres antenas, que miles de casos salen válidos y que los casos con antenas se validan en los seis idiomas. Va en la **versión 8 del generador**, todavía sin estrenar (como los insectos, la toxicología y las huellas): los casos nuevos siguen saliendo con la versión 7 hasta la fase 29. Los casos de las versiones 1 a 7 salen igual que antes.
+
+```bash
+npm run e2e:antenna
+```
+
+Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que una distancia o un anillo equivocados no dejan seguir, y que la pista sitúa el móvil del culpable en la escena.
+
 ### Las técnicas nuevas en los casos escritos
 
 Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
@@ -595,6 +613,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:shoe` prueba la tarea de huella de calzado en tres casos generados v8 con huella: Detective, Leyenda e Inspector en inglés (véase [Huellas de calzado](#huellas-de-calzado-criminalista)).
 
+`npm run e2e:antenna` prueba la tarea de antenas de telefonía en tres casos generados v8 con la conexión del móvil: Detective (alcance automático), Leyenda (cálculo manual) e Inspector en inglés (cálculo manual) (véase [Antenas de telefonía](#antenas-de-telefonía-analista)).
+
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
@@ -703,6 +723,8 @@ src/game/tox.ts           Sustancias, cromatograma, recta de calibrado, semivida
 src/game/toxText.ts       Textos de la tarea de toxicología en seis idiomas y la función que la monta
 src/game/shoe.ts          Catálogo de suelas, talla por la longitud, estatura por el paso, opciones y errores
 src/game/shoeText.ts      Textos de la tarea de huellas de calzado en seis idiomas y la función que la monta
+src/game/antenna.ts       Sectores por la geometría, distancia por el avance de tiempo, bandas, opciones y errores
+src/game/antennaText.ts   Textos de la tarea de antenas de telefonía en seis idiomas y la función que la monta
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -797,3 +819,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 23 | Insectos del cadáver: clave de la especie, fases con la lupa, grados-hora y temperaturas; el cuerpo escondido con el contenido gástrico (generador v8, sin estrenar) | ✅ |
 | 24 | Análisis toxicológico: cromatograma, recta de calibrado, umbrales y semividas; la víctima sedada (generador v8, sin estrenar) | ✅ |
 | 25 | Huellas de calzado: catálogo de suelas, desgaste, estatura por el paso y talla por la longitud (generador v8, sin estrenar) | ✅ |
+| 26 | Antenas de telefonía: sector por la geometría, distancia por el avance de tiempo, bandas y cruce de tres antenas en la escena (generador v8, sin estrenar) | ✅ |

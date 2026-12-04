@@ -15,6 +15,7 @@ import { DeathTimeExam } from './DeathTimeTask';
 import { InsectsExam } from './InsectsTask';
 import { ToxExam } from './ToxTask';
 import { ShoeExam } from './ShoeTask';
+import { AntennaMap } from './AntennaTask';
 import { ExifExam, PatternExam, RecoverExam } from './DigitalTask';
 import { PrintDotsExam, SignatureExam, TypewriterExam, UvExam } from './DocumentTask';
 import { ListenButton } from '../ui/Listen';
@@ -95,6 +96,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
         {task.kind === 'insects' && <InsectsExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'tox' && <ToxExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'shoe' && <ShoeExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'antenna' && <AntennaMap task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'pattern' && <PatternExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'recover' && <RecoverExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'exif' && <ExifExam task={task} solved={solved} onSubmit={solve} />}

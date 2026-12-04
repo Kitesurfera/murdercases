@@ -11,6 +11,7 @@ import { solveDeathTime } from './deathSolver.mjs';
 import { solveInsects } from './insectSolver.mjs';
 import { solveTox } from './toxSolver.mjs';
 import { solveShoe } from './shoeSolver.mjs';
+import { solveAntenna } from './antennaSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
 
@@ -133,6 +134,7 @@ const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
 const INS = await vite.ssrLoadModule('/src/game/insects.ts');
 const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
 const SHOE = await vite.ssrLoadModule('/src/game/shoe.ts');
+const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
 const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
 const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
@@ -389,6 +391,10 @@ async function solveTask(page, task, label) {
     case 'shoe':
       // Huellas de calzado (fase 25): catálogo de suelas, desgaste, estatura por el paso y talla.
       await solveShoe(page, task, SHOE, { label, shot, assert });
+      break;
+    case 'antenna':
+      // Antenas de telefonía (fase 26): sector y distancia de tres antenas → cruce → sitio.
+      await solveAntenna(page, task, ANT, { label, shot, assert });
       break;
     case 'pattern':
       // Informática forense (fase 20): luz rasante, manchas del patrón, un fallo y el dibujo arrastrando el dedo.

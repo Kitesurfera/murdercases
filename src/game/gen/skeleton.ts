@@ -1,5 +1,6 @@
-import type { CaseDate, DeathTimeSpec, FlySpecies, GenParams, InsectSpec, ShoeSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
+import type { AntennaSpec, CaseDate, DeathTimeSpec, FlySpecies, GenParams, InsectSpec, ShoeSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
 import { shoeSpecFor } from '../shoe.js';
+import { antennaSpecFor } from '../antenna.js';
 import { COVERS, deathSpecFor, deathWindow } from '../deathtime.js';
 import { caseDateFor, patternFor } from '../digital.js';
 import { blockDate, cumulative, insectErrors, SPECIES, specimensFor, stationTemps } from '../insects.js';
@@ -81,6 +82,8 @@ export interface Skeleton {
   tox?: ToxSpec;
   /** Versión 8: la huella de calzado del culpable (cuando la talla es prueba): modelo, talla y estatura por el paso. */
   shoe?: ShoeSpec;
+  /** Versión 8: las antenas de telefonía sitúan el móvil del culpable en la escena (localización por el móvil). */
+  antenna?: AntennaSpec;
   wound?: { side: Hand; front: boolean };
   heightRange: [number, number];
   codes: { caseNo: string; keyTag: string; sample: string };
@@ -157,6 +160,9 @@ export const usesTox = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x70c5)
 
 /** Versión 8: huella de calzado del criminalista (cualquier nivel), cuando la talla es prueba. La app mide y calcula en Novato y Detective. */
 export const usesShoe = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x5f0e5).bool(0.4);
+
+/** Versión 8: antenas de telefonía del analista (cualquier nivel). Sitúan el móvil del culpable en la escena. La app cruza las antenas en Novato y Detective. */
+export const usesAntenna = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0xa17e5).bool(0.35);
 
 /** Sustancia y semividas antes de la muerte: en los fáciles, entre hora y media y dos horas y media; en los difíciles, más. */
 const TOX_PLANS: Record<'easy' | 'hard', [ToxSubstance, number][]> = {
@@ -421,6 +427,11 @@ export function buildSkeleton(p: GenParams): Skeleton {
       ? shoeSpecFor(rng(p.seed ^ 0x5f0ea), { size: killer.shoe, height: killer.height, calc: p.difficulty >= 3 ? 'manual' : 'auto', seed: p.seed ^ 0x5f0 })
       : undefined;
 
+  // ---- Antenas de telefonía (versión 8): el móvil del culpable, situado en la escena por las antenas ----
+  const antenna = usesAntenna(p)
+    ? antennaSpecFor(rng(p.seed ^ 0xa17ea), { seed: p.seed ^ 0xa17, calc: p.difficulty >= 3 ? 'manual' : 'auto', decoys: p.difficulty <= 2 ? 2 : 3 })
+    : undefined;
+
   // ---- Informática forense (versión 5), con su propia secuencia aleatoria ----
   let digital: Skeleton['digital'];
   if (usesDigital(p) && window) {
@@ -458,6 +469,7 @@ export function buildSkeleton(p: GenParams): Skeleton {
     ...(hidden ? { hidden, ...(window ? { window } : {}) } : {}),
     ...(tox ? { tox } : {}),
     ...(shoe ? { shoe } : {}),
+    ...(antenna ? { antenna } : {}),
     wound,
     heightRange,
     codes: uniqueCodes(r),

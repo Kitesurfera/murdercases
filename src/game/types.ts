@@ -533,6 +533,56 @@ export interface ShoeTask extends TaskBase {
   answer: string;
 }
 
+// ---------------------------------------------------------------- Antenas de telefonía (fase 26)
+
+/** Una antena (estación base) en el mapa: posición, hacia dónde apunta su sector (0=N, 1=NE, … 7=NO) y el avance de
+ *  tiempo con el que respondió el móvil (cada unidad ≈ 550 m de distancia). */
+export interface AntennaTower {
+  id: string;
+  x: number;
+  y: number;
+  /** Sector de la antena (0=N, 1=NE, 2=E, … 7=NO, en sentido horario): el móvil está en ese gajo. */
+  sector: number;
+  /** Timing advance (entero): distancia ≈ ta × paso. */
+  ta: number;
+  /** Distancia en metros (ta × paso), ya redondeada. */
+  dist: number;
+}
+
+/** Un sitio marcado en el mapa: la escena o un lugar que alega un sospechoso. */
+export interface AntennaPlace {
+  id: string;
+  x: number;
+  y: number;
+}
+
+/** Datos de la localización por antenas: las tres antenas a las que se conectó el móvil, los sitios marcados y cuál
+ *  queda en el cruce de los tres sectores y anillos (la escena). */
+export interface AntennaSpec {
+  seed: number;
+  /** Metros por unidad de avance de tiempo (≈ 550). */
+  step: number;
+  /** Metros por unidad del mapa (para pasar distancias a kilómetros). */
+  scale: number;
+  towers: AntennaTower[];
+  places: AntennaPlace[];
+  /** El sitio que queda en el cruce (la escena). */
+  answer: string;
+  /** 'auto': la app dibuja los anillos y marca el cruce; 'manual': el jugador saca las distancias y lo cruza. */
+  calc: 'auto' | 'manual';
+}
+
+/** Antenas de telefonía (analista): cruzar los sectores y las distancias de las antenas para situar el móvil. */
+export interface AntennaTask extends TaskBase {
+  kind: 'antenna';
+  prompt: string;
+  antenna: AntennaSpec;
+  question: string;
+  /** Los sitios marcados (ver antennaOptionIds); el bueno es antennaAnswer. */
+  options: Option[];
+  answer: string;
+}
+
 // ---------------------------------------------------------------- Informática forense (fase 20)
 
 /** Día del caso (para las horas Unix y el horario de verano). */
@@ -707,6 +757,7 @@ export interface TypewriterTask extends TaskBase {
 
 export type Task =
   | ShoeTask
+  | AntennaTask
   | ToxTask
   | InsectsTask
   | SignatureTask

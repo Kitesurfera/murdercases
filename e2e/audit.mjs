@@ -11,6 +11,7 @@ import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docS
 import { solveInsects } from './insectSolver.mjs';
 import { solveTox } from './toxSolver.mjs';
 import { solveShoe } from './shoeSolver.mjs';
+import { solveAntenna } from './antennaSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -47,7 +48,8 @@ const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
 const INS = await vite.ssrLoadModule('/src/game/insects.ts');
 const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
 const SHOE = await vite.ssrLoadModule('/src/game/shoe.ts');
-const { usesInsects, usesTox, usesShoe } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
+const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
+const { usesInsects, usesTox, usesShoe, usesAntenna } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const post = async (body) =>
@@ -174,6 +176,16 @@ try {
   const shoeRoom = async () => {
     const code = await room(shoeRef);
     for (const id of shoeTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
+    return code;
+  };
+  // Antenas de telefonía (fase 26): un caso Leyenda v8 con antenas; a mano (distancia por el avance de tiempo).
+  let antSeed = 4100;
+  while (!(usesAntenna({ seed: antSeed, difficulty: 4, minutes: 90, v: 8 }) && buildCase({ id: `gen-${antSeed.toString(36)}`, gen: { seed: antSeed, difficulty: 4, minutes: 90, v: 8 } }, LANG).tasks.some((x) => x.kind === 'antenna'))) antSeed++;
+  const antRef = { id: `gen-${antSeed.toString(36)}`, gen: { seed: antSeed, difficulty: 4, minutes: 90, v: 8 } };
+  const antTask = buildCase(antRef, LANG).tasks.find((x) => x.kind === 'antenna');
+  const antRoom = async () => {
+    const code = await room(antRef);
+    for (const id of antTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
     return code;
   };
   const tutorialCase = buildCase(tutorial, LANG);
@@ -413,6 +425,15 @@ try {
     await page.locator('.role-chips .chip').nth(ROLES.indexOf(shoeTask.role)).click();
     await page.locator(`.task-card.open[data-task="${shoeTask.id}"]`).click();
     await solveShoe(page, shoeTask, SHOE, { label: '20d-calzado', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20d-calzado', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
+
+    // Antenas de telefonía (fase 26): sector y distancia de tres antenas → cruce → sitio, a mano
+    await page.goto(`${BASE}/room/${await antRoom()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(antTask.role)).click();
+    await page.locator(`.task-card.open[data-task="${antTask.id}"]`).click();
+    await solveAntenna(page, antTask, ANT, { label: '20e-antenas', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20e-antenas', 'resolutor', m) });
     await page.locator('.sheet .icon-btn').click();
 
     await page.goto(`${BASE}/room/${ended}`);
