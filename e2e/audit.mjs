@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveDeathTime } from './deathSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
+import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -39,6 +40,7 @@ const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 const { taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
 const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
 const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
+const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const post = async (body) =>
@@ -327,9 +329,31 @@ try {
       await page.locator('.sheet .icon-btn').click();
     }
 
+    // Documentos (fase 21): firma con transparencias a mano, de dónde salió y el registro retocado, en Leyenda
+    const docRoom = await room({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP });
+    await post({ code: docRoom, playerId: ME, action: { type: 'solve', taskId: 'g-vfile' } });
+    await page.goto(`${BASE}/room/${docRoom}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf('archivist')).click();
+    for (const [kind, solve] of [
+      ['signature', solveSignature],
+      ['printdots', solvePrintDots],
+      ['typewriter', solveTypewriter],
+      ['uvdoc', solveUv],
+    ]) {
+      const t = gunCase.tasks.find((x) => x.kind === kind);
+      if (!t) continue;
+      const label = `20-documentos-${kind}`;
+      await page.locator(`.task-card.open[data-task="${t.id}"]`).click();
+      await solve(page, t, DOC, { label, shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, label, 'resolutor', m) });
+      await page.waitForTimeout(400);
+      await page.locator('.sheet .icon-btn').click();
+    }
+
     await page.goto(`${BASE}/room/${ended}`);
     await page.locator('.result').waitFor();
-    await check(page, vp, '20-resultado');
+    await check(page, vp, '21-resultado');
 
     for (const e of errors) note(vp, 'consola', 'error', e.slice(0, 160));
     await ctx.close();

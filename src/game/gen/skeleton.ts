@@ -137,6 +137,8 @@ const round5 = (n: number) => Math.round(n / 5) * 5;
 export const usesDeathTime = (p: GenParams) => (p.v ?? 1) >= 4 && p.difficulty >= 3;
 /** Los casos generados con informática forense (patrón, mensajes borrados y fotos): versión 5, Inspector y Leyenda. */
 export const usesDigital = (p: GenParams) => (p.v ?? 1) >= 5 && p.difficulty >= 3;
+/** Versión 7: documentos (firma calcada, impresora o máquina de escribir y, en Leyenda, el registro retocado). */
+export const usesDocuments = (p: GenParams) => (p.v ?? 1) >= 7 && p.difficulty >= 3;
 
 export function buildSkeleton(p: GenParams): Skeleton {
   const r = rng(p.seed);

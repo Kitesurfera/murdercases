@@ -9,6 +9,7 @@ import { solveBlood } from './bloodSolver.mjs';
 import { solveGunshot, solveTrajectory } from './ballisticsSolver.mjs';
 import { solveDeathTime } from './deathSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
+import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
 
 // Playwright viene preinstalado en el entorno; si no, instálalo con npm i -D playwright.
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -127,6 +128,7 @@ const { bloodLayout, convergence } = await vite.ssrLoadModule('/src/game/blood.t
 const BAL = await vite.ssrLoadModule('/src/game/ballistics.ts');
 const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
 const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
+const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' };
@@ -379,6 +381,19 @@ async function solveTask(page, task, label) {
       break;
     case 'exif':
       await solveExif(page, task, DIG, { label, shot, assert });
+      break;
+    case 'signature':
+      // Documentos (fase 21): transparencias sobre la firma dudosa, la lupa y el informe.
+      await solveSignature(page, task, DOC, { label, shot, assert });
+      break;
+    case 'uvdoc':
+      await solveUv(page, task, DOC, { label, shot, assert });
+      break;
+    case 'printdots':
+      await solvePrintDots(page, task, DOC, { label, shot, assert });
+      break;
+    case 'typewriter':
+      await solveTypewriter(page, task, DOC, { label, shot, assert });
       break;
   }
   await sheet.locator('.revealed, .lock.open, .speech.reply, .option.right, .scene.lit, .order-item:disabled, select:disabled').first().waitFor({ timeout: 5000 }).catch(() => {});

@@ -1,5 +1,6 @@
 // Tipos compartidos por el cliente (React) y el servidor (función de Vercel).
 // Nada de este archivo puede depender del DOM.
+import type { MicData, TypeDefect } from './documents.js';
 
 export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -492,7 +493,77 @@ export interface ExifTask extends TaskBase {
   answer: string;
 }
 
+/** Firma dudosa (archivero): las auténticas del archivo en transparencia encima de la dudosa y la lupa. */
+export interface SignatureTask extends TaskBase {
+  kind: 'signature';
+  prompt: string;
+  /** Semilla y nombre de quien firma: las firmas se dibujan a partir de ellos (`signatureSet`). */
+  sig: { seed: number; name: string };
+  exemplars: { id: string; label: string }[];
+  /** El documento dudoso; `traced`: el ejemplar que sirvió de plantilla, o null si la firma es auténtica. */
+  questioned: { title: string; lines: string[]; traced: string | null };
+  /** 'auto': la transparencia se centra sola; 'manual': hay que arrastrarla hasta centrarla. */
+  align: 'auto' | 'manual';
+  /** Con la lupa: temblor, trazos romos y levantamientos de pluma. */
+  loupe: boolean;
+  question: string;
+  options: Option[];
+  answer: string;
+}
+
+/** Una fila de un registro escrito a mano; `altered`: la casilla retocada y lo que ponía antes (mismo largo). */
+export interface UvRow {
+  cells: string[];
+  altered?: { cell: number; from: string };
+}
+
+/** Luz UV y rasante (archivero): la casilla retocada de un registro y lo que ponía antes. */
+export interface UvTask extends TaskBase {
+  kind: 'uvdoc';
+  prompt: string;
+  doc: string;
+  head: string[];
+  rows: UvRow[];
+  /** Con el retoque apenas visible con ultravioleta (Leyenda). */
+  faint: boolean;
+  question: string;
+  options: Option[];
+  answer: string;
+}
+
+/** Puntos amarillos (archivero): la rejilla de la impresora láser dice cuál imprimió la hoja y a qué hora. */
+export interface PrintTask extends TaskBase {
+  kind: 'printdots';
+  prompt: string;
+  doc: { title: string; lines: string[] };
+  mic: MicData;
+  printers: { serial: string; label: string }[];
+  /** 'auto': la app suma cada columna; 'manual': la suma el jugador. */
+  calc: 'auto' | 'manual';
+  question: string;
+  options: Option[];
+  answer: string;
+}
+
+/** Máquina de escribir (archivero): los tipos defectuosos de la carta señalan la máquina. */
+export interface TypewriterTask extends TaskBase {
+  kind: 'typewriter';
+  prompt: string;
+  doc: { title: string; lines: string[] };
+  /** Texto de muestra escrito en cada máquina. */
+  sample: string;
+  machines: { id: string; label: string; defects: TypeDefect[] }[];
+  used: string;
+  question: string;
+  options: Option[];
+  answer: string;
+}
+
 export type Task =
+  | SignatureTask
+  | UvTask
+  | PrintTask
+  | TypewriterTask
   | PatternTask
   | RecoverTask
   | ExifTask

@@ -21,6 +21,10 @@ const TASK_POINTS: Record<Task['kind'], number> = {
   pattern: 110,
   recover: 160,
   exif: 150,
+  signature: 150,
+  uvdoc: 130,
+  printdots: 160,
+  typewriter: 140,
 };
 export const MISTAKE_COST = 25;
 export const HINT_COST = 30;

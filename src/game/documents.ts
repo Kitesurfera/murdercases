@@ -291,14 +291,16 @@ export interface TypeDefect {
 /** Las letras que más se repiten: un defecto en ellas se ve en cualquier carta. */
 export const TYPE_LETTERS = 'eaosrnidltcu'.split('');
 
-/** Defectos de `n` máquinas, de dos o tres cada una, de modo que dos máquinas nunca compartan el mismo defecto. */
-export function machineDefects(r: Rng, n: number, per: number): TypeDefect[][] {
+/** Defectos de `n` máquinas, de dos o tres cada una, de modo que dos máquinas nunca compartan el mismo defecto.
+ *  `text`: la carta, para que los defectos caigan en letras que salen en ella. */
+export function machineDefects(r: Rng, n: number, per: number, text?: string): TypeDefect[][] {
+  const pool = text ? TYPE_LETTERS.filter((ch) => text.toLowerCase().includes(ch)) : TYPE_LETTERS;
   const used = new Set<string>();
   const out: TypeDefect[][] = [];
   for (let m = 0; m < n; m++) {
     const list: TypeDefect[] = [];
     while (list.length < per) {
-      const ch = r.pick(TYPE_LETTERS);
+      const ch = r.pick(pool);
       const kind = r.pick(TYPE_DEFECTS);
       const key = `${ch}:${kind}`;
       if (used.has(key) || list.some((d) => d.ch === ch)) continue;
@@ -329,7 +331,7 @@ export function documentErrors(
     | { kind: 'signature'; sig: { seed: number; name: string }; exemplars: { id: string }[]; questioned: { traced: string | null }; options: { id: string }[]; answer: string }
     | { kind: 'uvdoc'; rows: { cells: string[]; altered?: { cell: number; from: string } }[]; options: { id: string }[]; answer: string }
     | { kind: 'printdots'; mic: MicData; printers: { serial: string }[]; options: { id: string }[]; answer: string }
-    | { kind: 'typewriter'; letter: string; machines: { id: string; defects: TypeDefect[] }[]; used: string; options: { id: string }[]; answer: string },
+    | { kind: 'typewriter'; doc: { lines: string[] }; machines: { id: string; defects: TypeDefect[] }[]; used: string; options: { id: string }[]; answer: string },
 ): string[] {
   const out: string[] = [];
   if (new Set(t.options.map((o) => o.id)).size !== t.options.length) out.push('opciones repetidas');
@@ -358,9 +360,10 @@ export function documentErrors(
     const m = t.machines.find((x) => x.id === t.used);
     if (!m) out.push('falta la máquina usada');
     else {
-      const seen = m.defects.filter((d) => t.letter.toLowerCase().includes(d.ch));
+      const letter = t.doc.lines.join('\n');
+      const seen = m.defects.filter((d) => letter.toLowerCase().includes(d.ch));
       if (seen.length < 2) out.push('la carta enseña menos de dos defectos');
-      const match = machinesMatching(t.letter, seen, t.machines);
+      const match = machinesMatching(letter, seen, t.machines);
       if (match.length !== 1 || match[0] !== t.used) out.push('los defectos no señalan una sola máquina');
     }
     if (t.answer !== t.used) out.push('la respuesta no es la máquina');

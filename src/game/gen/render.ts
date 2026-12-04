@@ -17,16 +17,19 @@ import {
   type RangeSpec,
   type Task,
   type TrajectorySpec,
+  type UvRow,
 } from '../types.js';
 import { bloodAnswer, bloodLayout } from '../blood.js';
 import { RANGE_LIMITS, rangeAnswer, trajectoryLayout } from '../ballistics.js';
 import { deathTask, gunshotTask, rangeLabel, trajectoryTask } from '../forensicText.js';
 import { isSummer, unixOf } from '../digital.js';
 import { exifTask, patternTask, recoverTask } from '../digitalText.js';
+import { machineDefects } from '../documents.js';
+import { DOC_TEXT, dayMonth, handTime, printTask, signatureTask, typewriterTask, uvTask } from '../docText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
-import { lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
-import type { Skeleton, SSuspect } from './skeleton.js';
+import { FEMALE, MALE, SURNAMES, lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
+import { usesDocuments, type Skeleton, type SSuspect } from './skeleton.js';
 import type { GenText } from './text/types.js';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -822,6 +825,102 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       reveals: [add('c-press', T.press.clue(v.name))],
       doc: { style: 'letter', title: T.press.docTitle, blocks: T.press.body(v.name, v.g, victimOcc, st.name).map((text) => ({ t: 'p' as const, text })) },
     });
+  }
+
+  // ---------- Documentos (versión 7, Inspector y Leyenda) ----------
+  // La autorización falsa a favor del culpable, con la firma de la víctima calcada de un documento del archivo, y de
+  // dónde salió: la impresora (por sus puntos amarillos) o la máquina de escribir (por sus tipos). En Leyenda, además,
+  // el libro de registro donde el culpable retocó su hora de salida del sitio de su coartada.
+  if (usesDocuments(s.p) && s.digital && s.window) {
+    const X = DOC_TEXT[T.digital.lang];
+    const rd = rng(s.p.seed ^ 0xd0c5);
+    const hard = s.p.difficulty >= 4;
+    const exIds = hard ? ['ex-a', 'ex-b', 'ex-c', 'ex-d'] : ['ex-a', 'ex-b', 'ex-c'];
+    const traced = rd.pick(exIds);
+    const auth = { title: X.forgedTitle, lines: X.forgedLines(v.name, culprit.name) };
+    tasks.push(
+      signatureTask(X, {
+        id: 'g-sig',
+        seed: s.p.seed ^ 0x51e,
+        name: v.name,
+        exemplars: exIds.map((id, i) => ({ id, label: X.exemplars[i] })),
+        questioned: { ...auth, traced },
+        align: hard ? 'manual' : 'auto',
+        loupe: true,
+        requires: ['g-vfile'],
+        reveals: [add('c-sig', X.clueForged(culprit.name, X.exemplars[exIds.indexOf(traced)]))],
+      }),
+    );
+    const others = rd.shuffle(sus.filter((x) => x.id !== culprit.id)).slice(0, 2);
+    if (rd.bool()) {
+      const serials = new Set<string>();
+      const serial = () => {
+        let x = '';
+        while (!x || serials.has(x)) x = Array.from({ length: 4 }, () => String(rd.range(10, 99))).join('');
+        serials.add(x);
+        return x;
+      };
+      const mine = { serial: serial(), label: X.printerOf(culprit.name) };
+      const printers = rd.shuffle([mine, ...others.map((x) => ({ serial: serial(), label: X.printerOf(x.name) })), { serial: serial(), label: X.reception }]);
+      const at = (((s.tod - rd.range(80, 200)) % 1440) + 1440) % 1440;
+      const d = s.digital.date;
+      tasks.push(
+        printTask(X, {
+          id: 'g-dots',
+          doc: auth,
+          mic: { minute: at % 60, hour: Math.floor(at / 60), day: d.d, month: d.m, year: d.y % 100, serial: mine.serial },
+          printers,
+          calc: hard ? 'manual' : 'auto',
+          requires: ['g-sig'],
+          reveals: [add('c-dots', X.clueDots(mine.label, dayMonth(X.lang, d), time(at)), false, { time: at })],
+        }),
+      );
+    } else {
+      const defects = machineDefects(rd, 4, hard ? 3 : 2, auth.lines.join(' '));
+      const machines = [...[culprit, ...others].map((x, i) => ({ id: `m-${x.id}`, label: X.machineOf(x.name), defects: defects[i] })), { id: 'm-old', label: X.oldMachine, defects: defects[3] }];
+      tasks.push(
+        typewriterTask(X, {
+          id: 'g-type',
+          doc: auth,
+          machines: rd.shuffle(machines),
+          used: `m-${culprit.id}`,
+          requires: ['g-sig'],
+          reveals: [add('c-type', X.clueType(X.machineOf(culprit.name)))],
+        }),
+      );
+    }
+    if (hard) {
+      const out = s.window.from - rd.range(10, 40);
+      const fake = s.window.to + rd.range(5, 30);
+      const taken = new Set([v.name, ...sus.map((x) => x.name)]);
+      const people: string[] = [];
+      while (people.length < 4) {
+        const n = `${rd.pick(rd.bool() ? FEMALE : MALE)} ${rd.pick(SURNAMES)}`;
+        if (!taken.has(n)) {
+          taken.add(n);
+          people.push(n);
+        }
+      }
+      const initials = (n: string) => n.split(' ').map((w) => `${w[0]}.`).join(' ');
+      const rows: UvRow[] = people.map((n) => {
+        const a = out - rd.range(40, 200);
+        return { cells: [n, handTime(a), handTime(a + rd.range(30, 140)), initials(n)] };
+      });
+      rows.push({ cells: [culprit.name, handTime(out - rd.range(60, 150)), handTime(fake), initials(culprit.name)], altered: { cell: 2, from: handTime(out) } });
+      rows.sort((a, b) => a.cells[1].localeCompare(b.cells[1]));
+      tasks.push(
+        uvTask(X, {
+          id: 'g-uv',
+          doc: X.regTitle(placeOf(s.fakePlace)),
+          head: [...X.regHead],
+          rows,
+          faint: true,
+          who: culprit.name,
+          traps: [handTime(out + 10), handTime(out - 10), handTime(fake - 60)],
+          reveals: [add('c-uv', X.clueUv(culprit.name, handTime(out), handTime(fake), placeOf(s.fakePlace)), false, { time: out })],
+        }),
+      );
+    }
   }
 
   // ---------- Interrogador ----------

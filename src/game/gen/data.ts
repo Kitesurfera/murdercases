@@ -114,8 +114,9 @@ export const DIFF_SPEC = {
 } as const;
 
 /** Versión del generador: si cambia la lógica, los casos antiguos se siguen generando igual con su versión.
- *  v6: la duración elegida en el generador cuenta (un caso corto trae un minijuego menos; uno largo, uno más). */
-export const GEN_VERSION = 6;
+ *  v6: la duración elegida en el generador cuenta (un caso corto trae un minijuego menos; uno largo, uno más).
+ *  v7: documentos en Inspector y Leyenda (firma calcada, impresora o máquina de escribir y registro retocado). */
+export const GEN_VERSION = 7;
 
 /** Duraciones que ofrece el generador en cada nivel: corta, normal y larga. */
 export function lengthOptions(d: keyof typeof DIFF_SPEC): [number, number, number] {

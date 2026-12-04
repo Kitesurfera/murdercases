@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 20 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 21 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -399,6 +399,24 @@ npm run e2e:digital
 
 Esta prueba resuelve las tres tareas en la interfaz en un caso Inspector y en dos Leyenda (en el móvil y a lo ancho). Comprueba que con la luz de frente no se ve nada, que las manchas dan un solo patrón, que un intento malo gasta un intento, que una fila sin hueco, una versión vieja o un huso equivocado no dejan seguir, que el conversor y la hora del móvil cuadran, que la miniatura enseña la hora real y que un veredicto equivocado no vale. La partida completa (`npm run e2e`) y la auditoría también las recorren.
 
+### Documentos (archivista)
+
+Desde la fase 21, en los casos generados **Inspector** y **Leyenda** aparece una autorización falsa: la víctima «autoriza» al culpable a disponer de sus cuentas. El archivista la estudia como un perito calígrafo y documentoscopista, con tres tareas (`src/screens/DocumentTask.tsx`). La primera se abre al leer la ficha de la víctima.
+
+1. **Firma dudosa.** En el archivo hay tres firmas auténticas de la víctima (cuatro en Leyenda): DNI, contrato de alquiler, una carta a la familia, un cheque Cada una se pone en transparencia encima de la dudosa. Nadie firma dos veces igual, así que si una coincide punto por punto, la dudosa es un calco de esa. En Inspector la transparencia se centra sola; en Leyenda sale descolocada y hay que arrastrarla hasta que encaje. Después, con la lupa, se marcan las señales del calco: trazo tembloroso, principio y final romos y levantamientos de pluma (la mano suelta da trazo rápido y finales afilados). Una señal equivocada no deja seguir.
+2. **De dónde salió.** Según el caso, una de estas dos:
+   - **Puntos amarillos de la impresora.** Las impresoras láser de color esconden una rejilla de puntos amarillos casi invisibles. Con luz azul se ven oscuros. Cada columna es un número: cada fila vale 64, 32, 16, 8, 4, 2 o 1, y la fila de arriba y la columna de la izquierda son de paridad. De ahí salen la hora a la que se imprimió y el número de serie, que se compara con las impresoras de la lista (la del culpable, la de otros dos sospechosos y la de recepción). En Inspector la app suma cada columna al tocarla; en Leyenda las sumas se escriben a mano.
+   - **Máquina de escribir.** Cada máquina tiene tipos gastados o torcidos: una letra que sube o baja, que se inclina, que sale partida, flojita o empastada. En la carta se tocan las letras raras (dos en Inspector, tres en Leyenda) y luego se comparan con las muestras de cuatro máquinas. Dos máquinas nunca comparten un defecto, así que solo una encaja.
+3. **Libro de registro (solo Leyenda).** En el libro de entradas y salidas del sitio de su coartada, el culpable retocó su hora de salida. Con luz blanca no se nota. Con ultravioleta el papel brilla azulado, la tinta añadida brilla de otro color y el raspado se ve apagado. Después, con la luz rasante (tumbada a más de 65°), los surcos de lo que se escribió antes hacen sombra bajo el retoque y se lee la hora original.
+
+Las tareas dan pistas: de qué documento se calcó la firma, qué impresora o qué máquina se usó (y a qué hora se imprimió) y la hora real a la que el culpable se fue. El modelo es puro (`src/game/documents.ts`): firmas con su variación natural y el calco, la rejilla de puntos con sus paridades, los defectos de las máquinas y la visibilidad de los surcos según el ángulo de la luz. Los textos están en los seis idiomas (`src/game/docText.ts`) y sirven también para los casos escritos. `tests/documents.test.ts` comprueba que nadie firma dos veces igual y el calco solo coincide con su plantilla, que la rejilla se lee igual que se escribió (y un punto de más rompe la paridad), que las letras de la carta señalan una sola máquina y que los casos generados se validan en los seis idiomas. Es la **versión 7 del generador**. Los casos Novato y Detective, y los de las versiones 1 a 6, salen igual que antes.
+
+```bash
+npm run e2e:documents
+```
+
+Esta prueba resuelve las tareas en la interfaz en dos casos Inspector y dos Leyenda (en el móvil y a lo ancho), uno con impresora y otro con máquina de escribir en cada nivel. Comprueba que en Leyenda la transparencia sale descolocada y encaja al soltarla cerca, que una señal equivocada en la lupa, una suma mal hecha, otra impresora o una letra que sale bien no valen, que con luz blanca o en otra casilla no se encuentra el retoque y que con la luz alta no se leen los surcos. La partida completa (`npm run e2e`) y la auditoría también las recorren.
+
 ## Tarjetas impresas
 
 Es opcional: al abrir la sala, cualquiera puede activar **«Partida con tarjetas impresas»**. Entonces las pruebas de la escena no se buscan en la pantalla, sino en papel:
@@ -490,6 +508,8 @@ AUDIT_LANG=de npm run audit
 `npm run e2e:deathtime` prueba la hora de la muerte en un caso Inspector y en dos Leyenda (véase [Hora de la muerte](#hora-de-la-muerte-método-compuesto)).
 
 `npm run e2e:digital` prueba el patrón, los mensajes borrados y las fotos en un caso Inspector y en dos Leyenda (véase [Informática forense](#informática-forense-analista)).
+
+`npm run e2e:documents` prueba la firma calcada, los puntos de impresora, la máquina de escribir y el registro retocado en dos casos Inspector y dos Leyenda (véase [Documentos](#documentos-archivista)).
 
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
@@ -589,6 +609,9 @@ src/game/deathtime.ts    Modelo de Henssge, tabla de signos, ventana, opciones y
 src/screens/DigitalTask.tsx  Informática forense: patrón por las manchas, mensajes borrados (tabla y diario) y EXIF de fotos
 src/game/digital.ts      Reglas del patrón, manchas, huecos en los _id, horario de verano, hora Unix y EXIF
 src/game/digitalText.ts  Textos de las tareas digitales en seis idiomas y funciones que las montan
+src/screens/DocumentTask.tsx  Documentos: firma en transparencia y lupa, luz UV y rasante, puntos de impresora y máquina de escribir
+src/game/documents.ts    Firmas y calcos, rejilla de puntos amarillos, defectos de las máquinas y luz rasante
+src/game/docText.ts      Textos de las tareas de documentos en seis idiomas y funciones que las montan
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -678,5 +701,5 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 19 | Hora de la muerte con el método compuesto: nomograma de Henssge, rigidez, livideces, córnea y signos supravitales | ✅ |
 | 20 | Informática forense: patrón de desbloqueo por las manchas, mensajes borrados del diario de la base de datos y metadatos de fotos | ✅ |
 | — | Generador de casos con nivel y duración (ya no se crean casos solos al resolver) y tablón por páginas en iPad y ordenador, con hilos por encima | ✅ |
-| 21 | Documentos: firmas falsas, luz UV y rasante, máquina de escribir y puntos de impresora | 🔜 |
+| 21 | Documentos: firmas calcadas, luz UV y rasante, máquina de escribir y puntos amarillos de impresora | ✅ |
 | 22 | Las técnicas nuevas en los casos escritos difíciles, seis idiomas | 🔜 |
