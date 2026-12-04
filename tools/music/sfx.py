@@ -106,31 +106,31 @@ def stamp() -> Score:
 
 
 def solved() -> Score:
-    """Caso resuelto: la trompeta con sordina sube y el acorde menor se abre en mayor; cuerdas y platillo."""
+    """Caso resuelto: la trompeta con sordina sube y el acorde menor se abre en mayor, con cuerdas y un timbal.
+    En la mayor y sin platillo, para que no suene agudo."""
     s = Score(60, 6, swing=0.5)
     s.inst(0, 59, vol=110, pan=60)
     s.inst(1, 0, bank=8, vol=104, pan=44)
     s.inst(2, 49, vol=96, pan=66)
     s.inst(3, 32, vol=110, pan=60)
-    s.inst(9, 40, vol=100)
-    for t, d, n, v in ((0, 0.24, 'A4', 74), (0.25, 0.24, 'D5', 80), (0.5, 1.8, 'F#5', 88)):
+    s.inst(4, 47, vol=100, pan=64)
+    for t, d, n, v in ((0, 0.24, 'E4', 74), (0.25, 0.24, 'A4', 80), (0.5, 1.8, 'C#5', 88)):
         s.note(0, t, d, pn(n), v, 0)
         s.cc(0, t, 11, 92)
     s.swell(0, 0.5, 1.8, 90, 112, shape='arch')
     for k in range(6):
         s.cc(0, 1.1 + k * 0.12, 1, 8 * k)
-    for i, n in enumerate(('D3', 'F3', 'A3', 'C4')):
+    for i, n in enumerate(('A2', 'C3', 'E3', 'G3')):
         s.note(1, i * 0.02, 0.48, pn(n), 58, 0)
-    for i, n in enumerate(('D3', 'A3', 'E4', 'F#4', 'B4')):
+    for i, n in enumerate(('A2', 'E3', 'B3', 'C#4', 'F#4')):
         s.note(1, 0.5 + i * 0.03, 2.2, pn(n), 66, 0)
     s.cc(1, 0.49, 64, 0)
     s.cc(1, 0.52, 64, 100)
-    for n in ('A3', 'D4', 'F#4'):
+    for n in ('E3', 'A3', 'C#4'):
         s.note(2, 0.5, 2.2, pn(n), 64, 0)
     s.swell(2, 0.5, 2.4, 40, 100, shape='arch')
-    s.note(3, 0.5, 2, pn('D2'), 90, 0)
-    s.note(9, 0.5, 2.5, 49, 52, 0)
-    s.note(9, 0.5, 2.0, 40, 50, 0)
+    s.note(3, 0.5, 2, pn('A1'), 90, 0)
+    s.note(4, 0.5, 1.6, pn('A1'), 72, 0)
     _end(s, 3.4)
     return s
 

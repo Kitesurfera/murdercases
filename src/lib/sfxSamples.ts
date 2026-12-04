@@ -46,10 +46,10 @@ export const SFX_SAMPLES: SfxSample[] = [
   },
   {
     "id": "solved",
-    "file": "/sfx/solved.12fb06b8.mp3",
+    "file": "/sfx/solved.6e452d02.mp3",
     "seconds": 5.4,
-    "gain": -0.4,
-    "kb": 42.5
+    "gain": -1.2,
+    "kb": 42.7
   },
   {
     "id": "wrong",
