@@ -1,4 +1,5 @@
 import { bloodAnswer, bloodLayout } from './blood.js';
+import { deathAnswer, deathErrors, deathOptionIds } from './deathtime.js';
 import { rangeAnswer, rangeOptionIds, shooterPostureFor, trajectoryAnswer, trajectoryLayout } from './ballistics.js';
 import {
   MAX_ACCUSATIONS,
@@ -95,6 +96,7 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'blood':
     case 'trajectory':
     case 'gunshot':
+    case 'deathtime':
       return answer === task.answer;
   }
 }
@@ -201,6 +203,7 @@ export function solutionText(c: Case, task: Task): string {
       return side && g ? `${label} · ${side === 'in' ? g.in : g.out} · ${g.first.replace('{x}', first)}` : label;
     }
     case 'gunshot':
+    case 'deathtime':
       return task.options.find((o) => o.id === task.answer)?.label ?? '';
   }
 }
@@ -332,6 +335,11 @@ export function validateCase(c: Case): string[] {
     if (t.kind === 'gunshot') {
       if (t.answer !== rangeAnswer(t.range)) errors.push(`${t.id} gunshot answer mismatch`);
       if (t.options.map((o) => o.id).join() !== rangeOptionIds(t.range).join()) errors.push(`${t.id} gunshot options mismatch`);
+    }
+    if (t.kind === 'deathtime') {
+      if (t.answer !== deathAnswer(t.death)) errors.push(`${t.id} deathtime answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== deathOptionIds(t.death).join()) errors.push(`${t.id} deathtime options mismatch`);
+      for (const e of deathErrors(t.death)) errors.push(`${t.id} deathtime: ${e}`);
     }
     if (t.kind === 'interview') {
       if (!simulateInterview(t, t.answer).ok) errors.push(`${t.id} interview answer fails`);

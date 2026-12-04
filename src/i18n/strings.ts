@@ -85,6 +85,7 @@ const es = {
     specMax: '{n} · grado máximo',
     spec: {
       autopsy: ['Ojo clínico', 'Autopsias y disparos'],
+      clock: ['Reloj del cadáver', 'Hora de la muerte'],
       interview: ['Hueso duro', 'Interrogatorios y careos'],
       prints: ['Dactiloscopista', 'Huellas dactilares'],
       scene: ['Ojo de lince', 'Registros de la escena'],
@@ -962,6 +963,7 @@ const en: Strings = {
     specMax: '{n} · top grade',
     spec: {
       autopsy: ['Clinical eye', 'Autopsies and gunshot wounds'],
+      clock: ['Body clock', 'Time of death'],
       interview: ['Tough nut', 'Interrogations and confrontations'],
       prints: ['Print examiner', 'Fingerprints'],
       scene: ['Lynx eye', 'Scene searches'],
@@ -1837,6 +1839,7 @@ const fr: Strings = {
     specMax: '{n} · grade maximal',
     spec: {
       autopsy: ['Œil clinique', 'Autopsies et tirs'],
+      clock: ['Horloge du corps', 'Heure du décès'],
       interview: ['Dur à cuire', 'Interrogatoires et confrontations'],
       prints: ['Dactylotechnicien·ne', 'Empreintes digitales'],
       scene: ['Fin limier', 'Fouilles de la scène'],
@@ -2712,6 +2715,7 @@ const pt: Strings = {
     specMax: '{n} · grau máximo',
     spec: {
       autopsy: ['Olho clínico', 'Autópsias e disparos'],
+      clock: ['Relógio do corpo', 'Hora da morte'],
       interview: ['Osso duro', 'Interrogatórios e acareações'],
       prints: ['Datiloscopista', 'Impressões digitais'],
       scene: ['Faro apurado', 'Buscas na cena'],
@@ -3587,6 +3591,7 @@ const it: Strings = {
     specMax: '{n} · grado massimo',
     spec: {
       autopsy: ['Occhio clinico', 'Autopsie e colpi d\'arma da fuoco'],
+      clock: ['Orologio del corpo', 'Ora della morte'],
       interview: ['Osso duro', 'Interrogatori e confronti'],
       prints: ['Dattiloscopista', 'Impronte digitali'],
       scene: ['Occhio di lince', 'Sopralluoghi'],
@@ -4462,6 +4467,7 @@ const de: Strings = {
     specMax: '{n} · höchste Stufe',
     spec: {
       autopsy: ['Klinischer Blick', 'Obduktionen und Schusswunden'],
+      clock: ['Leichenuhr', 'Todeszeit'],
       interview: ['Harter Brocken', 'Verhöre und Gegenüberstellungen'],
       prints: ['Daktyloskop', 'Fingerabdrücke'],
       scene: ['Luchsauge', 'Tatortsuche'],

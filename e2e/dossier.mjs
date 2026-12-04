@@ -16,7 +16,7 @@ function assert(c, m) {
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'silent' });
 const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
 const { taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
-const { xpOf, rankOf } = await vite.ssrLoadModule('/src/game/dossier.ts');
+const { xpOf, rankOf, SPECIALTIES } = await vite.ssrLoadModule('/src/game/dossier.ts');
 
 const A = `dossier-${Date.now().toString(36)}`;
 const B = `${A}-b`;
@@ -101,7 +101,7 @@ try {
   // 4. Hoja: récords, especialidades, roles, distinciones y el caso pendiente
   const sheet = page.locator('[data-dossier-sheet]');
   assert((await sheet.locator('[data-record="ascensor-7"]').count()) === 1, 'el récord del tutorial está en la lista');
-  assert((await sheet.locator('[data-spec]').count()) === 9, 'las nueve especialidades');
+  assert((await sheet.locator('[data-spec]').count()) === SPECIALTIES.length, 'todas las especialidades');
   assert(Number(await sheet.locator('[data-role-row="inspector"]').getAttribute('data-games')) === 2, 'dos partidas como inspector');
   assert((await sheet.locator('[data-missed="ultimo-brindis"]').count()) === 1, 'el caso perdido queda pendiente');
   assert((await sheet.locator('[data-missed="ascensor-7"]').count()) === 0, 'el resuelto no está pendiente');

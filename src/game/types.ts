@@ -347,7 +347,47 @@ export interface GunshotTask extends TaskBase {
   caveat?: string;
 }
 
+// ---------- Hora de la muerte (fase 19) ----------
+
+/** Ropa y aire alrededor del cuerpo: la fila de la tabla de factores correctores. */
+export type CoverId = 'naked-draught' | 'thin-draught' | 'naked' | 'thin' | 'street' | 'layers' | 'coat';
+/** Signos que se exploran: rigidez, si vuelve tras romperla, livideces, presión sobre ellas, martillo, párpado, pupila y córnea. */
+export type SignKind = 'rigor' | 'restiff' | 'livor' | 'press' | 'muscle' | 'eyelid' | 'pupil' | 'cornea';
+export interface DeathSign {
+  kind: SignKind;
+  /** Fila de la tabla del manual (ver SIGN_STATES en game/deathtime.ts). */
+  state: string;
+}
+
+/** Datos del cuerpo para el método compuesto: medidas para el nomograma de Henssge y los signos explorados. */
+export interface DeathTimeSpec {
+  /** Hora de las medidas (minutos desde medianoche). */
+  at: number;
+  /** Temperatura rectal (°C, una décima) y ambiente (°C, ≤ 23). */
+  rectal: number;
+  ambient: number;
+  /** Peso del cuerpo (kg). */
+  weight: number;
+  cover: CoverId;
+  signs: DeathSign[];
+  /** 'auto': la app elige el factor y traza las líneas; 'manual': el jugador elige el factor, coloca la regla y lee el arco. */
+  calc: 'auto' | 'manual';
+}
+
+/** Hora de la muerte (forense): nomograma, signos y cruce de intervalos → ventana de la muerte. */
+export interface DeathTimeTask extends TaskBase {
+  kind: 'deathtime';
+  prompt: string;
+  death: DeathTimeSpec;
+  /** Cómo estaba el cuerpo (ropa, aire): para elegir el factor corrector. */
+  scene: string;
+  /** Ventanas «desde–hasta» (ver deathOptionWindows); la buena es deathAnswer. */
+  options: Option[];
+  answer: string;
+}
+
 export type Task =
+  | DeathTimeTask
   | GunshotTask
   | TrajectoryTask
   | BloodTask

@@ -17,6 +17,7 @@ const TASK_POINTS: Record<Task['kind'], number> = {
   blood: 160,
   trajectory: 160,
   gunshot: 140,
+  deathtime: 170,
 };
 export const MISTAKE_COST = 25;
 export const HINT_COST = 30;
