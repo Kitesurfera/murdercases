@@ -1,6 +1,7 @@
 import type { Case, Difficulty, GenParams, Lang } from '../types.js';
 import { hashString, rng } from '../rng.js';
-import { DIFF_SPEC, GEN_VERSION } from './data.js';
+import { DIFF_SPEC, GEN_VERSION, type SettingId } from './data.js';
+export { lengthBucket, lengthOptions } from './data.js';
 import { buildSkeleton } from './skeleton.js';
 import { renderCase } from './render.js';
 import type { GenText } from './text/types.js';
@@ -31,3 +32,15 @@ export function similarParams(src: { difficulty: Difficulty; minutes: number }, 
   const minutes = Math.min(hi, Math.max(lo, Math.round(target / 5) * 5));
   return { seed, difficulty: src.difficulty, minutes, v: GEN_VERSION };
 }
+
+/** Parámetros de un caso pedido al generador (nivel y duración elegidos). Prueba semillas hasta dar con un escenario
+ *  que no esté ya en la lista (`avoid`): así no salen dos casos de la misma montaña con el mismo lema. */
+export function pickParams(difficulty: Difficulty, minutes: number, avoid: ReadonlySet<string>, random: () => number = Math.random): GenParams {
+  const draw = (): GenParams => ({ seed: Math.floor(random() * 0x100000000) >>> 0, difficulty, minutes, v: GEN_VERSION });
+  let best = draw();
+  for (let i = 0; i < 40 && avoid.has(settingOf(best)); i++) best = draw();
+  return best;
+}
+
+/** Escenario de un caso generado (hotel, barco, refugio…). */
+export const settingOf = (p: GenParams): SettingId => buildSkeleton(p).setting;

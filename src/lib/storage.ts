@@ -99,6 +99,12 @@ export const local = {
     save();
     return true;
   },
+  /** Descarta un caso generado: sale de la lista (y no vuelve al sincronizar). */
+  hideAssigned(id: string) {
+    if (!data.assigned.some((x) => x.ref.id === id && !x.hidden)) return;
+    data = { ...data, assigned: data.assigned.map((x) => (x.ref.id === id ? { ...x, hidden: Date.now() } : x)) };
+    save();
+  },
   setLastRoom(code: string | null) {
     if ((data.lastRoom?.code || null) === code) return;
     data = { ...data, lastRoom: { code: code ?? '', at: Date.now() } };

@@ -25,7 +25,7 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 7. **Ayudas progresivas**: cada tarea tiene dos pistas (de la más vaga a la más concreta) y, como último recurso, la solución. Cada nivel cuesta puntos.
 8. **Puntuación**: puntos por tareas (menos errores y ayudas), acusación, bonus de tiempo y multiplicador de dificultad, con desglose por rol y distinciones (🥇 Placa de oro, 💎 Impecable, 🦅 Ojo de halcón, ⚡ Relámpago, 🎯 A la primera).
 9. **Minijuegos**: los casos generados incluyen siempre autopsia y entrevistas, y además uno de estos módulos por nivel de dificultad: huellas, nota cifrada, cámara y registro de llamadas (Leyenda los trae todos).
-10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros** y la central asigna **un caso nuevo de dificultad y duración parecidas**. Es un caso generado: el mismo para todo el equipo.
+10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros**. Los casos nuevos se piden al **🎲 Generador de casos** (la primera ficha de **Casos**, o **Generar otro caso** en el resultado): se elige el **nivel** y la **duración** (corta, normal o larga) y sale un caso de un escenario que no esté ya en la lista. Un caso corto trae un minijuego menos y uno largo, uno más. Los casos generados que no apetezcan se **descartan** desde su ficha (y no vuelven al sincronizar la cuenta).
 11. **Expediente del detective** (en **Logros**): cada partida terminada, resuelta o no, entra en tu expediente. Ver más abajo.
 12. Los casos resueltos salen de la lista y pasan al **🗄️ Archivo** que hay al final de **Casos** (plegado, con las estrellas y el sello ✔ de cada uno), así que la lista solo enseña lo que queda por resolver. Desde el archivo se puede abrir cualquiera para volver a jugarlo.
 
@@ -498,7 +498,7 @@ AUDIT_LANG=de npm run audit
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max, en horizontal y en un portátil (1366×768). Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
 
-`npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, el caso nuevo que asigna la central y un caso Leyenda con todos los minijuegos. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
+`npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, un caso pedido al generador (nivel y duración) y un caso Leyenda con todos los minijuegos; también descarta un caso generado. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
 
 ## Despliegue en Vercel
 
@@ -513,7 +513,7 @@ Vercel no admite servidores de WebSockets permanentes, así que el servidor del 
 
 ### Cuentas
 
-Al abrir la app se pide **crear una cuenta o entrar** (nombre de detective y contraseña). La cuenta guarda en Redis las chapas, el expediente, los casos asignados, el perfil (con el retrato) y la partida en curso, y cada móvil se sincroniza solo: al abrir la app, tras cada cambio y al volver a primer plano. Las dos copias se **fusionan** (no se pisan), así que se puede jugar desde varios móviles. La cuenta también fija el identificador de jugador: al recargar o cambiar de móvil vuelves a la sala con tus mismos roles.
+Al abrir la app se pide **crear una cuenta o entrar** (nombre de detective y contraseña). La cuenta guarda en Redis las chapas, el expediente, los casos generados (y los descartados), el perfil (con el retrato) y la partida en curso, y cada móvil se sincroniza solo: al abrir la app, tras cada cambio y al volver a primer plano. Las dos copias se **fusionan** (no se pisan), así que se puede jugar desde varios móviles. La cuenta también fija el identificador de jugador: al recargar o cambiar de móvil vuelves a la sala con tus mismos roles.
 
 - Contraseñas con PBKDF2-SHA256 (120.000 iteraciones) y sal propia; sesiones de 180 días; 10 intentos fallidos bloquean el inicio de sesión 15 minutos.
 - «Jugar sin cuenta» sigue disponible (el progreso queda solo en ese navegador). La pantalla compartida de la tele no pide cuenta.
@@ -622,7 +622,7 @@ e2e/                     Partidas completas, lente RA y auditoría de pantallas
 src/i18n/strings.ts      Textos de la interfaz (6 idiomas)
 ```
 
-Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la misma semilla, el mismo caso aparece igual en todos los móviles y en el servidor, en cualquier idioma. `v` es la versión del generador: si cambia su lógica, sube `GEN_VERSION` para no alterar casos ya asignados.
+Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la misma semilla, el mismo caso aparece igual en todos los móviles y en el servidor, en cualquier idioma. `v` es la versión del generador: si cambia su lógica, sube `GEN_VERSION` para no alterar casos ya asignados. Desde la v6, `minutes` cuenta: en el tercio corto de su nivel el caso trae un minijuego menos y en el largo, uno más (hasta cuatro).
 
 ## La música
 

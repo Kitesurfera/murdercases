@@ -25,7 +25,7 @@ import { isSummer, unixOf } from '../digital.js';
 import { exifTask, patternTask, recoverTask } from '../digitalText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
-import { methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
+import { lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
 import type { Skeleton, SSuspect } from './skeleton.js';
 import type { GenText } from './text/types.js';
 
@@ -72,12 +72,14 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   /** Hechos con hora para la tarea de cronología del inspector. */
   const events: { at: number; label: string; req: string }[] = [];
 
-  // Minijuegos opcionales: uno por nivel de dificultad. La cámara es obligatoria si la estatura es prueba.
+  // Minijuegos opcionales: uno por nivel de dificultad (desde v6, uno menos si el caso es corto y uno más si es
+  // largo). La cámara es obligatoria si la estatura es prueba.
   type Module = 'calls' | 'cipher' | 'prints' | 'frames';
   const forced: Module[] = s.dims.includes('height') ? ['frames'] : [];
+  const nMods = Math.max(0, Math.min(4, s.p.difficulty + ((s.p.v ?? 1) >= 6 ? lengthBucket(s.p.difficulty, s.p.minutes) : 0)));
   const mods = new Set<Module>([
     ...forced,
-    ...r2.shuffle((['calls', 'cipher', 'prints', 'frames'] as Module[]).filter((m) => !forced.includes(m))).slice(0, Math.max(0, s.p.difficulty - forced.length)),
+    ...r2.shuffle((['calls', 'cipher', 'prints', 'frames'] as Module[]).filter((m) => !forced.includes(m))).slice(0, Math.max(0, nMods - forced.length)),
   ]);
   const shift = r2.range(3, 23);
   const patternSet: PrintPattern[] = s.p.difficulty <= 2 ? ['arch', 'loop', 'whorl'] : ['arch', 'tented', 'loop', 'whorl', 'double'];

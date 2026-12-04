@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildCase } from '../game/catalog';
 import { recordFrom } from '../game/dossier';
-import { similarParams } from '../game/gen';
 import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState, type ScoreBreakdown } from '../game/types';
 import { campaignText, formatDuration, useT } from '../i18n';
 import { health, useRoom } from '../lib/api';
@@ -430,14 +429,10 @@ function ScorePanel({ score }: { score: ScoreBreakdown }) {
   );
 }
 
-/** Guarda la chapa y el caso nuevo en este dispositivo (una sola vez por sala). */
+/** Guarda la chapa y la partida en este dispositivo (una sola vez por sala). Los casos nuevos ya no se crean solos:
+ *  se piden al generador, con el nivel y la duración que se quieran. */
 export function useRewards(state: RoomState, c: Case, withBadge: boolean) {
   const { profile } = useLocal();
-  const nextRef = useMemo(() => {
-    const gen = similarParams({ difficulty: c.difficulty, minutes: c.minutes }, `${state.code}:${state.caseRef.id}`);
-    return { id: `gen-${gen.seed.toString(36)}`, gen };
-  }, [state.code, state.caseRef.id, c.difficulty, c.minutes]);
-
   useEffect(() => {
     if (state.phase !== 'ended' || !state.result) return;
     // Expediente: la partida cuenta, resuelta o no.
@@ -461,17 +456,13 @@ export function useRewards(state: RoomState, c: Case, withBadge: boolean) {
         score: state.result.score?.total,
       });
     }
-    local.addAssigned({ ref: nextRef, from: state.caseRef, createdAt: Date.now() });
   }, [state.phase, state.result?.solved]);
-
-  return nextRef;
 }
 
 export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boolean }) {
   const { s, f, lang } = useT();
   const r = state.result!;
-  const nextRef = useRewards(state, c, !tv);
-  const next = r.solved ? buildCase(nextRef, lang) : undefined;
+  useRewards(state, c, !tv);
   const culprit = c.suspects.find((x) => x.id === c.solution.suspectId)!;
   const last = state.accusations[state.accusations.length - 1];
   const label = (list: { id: string; label: string }[], id?: string) => list.find((x) => x.id === id)?.label ?? '—';
@@ -567,19 +558,6 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
           </div>
         )}
 
-        {next && (
-          <div className="folder new-case">
-            <div className="folder-tab">📨 {s.result.newCase}</div>
-            <div className="folder-body">
-              <div className="folder-emoji">{next.emoji}</div>
-              <div className="folder-main">
-                <div className="folder-title">{next.title}</div>
-                <div className="folder-sub">{f(s.result.newCaseHint, { diff: s.diff[next.difficulty], min: next.minutes })}</div>
-              </div>
-            </div>
-          </div>
-        )}
-
         {!tv && (
           <div className="result-actions">
             {nextChId && r.solved && (
@@ -587,9 +565,9 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
                 📕 {s.campaign.next}
               </button>
             )}
-            {next && (
-              <button className={`btn ${nextChId ? 'btn-ghost' : 'btn-primary'} btn-block`} onClick={() => navigate(`/?open=${nextRef.id}`)}>
-                {s.result.playNew}
+            {r.solved && (
+              <button className={`btn ${nextChId ? 'btn-ghost' : 'btn-primary'} btn-block`} data-act="gen-another" onClick={() => navigate(`/?gen=${c.difficulty}`)}>
+                🎲 {s.result.genAnother}
               </button>
             )}
             <PosterButton c={c} state={state} />

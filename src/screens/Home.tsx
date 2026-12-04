@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CATALOG_REFS, UPCOMING, buildCase } from '../game/catalog';
+import { lengthOptions, pickParams, settingOf } from '../game/gen';
 import { CAMPAIGNS, CHAPTER_IDS, campaignOpen, chapterStatuses, seasonInfo, type CampaignDef, type ChapterStatus } from '../game/campaign';
 import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
 import { useT, formatDuration, campaignText, formatDay } from '../i18n';
@@ -185,6 +186,9 @@ function CasesTab() {
   const { badges, assigned } = useLocal();
   const [filter, setFilter] = useState<Difficulty | 0>(0);
   const [open, setOpen] = useState<ListItem | null>(null);
+  /** Generador abierto (con el nivel con el que empieza), o cerrado. */
+  const [gen, setGen] = useState<Difficulty | null>(null);
+  const mine = useMemo(() => assigned.filter((a) => !a.hidden), [assigned]);
 
   const items: ListItem[] = useMemo(() => {
     const solvedIds = new Set(badges.map((b) => b.caseRef.id));
@@ -195,16 +199,21 @@ function CasesTab() {
     }
     // Los escritos a mano, de más fácil a más difícil (el tutorial, primero).
     out.sort((x, y) => x.c.difficulty - y.c.difficulty || x.c.minutes - y.c.minutes);
-    for (const a of assigned) {
+    for (const a of mine) {
       const c = buildCase(a.ref, lang);
       if (c) out.push({ ref: a.ref, c, from: a.from, solved: solvedIds.has(a.ref.id), isNew: !solvedIds.has(a.ref.id) });
     }
     return out;
-  }, [badges, assigned, lang]);
+  }, [badges, mine, lang]);
 
-  // ?open=<id> abre la ficha de un caso; los capítulos de campaña se abren en su pestaña.
+  // ?open=<id> abre la ficha de un caso; los capítulos de campaña se abren en su pestaña. ?gen=<nivel> abre el generador.
   const path = usePath();
   useEffect(() => {
+    const g = Number(query(path).get('gen'));
+    if (g >= 1 && g <= 4) {
+      setGen(g as Difficulty);
+      return navigate('/', true);
+    }
     const id = query(path).get('open');
     if (!id) return;
     if (CHAPTER_IDS.has(id)) return navigate(`/?tab=campaigns&open=${id}`, true);
@@ -238,6 +247,18 @@ function CasesTab() {
 
       <h2 className="section">{s.cases.available}</h2>
       <div className="folders">
+        <button className="folder gen-card" data-act="generator" onClick={() => setGen(filter || 1)}>
+          <div className="folder-tab">🎲 {s.gen.title}</div>
+          <div className="folder-body">
+            <div className="folder-emoji" aria-hidden>
+              🎲
+            </div>
+            <div className="folder-main">
+              <div className="folder-title">{s.cases.genTitle}</div>
+              <div className="folder-sub">{s.cases.genSub}</div>
+            </div>
+          </div>
+        </button>
         {shown.map((it) => (
           <button key={it.ref.id} className="folder" data-case={it.ref.id} onClick={() => setOpen(it)}>
             <div className="folder-tab">
@@ -265,7 +286,7 @@ function CasesTab() {
         ))}
       </div>
       {!shown.length && archived.length > 0 && <p className="notice" data-all-solved>🏅 {s.cases.allSolved}</p>}
-      {!assigned.length && <p className="muted small">{s.cases.noGenerated}</p>}
+      {!mine.length && <p className="muted small">{s.cases.noGenerated}</p>}
       {archived.length > 0 && <CaseArchive items={archived} onOpen={setOpen} />}
 
       {upcoming.length > 0 && <h2 className="section">{s.cases.upcoming}</h2>}
@@ -288,7 +309,58 @@ function CasesTab() {
         ))}
       </div>}
       <CaseSheet item={open} onClose={() => setOpen(null)} />
+      {gen !== null && <GenSheet start={gen} onClose={() => setGen(null)} />}
     </>
+  );
+}
+
+/** El generador: se elige el nivel y la duración, y sale un caso nuevo (de un escenario que no esté ya en la lista). */
+function GenSheet({ start, onClose }: { start: Difficulty; onClose: () => void }) {
+  const { s, f, lang } = useT();
+  const { assigned, badges } = useLocal();
+  const [level, setLevel] = useState<Difficulty>(start);
+  const [len, setLen] = useState(1);
+  const opts = lengthOptions(level);
+  const make = () => {
+    // Los escenarios de los casos generados que siguen pendientes: el nuevo, en otro sitio.
+    const solved = new Set(badges.map((b) => b.caseRef.id));
+    const busy = new Set(assigned.filter((a) => a.ref.gen && !a.hidden && !solved.has(a.ref.id)).map((a) => settingOf(a.ref.gen!)));
+    const p = pickParams(level, opts[len], busy);
+    const ref = { id: `gen-${p.seed.toString(36)}`, gen: p };
+    local.addAssigned({ ref, from: { id: 'generator' }, createdAt: Date.now() });
+    const c = buildCase(ref, lang);
+    feedback('unlock');
+    toast(f(s.gen.made, { title: c?.title ?? '' }), 'good');
+    onClose();
+    navigate(`/?open=${ref.id}`, true);
+  };
+  return (
+    <Sheet open onClose={onClose} title={<>🎲 {s.gen.title}</>}>
+      <div className="gen-sheet">
+        <h3 className="gen-h">{s.gen.level}</h3>
+        <div className="gen-levels" role="radiogroup" aria-label={s.gen.level}>
+          {([1, 2, 3, 4] as const).map((d) => (
+            <button key={d} role="radio" aria-checked={level === d} data-level={d} className={`gen-level ${level === d ? 'on' : ''}`} onClick={() => setLevel(d)}>
+              <DiffPips level={d} label={s.diff[d]} />
+              <span className="small">{s.gen.levels[d - 1]}</span>
+            </button>
+          ))}
+        </div>
+        <h3 className="gen-h">{s.gen.length}</h3>
+        <div className="gen-lengths" role="radiogroup" aria-label={s.gen.length}>
+          {opts.map((m, i) => (
+            <button key={i} role="radio" aria-checked={len === i} data-len={m} className={`gen-len ${len === i ? 'on' : ''}`} onClick={() => setLen(i)}>
+              <b>{s.gen.lengths[i]}</b>
+              <span>⏱ {f(s.cases.minutes, { n: m })}</span>
+            </button>
+          ))}
+        </div>
+        <p className="muted small">{s.gen.lengthHint}</p>
+        <button className="btn btn-primary btn-block" data-act="generate" onClick={make}>
+          🎲 {s.gen.go}
+        </button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -617,6 +689,12 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
     const code = createLocalRoom(item.ref, n || s.offline.defaultName);
     navigate(`/room/${code}`);
   };
+  const discard = async () => {
+    if (!(await askConfirm(f(s.cases.discardAsk, { title: c.title }), { danger: true, ok: s.cases.discard }))) return;
+    local.hideAssigned(item.ref.id);
+    toast(s.cases.discarded);
+    onClose();
+  };
   const create = async (tv: boolean) => {
     const n = name.trim();
     if (!tv && !n) {
@@ -695,6 +773,11 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
         </button>
         <p className="muted small">{s.offline.soloHint}</p>
           </>
+        )}
+        {item.ref.gen && !item.solved && (
+          <button className="btn btn-ghost btn-block btn-discard" data-act="discard" onClick={discard}>
+            🗑️ {s.cases.discard}
+          </button>
         )}
       </div>
     </Sheet>

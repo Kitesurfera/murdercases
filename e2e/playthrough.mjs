@@ -1,5 +1,5 @@
 // Partida completa con dos móviles emulados y una pantalla compartida:
-// primero el tutorial y luego el caso nuevo que asigna la central al resolverlo.
+// primero el tutorial y luego un caso pedido al generador (nivel y duración) desde el resultado.
 // El resolutor es genérico: lee los datos del caso con Vite (ssrLoadModule) y actúa en la interfaz.
 // Uso: arranca `npm run dev` y luego `npm run e2e` (BASE_URL para otra dirección).
 import { createRequire } from 'node:module';
@@ -701,34 +701,61 @@ try {
   const localB = await B.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')));
   assert(localA.badges.length === 1 && localB.badges.length === 1, 'una chapa por móvil');
   assert(typeof localA.badges[0].score === 'number' && localA.badges[0].score > 0, 'la chapa guarda la puntuación');
-  assert(localA.assigned[0].ref.id === localB.assigned[0].ref.id, 'mismo caso nuevo en los dos móviles');
-  const nextRef = localA.assigned[0].ref;
-  console.log('Puntuación', localA.badges[0].score, '· caso nuevo', nextRef.id, JSON.stringify(nextRef.gen));
+  assert(!localA.assigned.length && !localB.assigned.length, 'resolver ya no crea casos nuevos solos');
+  console.log('Puntuación', localA.badges[0].score);
 
-  // ================= 2. Caso generado =================
+  // ================= 2. Caso pedido al generador =================
+  // Desde el resultado, «Generar otro caso» abre el generador con el nivel del caso resuelto.
+  await A.locator('[data-act="gen-another"]').click();
+  await A.locator('.gen-sheet').waitFor();
+  assert((await A.locator('.gen-level[data-level="1"]').getAttribute('aria-checked')) === 'true', 'empieza en el nivel del caso resuelto');
+  await A.locator('.gen-level[data-level="2"]').click();
+  assert((await A.locator('.gen-len').evaluateAll((els) => els.map((e) => e.getAttribute('data-len')))).join() === '30,40,45', 'duraciones de Detective');
+  await A.locator('.gen-len[data-len="40"]').click();
+  await shot(A, 'generador');
+  await A.locator('[data-act="generate"]').click();
+  await A.locator('.case-sheet').waitFor();
+  const made = await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')));
+  assert(made.assigned.length === 1 && made.assigned[0].from.id === 'generator', 'el generador guarda el caso');
+  const nextRef = made.assigned[0].ref;
+  assert(nextRef.gen.difficulty === 2 && nextRef.gen.minutes === 40, `nivel y duración elegidos: ${JSON.stringify(nextRef.gen)}`);
+  console.log('Generado', nextRef.id, JSON.stringify(nextRef.gen));
   const gen = buildCase(nextRef, 'es');
   console.log(`Generado: «${gen.title}» · ${gen.tasks.length} tareas · tipos: ${[...new Set(gen.tasks.map((t) => t.kind))].join(', ')}`);
-  await A.getByRole('button', { name: /Abrir el nuevo caso/ }).click();
   await playFromSheet(A, B, gen, 'generado');
 
   const after = await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')));
   assert(after.badges.length === 2, 'dos chapas');
-  assert(after.assigned.length === 2, 'otro caso nuevo asignado');
-  console.log('Segundo caso nuevo', after.assigned[0].ref.id, JSON.stringify(after.assigned[0].ref.gen));
+  assert(after.assigned.length === 1, 'resolverlo no crea otro');
 
   // Archivo: los dos casos resueltos salen de la lista y van al cajón de abajo; se pueden volver a jugar.
   await A.goto(BASE);
   await A.locator('.archive[data-archive="2"]').waitFor();
   assert(!(await A.locator('.folders .folder', { hasText: 'Ascensor 7' }).count()), 'el tutorial resuelto ya no está en la lista');
-  await A.locator(`.folders .folder[data-case="${after.assigned[0].ref.id}"]`).waitFor();
   await A.locator('.archive > summary').click();
   await A.locator('.archive-row[data-case="ascensor-7"]').scrollIntoViewIfNeeded();
   await shot(A, 'archivo');
   await A.locator('.archive-row[data-case="ascensor-7"]').click();
   await A.locator('.case-sheet').waitFor();
+  await A.keyboard.press('Escape');
+
+  // El botón del generador en la lista: un caso corto de Leyenda, en un escenario que no esté ya pendiente; y descartarlo.
+  await A.locator('[data-act="generator"]').click();
+  await A.locator('.gen-level[data-level="4"]').click();
+  await A.locator('.gen-len[data-len="80"]').click();
+  await A.locator('[data-act="generate"]').click();
+  await A.locator('.case-sheet').waitFor();
+  const third = (await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')))).assigned[0].ref;
+  assert(third.gen.difficulty === 4 && third.gen.minutes === 80, 'Leyenda corto');
+  await A.locator('[data-act="discard"]').click();
+  await A.locator('[data-act="confirm-ok"]').click();
+  await A.locator('.case-sheet').waitFor({ state: 'detached' });
+  assert(!(await A.locator(`.folders .folder[data-case="${third.id}"]`).count()), 'el caso descartado sale de la lista');
+  const hidden = (await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')))).assigned.find((x) => x.ref.id === third.id);
+  assert(typeof hidden.hidden === 'number', 'queda marcado como descartado (no vuelve al sincronizar)');
 
   // ================= 3. Caso Leyenda (con todos los minijuegos) =================
-  const legParams = similarParams({ difficulty: 4, minutes: 90 }, 'e2e-leyenda-2');
+  const legParams = { ...similarParams({ difficulty: 4, minutes: 90 }, 'e2e-leyenda-2'), minutes: 90 };
   const legRef = { id: `gen-${legParams.seed.toString(36)}`, gen: legParams };
   const legend = buildCase(legRef, 'es');
   console.log(`Leyenda: «${legend.title}» · ${legend.tasks.length} tareas · tipos: ${[...new Set(legend.tasks.map((t) => t.kind))].join(', ')}`);

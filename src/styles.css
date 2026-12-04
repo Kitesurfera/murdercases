@@ -552,6 +552,79 @@ h4 {
   border-color: var(--red);
 }
 
+/* ---------- Generador de casos ---------- */
+.gen-card .folder-tab {
+  background: var(--tape);
+  color: var(--tape-ink);
+}
+.gen-card .folder-body {
+  background: repeating-linear-gradient(-45deg, #0000 0 14px, #0000000a 14px 28px), linear-gradient(160deg, var(--paper), var(--paper-2));
+  border: 2px dashed #22190e66;
+  min-height: 96px;
+}
+.gen-card .folder-emoji {
+  background: var(--tape);
+}
+.gen-sheet {
+  display: grid;
+  gap: 10px;
+}
+.gen-h {
+  margin: 6px 0 0;
+  font-family: var(--font-head);
+  letter-spacing: 0.06em;
+  font-size: 1.15rem;
+}
+.gen-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.gen-level,
+.gen-len {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  min-height: 48px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+}
+.gen-lengths {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.gen-level .small {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.gen-len {
+  text-align: center;
+  place-items: center;
+}
+.gen-len span {
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.gen-len b {
+  font-family: var(--font-head);
+  letter-spacing: 0.05em;
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+.gen-level.on,
+.gen-len.on {
+  border-color: var(--tape);
+  background: #f2c2301f;
+}
+.btn-discard {
+  margin-top: 10px;
+  color: #ff9a8f;
+}
+
 /* ---------- Hojas modales ---------- */
 .sheet-backdrop {
   position: fixed;

@@ -103,6 +103,13 @@ describe('cuentas', () => {
     expect(m.profile.name).toBe('Ana R.');
     expect(mergeData(b, a).profile.name).toBe('Ana R.');
   });
+
+  it('un caso descartado en un móvil sigue descartado al unir las copias', () => {
+    const a = data({ assigned: [{ ref: { id: 'g1' }, from: { id: 'generator' }, createdAt: 1 }] });
+    const b = data({ assigned: [{ ref: { id: 'g1' }, from: { id: 'generator' }, createdAt: 1, hidden: 9 }] });
+    expect(mergeData(a, b).assigned[0].hidden).toBe(9);
+    expect(mergeData(b, a).assigned[0].hidden).toBe(9);
+  });
 });
 
 describe('cambio de nombre a Murdercase', () => {

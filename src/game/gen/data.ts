@@ -113,5 +113,19 @@ export const DIFF_SPEC = {
   4: { suspects: 6, dims: [4, 5], alibis: 2, liars: 2, minutes: [80, 100] },
 } as const;
 
-/** Versión del generador: si cambia la lógica, los casos antiguos se siguen generando igual con su versión. */
-export const GEN_VERSION = 5;
+/** Versión del generador: si cambia la lógica, los casos antiguos se siguen generando igual con su versión.
+ *  v6: la duración elegida en el generador cuenta (un caso corto trae un minijuego menos; uno largo, uno más). */
+export const GEN_VERSION = 6;
+
+/** Duraciones que ofrece el generador en cada nivel: corta, normal y larga. */
+export function lengthOptions(d: keyof typeof DIFF_SPEC): [number, number, number] {
+  const [lo, hi] = DIFF_SPEC[d].minutes;
+  return [lo, Math.round((lo + hi) / 10) * 5, hi];
+}
+
+/** Si una duración es corta (−1), normal (0) o larga (+1) para su nivel: el tercio de abajo, el del medio o el de arriba. */
+export function lengthBucket(d: keyof typeof DIFF_SPEC, minutes: number): -1 | 0 | 1 {
+  const [lo, hi] = DIFF_SPEC[d].minutes;
+  const third = (hi - lo) / 3;
+  return minutes < lo + third ? -1 : minutes > hi - third ? 1 : 0;
+}

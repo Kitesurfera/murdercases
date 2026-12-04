@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ascensor7 } from '../src/game/cases/ascensor7';
 import { BUILTIN_REFS, UPCOMING, buildCase } from '../src/game/catalog';
 import { validateCase } from '../src/game/engine';
-import { generateCase, similarParams } from '../src/game/gen';
+import { generateCase, lengthBucket, lengthOptions, pickParams, settingOf, similarParams } from '../src/game/gen';
+import { GEN_VERSION } from '../src/game/gen/data';
+import { hashString } from '../src/game/rng';
 import { buildSkeleton, candidates } from '../src/game/gen/skeleton';
 import { LANGS, type Difficulty } from '../src/game/types';
 
@@ -84,11 +86,11 @@ describe('generator', () => {
     expect(generateCase(p, 'es')).toEqual(a);
   });
 
-  it('adds one minigame module per difficulty level, and every module shows up', () => {
+  it('adds one minigame module per difficulty level, and every module shows up (v5)', () => {
     const seen = new Set<string>();
     for (const d of [1, 2, 3, 4] as const) {
       for (let i = 0; i < 120; i++) {
-        const c = generateCase(similarParams({ difficulty: d, minutes: 30 }, `mods-${d}-${i}`), 'es');
+        const c = generateCase({ ...similarParams({ difficulty: d, minutes: 30 }, `mods-${d}-${i}`), v: 5 }, 'es');
         const mods = c.tasks.filter((t) => ['match', 'cipher', 'prints', 'frames'].includes(t.kind)).map((t) => t.kind);
         expect(mods.length).toBe(d);
         mods.forEach((m) => seen.add(m));
@@ -107,5 +109,36 @@ describe('generator', () => {
       expect(p.minutes).toBeGreaterThanOrEqual(15);
       expect(p.minutes).toBeLessThanOrEqual(25);
     }
+  });
+
+  it('v6: the chosen length counts (short: one minigame less; long: one more, up to four)', () => {
+    const MODS = ['match', 'cipher', 'prints', 'frames'];
+    for (const d of [1, 2, 3, 4] as const) {
+      const [short, normal, long] = lengthOptions(d);
+      expect([lengthBucket(d, short), lengthBucket(d, normal), lengthBucket(d, long)]).toEqual([-1, 0, 1]);
+      for (let i = 0; i < 40; i++) {
+        const seed = hashString(`len-${d}-${i}`);
+        const count = (minutes: number) => generateCase({ seed, difficulty: d, minutes, v: 6 }, 'es').tasks.filter((t) => MODS.includes(t.kind)).length;
+        const forced = generateCase({ seed, difficulty: d, minutes: short, v: 6 }, 'es').tasks.some((t) => t.kind === 'frames') ? 1 : 0;
+        expect(count(short)).toBe(Math.max(forced, d - 1));
+        expect(count(normal)).toBe(d);
+        expect(count(long)).toBe(Math.min(4, d + 1));
+        // Y la v5 no cambia con la duración.
+        expect(generateCase({ seed, difficulty: d, minutes: short, v: 5 }, 'es').tasks.filter((t) => MODS.includes(t.kind)).length).toBe(d);
+      }
+    }
+  });
+
+  it('the generator avoids settings already in the list', () => {
+    let k = 0;
+    const random = () => ((k = (k * 1103515245 + 12345) % 2 ** 31), k / 2 ** 31);
+    const busy = new Set<string>();
+    for (let i = 0; i < 7; i++) {
+      const p = pickParams(2, 40, busy, random);
+      expect(p).toMatchObject({ difficulty: 2, minutes: 40, v: GEN_VERSION });
+      expect(busy.has(settingOf(p))).toBe(false);
+      busy.add(settingOf(p));
+    }
+    expect(busy.size).toBe(7);
   });
 });

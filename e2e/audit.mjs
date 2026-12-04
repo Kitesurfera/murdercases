@@ -110,7 +110,7 @@ async function check(page, vp, screen) {
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 try {
   const tutorial = { id: 'ascensor-7' };
-  const genP = similarParams({ difficulty: 4, minutes: 90 }, 'audit-leyenda');
+  const genP = { ...similarParams({ difficulty: 4, minutes: 90 }, 'audit-leyenda'), minutes: 90 };
   const legend = { id: `gen-${genP.seed.toString(36)}`, gen: genP };
   const lobby = await room(tutorial, { start: false });
   const joinOnly = (await post({ playerId: 'audit-other', action: { type: 'create', caseRef: tutorial, name: 'Otro' } })).state.code;
@@ -121,7 +121,7 @@ try {
   const ended = await room(tutorial, { solveUntil: 99, accuse: true });
   const leg = await room(legend);
   // Caso con disparo (fase 16): se resuelven las tareas previas para abrir trayectorias y distancia de disparo.
-  const gunP = similarParams({ difficulty: 4, minutes: 90 }, 'audit-leyenda-9');
+  const gunP = { ...similarParams({ difficulty: 4, minutes: 90 }, 'audit-leyenda-9'), minutes: 90 };
   const gunCase = buildCase({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP }, LANG);
   const gun = await room({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP });
   const solveReq = async (t) => {
