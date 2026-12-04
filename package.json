@@ -29,7 +29,8 @@
     "e2e:dossier": "node e2e/dossier.mjs",
     "e2e:deathtime": "node e2e/deathtime.mjs",
     "e2e:digital": "node e2e/digital.mjs",
-    "e2e:documents": "node e2e/documents.mjs"
+    "e2e:documents": "node e2e/documents.mjs",
+    "e2e:written": "node e2e/written.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

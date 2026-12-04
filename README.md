@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 21 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 22 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -403,7 +403,7 @@ Esta prueba resuelve las tres tareas en la interfaz en un caso Inspector y en do
 
 Desde la fase 21, en los casos generados **Inspector** y **Leyenda** aparece una autorización falsa: la víctima «autoriza» al culpable a disponer de sus cuentas. El archivista la estudia como un perito calígrafo y documentoscopista, con tres tareas (`src/screens/DocumentTask.tsx`). La primera se abre al leer la ficha de la víctima.
 
-1. **Firma dudosa.** En el archivo hay tres firmas auténticas de la víctima (cuatro en Leyenda): DNI, contrato de alquiler, una carta a la familia, un cheque Cada una se pone en transparencia encima de la dudosa. Nadie firma dos veces igual, así que si una coincide punto por punto, la dudosa es un calco de esa. En Inspector la transparencia se centra sola; en Leyenda sale descolocada y hay que arrastrarla hasta que encaje. Después, con la lupa, se marcan las señales del calco: trazo tembloroso, principio y final romos y levantamientos de pluma (la mano suelta da trazo rápido y finales afilados). Una señal equivocada no deja seguir.
+1. **Firma dudosa.** En el archivo hay tres firmas auténticas de la víctima (cuatro en Leyenda): DNI, contrato de alquiler, una carta a la familia, un cheque. Cada una se pone en transparencia encima de la dudosa. Nadie firma dos veces igual, así que si una coincide punto por punto, la dudosa es un calco de esa. En Inspector la transparencia se centra sola; en Leyenda sale descolocada y hay que arrastrarla hasta que encaje. Después, con la lupa, se marcan las señales del calco: trazo tembloroso, principio y final romos y levantamientos de pluma (la mano suelta da trazo rápido y finales afilados). Una señal equivocada no deja seguir.
 2. **De dónde salió.** Según el caso, una de estas dos:
    - **Puntos amarillos de la impresora.** Las impresoras láser de color esconden una rejilla de puntos amarillos casi invisibles. Con luz azul se ven oscuros. Cada columna es un número: cada fila vale 64, 32, 16, 8, 4, 2 o 1, y la fila de arriba y la columna de la izquierda son de paridad. De ahí salen la hora a la que se imprimió y el número de serie, que se compara con las impresoras de la lista (la del culpable, la de otros dos sospechosos y la de recepción). En Inspector la app suma cada columna al tocarla; en Leyenda las sumas se escriben a mano.
    - **Máquina de escribir.** Cada máquina tiene tipos gastados o torcidos: una letra que sube o baja, que se inclina, que sale partida, flojita o empastada. En la carta se tocan las letras raras (dos en Inspector, tres en Leyenda) y luego se comparan con las muestras de cuatro máquinas. Dos máquinas nunca comparten un defecto, así que solo una encaja.
@@ -416,6 +416,25 @@ npm run e2e:documents
 ```
 
 Esta prueba resuelve las tareas en la interfaz en dos casos Inspector y dos Leyenda (en el móvil y a lo ancho), uno con impresora y otro con máquina de escribir en cada nivel. Comprueba que en Leyenda la transparencia sale descolocada y encaja al soltarla cerca, que una señal equivocada en la lupa, una suma mal hecha, otra impresora o una letra que sale bien no valen, que con luz blanca o en otra casilla no se encuentra el retoque y que con la luz alta no se leen los surcos. La partida completa (`npm run e2e`) y la auditoría también las recorren.
+
+### Las técnicas nuevas en los casos escritos
+
+Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
+
+- ***Cinta VHS, 1987*** (Leyenda): la carta de junio de 1987 en la que Carmen «renunciaba» a Discos Faro es falsa. La firma está calcada del contrato del grupo con el bar del puerto, y la carta se escribió con la Olivetti del local de ensayo.
+- ***Carnaval*** (Inspector): la carta del escritorio que deshereda a Íñigo lleva la firma de Rodrigo calcada del acuerdo prenupcial. Los puntos amarillos dicen que salió a las 23:41 de la impresora del vestidor de Victoria.
+- ***Código Medianoche*** (Inspector): en la base de datos del móvil de Sofía falta un mensaje. El diario lo guarda: a las 23:52 Nerea la citó en la sala de servidores y le pidió que lo borrara.
+- ***La hora del Relojero*** (Relojero 5, Leyenda): el forense calcula la hora de la muerte por el método compuesto (temperatura rectal, nomograma y signos). La ventana va de las 20:55 a las 02:20 y deja dentro las 23:47 del reloj.
+- ***Última parada*** (Europa Express 5, Leyenda): el móvil de Dieter ya no se abre con un PIN, sino con el patrón que dejan las manchas de grasa. Son tenues y hay señuelos.
+- ***Viento de levante*** (Inspector): en el grupo de la Copa, Sergio manda a las 11:46 una foto del chiringuito «para que se vea dónde está». El EXIF dice que la hizo a las 10:14, justo después del mensaje de Nerea.
+
+`tests/written-techniques.test.ts` comprueba que cada caso tiene sus tareas, con la misma respuesta y los textos traducidos en los seis idiomas, que la ventana de «La hora del Relojero» contiene la hora de la muerte y que en «Viento de levante» solo la foto de Sergio no sirve de coartada.
+
+```bash
+npm run e2e:written
+```
+
+Esta prueba resuelve las tareas nuevas de los seis casos en la interfaz, con los mismos solucionadores que los casos generados. Las tareas previas se resuelven por la API. «Última parada» se juega en inglés y «Viento de levante», en alemán, para ver que los textos traducidos llegan a la tarea y a sus pistas.
 
 ## Tarjetas impresas
 
@@ -510,6 +529,8 @@ AUDIT_LANG=de npm run audit
 `npm run e2e:digital` prueba el patrón, los mensajes borrados y las fotos en un caso Inspector y en dos Leyenda (véase [Informática forense](#informática-forense-analista)).
 
 `npm run e2e:documents` prueba la firma calcada, los puntos de impresora, la máquina de escribir y el registro retocado en dos casos Inspector y dos Leyenda (véase [Documentos](#documentos-archivista)).
+
+`npm run e2e:written` prueba las técnicas nuevas en los seis casos escritos difíciles (véase [Las técnicas nuevas en los casos escritos](#las-técnicas-nuevas-en-los-casos-escritos)).
 
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
@@ -702,4 +723,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 20 | Informática forense: patrón de desbloqueo por las manchas, mensajes borrados del diario de la base de datos y metadatos de fotos | ✅ |
 | — | Generador de casos con nivel y duración (ya no se crean casos solos al resolver) y tablón por páginas en iPad y ordenador, con hilos por encima | ✅ |
 | 21 | Documentos: firmas calcadas, luz UV y rasante, máquina de escribir y puntos amarillos de impresora | ✅ |
-| 22 | Las técnicas nuevas en los casos escritos difíciles, seis idiomas | 🔜 |
+| 22 | Las técnicas nuevas en los casos escritos difíciles, seis idiomas | ✅ |
