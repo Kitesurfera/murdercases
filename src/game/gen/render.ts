@@ -27,6 +27,8 @@ import { exifTask, patternTask, recoverTask } from '../digitalText.js';
 import { machineDefects } from '../documents.js';
 import { DOC_TEXT, dayMonth, handTime, printTask, signatureTask, typewriterTask, uvTask } from '../docText.js';
 import { insectWhen, insectsTask, weekday } from '../insectText.js';
+import { toxDelta } from '../tox.js';
+import { toxClue, toxTask } from '../toxText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { FEMALE, MALE, SURNAMES, lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
@@ -290,6 +292,23 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     hints: [T.tod.hint1, T.tod.hint(T.num(s.hours), T.num(s.hours), time(s.exam))],
     reveals: [add('c-tod', T.tod.clue(time(s.tod)), false, { time: s.tod, tod: true })],
   });
+
+  // Versión 8: la víctima estaba sedada. La toxicología dice cuánto antes de morir se lo dieron (y, con la hora de la
+  // muerte, a qué hora).
+  if (s.tox) {
+    const X = T.tox;
+    const dt = toxDelta(s.tox);
+    const w = s.window;
+    tasks.push(
+      toxTask(X, {
+        id: 'g-tox',
+        tox: s.tox,
+        requires: ['g-autopsy'],
+        reveals: [add('c-tox', toxClue(X, s.tox, w ?? { at: s.tod }), false, w ? { time: w.from - dt, until: w.to - dt } : { time: s.tod - dt })],
+      }),
+    );
+    if (!w) events.push({ at: s.tod - dt, label: X.event(v.name, X.names[s.tox.target]), req: 'g-tox' });
+  }
 
   // Versión 2 del generador: análisis de manchas de sangre en los casos de golpes (el primer golpe casi no
   // salpica; las puñaladas no suelen dejar salpicadura de impacto, así que no la llevan).
@@ -1132,6 +1151,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       motiveId: `mo-${culprit.motive}`,
       story: [
         T.motives[culprit.motive].story(culprit.name, v.name, culprit.g),
+        ...(s.tox ? [T.tox.story(culprit.first, v.first, T.tox.names[s.tox.target], time(s.tod - toxDelta(s.tox)))] : []),
         T.methods[s.method].story({ culprit: culprit.first, victim: v.first, weapon: weaponName, spot: st.spot, time: time(s.tod) }),
         T.story.evidence(evidence),
       ],

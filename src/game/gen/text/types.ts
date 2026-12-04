@@ -1,3 +1,4 @@
+import type { ToxText } from '../../toxText.js';
 import type { BodyZone, PrintPattern, RoleId } from '../../types.js';
 import type { BallisticsText, BloodText, DeathText } from '../../forensicText.js';
 import type { DigitalText } from '../../digitalText.js';
@@ -55,6 +56,7 @@ export interface GenText {
   death: DeathText;
   insects: InsectText;
   hidden: HiddenText;
+  tox: ToxText;
   digital: DigitalText;
   time: (min: number) => string;
   list: (items: string[]) => string;

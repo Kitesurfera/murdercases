@@ -431,6 +431,64 @@ export interface InsectsTask extends TaskBase {
   answer: string;
 }
 
+// ---------------------------------------------------------------- Toxicología (fase 24)
+
+/** Sustancias de la tabla de referencia: las de la vida diaria y medicinas corrientes, y los sedantes que se buscan. */
+export type ToxSubstance =
+  | 'nicotine'
+  | 'caffeine'
+  | 'paracetamol'
+  | 'ibuprofen'
+  | 'omeprazole'
+  | 'ghb'
+  | 'zolpidem'
+  | 'midazolam'
+  | 'zopiclone'
+  | 'gbl'
+  | 'zaleplon'
+  | 'alprazolam'
+  | 'clonazepam';
+export type ToxLevel = 'therapeutic' | 'toxic' | 'lethal';
+
+/** Un pico del cromatograma: la sustancia (o el patrón interno, 'is'), su tiempo de retención (min) y su área. */
+export interface ToxPeak {
+  sub: ToxSubstance | 'is';
+  rt: number;
+  area: number;
+}
+
+/** Datos del análisis: el cromatograma, la tabla de referencia, la ficha de la víctima, la recta y la dosis inicial. */
+export interface ToxSpec {
+  seed: number;
+  /** La sustancia que no cuadra (la que le dieron). */
+  target: ToxSubstance;
+  peaks: ToxPeak[];
+  /** Tabla de referencia (tiempos de retención) que se enseña al jugador. */
+  library: ToxSubstance[];
+  /** Lo que tomaba o hacía la víctima a diario (su ficha médica): explica los otros picos. */
+  usual: ToxSubstance[];
+  /** Recta de calibrado: patrones de concentración `x` (mg/L) y cociente de áreas = m · c + b. */
+  calib: { x: number[]; m: number; b: number };
+  /** Concentración inicial estimada (mg/L) por la dosis y el peso. */
+  c0: number;
+  level: ToxLevel;
+  /** 'auto': la app nombra los picos y lee la recta; 'manual': tiempos, cociente y concentración a mano. */
+  calc: 'auto' | 'manual';
+}
+
+/** Toxicología (forense): qué sustancia no cuadra, cuánta había y cuántas horas antes de morir se la dieron. */
+export interface ToxTask extends TaskBase {
+  kind: 'tox';
+  prompt: string;
+  tox: ToxSpec;
+  /** De dónde sale la dosis inicial (el vaso, el blíster…). */
+  dose: string;
+  question: string;
+  /** Minutos antes de la muerte (ver toxOptionIds); el bueno es toxAnswer. */
+  options: Option[];
+  answer: string;
+}
+
 // ---------------------------------------------------------------- Informática forense (fase 20)
 
 /** Día del caso (para las horas Unix y el horario de verano). */
@@ -604,6 +662,7 @@ export interface TypewriterTask extends TaskBase {
 }
 
 export type Task =
+  | ToxTask
   | InsectsTask
   | SignatureTask
   | UvTask

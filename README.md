@@ -436,6 +436,25 @@ npm run e2e:insects
 
 Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda con pupas (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que una respuesta equivocada de la clave, una fase que no cuadra con la lupa, una muestra más joven, unos grados-hora equivocados o un bloque sin restar el umbral no dejan seguir, que la tabla llega a lo necesario justo en el bloque de la puesta y que la pista dice el día y la hora.
 
+### Análisis toxicológico (forense)
+
+Desde la fase 24, en algunos casos generados la víctima estaba **sedada**: el asesino le echó algo en la bebida horas antes para que no pudiera defenderse. El forense lo saca del análisis de sangre, como en un laboratorio de toxicología (`src/screens/ToxTask.tsx`):
+
+1. **Cromatograma.** Cada sustancia sale de la columna a su **tiempo de retención** (en minutos), como un pico. Con la tabla de referencia se nombra cada pico; con la ficha médica de la víctima (fuma, toma café, un analgésico para la espalda…) se descartan los que son de su vida diaria. Queda la sustancia que no cuadra: un sedante (GHB, zolpidem, midazolam o zopiclona). En la tabla hay otra que sale casi al mismo tiempo (GBL, zaleplón, alprazolam, clonazepam), así que hay que mirar bien los decimales.
+2. **Recta de calibrado.** El laboratorio añade a la muestra un **patrón interno**. El área del pico de la sustancia entre la del patrón interno da un cociente; la recta de calibrado (hecha con patrones de concentración conocida) lo pasa a mg/L.
+3. **Umbrales.** Cada sustancia tiene un umbral tóxico y uno letal: comparando lo medido se sabe si la dosis era terapéutica, tóxica o letal.
+4. **Semivida.** Tras la muerte el cuerpo ya no elimina la sustancia, así que lo medido es lo que había al morir. Desde la dosis inicial (estimada por los restos del vaso y el peso), cada **semivida** la concentración se queda en la mitad: contando cuántas mitades hay hasta lo medido y multiplicando por la semivida de la sustancia sale cuánto antes de morir se la dieron.
+
+En **Novato** y **Detective** la app nombra los picos, hace las cuentas y dibuja la escalera de mitades. En **Inspector** y **Leyenda** se eligen a mano la sustancia (entre toda la tabla), el cociente de áreas, la concentración, el nivel y las semividas. Las opciones equivocadas salen de errores típicos: una semivida de más o de menos.
+
+La pista 🧪 dice la sustancia, la dosis y cuánto antes de morir se la dieron; si se sabe la hora de la muerte (o su ventana), también a qué hora fue, y ese momento entra en «Reconstruir la noche». El modelo es puro (`src/game/tox.ts`): tabla de sustancias con tiempos de retención, semividas y umbrales, picos gaussianos sobre la línea base, recta de calibrado y las semividas hacia atrás. Los textos están en los seis idiomas (`src/game/toxText.ts`) y la tarea sirve también para los casos escritos. `tests/tox.test.ts` comprueba la identificación con la parecida al lado, el cociente y la recta, los tres niveles, las semividas y que los casos con la víctima sedada se validan en los seis idiomas. Va en la **versión 8 del generador**, todavía sin estrenar (como los insectos): los casos nuevos siguen saliendo con la versión 7 hasta la fase 29. Nunca sale en los envenenamientos. Los casos de las versiones 1 a 7 salen igual que antes.
+
+```bash
+npm run e2e:tox
+```
+
+Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que la parecida o lo de la ficha médica no valen como respuesta, que un cociente, una concentración, un nivel o unas semividas equivocados no dejan seguir, y que la pista dice la sustancia y cuánto antes de morir se la dieron.
+
 ### Las técnicas nuevas en los casos escritos
 
 Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
@@ -553,6 +572,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:insects` prueba la tarea de insectos en tres casos generados v8 con el cuerpo escondido: Detective, Leyenda con pupas e Inspector en inglés (véase [Insectos del cadáver](#insectos-del-cadáver-forense)).
 
+`npm run e2e:tox` prueba la tarea de toxicología en tres casos generados v8 con la víctima sedada: Detective, Leyenda e Inspector en inglés (véase [Análisis toxicológico](#análisis-toxicológico-forense)).
+
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
@@ -657,6 +678,8 @@ src/game/docText.ts      Textos de las tareas de documentos en seis idiomas y fu
 src/screens/InsectsTask.tsx  Insectos: clave de la especie, muestras con lupa y regla, grados-hora y temperaturas
 src/game/insects.ts      Especies, fases, grados-hora acumulados, bloque de la puesta, opciones y muestras
 src/game/insectText.ts   Textos de la tarea de insectos en seis idiomas y la función que la monta
+src/game/tox.ts           Sustancias, cromatograma, recta de calibrado, semividas hacia atrás, opciones y errores
+src/game/toxText.ts       Textos de la tarea de toxicología en seis idiomas y la función que la monta
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -749,3 +772,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 21 | Documentos: firmas calcadas, luz UV y rasante, máquina de escribir y puntos amarillos de impresora | ✅ |
 | 22 | Las técnicas nuevas en los casos escritos difíciles, seis idiomas | ✅ |
 | 23 | Insectos del cadáver: clave de la especie, fases con la lupa, grados-hora y temperaturas; el cuerpo escondido con el contenido gástrico (generador v8, sin estrenar) | ✅ |
+| 24 | Análisis toxicológico: cromatograma, recta de calibrado, umbrales y semividas; la víctima sedada (generador v8, sin estrenar) | ✅ |

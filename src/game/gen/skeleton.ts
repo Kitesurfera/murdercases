@@ -1,8 +1,9 @@
-import type { CaseDate, DeathTimeSpec, FlySpecies, GenParams, InsectSpec, SignKind, SmudgeDecoy } from '../types.js';
+import type { CaseDate, DeathTimeSpec, FlySpecies, GenParams, InsectSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
 import { COVERS, deathSpecFor, deathWindow } from '../deathtime.js';
 import { caseDateFor, patternFor } from '../digital.js';
 import { blockDate, cumulative, insectErrors, SPECIES, specimensFor, stationTemps } from '../insects.js';
 import { rng, type Rng } from '../rng.js';
+import { USUAL, toxSpecFor } from '../tox.js';
 import {
   BLOOD_TYPES,
   DIFF_SPEC,
@@ -75,6 +76,8 @@ export interface Skeleton {
   /** Versión 8: el cuerpo escondido aparece días después. La hora sale del contenido gástrico (`meal`, `pct`) y el
    *  día, de los insectos. `found` y `exam` son minutos del día del hallazgo (`days` después de la noche del crimen). */
   hidden?: { days: number; date: CaseDate; found: number; exam: number; meal: number; pct: number; insects: InsectSpec };
+  /** Versión 8: la víctima estaba sedada; la toxicología dice con qué y cuánto antes de morir. */
+  tox?: ToxSpec;
   wound?: { side: Hand; front: boolean };
   heightRange: [number, number];
   codes: { caseNo: string; keyTag: string; sample: string };
@@ -145,6 +148,35 @@ export const usesDigital = (p: GenParams) => (p.v ?? 1) >= 5 && p.difficulty >= 
 export const usesDocuments = (p: GenParams) => (p.v ?? 1) >= 7 && p.difficulty >= 3;
 /** Versión 8: cuerpo escondido con insectos (cualquier nivel; la app hace las cuentas en Novato y Detective). */
 export const usesInsects = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x1e5ec7).bool(0.3);
+
+/** Versión 8: la víctima estaba sedada (toxicología, cualquier nivel). No en los envenenamientos. */
+export const usesTox = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x70c5).bool(0.3);
+
+/** Sustancia y semividas antes de la muerte: en los fáciles, entre hora y media y dos horas y media; en los difíciles, más. */
+const TOX_PLANS: Record<'easy' | 'hard', [ToxSubstance, number][]> = {
+  easy: [
+    ['ghb', 3],
+    ['ghb', 4],
+    ['midazolam', 1],
+    ['zolpidem', 1],
+  ],
+  hard: [
+    ['ghb', 4],
+    ['ghb', 5],
+    ['midazolam', 2],
+    ['zolpidem', 2],
+    ['zopiclone', 1],
+  ],
+};
+
+/** El análisis de sangre del generador, con su propia secuencia aleatoria. */
+export function toxFor(p: GenParams): ToxSpec {
+  const rt = rng(p.seed ^ 0x70c5a);
+  const hard = p.difficulty >= 3;
+  const [target, k] = rt.pick(TOX_PLANS[hard ? 'hard' : 'easy']);
+  const usual = rt.shuffle(USUAL).slice(0, hard ? 3 : 2);
+  return toxSpecFor(rt, { target, level: 'toxic', k, usual, calc: hard ? 'manual' : 'auto', seed: p.seed ^ 0x70c });
+}
 
 /** Clima de cada especie: temperatura media de la estación (°C) y si es de verano. */
 const CLIMATE: Record<FlySpecies, { mean: [number, number]; summer: boolean }> = {
@@ -374,6 +406,9 @@ export function buildSkeleton(p: GenParams): Skeleton {
     }
   }
 
+  // ---- Sedada (versión 8) ----
+  const tox = usesTox(p) && method !== 'poison' ? toxFor(p) : undefined;
+
   // ---- Informática forense (versión 5), con su propia secuencia aleatoria ----
   let digital: Skeleton['digital'];
   if (usesDigital(p) && window) {
@@ -409,6 +444,7 @@ export function buildSkeleton(p: GenParams): Skeleton {
     ...(death ? { death, window } : {}),
     ...(digital ? { digital } : {}),
     ...(hidden ? { hidden, ...(window ? { window } : {}) } : {}),
+    ...(tox ? { tox } : {}),
     wound,
     heightRange,
     codes: uniqueCodes(r),
