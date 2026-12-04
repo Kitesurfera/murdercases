@@ -6,3 +6,4 @@ dist
 e2e/shots
 *.log
 __pycache__
+*.tsbuildinfo
