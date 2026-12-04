@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 18 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística y manchas de sangre, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 19 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística, manchas de sangre y hora de la muerte por el método compuesto, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -86,7 +86,7 @@ En **Logros**, arriba del todo, está tu ficha: retrato, rango, experiencia y lo
 
 - **Rango por experiencia.** Nueve rangos, de *Cadete* a *Leyenda*. Cada caso resuelto da experiencia según su dificultad (100, 160, 250 o 400), con extras por estrellas, por no pedir ayudas y por cada distinción. Un caso perdido también cuenta, aunque poco.
 - **Retrato propio.** Mujer u hombre, otra cara y seis ropas (gabardina y sombrero, traje, uniforme, de calle, prensa, bata). Se guarda en el perfil y en la cuenta.
-- **Especialidades.** Nueve, según el tipo de tareas que resuelves: autopsia, interrogatorio, huellas, escena, sangre, balística, cámaras, códigos e hilos. Cada una sube de grado (I, II, III) con 5, 15 y 40 tareas.
+- **Especialidades.** Diez, según el tipo de tareas que resuelves: autopsia, hora de la muerte, interrogatorio, huellas, escena, sangre, balística, cámaras, códigos e hilos. Cada una sube de grado (I, II, III) con 5, 15 y 40 tareas.
 - **Roles.** Una tabla con las partidas, tareas, errores, ayudas y acierto de cada rol, y tu rol favorito.
 - **Récords y rachas.** Partidas, casos resueltos, estrellas, racha actual y mejor racha, y por cada caso tu mejor tiempo, estrellas y puntuación. La ficha de un caso que ya resolviste enseña **🏆 Tu récord**.
 - **Distinciones** ganadas, con cuántas veces.
@@ -363,6 +363,25 @@ npm run e2e:ballistics
 
 Esta prueba resuelve las dos tareas en la interfaz en tres casos generados: uno fácil (la app hace las cuentas), uno intermedio (ventana y herida a distancia) y uno difícil (inclinómetro, tangentes e interpolación a mano). Además exporta a USDZ la escena con las varillas y el láser.
 
+### Hora de la muerte (método compuesto)
+
+Desde la fase 19, en los casos generados **Inspector** y **Leyenda** el forense no calcula la hora de la muerte con una regla de «un grado por hora». La saca con el método que se usa en las salas de autopsias: el **nomograma de Henssge** cruzado con los **signos del cadáver** (`src/screens/DeathTimeTask.tsx`). El cuerpo lleva entre 3 y 7,5 horas muerto, así que el resultado es una ventana de 2 a 6 horas, no una hora exacta.
+
+1. **Medidas y factor corrector.** El informe trae la hora del examen, la temperatura rectal, la del aire y el peso, y dice cómo estaba el cuerpo (desnudo o vestido, cuántas capas, si había corriente). Eso da la fila de la tabla de factores (de 0,75 a 1,4), y el peso corregido es peso × factor.
+2. **Nomograma.** Una línea une la temperatura rectal (escala de la derecha) con la del aire (escala de la izquierda) y corta la línea de referencia. La regla va desde el pivote por ese cruce hasta el arco del peso corregido, y ahí se leen las horas. El margen del 95 % (± 2,8, 3,2, 4,5 o 7 h) se lee en el anillo de fuera, y es mayor con factor corrector cuando el cuerpo ya se ha enfriado mucho. Una lupa amplía el arco bajo la regla para leer las décimas.
+3. **Signos.** Se examina cada uno y su estado da un intervalo en la tabla del manual: rigidez y si vuelve al romperla, livideces y si desaparecen al apretar, el martillo sobre el bíceps (Zsako), el estímulo eléctrico en el párpado, el colirio en la pupila y los ojos (mancha negra de la esclerótica).
+4. **Cruce.** Todos los intervalos se pasan a la hora del reloj. La muerte está donde se solapan, y se elige la ventana entre cuatro. Las otras tres son errores típicos: quedarse solo con el nomograma, olvidar el factor de la ropa o leer mal el arco.
+
+En **Inspector** la app traza las líneas, lee el nomograma y pone la fila de cada signo. Hay que examinar y cruzar. En **Leyenda** se hace todo a mano: la fila de la tabla de factores, el peso corregido, las dos temperaturas en sus escalas (se toca la escala y se afina con − / +), la regla (se ajusta sola cuando pasa por el cruce), el arco, la lectura en la lupa (± 0,3 h), el margen y la fila de cada signo. Hay ocho tipos de signo: el caso Inspector trae cuatro y el Leyenda, seis.
+
+La ventana va a la pista ✝ y a la cronología, en el móvil y en la tele («15:40–19:30»). Las coartadas de los sospechosos cubren toda la ventana. Por eso la muerte ya no entra en «Reconstruir la noche»: no se sabe la hora exacta. El modelo es puro (`src/game/deathtime.ts`): la ecuación de Henssge de dos exponenciales con 37,2 °C de partida, los límites del 95 % y la tabla de signos de Madea con valores orientativos. `tests/deathtime.test.ts` comprueba que leer el nomograma deshace el enfriamiento, que en cientos de casos al azar la hora real cae dentro de la ventana y las opciones se separan al menos 30 minutos, y que los casos generados tienen un único culpable con las coartadas que cubren la ventana. Es la **versión 4 del generador**. Los casos Novato y Detective, y los de las versiones 1 a 3, salen igual que antes.
+
+```bash
+npm run e2e:deathtime
+```
+
+Esta prueba resuelve la tarea en la interfaz en un caso Inspector y en dos Leyenda (en el móvil y a lo ancho). En Leyenda comprueba también que una fila equivocada de la tabla o un arco equivocado no dejan seguir, y al final que la pista dice la ventana. La partida completa (`npm run e2e`) y la auditoría también la recorren.
+
 ## Tarjetas impresas
 
 Es opcional: al abrir la sala, cualquiera puede activar **«Partida con tarjetas impresas»**. Entonces las pruebas de la escena no se buscan en la pantalla, sino en papel:
@@ -450,6 +469,8 @@ AUDIT_LANG=de npm run audit
 `npm run e2e:tv3` prueba la Tele 3 con una tele y dos móviles: la apertura (título, parte, víctima, sospechosos y equipo; se salta y no se repite al recargar), la votación secreta (el voto de cada uno no se ve en los demás móviles hasta abrir los sobres, se puede cambiar y los sobres se abren solos con todos los votos), la votación en equipo elegida en Ajustes (los votos se ven en directo y se termina antes con «Dar el resultado ya»), la reconstrucción con el sello sobre el culpable, las puntuaciones sin desbordes en la tele y el cartel de 1080×1620 en la tele y en el móvil. Con `SHOTS=1` guarda capturas (y el cartel) en `e2e/shots/tv3/`.
 
 `npm run e2e:music` prueba la música en una tele: que descargue y toque una pieza tranquila con su volumen (en un capítulo de campaña, su tema; `CASE=relojero-2` cambia el caso), que al acabar venga un silencio y otra distinta (ya descargada), que con medio caso resuelto la siguiente sea movida, que la votación entre al momento con «Veredicto» y al cerrarla vuelva el silencio, y que se quite y se ponga desde la tele. En un móvil, que los efectos grabados se descarguen con el primer toque y suenen con la pista de otro jugador, la acusación equivocada y el caso resuelto.
+
+`npm run e2e:deathtime` prueba la hora de la muerte en un caso Inspector y en dos Leyenda (véase [Hora de la muerte](#hora-de-la-muerte-método-compuesto)).
 
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
@@ -542,6 +563,8 @@ src/screens/BloodTask.tsx  Manchas de sangre: calibre, ángulos, hilos, origen y
 src/game/blood.ts        Geometría de las salpicaduras (manchas, convergencia, altura de origen)
 src/screens/BallisticsTask.tsx  Balística: varillas, láser, altura del cañón, cristal y distancia de disparo
 src/game/ballistics.ts   Modelo balístico (orificios, tirador, cristal, tatuaje y disparos de prueba)
+src/screens/DeathTimeTask.tsx  Hora de la muerte: factor corrector, nomograma de Henssge, signos y cruce
+src/game/deathtime.ts    Modelo de Henssge, tabla de signos, ventana, opciones y geometría del nomograma
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -628,7 +651,7 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | — | Música grabada 2: un tema propio para cada una de las cinco campañas | ✅ |
 | — | Música grabada 3: efectos con instrumentos de verdad, y sonidos de caso resuelto y de acusación equivocada | ✅ |
 | 18 | Expediente del detective: rango por experiencia, retrato propio, especialidades, roles, récords y rachas, casos pendientes y ficha para compartir | ✅ |
-| 19 | Hora de la muerte con el método compuesto: nomograma de Henssge, rigidez, livideces, córnea y signos supravitales | 🔜 |
+| 19 | Hora de la muerte con el método compuesto: nomograma de Henssge, rigidez, livideces, córnea y signos supravitales | ✅ |
 | 20 | Informática forense: patrón de desbloqueo, chats borrados y metadatos de fotos | 🔜 |
 | 21 | Documentos: firmas falsas, luz UV y rasante, máquina de escribir y puntos de impresora | 🔜 |
 | 22 | Las técnicas nuevas en los casos escritos difíciles, seis idiomas | 🔜 |

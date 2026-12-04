@@ -524,7 +524,8 @@ export function Timeline({ c, state, big }: { c: Case; state: RoomState; big?: b
           </span>
           <span className="tl-dot">{clue.tod ? '✝' : <RoleIcon role={task.role} />}</span>
           <span className="tl-text">
-            {clue.tod && <b>{s.play.tod}. </b>}
+            {/* «Hora de la muerte.» delante, salvo si la pista ya empieza así. */}
+            {clue.tod && !stripTime(clue.text).toLowerCase().startsWith(s.play.tod.toLowerCase()) && <b>{s.play.tod}. </b>}
             {stripTime(clue.text)}
           </span>
         </li>

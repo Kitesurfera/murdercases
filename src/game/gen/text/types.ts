@@ -1,5 +1,5 @@
 import type { BodyZone, PrintPattern, RoleId } from '../../types.js';
-import type { BallisticsText, BloodText } from '../../forensicText.js';
+import type { BallisticsText, BloodText, DeathText } from '../../forensicText.js';
 import type { Hair, Hand, MethodId, MotiveId, SettingId } from '../data.js';
 
 export type G = 'f' | 'm';
@@ -48,6 +48,8 @@ export interface GenText {
   /** Textos de la tarea de manchas de sangre (los comunes a casos generados y escritos). */
   blood: BloodText;
   gun: BallisticsText;
+  /** Hora de la muerte por el método compuesto (versión 4). */
+  death: DeathText;
   time: (min: number) => string;
   list: (items: string[]) => string;
   /** Arreglos gramaticales finales (contracciones, elisiones…). */
@@ -180,6 +182,8 @@ export interface GenText {
     hint1: string;
     hint2: (first: string, last: string) => string;
     clue: (n: number, tod: string) => string;
+    /** Versión 4: con la ventana de la muerte en vez de una hora. */
+    clueWindow: (n: number, from: string, to: string) => string;
     ev: {
       tod: (victim: string) => string;
       found: (by: string) => string;

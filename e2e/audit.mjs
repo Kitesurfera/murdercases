@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
+import { solveDeathTime } from './deathSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -35,6 +36,7 @@ if (LANG !== 'es') {
 }
 const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 const { taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
+const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
 
 const post = async (body) =>
   (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
@@ -125,6 +127,13 @@ try {
     if (!['trajectory', 'gunshot'].includes(t.kind)) await post({ code: gun, playerId: ME, action: { type: 'solve', taskId: t.id, answer } });
   };
   for (const t of gunCase.tasks.filter((x) => x.kind === 'trajectory' || x.kind === 'gunshot')) await solveReq(t);
+  // Hora de la muerte (fase 19): una sala por pantalla, con la autopsia hecha, para recorrer los cuatro pasos.
+  const todTask = gunCase.tasks.find((x) => x.kind === 'deathtime');
+  const todRoom = async () => {
+    const code = await room({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP });
+    for (const id of todTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: gunCase.tasks.find((x) => x.id === id).answer } });
+    return code;
+  };
   const tutorialCase = buildCase(tutorial, LANG);
   const legendCase = buildCase(legend, LANG);
 
@@ -287,6 +296,15 @@ try {
       await check(page, vp, `17-balistica-${kind}`);
       await page.locator('.sheet .icon-btn').click();
     }
+
+    // Hora de la muerte (fase 19): factor, nomograma, signos y cruce, en modo manual
+    await page.goto(`${BASE}/room/${await todRoom()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(todTask.role)).click();
+    await page.locator(`.task-card.open[data-task="${todTask.id}"]`).click();
+    await solveDeathTime(page, todTask, DT, { label: '18-muerte', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '18-muerte', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
 
     await page.goto(`${BASE}/room/${ended}`);
     await page.locator('.result').waitFor();

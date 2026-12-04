@@ -17,7 +17,7 @@ import {
 } from '../types.js';
 import { bloodAnswer, bloodLayout } from '../blood.js';
 import { RANGE_LIMITS, rangeAnswer, trajectoryLayout } from '../ballistics.js';
-import { gunshotTask, rangeLabel, trajectoryTask } from '../forensicText.js';
+import { deathTask, gunshotTask, rangeLabel, trajectoryTask } from '../forensicText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
@@ -109,7 +109,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   });
 
   events.push({ at: s.found, label: T.timeline.ev.found(st.foundBy), req: 'g-brief' });
-  events.push({ at: s.tod, label: T.timeline.ev.tod(v.name), req: 'g-tod' });
+  // Con la ventana de la muerte (versión 4) la hora exacta no se sabe: la muerte no entra en la cronología.
+  if (!s.death) events.push({ at: s.tod, label: T.timeline.ev.tod(v.name), req: 'g-tod' });
 
   // ---------- Inspector: maqueta 3D (RA) con el precinto que abre el maletín del criminalista ----------
   let seal = String(r2.range(1000, 9899));
@@ -140,17 +141,20 @@ function renderRaw(s: Skeleton, T: GenText): Case {
 
   // ---------- Forense ----------
   const ambient = 18 + (s.p.seed % 5);
-  const autopsyBlocks: Block[] = [
-    {
-      t: 'kv',
-      rows: [
-        [T.autopsy.kExam, time(s.exam)],
-        [T.autopsy.kBody, `${T.num(37 - s.hours)} °C`],
-        [T.autopsy.kAmbient, `${ambient} °C`],
-      ],
-    },
-  ];
-  autopsyBlocks.push({ t: 'note', text: T.autopsy.rule });
+  // Versión 4: las temperaturas y la hora de la muerte van en su propia tarea (método compuesto).
+  const autopsyBlocks: Block[] = s.death
+    ? [{ t: 'kv', rows: [[T.autopsy.kExam, time(s.exam)]] }]
+    : [
+        {
+          t: 'kv',
+          rows: [
+            [T.autopsy.kExam, time(s.exam)],
+            [T.autopsy.kBody, `${T.num(37 - s.hours)} °C`],
+            [T.autopsy.kAmbient, `${ambient} °C`],
+          ],
+        },
+        { t: 'note', text: T.autopsy.rule },
+      ];
   autopsyBlocks.push({ t: 'h', text: T.autopsy.manualTitle });
   const methods = methodsFor(s.p.v);
   autopsyBlocks.push({ t: 'list', items: methods.map((m) => `${T.methods[m].label}: ${T.methods[m].manual}`) });
@@ -213,7 +217,16 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     reveals: [add('c-cause', T.cause.clue(T.methods[s.method].label))],
   });
 
-  tasks.push({
+  if (s.death && s.window)
+    tasks.push(
+      deathTask(T.death, {
+        id: 'g-tod',
+        death: s.death,
+        requires: ['g-autopsy'],
+        reveals: [add('c-tod', T.death.clue(time(s.window.from), time(s.window.to)), false, { time: s.window.from, until: s.window.to, tod: true })],
+      }),
+    );
+  else tasks.push({
     id: 'g-tod',
     role: 'forensic',
     kind: 'choice',
@@ -773,8 +786,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
 
   // ---------- Inspector: reconstruir la noche ----------
   const want = { 1: 4, 2: 5, 3: 6, 4: 6 }[s.p.difficulty];
-  const tod = events.find((e) => e.req === 'g-tod')!;
-  const chosen = [tod];
+  const tod = events.find((e) => e.req === 'g-tod');
+  const chosen = tod ? [tod] : [];
   for (const e of r2.shuffle(events.filter((x) => x !== tod))) {
     if (chosen.length >= want) break;
     if (chosen.every((c) => Math.abs(c.at - e.at) >= 5)) chosen.push(e);
@@ -789,13 +802,13 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     role: 'inspector',
     kind: 'order',
     icon: '🕰️',
-    requires: [...new Set(chosen.map((e) => e.req))],
+    requires: [...new Set(['g-tod', ...chosen.map((e) => e.req)])],
     title: T.timeline.title,
     prompt: T.timeline.prompt,
     items: shown.map((e) => ({ id: ids.get(e)!, label: e.label })),
     answer: ordered.map((e) => ids.get(e)!),
     hints: [T.timeline.hint1, T.timeline.hint2(ordered[0].label, ordered[ordered.length - 1].label)],
-    reveals: [add('c-chrono', T.timeline.clue(noAlibi, time(s.tod)))],
+    reveals: [add('c-chrono', s.window ? T.timeline.clueWindow(noAlibi, time(s.window.from), time(s.window.to)) : T.timeline.clue(noAlibi, time(s.tod)))],
   });
 
   // ---------- Acusación ----------

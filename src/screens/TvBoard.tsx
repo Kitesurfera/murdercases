@@ -269,7 +269,10 @@ export function TvTimeline({ c, state, perPage }: { c: Case; state: RoomState; p
         <ol>
           {shown.map(({ clue, task }) => (
             <li key={clue.id} className={clue.tod ? 'tod' : ''}>
-              <span className="tl-time">{formatClock(clue.time!, lang)}</span>
+              <span className="tl-time">
+                {formatClock(clue.time!, lang)}
+                {clue.until !== undefined && <small>–{formatClock(clue.until, lang)}</small>}
+              </span>
               <span className="tl-dot">{clue.tod ? '✝' : <RoleIcon role={task.role} />}</span>
               <span className="tl-text">{clue.text.replace(/^\d{1,2}(?::|h| h )\d{2}(?:\s?[–-]\s?\d{1,2}(?::|h| h )\d{2})?\s·\s/, '')}</span>
             </li>

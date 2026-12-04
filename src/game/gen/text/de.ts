@@ -1,5 +1,5 @@
 import type { GenText, G } from './types.js';
-import { BALLISTICS_TEXT, BLOOD_TEXT } from '../../forensicText.js';
+import { BALLISTICS_TEXT, BLOOD_TEXT, DEATH_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -40,6 +40,7 @@ const PRINT_ART: Record<string, string> = { Bogen: 'ein', Tannenbogen: 'ein', Sc
 export const de: GenText = {
   blood: BLOOD_TEXT.de,
   gun: BALLISTICS_TEXT.de,
+  death: DEATH_TEXT.de,
   time: hhmm,
   list,
   post,
@@ -490,6 +491,7 @@ export const de: GenText = {
     hint1: 'Die meisten Uhrzeiten hängen an der Pinnwand; der Analyst hat die der Nachrichten und Anrufe.',
     hint2: (first, last) => `Das erste Ereignis ist «${first}», das letzte «${last}».`,
     clue: (n, tod) => `Zeitleiste geprüft: Um ${tod} Uhr hatten ${n} Verdächtige kein Kamera-Alibi.`,
+    clueWindow: (n, from, to) => `Zeitleiste geprüft: Zwischen ${from} und ${to} Uhr hatten ${n} Verdächtige kein Kamera-Alibi.`,
     ev: {
       tod: (v) => `${v} stirbt`,
       found: (by) => `${cap(by)} schlägt Alarm`,

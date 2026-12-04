@@ -43,7 +43,7 @@ function seeded(seed: number) {
   };
 }
 
-function Steps({ labels, step, unlocked, onGo }: { labels: string[]; step: number; unlocked: boolean[]; onGo: (i: number) => void }) {
+export function Steps({ labels, step, unlocked, onGo }: { labels: string[]; step: number; unlocked: boolean[]; onGo: (i: number) => void }) {
   return (
     <ol className="bpa-steps" role="tablist">
       {labels.map((l, i) => (
@@ -65,7 +65,7 @@ function Steps({ labels, step, unlocked, onGo }: { labels: string[]; step: numbe
   );
 }
 
-function useSubmit(onSubmit: (a: string) => Promise<boolean>) {
+export function useSubmit(onSubmit: (a: string) => Promise<boolean>) {
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
   const send = async (a: string) => {
@@ -81,7 +81,7 @@ function useSubmit(onSubmit: (a: string) => Promise<boolean>) {
 }
 
 /** Coordenada en el SVG de un toque (para arrastrar). */
-function svgPoint(svg: SVGSVGElement, e: RPointerEvent) {
+export function svgPoint(svg: SVGSVGElement, e: RPointerEvent) {
   const pt = svg.createSVGPoint();
   pt.x = e.clientX;
   pt.y = e.clientY;

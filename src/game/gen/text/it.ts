@@ -1,5 +1,5 @@
 import type { GenText, G } from './types.js';
-import { BALLISTICS_TEXT, BLOOD_TEXT } from '../../forensicText.js';
+import { BALLISTICS_TEXT, BLOOD_TEXT, DEATH_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -31,6 +31,7 @@ const post = (s: string) =>
 export const it: GenText = {
   blood: BLOOD_TEXT.it,
   gun: BALLISTICS_TEXT.it,
+  death: DEATH_TEXT.it,
   time: hhmm,
   list,
   post,
@@ -481,6 +482,7 @@ export const it: GenText = {
     hint1: 'Quasi tutte le ore sono sulla bacheca; l’analista ha quelle dei messaggi e delle chiamate.',
     hint2: (first, last) => `Il primo fatto è «${first}» e l’ultimo è «${last}».`,
     clue: (n, tod) => `Cronologia verificata: alle ${tod}, ${n} sospettati non avevano un alibi dalle telecamere.`,
+    clueWindow: (n, from, to) => `Cronologia verificata: tra le ${from} e le ${to}, ${n} sospettati non avevano un alibi dalle telecamere.`,
     ev: {
       tod: (v) => `Muore ${v}`,
       found: (by) => `${cap(by)} dà l’allarme`,

@@ -1,5 +1,5 @@
 import type { GenText, G } from './types.js';
-import { BALLISTICS_TEXT, BLOOD_TEXT } from '../../forensicText.js';
+import { BALLISTICS_TEXT, BLOOD_TEXT, DEATH_TEXT } from '../../forensicText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -30,6 +30,7 @@ const CONTRACTIONS: [RegExp, string][] = [
 export const pt: GenText = {
   blood: BLOOD_TEXT.pt,
   gun: BALLISTICS_TEXT.pt,
+  death: DEATH_TEXT.pt,
   time: hm,
   list,
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')),
@@ -481,6 +482,7 @@ export const pt: GenText = {
     hint1: 'Quase todas as horas estão no quadro; as das mensagens e chamadas tem-nas o analista.',
     hint2: (first, last) => `O primeiro facto é «${first}» e o último, «${last}».`,
     clue: (n, tod) => `Cronologia verificada: às ${tod}, ${n} suspeitos não tinham álibi das câmaras.`,
+    clueWindow: (n, from, to) => `Cronologia verificada: entre as ${from} e as ${to}, ${n} suspeitos não tinham álibi das câmaras.`,
     ev: {
       tod: (v) => `Morre ${v}`,
       found: (by) => `${cap(by)} dá o alerta`,

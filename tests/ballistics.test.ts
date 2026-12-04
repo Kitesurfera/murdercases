@@ -219,7 +219,7 @@ describe('balística: distancia de disparo', () => {
 
 describe('balística en los casos generados (versión 3)', () => {
   it('los casos de disparo llevan distancia de disparo y trayectorias; los de versiones anteriores no cambian', () => {
-    expect(GEN_VERSION).toBe(3);
+    expect(GEN_VERSION).toBeGreaterThanOrEqual(3);
     let shots = 0;
     for (let seed = 1; seed <= 150; seed++)
       for (const difficulty of [1, 2, 3, 4] as const) {

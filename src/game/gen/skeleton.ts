@@ -1,4 +1,5 @@
-import type { GenParams } from '../types.js';
+import type { DeathTimeSpec, GenParams, SignKind } from '../types.js';
+import { COVERS, deathSpecFor, deathWindow } from '../deathtime.js';
 import { rng, type Rng } from '../rng.js';
 import {
   BLOOD_TYPES,
@@ -63,6 +64,9 @@ export interface Skeleton {
   hours: number;
   tod: number;
   todOptions: number[];
+  /** Versión 4 (Inspector y Leyenda): hora de la muerte por el método compuesto y su ventana (reloj). */
+  death?: DeathTimeSpec;
+  window?: { from: number; to: number };
   wound?: { side: Hand; front: boolean };
   heightRange: [number, number];
   codes: { caseNo: string; keyTag: string; sample: string };
@@ -124,6 +128,9 @@ function setMatch(r: Rng, dim: Dim, a: Attrs, k: Attrs, range: [number, number],
 }
 
 const round5 = (n: number) => Math.round(n / 5) * 5;
+
+/** Los casos generados con hora de la muerte por el método compuesto: versión 4, Inspector y Leyenda. */
+export const usesDeathTime = (p: GenParams) => (p.v ?? 1) >= 4 && p.difficulty >= 3;
 
 export function buildSkeleton(p: GenParams): Skeleton {
   const r = rng(p.seed);
@@ -231,7 +238,11 @@ export function buildSkeleton(p: GenParams): Skeleton {
   // ---- Tiempos ----
   const found = r.range(21 * 60 + 30, 23 * 60 + 20);
   const exam = round5(found + r.range(10, 25));
-  const hours = r.pick([1.5, 2, 2.5, 3, 3.5]);
+  let hours = r.pick([1.5, 2, 2.5, 3, 3.5]);
+  // Versión 4, Inspector y Leyenda: el cuerpo lleva más tiempo muerto y la hora sale del método compuesto
+  // (nomograma de Henssge y signos). Secuencia aleatoria propia: no cambia lo que generaban las versiones anteriores.
+  const r4 = usesDeathTime(p) ? rng(p.seed ^ 0x7d0d) : null;
+  if (r4) hours = round5(r4.range(180, 450)) / 60;
   const tod = exam - hours * 60;
   const todOptions = r.shuffle([tod, tod - 60, tod + 60, r.bool() ? tod + 30 : tod - 90]).sort((a, b) => a - b);
 
@@ -263,6 +274,32 @@ export function buildSkeleton(p: GenParams): Skeleton {
 
   const fakePlace = (killerS.place + 1 + r.int(3)) % 4;
 
+  // ---- Hora de la muerte (versión 4) ----
+  let death: DeathTimeSpec | undefined;
+  let window: { from: number; to: number } | undefined;
+  if (r4) {
+    const kinds: SignKind[] =
+      p.difficulty >= 4
+        ? r4.shuffle(['restiff', 'muscle', 'eyelid', 'pupil', 'cornea'] as SignKind[]).slice(0, 4).concat(['rigor', 'press'])
+        : ['rigor', 'livor', 'press', r4.pick(['muscle', 'cornea'] as SignKind[])];
+    const order: SignKind[] = ['rigor', 'restiff', 'livor', 'press', 'muscle', 'eyelid', 'pupil', 'cornea'];
+    death = deathSpecFor({
+      at: exam,
+      t: hours,
+      ambient: r4.range(12, 22),
+      weight: r4.range(52, 98),
+      cover: r4.pick(COVERS).id,
+      kinds: order.filter((k) => kinds.includes(k)),
+      calc: p.difficulty >= 4 ? 'manual' : 'auto',
+      coin: r4.bool(),
+    });
+    const w = deathWindow(death);
+    window = { from: w.from, to: w.to };
+    // Las coartadas tienen que cubrir toda la ventana, no solo la hora exacta.
+    for (const x of suspects)
+      if (x.seen?.kind === 'alibi') x.seen = { ...x.seen, from: round5(w.from - r4.range(10, 40)), to: round5(w.to + r4.range(10, 40)) };
+  }
+
   return {
     p,
     setting,
@@ -280,6 +317,7 @@ export function buildSkeleton(p: GenParams): Skeleton {
     hours,
     tod,
     todOptions,
+    ...(death ? { death, window } : {}),
     wound,
     heightRange,
     codes: uniqueCodes(r),

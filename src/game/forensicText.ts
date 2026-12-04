@@ -1,7 +1,8 @@
-// Textos comunes de las tareas periciales (manchas de sangre y balística) en los seis idiomas. Los usan los casos
+// Textos comunes de las tareas periciales (manchas de sangre, balística y hora de la muerte) en los seis idiomas. Los usan los casos
 // generados y los escritos a mano. Los casos escritos en español se traducen con diccionario: estos textos
 // se registran como diccionario compartido (registerShared) para no repetirlos en cada caso.
-import { POSTURES, type BloodSpec, type BloodTask, type DioramaSpec, type GunshotTask, type Lang, type RangeSpec, type TrajectorySpec, type TrajectoryTask } from './types.js';
+import { POSTURES, type BloodSpec, type BloodTask, type CoverId, type DeathTimeSpec, type DeathTimeTask, type DioramaSpec, type GunshotTask, type Lang, type RangeSpec, type TrajectorySpec, type TrajectoryTask } from './types.js';
+import { deathAnswer, deathOptionWindows, windowId, type Window } from './deathtime.js';
 import { bloodAnswer } from './blood.js';
 import { rangeAnswer, rangeOptionIds, trajectoryAnswer } from './ballistics.js';
 import { registerShared, textHash, type Dict } from './i18n.js';
@@ -397,6 +398,174 @@ export function gunshotTask(
     answer: rangeAnswer(p.range),
     hints: [T.hintSoot, T.hintChart],
     ...(p.caveat ? { caveat: p.caveat } : {}),
+    ...(p.requires ? { requires: p.requires } : {}),
+    reveals: p.reveals,
+  };
+}
+
+// ---------------------------------------------------------------- Hora de la muerte (fase 19)
+
+export interface DeathText {
+  lang: Lang;
+  title: string;
+  prompt: string;
+  /** Cómo estaba el cuerpo según la ropa y el aire (una frase por fila de la tabla de factores). */
+  scenes: Record<CoverId, string>;
+  hintFactor: string;
+  hintCross: string;
+  /** Pista que deja la tarea: la ventana de la muerte. */
+  clue: (from: string, to: string) => string;
+}
+
+export const DEATH_TEXT: Record<Lang, DeathText> = {
+  es: {
+    lang: 'es',
+    title: 'Hora de la muerte',
+    prompt:
+      'Calcula la hora de la muerte por el método compuesto: el nomograma de Henssge con la temperatura del cuerpo y los signos del cadáver. Cruza los intervalos: donde se solapan todos está la hora de la muerte.',
+    scenes: {
+      'naked-draught': 'Está casi sin ropa, solo con ropa interior, junto a una ventana abierta: corre el aire.',
+      'thin-draught': 'Lleva una camisa fina y un pantalón de verano (una o dos capas finas); la ventana estaba abierta y entraba corriente.',
+      naked: 'Está sin ropa (iba a darse una ducha), sobre el suelo seco, con la puerta y la ventana cerradas: aire quieto.',
+      thin: 'Lleva una camisa fina y un pantalón ligero (una o dos capas finas); puertas y ventanas cerradas: aire quieto.',
+      street: 'Lleva ropa de calle: camisa, jersey fino y pantalón (dos o tres capas); aire quieto.',
+      layers: 'Va bien abrigado: camiseta, camisa, chaleco y chaqueta (tres o cuatro capas); aire quieto.',
+      coat: 'Lleva puesto el abrigo sobre la ropa de calle; aire quieto.',
+    },
+    hintFactor: 'El factor corrector sale de la ropa y del aire: busca la fila de la tabla que describe cómo estaba el cuerpo y multiplica el peso por ese factor. Ese es el arco del nomograma.',
+    hintCross: 'Cada signo da un intervalo en horas. La hora de la muerte está donde se solapan todos con el del nomograma; réstalos de la hora de las medidas.',
+    clue: (from, to) => `Hora de la muerte (método compuesto): entre las ${from} y las ${to}.`,
+  },
+  en: {
+    lang: 'en',
+    title: 'Time of death',
+    prompt:
+      'Work out the time of death with the compound method: the Henssge nomogram with the body temperature, and the signs on the body. Cross the intervals: the time of death is where they all overlap.',
+    scenes: {
+      'naked-draught': 'The body is almost unclothed, in underwear only, next to an open window: there is a draught.',
+      'thin-draught': 'Wearing a thin shirt and summer trousers (one or two thin layers); the window was open and there was a draught.',
+      naked: 'Unclothed (about to take a shower), on a dry floor, door and window shut: still air.',
+      thin: 'Wearing a thin shirt and light trousers (one or two thin layers); doors and windows shut: still air.',
+      street: 'Wearing everyday clothes: shirt, thin jumper and trousers (two or three layers); still air.',
+      layers: 'Warmly dressed: vest, shirt, waistcoat and jacket (three or four layers); still air.',
+      coat: 'Wearing an overcoat over everyday clothes; still air.',
+    },
+    hintFactor: 'The corrective factor comes from the clothing and the air: find the row of the table that describes the body and multiply the weight by that factor. That is your arc on the nomogram.',
+    hintCross: 'Each sign gives an interval in hours. The time of death is where they all overlap with the nomogram’s; subtract them from the time of the measurements.',
+    clue: (from, to) => `Time of death (compound method): between ${from} and ${to}.`,
+  },
+  fr: {
+    lang: 'fr',
+    title: 'Heure du décès',
+    prompt:
+      'Calculez l’heure du décès par la méthode combinée : le nomogramme de Henssge avec la température du corps, et les signes du cadavre. Croisez les intervalles : l’heure du décès est là où ils se recoupent tous.',
+    scenes: {
+      'naked-draught': 'Le corps est presque dévêtu, en sous-vêtements, près d’une fenêtre ouverte : il y a un courant d’air.',
+      'thin-draught': 'Chemise fine et pantalon d’été (une ou deux couches fines) ; la fenêtre était ouverte, il y avait du courant.',
+      naked: 'Dévêtu (il allait se doucher), sur un sol sec, porte et fenêtre fermées : air immobile.',
+      thin: 'Chemise fine et pantalon léger (une ou deux couches fines) ; portes et fenêtres fermées : air immobile.',
+      street: 'Tenue de ville : chemise, pull fin et pantalon (deux ou trois couches) ; air immobile.',
+      layers: 'Chaudement vêtu : maillot, chemise, gilet et veste (trois ou quatre couches) ; air immobile.',
+      coat: 'Il porte son manteau par-dessus sa tenue de ville ; air immobile.',
+    },
+    hintFactor: 'Le facteur correctif dépend des vêtements et de l’air : trouvez la ligne du tableau qui décrit le corps et multipliez le poids par ce facteur. C’est votre arc sur le nomogramme.',
+    hintCross: 'Chaque signe donne un intervalle en heures. L’heure du décès est là où tous se recoupent avec celui du nomogramme ; soustrayez-les de l’heure des mesures.',
+    clue: (from, to) => `Heure du décès (méthode combinée) : entre ${from} et ${to}.`,
+  },
+  pt: {
+    lang: 'pt',
+    title: 'Hora da morte',
+    prompt:
+      'Calcula a hora da morte pelo método composto: o nomograma de Henssge com a temperatura do corpo e os sinais do cadáver. Cruza os intervalos: a hora da morte está onde todos se sobrepõem.',
+    scenes: {
+      'naked-draught': 'O corpo está quase sem roupa, só em roupa interior, junto a uma janela aberta: há corrente de ar.',
+      'thin-draught': 'Veste uma camisa fina e calças de verão (uma ou duas camadas finas); a janela estava aberta e entrava corrente.',
+      naked: 'Está sem roupa (ia tomar duche), sobre o chão seco, com a porta e a janela fechadas: ar parado.',
+      thin: 'Veste uma camisa fina e calças leves (uma ou duas camadas finas); portas e janelas fechadas: ar parado.',
+      street: 'Veste roupa de rua: camisa, camisola fina e calças (duas ou três camadas); ar parado.',
+      layers: 'Bem agasalhado: camisola interior, camisa, colete e casaco (três ou quatro camadas); ar parado.',
+      coat: 'Tem vestido o sobretudo por cima da roupa de rua; ar parado.',
+    },
+    hintFactor: 'O fator corretor depende da roupa e do ar: procura a linha da tabela que descreve o corpo e multiplica o peso por esse fator. Esse é o arco no nomograma.',
+    hintCross: 'Cada sinal dá um intervalo em horas. A hora da morte está onde todos se sobrepõem com o do nomograma; subtrai-os da hora das medições.',
+    clue: (from, to) => `Hora da morte (método composto): entre as ${from} e as ${to}.`,
+  },
+  it: {
+    lang: 'it',
+    title: 'Ora della morte',
+    prompt:
+      'Calcola l’ora della morte con il metodo composto: il nomogramma di Henssge con la temperatura del corpo e i segni del cadavere. Incrocia gli intervalli: l’ora della morte è dove si sovrappongono tutti.',
+    scenes: {
+      'naked-draught': 'Il corpo è quasi svestito, solo in biancheria, vicino a una finestra aperta: c’è corrente.',
+      'thin-draught': 'Indossa una camicia leggera e pantaloni estivi (uno o due strati sottili); la finestra era aperta e c’era corrente.',
+      naked: 'È svestito (stava per farsi una doccia), sul pavimento asciutto, porta e finestra chiuse: aria ferma.',
+      thin: 'Indossa una camicia leggera e pantaloni leggeri (uno o due strati sottili); porte e finestre chiuse: aria ferma.',
+      street: 'Abiti da tutti i giorni: camicia, maglione sottile e pantaloni (due o tre strati); aria ferma.',
+      layers: 'Ben coperto: canottiera, camicia, gilet e giacca (tre o quattro strati); aria ferma.',
+      coat: 'Indossa il cappotto sopra gli abiti da tutti i giorni; aria ferma.',
+    },
+    hintFactor: 'Il fattore correttivo dipende dai vestiti e dall’aria: cerca la riga della tabella che descrive il corpo e moltiplica il peso per quel fattore. Quello è l’arco sul nomogramma.',
+    hintCross: 'Ogni segno dà un intervallo in ore. L’ora della morte è dove tutti si sovrappongono con quello del nomogramma; sottraili dall’ora delle misure.',
+    clue: (from, to) => `Ora del decesso (metodo composto): tra le ${from} e le ${to}.`,
+  },
+  de: {
+    lang: 'de',
+    title: 'Todeszeit',
+    prompt:
+      'Bestimme die Todeszeit mit der Kombinationsmethode: das Henssge-Nomogramm mit der Körpertemperatur und die Zeichen an der Leiche. Kreuze die Intervalle: Die Todeszeit liegt dort, wo sich alle überschneiden.',
+    scenes: {
+      'naked-draught': 'Die Leiche ist fast unbekleidet, nur in Unterwäsche, neben einem offenen Fenster: Es zieht.',
+      'thin-draught': 'Trägt ein dünnes Hemd und eine Sommerhose (eine oder zwei dünne Lagen); das Fenster war offen, es zog.',
+      naked: 'Unbekleidet (wollte duschen), auf trockenem Boden, Tür und Fenster zu: ruhende Luft.',
+      thin: 'Trägt ein dünnes Hemd und eine leichte Hose (eine oder zwei dünne Lagen); Türen und Fenster zu: ruhende Luft.',
+      street: 'Straßenkleidung: Hemd, dünner Pullover und Hose (zwei oder drei Lagen); ruhende Luft.',
+      layers: 'Warm angezogen: Unterhemd, Hemd, Weste und Jackett (drei oder vier Lagen); ruhende Luft.',
+      coat: 'Trägt den Mantel über der Straßenkleidung; ruhende Luft.',
+    },
+    hintFactor: 'Der Korrekturfaktor hängt von Kleidung und Luft ab: Suche die Zeile der Tabelle, die die Leiche beschreibt, und multipliziere das Gewicht mit diesem Faktor. Das ist dein Bogen im Nomogramm.',
+    hintCross: 'Jedes Zeichen ergibt ein Intervall in Stunden. Die Todeszeit liegt dort, wo sich alle mit dem des Nomogramms überschneiden; zieh sie von der Uhrzeit der Messung ab.',
+    clue: (from, to) => `Todeszeit (Kombinationsmethode): zwischen ${from} und ${to} Uhr.`,
+  },
+};
+
+const DEATH_KEYS: (keyof Omit<DeathText, 'clue' | 'scenes'>)[] = ['title', 'prompt', 'hintFactor', 'hintCross'];
+for (const lang of Object.keys(DEATH_TEXT) as Lang[]) {
+  if (lang === 'es') continue;
+  const d: Dict = {};
+  for (const k of DEATH_KEYS) d[textHash(DEATH_TEXT.es[k])] = DEATH_TEXT[lang][k];
+  for (const c of Object.keys(DEATH_TEXT.es.scenes) as CoverId[]) d[textHash(DEATH_TEXT.es.scenes[c])] = DEATH_TEXT[lang].scenes[c];
+  registerShared(lang, d);
+}
+
+/** Hora del reloj en el formato de cada idioma (el mismo que los casos generados). */
+export function clockText(lang: Lang, min: number): string {
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60);
+  const mm = String(m % 60).padStart(2, '0');
+  return lang === 'fr' ? `${h} h ${mm}` : lang === 'pt' ? `${String(h).padStart(2, '0')}h${mm}` : `${String(h).padStart(2, '0')}:${mm}`;
+}
+
+/** Etiqueta de una ventana («17:15 – 19:15»). */
+export const windowLabel = (lang: Lang, w: Pick<Window, 'from' | 'to'>) => `${clockText(lang, w.from)} – ${clockText(lang, w.to)}`;
+
+/** Tarea de hora de la muerte (forense) con los textos comunes. `scene`: cómo estaba el cuerpo (si no, la frase de su fila). */
+export function deathTask(
+  lang: Lang | DeathText,
+  p: { id: string; death: DeathTimeSpec; scene?: string; title?: string; prompt?: string; requires?: string[]; reveals: string[]; icon?: string },
+): DeathTimeTask {
+  const T = typeof lang === 'string' ? DEATH_TEXT[lang] : lang;
+  return {
+    id: p.id,
+    role: 'forensic',
+    kind: 'deathtime',
+    icon: p.icon ?? '🌡️',
+    title: p.title ?? T.title,
+    prompt: p.prompt ?? T.prompt,
+    death: p.death,
+    scene: p.scene ?? T.scenes[p.death.cover],
+    options: deathOptionWindows(p.death).map((w) => ({ id: windowId(w), label: windowLabel(T.lang, w) })),
+    answer: deathAnswer(p.death),
+    hints: [T.hintFactor, T.hintCross],
     ...(p.requires ? { requires: p.requires } : {}),
     reveals: p.reveals,
   };

@@ -26,6 +26,10 @@ import {
   windowId,
 } from '../src/game/deathtime';
 import { rng } from '../src/game/rng';
+import { buildSkeleton, candidates, usesDeathTime } from '../src/game/gen/skeleton';
+import { generateCase } from '../src/game/gen';
+import { validateCase } from '../src/game/engine';
+import { LANGS } from '../src/game/types';
 
 describe('hora de la muerte: modelo de Henssge', () => {
   it('Q empieza en 1, baja con el tiempo y más despacio cuanto más pesa el cuerpo', () => {
@@ -133,5 +137,57 @@ describe('hora de la muerte: geometría del nomograma', () => {
       }
       expect(arcR(w)).toBeLessThan(NOMO.ring);
     }
+  });
+});
+
+describe('hora de la muerte en los casos generados (versión 4)', () => {
+  it('Inspector y Leyenda llevan la tarea, con la hora real dentro de la ventana y las coartadas cubriéndola entera', () => {
+    let n = 0;
+    for (let seed = 1; seed <= 120; seed++)
+      for (const difficulty of [3, 4] as const) {
+        const p = { seed, difficulty, minutes: 60, v: 4 };
+        const s = buildSkeleton(p);
+        expect(usesDeathTime(p)).toBe(true);
+        const w = s.window!;
+        expect(s.tod).toBeGreaterThanOrEqual(w.from - 3);
+        expect(s.tod).toBeLessThanOrEqual(w.to + 3);
+        expect(w.to).toBeLessThan(s.found);
+        for (const x of s.suspects) if (x.seen?.kind === 'alibi') expect(x.seen.from <= w.from && x.seen.to >= w.to).toBe(true);
+        expect(candidates(s).map((x) => x.id)).toEqual([s.suspects[s.culprit].id]);
+        for (const lang of LANGS) {
+          const c = generateCase(p, lang);
+          expect(validateCase(c)).toEqual([]);
+          const t = c.tasks.find((x) => x.id === 'g-tod');
+          expect(t?.kind).toBe('deathtime');
+          if (t?.kind !== 'deathtime') continue;
+          expect(t.role).toBe('forensic');
+          expect(t.death.calc).toBe(difficulty >= 4 ? 'manual' : 'auto');
+          expect(t.answer).toBe(windowId({ from: w.from, to: w.to }));
+          const clue = c.clues['c-tod'];
+          expect(clue.tod && clue.time === w.from && clue.until === w.to).toBe(true);
+          // La hora de la muerte no entra en la cronología: no se sabe exacta.
+          const order = c.tasks.find((x) => x.id === 'g-timeline');
+          expect(order?.requires).toContain('g-tod');
+        }
+        n++;
+      }
+    expect(n).toBe(240);
+  });
+
+  it('los casos fáciles y los de versiones anteriores no cambian', () => {
+    for (let seed = 1; seed <= 60; seed++)
+      for (const difficulty of [1, 2, 3, 4] as const) {
+        const v3 = generateCase({ seed, difficulty, minutes: 40, v: 3 }, 'es');
+        expect(v3.tasks.some((t) => t.kind === 'deathtime')).toBe(false);
+        if (difficulty <= 2) expect(generateCase({ seed, difficulty, minutes: 40, v: 4 }, 'es').tasks).toEqual(v3.tasks);
+        else {
+          // El resto del caso sale de la misma secuencia: mismos sospechosos, culpable y método.
+          const v4 = buildSkeleton({ seed, difficulty, minutes: 40, v: 4 });
+          const old = buildSkeleton({ seed, difficulty, minutes: 40, v: 3 });
+          expect(v4.culprit).toBe(old.culprit);
+          expect(v4.method).toBe(old.method);
+          expect(v4.suspects.map((x) => x.name)).toEqual(old.suspects.map((x) => x.name));
+        }
+      }
   });
 });
