@@ -58,6 +58,7 @@ try {
 
   // 1. La tele espera en la sala; la apertura se puede quitar y volver a poner.
   const tvCtx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'es-ES' });
+  await tvCtx.addInitScript(() => localStorage.setItem('mc:tv:paged', '0')); // Hace de tele: el tablón en una sola página (en un ordenador saldría por páginas).
   const tv = await tvCtx.newPage();
   tv.on('pageerror', (e) => errors.push(`tele: ${e.message}`));
   await tv.goto(`${BASE}/tv/${code}`);

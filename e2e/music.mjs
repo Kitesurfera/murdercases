@@ -39,6 +39,7 @@ const browser = await chromium.launch();
 const errors = [];
 try {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'es-ES' });
+  await ctx.addInitScript(() => localStorage.setItem('mc:tv:paged', '0')); // Hace de tele: el tablón en una sola página (en un ordenador saldría por páginas).
   const tv = await ctx.newPage();
   tv.on('pageerror', (e) => errors.push(e.message));
   const fetched = [];

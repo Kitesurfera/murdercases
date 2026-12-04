@@ -498,6 +498,7 @@ try {
   const ctxA = await browser.newContext(phone);
   const ctxB = await browser.newContext(phone);
   const ctxTv = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, locale: 'es-ES' });
+  await ctxTv.addInitScript(() => localStorage.setItem('mc:tv:paged', '0')); // Hace de tele: el tablón en una sola página (en un ordenador saldría por páginas).
   const A = await ctxA.newPage();
   const B = await ctxB.newPage();
   const TV = await ctxTv.newPage();

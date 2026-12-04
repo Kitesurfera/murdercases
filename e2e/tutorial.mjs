@@ -117,6 +117,7 @@ try {
 
   // La tele, en el tutorial, da consejos en la cinta de abajo.
   const tv = await (await browser.newContext({ viewport: { width: 1920, height: 1080 }, locale: 'es-ES' })).newPage();
+  await tv.addInitScript(() => localStorage.setItem('mc:tv:paged', '0')); // Hace de tele: el tablón en una sola página (en un ordenador saldría por páginas).
   await tv.goto(`${BASE}/tv/${code}`);
   await tv.locator('.tv-ticker.tip[data-tvtip="start"]').waitFor();
   assert((await tv.locator('.tv-ticker-tip').textContent()) === S.tut.tv.start, 'consejo de inicio en la tele');

@@ -11,6 +11,7 @@ import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { radioLine } from './Play';
 import { fitText, onFontsReady, type Stage } from '../lib/tvDevice';
 import { boardLayout, noteSize, roundedPath, stringRoute, type Pt } from '../lib/tvLayout';
+import { sagPath } from '../lib/tvPages';
 
 /** Páginas que pasan solas cada `ms`; vuelve a la primera cuando cambia `reset`. */
 export function useAutoPage(total: number, ms: number, reset: unknown): [number, number] {
@@ -46,11 +47,19 @@ interface Line {
   suspect: string;
 }
 
-export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: Stage }) {
+/**
+ * El corcho. En la tele, todas las pistas a la vez y los hilos por los pasillos entre notas. En el tablón por
+ * páginas (iPad, ordenador), solo las pistas de su página (`page`: desde y hasta, contando desde la más nueva),
+ * más grandes, y los hilos tendidos por encima de todo, de la chincheta a la ficha (`straight`).
+ */
+export function TvCork({ c, state, stage, page, straight }: { c: Case; state: RoomState; stage: Stage; page?: { from: number; to: number }; straight?: boolean }) {
   const { s } = useT();
   const scale = stage.k;
-  // Todas las pistas, de la más nueva a la más vieja, en una sola página.
-  const all = boardClues(c, state).slice().reverse();
+  // Las pistas, de la más nueva a la más vieja.
+  const every = boardClues(c, state).slice().reverse();
+  const all = page ? every.slice(page.from, page.to) : every;
+  // La última pista va en grande solo en la página donde está.
+  const latest = !page || page.from === 0;
   const n = all.length;
   // Con muchas pistas, las fichas de los sospechosos se tumban para dejar más sitio a las notas.
   const dense = n > 12;
@@ -70,7 +79,7 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
     const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     if (w > 0 && h > 0 && (Math.abs(w - area.w) > 2 || Math.abs(h - area.h) > 2)) setArea({ w, h });
   });
-  const lay = boardLayout(n, area);
+  const lay = boardLayout(n, area, latest);
 
   const [lines, setLines] = useState<Line[]>([]);
   const pinKey = JSON.stringify(pins);
@@ -104,8 +113,9 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
       const strip = el.querySelector<HTMLElement>('.tv-suspects');
       if (!grid || !strip) return setLines([]);
       const base = el.getBoundingClientRect();
-      const X = (v: number) => (v - base.left) / scale;
-      const Y = (v: number) => (v - base.top) / scale;
+      // El SVG va dentro del borde del corcho: se mide desde ahí, no desde fuera del marco.
+      const X = (v: number) => (v - base.left) / scale - el.clientLeft;
+      const Y = (v: number) => (v - base.top) / scale - el.clientTop;
       // Pasillos de la rejilla, a partir de sus columnas y filas ya calculadas (px sin escalar).
       const gb = grid.getBoundingClientRect();
       const cs = getComputedStyle(grid);
@@ -150,6 +160,10 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
         });
         const start = { x: X(a.left + a.width / 2), y: Y(a.top + a.height / 2) };
         const end = { x: X(z.left + z.width / 2), y: Y(z.bottom) - 4 };
+        if (straight) {
+          out.push({ d: sagPath(start, end), start, end, clue: b.clue.id, suspect: sid });
+          continue;
+        }
         const pts = stringRoute({ pin: start, card: end, row, channel, rowGaps, gutters, lane: out.length });
         out.push({ d: roundedPath(pts, 18), start, end, clue: b.clue.id, suspect: sid });
       }
@@ -163,10 +177,10 @@ export function TvCork({ c, state, stage }: { c: Case; state: RoomState; stage: 
       clearTimeout(t);
       off();
     };
-  }, [boardKey, pinKey, scale, stage.w, stage.h]);
+  }, [boardKey, pinKey, scale, stage.w, stage.h, straight]);
 
   return (
-    <div className={`tv-cork${dense ? ' dense' : ''}`} ref={root} data-notes={n}>
+    <div className={`tv-cork${dense ? ' dense' : ''}${straight ? ' straight' : ''}`} ref={root} data-notes={n}>
       <div className="tv-suspects">
         <div className="tv-suspect victim">
           <Mugshot person={c.victim} victim label={c.victim.name} size={dense ? 72 : 104} />

@@ -17,6 +17,8 @@ import { useLocal } from '../lib/storage';
 import { cardsUrl } from './CardSheet';
 import { TvHelp } from '../ui/TvHelp';
 import { TvCork, TvTeam, TvTeamNotes, TvTicker, TvTimeline, type TeamMode } from './TvBoard';
+import { TvPaged } from './TvPaged';
+import { usePagedBoard } from '../lib/tvPages';
 import { TvSpotlight } from './TvSpotlight';
 import { TvCast } from './TvCast';
 import { TvVote } from './TvVote';
@@ -90,6 +92,8 @@ export function Tv({ code }: { code: string }) {
 
   const stage = useStage();
   const [lite, setLite] = useTvLite();
+  // iPad u ordenador: el tablón por páginas (más grande, pasa solo y se desliza). En una tele, todo en una.
+  const [paged, setPaged] = usePagedBoard();
   const [help, setHelp] = useState(false);
   const idle = useIdle(4500);
   const fs = useIsFullscreen();
@@ -199,6 +203,9 @@ export function Tv({ code }: { code: string }) {
       <button className="tv-ctl" data-act="tv-music" data-tvnav aria-pressed={prefs.music} title={s.settings.musicHint} onClick={() => setAudioPrefs({ music: !prefs.music })}>
         {prefs.music ? '☑' : '☐'} 🎷 {s.settings.music}
       </button>
+      <button className="tv-ctl" data-act="tv-paged" data-tvnav aria-pressed={paged} title={s.tv.pagedHint} onClick={() => setPaged(!paged)}>
+        {paged ? '☑' : '☐'} 📑 {s.tv.paged}
+      </button>
 
       {isTablet() && (
         <button
@@ -304,7 +311,12 @@ export function Tv({ code }: { code: string }) {
             <TvCast key={`${cast.taskId}:${cast.by}:${cast.at}`} c={c} state={state} cast={cast} voice={voice} />
           </div>
         )}
-        {playing && !vote && !cast && (
+        {playing && !vote && !cast && paged && (
+          <div className="tv-play paged">
+            <TvPaged c={c} state={state} stage={stage} now={now} />
+          </div>
+        )}
+        {playing && !vote && !cast && !paged && (
           <div className="tv-play">
             <section className="tv-board" aria-label={s.play.board}>
               <TvCork c={c} state={state} stage={stage} />

@@ -337,6 +337,7 @@ try {
 
   // Pantalla compartida
   const tvCtx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, locale: 'es-ES' });
+  await tvCtx.addInitScript(() => localStorage.setItem('mc:tv:paged', '0')); // Hace de tele: el tablón en una sola página (en un ordenador saldría por páginas).
   const tv = await tvCtx.newPage();
   for (const [code, name] of [[lobby, 'tv-espera'], [mid, 'tv-juego'], [ended, 'tv-resultado']]) {
     await tv.goto(`${BASE}/tv/${code}`);

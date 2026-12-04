@@ -6943,6 +6943,143 @@ body.with-notes-fab::after {
   }
 }
 
+/* Tablón por páginas (iPad u ordenador): pestañas arriba, páginas que pasan solas y se deslizan. */
+.tv-staged .tv-play.paged {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 0 16px;
+}
+.tv-paged {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tv-tabs {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.tv-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px 24px;
+  font-family: var(--font-head);
+  font-size: 28px;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.tv-tab.on {
+  color: var(--tape-ink);
+  background: var(--tape);
+  border-color: var(--tape);
+}
+.tv-tab-count {
+  font-family: var(--font-mono);
+  font-size: 19px;
+  padding: 1px 10px;
+  background: #0000002e;
+  border-radius: 999px;
+}
+/* La barrita de la pestaña activa se llena hasta que la página pasa sola. */
+.tv-tab-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 5px;
+  background: #0000006b;
+  transform-origin: left;
+  animation: tab-timer linear forwards;
+}
+@keyframes tab-timer {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.tv-pages {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tv-pages-track {
+  height: 100%;
+  display: flex;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tv-pages-track.dragging {
+  transition: none;
+}
+.tv-page {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.tv-page > .tv-board,
+.tv-page > .tv-timeline {
+  flex: 1;
+  min-height: 0;
+}
+.tv-page-team {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.tv-screen.portrait .tv-page-team {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.tv-page-team > *,
+.tv-page-team-side {
+  min-height: 0;
+  overflow: hidden;
+}
+.tv-page-team > .tv-team {
+  align-self: start;
+  max-height: 100%;
+}
+.tv-page-team-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+/* Hilos por encima de todo, como en un corcho de verdad: más gruesos para verlos de lejos. */
+.tv-cork.straight .tv-strings path {
+  stroke-width: 5;
+  stroke-dasharray: none;
+  animation: none;
+}
+.tv-screen.lite .tv-pages-track,
+.tv-screen.lite .tv-tab-timer {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-pages-track {
+    transition: none;
+  }
+}
+
 /* Móvil: tender un hilo de la pista al sospechoso */
 .note-string {
   display: inline-flex;

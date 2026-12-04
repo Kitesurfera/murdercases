@@ -3,7 +3,7 @@
 // o el ratón. En una tele no hay con qué deslizar: allí sigue todo en una sola página.
 import { useState } from 'react';
 import type { Pt } from './tvLayout';
-import { isTvDevice } from './tvDevice';
+import { isSmartTv } from './tvDevice';
 
 export type TvPage = { kind: 'board'; index: number; from: number; to: number } | { kind: 'timeline' } | { kind: 'team' };
 
@@ -42,7 +42,8 @@ export function sagPath(a: Pt, b: Pt): string {
 
 const PAGED_KEY = 'mc:tv:paged';
 
-/** ¿Tablón por páginas en esta pantalla? Por defecto, sí en un iPad o un ordenador y no en una tele. */
+/** ¿Tablón por páginas en esta pantalla? Por defecto, sí en un iPad o un ordenador (aunque se haya dicho «Esta
+ *  pantalla es la tele»: con ratón o con el dedo se puede deslizar) y no en una Smart TV, donde no hay con qué. */
 export function pagedDefault(): boolean {
   try {
     const v = localStorage.getItem(PAGED_KEY);
@@ -50,7 +51,7 @@ export function pagedDefault(): boolean {
   } catch {
     /* sin almacenamiento */
   }
-  return !isTvDevice();
+  return !isSmartTv();
 }
 
 export function usePagedBoard(): [boolean, (v: boolean) => void] {

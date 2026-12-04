@@ -593,6 +593,9 @@ const es = {
     lastSolved: 'Hace {n} min: «{t}»',
     nothingYet: 'Aún no ha resuelto nada',
     allDone: 'Todo hecho',
+    paged: 'Tablón por páginas',
+    pagedHint: 'Páginas más grandes que pasan solas; también se deslizan con el dedo o el ratón.',
+    boardN: 'Tablón {n}',
   },
   screen: {
     title: '¿Para qué vas a usar este {device}?',
@@ -1676,6 +1679,9 @@ const en: Strings = {
     lastSolved: '{n} min ago: “{t}”',
     nothingYet: 'Nothing solved yet',
     allDone: 'All done',
+    paged: 'Board in pages',
+    pagedHint: 'Bigger pages that turn by themselves; you can also swipe them with a finger or the mouse.',
+    boardN: 'Board {n}',
   },
   screen: {
     title: 'What will you use this {device} for?',
@@ -2757,6 +2763,9 @@ const fr: Strings = {
     lastSolved: 'Il y a {n} min : « {t} »',
     nothingYet: 'Rien de résolu pour l’instant',
     allDone: 'Tout est fait',
+    paged: 'Tableau en pages',
+    pagedHint: 'Des pages plus grandes qui défilent seules ; on peut aussi les faire glisser du doigt ou à la souris.',
+    boardN: 'Tableau {n}',
   },
   screen: {
     title: 'À quoi va servir cet écran ?',
@@ -3838,6 +3847,9 @@ const pt: Strings = {
     lastSolved: 'Há {n} min: «{t}»',
     nothingYet: 'Ainda não resolveu nada',
     allDone: 'Tudo feito',
+    paged: 'Quadro em páginas',
+    pagedHint: 'Páginas maiores que passam sozinhas; também se deslizam com o dedo ou o rato.',
+    boardN: 'Quadro {n}',
   },
   screen: {
     title: 'Para que vais usar este {device}?',
@@ -4919,6 +4931,9 @@ const it: Strings = {
     lastSolved: '{n} min fa: «{t}»',
     nothingYet: 'Ancora niente di risolto',
     allDone: 'Tutto fatto',
+    paged: 'Bacheca a pagine',
+    pagedHint: 'Pagine più grandi che scorrono da sole; si possono anche far scorrere col dito o col mouse.',
+    boardN: 'Bacheca {n}',
   },
   screen: {
     title: 'A cosa ti serve questo {device}?',
@@ -6000,6 +6015,9 @@ const de: Strings = {
     lastSolved: 'Vor {n} Min.: „{t}“',
     nothingYet: 'Noch nichts gelöst',
     allDone: 'Alles erledigt',
+    paged: 'Pinnwand in Seiten',
+    pagedHint: 'Größere Seiten, die von selbst weiterblättern; man kann sie auch mit dem Finger oder der Maus wischen.',
+    boardN: 'Pinnwand {n}',
   },
   screen: {
     title: 'Wofür nutzt du dieses {device}?',

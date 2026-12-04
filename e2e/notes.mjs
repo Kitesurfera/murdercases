@@ -119,6 +119,7 @@ try {
 
   // 6. La tele enseña las notas del equipo
   const tv = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await tv.addInitScript(() => localStorage.setItem('mc:tv:paged', '0')); // Hace de tele: el tablón en una sola página (en un ordenador saldría por páginas).
   await tv.goto(`${BASE}/tv/${code}`);
   await tv.locator('.tv-team-notes li', { hasText: 'Ojo con la hora' }).waitFor();
   assert((await tv.locator('.notes-fab').count()) === 0, 'la tele no tiene botón de notas');

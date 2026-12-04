@@ -1,7 +1,8 @@
 // Tele 1: escenario 1920×1080 que cabe en cualquier pantalla (720p, 1080p, 4K) sin desplazarse, pista
 // nueva en grande, hilos que se tienden desde el móvil y aparecen en la tele, todas las pistas a la vez,
 // mando a distancia, ayuda para conectar, /tv con código, modo ligero para Smart TV, un iPad que pregunta
-// si es la pantalla del tablón o la de un jugador, y el panel «Quién hace qué».
+// si es la pantalla del tablón o la de un jugador, el panel «Quién hace qué» y, en un iPad o un ordenador,
+// el tablón por páginas (pestañas, pasan solas, se deslizan con el dedo o el ratón, hilos por encima).
 // Uso: arranca `npm run dev` y luego `npm run e2e:tv`.
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
@@ -41,7 +42,7 @@ for (const r of ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'arc
 /** El tablón: todas las pistas a la vez (sin páginas), sin notas montadas ni texto que se salga de su nota. */
 const boardCheck = (page) =>
   page.evaluate(() => {
-    const cork = document.querySelector('.tv-cork');
+    const cork = document.querySelector('.tv-page[aria-hidden="false"] .tv-cork') ?? document.querySelector('.tv-cork');
     const notes = [...cork.querySelectorAll('.tv-note')];
     const rects = notes.map((n) => n.getBoundingClientRect());
     let overlaps = 0;
@@ -55,7 +56,7 @@ const boardCheck = (page) =>
       const p = n.querySelector('p');
       return p.scrollHeight > p.clientHeight + 1 && !p.classList.contains('clamp');
     }).length;
-    const grid = document.querySelector('.tv-notes-grid');
+    const grid = cork.querySelector('.tv-notes-grid');
     return {
       n: Number(cork.dataset.notes),
       rendered: notes.length,
@@ -78,7 +79,8 @@ const stageCheck = (page) =>
     const b = stage.getBoundingClientRect();
     const out = [];
     for (const el of stage.querySelectorAll('*')) {
-      if (el.closest('.tv-strings, .siren, .tv-ticker-track, .tape')) continue;
+      // La tira de páginas se desplaza entera (recortada por su marco): cuenta lo de la página que se ve.
+      if (el.closest('.tv-strings, .siren, .tv-ticker-track, .tape, .tv-page[aria-hidden="true"]') || el.matches('.tv-pages-track')) continue;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       if ((r.left - b.left) / k < -2 || (r.top - b.top) / k < -2 || (r.right - b.left) / k > W + 2 || (r.bottom - b.top) / k > H + 2) out.push(String(el.className).split(' ')[0] || el.tagName);
@@ -98,6 +100,7 @@ const browser = await chromium.launch();
 try {
   // 1. La sala de espera cabe entera a 720p, 1080p y 4K, con el escenario a escala.
   const tvCtx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, locale: 'es-ES' });
+  await tvCtx.addInitScript(() => localStorage.setItem('mc:tv:paged', '0')); // Hace de tele: el tablón en una sola página (en un ordenador saldría por páginas).
   const tv = await tvCtx.newPage();
   const errors = [];
   tv.on('pageerror', (e) => errors.push(e.message));
@@ -279,6 +282,20 @@ try {
   await lap.goto(BASE);
   await lap.waitForURL(/\/tv$/);
   await lap.locator('.tv-enter').waitFor();
+  // Un ordenador que hace de tablón también va por páginas: se pasan con Av Pág / Re Pág o arrastrando con el ratón.
+  await lap.goto(`${BASE}/tv/${code}`);
+  await lap.locator('.tv-paged[data-page="1"] .tv-cork.straight .tv-note').first().waitFor();
+  await lap.keyboard.press('PageDown');
+  await lap.locator('.tv-paged[data-page="2"]').waitFor({ timeout: 3000 });
+  const lb = await lap.locator('.tv-pages').boundingBox();
+  await lap.mouse.move(lb.x + lb.width * 0.3, lb.y + lb.height / 2);
+  await lap.mouse.down();
+  await lap.mouse.move(lb.x + lb.width * 0.8, lb.y + lb.height / 2, { steps: 8 });
+  await lap.mouse.up();
+  await lap.locator('.tv-paged[data-page="1"]').waitFor({ timeout: 3000 });
+  await lap.waitForTimeout(800); // que acabe de deslizarse
+  const lr = await stageCheck(lap);
+  assert(lr.out.length === 0 && lr.scroll[0] <= 0 && lr.scroll[1] <= 0, `en el ordenador, la página cabe entera: ${lr.out.join(', ')}`);
   await laptop.close();
 
   // 8. Un iPad que abre el enlace de la sala pregunta para qué es. «Tablón»: hace de tele, de pie o tumbado.
@@ -290,21 +307,91 @@ try {
   assert((await ipad.locator('[data-screen-choice] h2').textContent()).includes('iPad'), 'la pregunta nombra el iPad');
   await ipad.locator('[data-screen="board"]').click();
   await ipad.waitForURL(`**/tv/${code}`);
-  await ipad.locator('.tv-screen.portrait .tv-cork .tv-note').first().waitFor();
+  // Un iPad que hace de tablón lo reparte en páginas más grandes, con pestañas, que pasan solas y se deslizan.
+  await ipad.locator('.tv-screen.portrait .tv-paged[data-page="1"] .tv-cork .tv-note').first().waitFor();
   await ipad.waitForTimeout(800);
+  const pages = Number(await ipad.locator('.tv-paged').getAttribute('data-pages'));
+  const boards = await ipad.locator('.tv-tab[data-page-tab^="board-"]').count();
+  assert(pages >= 3 && boards >= 2 && (await ipad.locator('.tv-tab').count()) === pages, `una pestaña por página (${boards} del tablón de ${pages})`);
   let r = await stageCheck(ipad);
   let b2 = await boardCheck(ipad);
-  assert(r.portrait && b2.rows >= b2.cols, `de pie, el tablón tiene al menos tantas filas como columnas (${b2.cols}×${b2.rows})`);
-  assert(b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `de pie, todas las pistas a la vez y sin montarse`);
-  assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `de pie cabe entero: ${r.out.join(', ')}`);
-  assert(await ipad.locator('.tv-strings').count(), 'los hilos también se dibujan en el iPad');
+  assert(r.portrait && b2.n <= 6 && b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `de pie, pocas pistas por página y sin montarse (${b2.rendered})`);
+  assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `de pie, la página cabe entera: ${r.out.join(', ')}`);
+  const pagedFont = b2.minFont;
+  // Pasa sola…
+  await ipad.locator('.tv-paged[data-page="2"]').waitFor({ timeout: 20000 });
+  // …y se desliza con el dedo (toques de verdad): a la izquierda, la siguiente; a la derecha, vuelve.
+  const touch = await ipadCtx.newCDPSession(ipad);
+  const swipe = async (x0, x1, y0, y1 = y0) => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+    for (let i = 1; i <= 10; i++) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + ((x1 - x0) * i) / 10, y: y0 + ((y1 - y0) * i) / 10 }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const vp = await ipad.locator('.tv-pages').boundingBox();
+  const [xl, xr, ym] = [vp.x + vp.width * 0.2, vp.x + vp.width * 0.8, vp.y + vp.height * 0.5];
+  await swipe(xr, xl, ym);
+  await ipad.locator('.tv-paged[data-page="3"]').waitFor({ timeout: 3000 });
+  await swipe(xl, xr, ym);
+  await ipad.locator('.tv-paged[data-page="2"]').waitFor({ timeout: 3000 });
+  await swipe(xl, xl + 30, ym, ym + 200); // casi en vertical: no pasa
+  await ipad.waitForTimeout(700);
+  assert((await ipad.locator('.tv-paged').getAttribute('data-page')) === '2', 'un gesto vertical no pasa la página');
+  // Las pestañas llevan a su página: la pista más antigua está en la última del tablón, con su hilo por encima
+  // de las notas, que sale justo de la chincheta.
+  await ipad.locator(`[data-page-tab="board-${boards}"]`).click();
+  const str = ipad.locator(`.tv-page[aria-hidden="false"] .tv-cork.straight .tv-strings [data-string="${many}>${sus}"]`);
+  await str.waitFor({ state: 'attached', timeout: 6000 });
+  await ipad.waitForTimeout(700);
+  const gap = await ipad.evaluate((id) => {
+    const page = document.querySelector('.tv-page[aria-hidden="false"]');
+    const c = (el) => {
+      const b = el.getBoundingClientRect();
+      return [b.left + b.width / 2, b.top + b.height / 2];
+    };
+    const [hx, hy] = c(page.querySelector(`[data-string^="${id}>"] .head`));
+    const [px, py] = c(page.querySelector(`[data-note="${id}"] .pin`));
+    return Math.hypot(hx - px, hy - py);
+  }, many);
+  assert(gap < 4, `el hilo sale de la chincheta (${gap.toFixed(1)} px)`);
+  assert((await str.locator('path').getAttribute('d')).includes('Q'), 'en el iPad el hilo va tendido, con su comba');
+  await ipad.locator('[data-page-tab="team"]').click();
+  await ipad.locator(`.tv-page[aria-hidden="false"] .tv-team li[data-player="${A}"]`).waitFor();
+  await ipad.waitForTimeout(800);
+  r = await stageCheck(ipad);
+  assert(r.out.length === 0, `la página del equipo cabe: ${r.out.join(', ')}`);
+  // Tumbado: algo más de pistas por página, y tampoco se monta nada.
+  await ipad.locator('[data-page-tab="board-1"]').click();
   await ipad.setViewportSize({ width: 1194, height: 834 });
+  await ipad.waitForTimeout(900);
+  r = await stageCheck(ipad);
+  b2 = await boardCheck(ipad);
+  assert(!r.portrait && b2.n <= 8 && b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `tumbado, por páginas y sin montarse (${b2.rendered})`);
+  assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `tumbado, la página cabe entera: ${r.out.join(', ')}`);
+  const pagedFontWide = b2.minFont;
+  // Se puede volver al tablón de una sola página (y se recuerda).
+  await ipad.mouse.move(300, 300);
+  await ipad.locator('[data-act="tv-paged"]').click();
+  await ipad.locator('.tv-paged').waitFor({ state: 'detached' });
+  await ipad.locator('.tv-cork .tv-note').first().waitFor();
   await ipad.waitForTimeout(800);
   r = await stageCheck(ipad);
   b2 = await boardCheck(ipad);
   assert(!r.portrait && b2.cols >= b2.rows, `tumbado, al menos tantas columnas como filas (${b2.cols}×${b2.rows})`);
   assert(b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `tumbado, todas las pistas a la vez y sin montarse`);
   assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `tumbado cabe entero: ${r.out.join(', ')}`);
+  assert(pagedFontWide > b2.minFont, `por páginas, las notas se leen más grandes (${pagedFontWide} > ${b2.minFont} px)`);
+  await ipad.setViewportSize({ width: 834, height: 1194 });
+  await ipad.waitForTimeout(800);
+  r = await stageCheck(ipad);
+  b2 = await boardCheck(ipad);
+  assert(r.portrait && b2.rows >= b2.cols, `de pie, el tablón tiene al menos tantas filas como columnas (${b2.cols}×${b2.rows})`);
+  assert(b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `de pie, todas las pistas a la vez y sin montarse`);
+  assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `de pie cabe entero: ${r.out.join(', ')}`);
+  assert(pagedFont > b2.minFont, `de pie, por páginas las notas se leen más grandes (${pagedFont} > ${b2.minFont} px)`);
+  assert(await ipad.locator('.tv-strings').count(), 'los hilos también se dibujan en el iPad');
+  await ipad.reload();
+  await ipad.locator('.tv-cork .tv-note').first().waitFor();
+  assert((await ipad.locator('.tv-paged').count()) === 0, 'se recuerda el tablón de una sola página');
   const ctlH = await ipad.evaluate(() => document.querySelector('[data-act="tv-help"]').getBoundingClientRect().height);
   assert(ctlH >= 44, `los botones se pueden tocar con el dedo en el iPad (${ctlH.toFixed(0)} px)`);
   // Se recuerda: volver a abrir el enlace lleva directo al tablón, sin preguntar.
@@ -346,7 +433,7 @@ try {
   await phone2.close();
 
   assert(errors.length === 0, `errores de página: ${errors.join(' | ')}`);
-  console.log(`OK: tele a 720p/1080p/4K sin desbordes, pista en grande (${px.toFixed(0)} px), hilo desde el móvil, ${board.n} pistas a la vez en ${board.cols}×${board.rows}, mando, /tv, modo ligero, música, la tele entra sin cuenta (o el portátil, si se le dice) e iPad (tablón de pie y tumbado, o jugador).`);
+  console.log(`OK: tele a 720p/1080p/4K sin desbordes, pista en grande (${px.toFixed(0)} px), hilo desde el móvil, ${board.n} pistas a la vez en ${board.cols}×${board.rows}, mando, /tv, modo ligero, música, la tele entra sin cuenta (o el portátil, si se le dice) e iPad y ordenador (tablón por páginas que pasan solas y se deslizan, hilos desde la chincheta, o una sola página; o jugador).`);
 } finally {
   await browser.close();
   await vite.close();
