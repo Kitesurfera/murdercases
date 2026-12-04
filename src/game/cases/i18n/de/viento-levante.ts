@@ -269,6 +269,15 @@ const dict: Dict = {
   "1myvr4v": "«… Ich habe die Uhr an die Boje gebunden, ja. Nach ihrer Nachricht musste ich allein sein. Ich bin zum Weinen ins Auto gegangen. Ich habe ihren Kite nicht angerührt!»",
   "1bf235g": "Zeigt Sergios GPS wirklich, dass er gesegelt ist?",
   "8gtjwj": "Nimm die 45 Minuten neben Boje 2.",
+  "oagvc4": "Das Foto von der Strandbar, das Sergio um 11:46 in die Gruppe schickte, entstand um 10:14, gleich nach Nereas Nachricht. Um 11:46 war er nicht in der Strandbar.",
+  "9s9z9o": "Marcos Foto im Zelt von Bianchi Kites entstand um 11:51, als er es schickte: Er war dort.",
+  "i5mkhf": "Fotos in der Gruppe des Cups",
+  "61e9wn": "Vom Schiedsrichterturm: Alle sind auf dem Wasser.",
+  "1uccrkb": "JURYTURM",
+  "u5usy": "Beim Kaffee in der Strandbar. Bei dem Wind trainiere ich nicht.",
+  "15oh23c": "STRANDBAR",
+  "1oic1rr": "Videocall mit Mailand aus unserem Zelt.",
+  "ev5ijv": "BIANCHI KITES",
 };
 
 export default dict;

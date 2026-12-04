@@ -51,7 +51,6 @@ const dict: Dict = {
   "1cy7re": "Unter UV-Licht hat das Kissen Speichel in der Mitte: Jemand hat es ihm aufs Gesicht gedrückt.",
   "3og4rc": "Dieters Notizbuch, entschlüsselt: «Der Stern ist die Lochzange eines Schaffners des Trenhotel. Ich weiß, wem sie gehört. In Wien sage ich es der Polizei».",
   "c27x9o": "Der Abdruck am Glashalter stammt von Irene Valls.",
-  "17zrwkv": "Dieter benutzte als PIN das Jahr seiner ersten Fahrkarte: 1966.",
   "1kmnmwn": "21:50 · Agnès an Dieter: «Erzählst du mir morgen die Sache mit dem Stern? Für das Buch. Ich zitiere dich, versprochen».",
   "sqmtoo": "22:40 · Dieter an Kommissar Huber von der Wiener Polizei: «Morgen um 7:30 Uhr auf dem Bahnsteig. Ich weiß, wer der Schaffner ist. Ich bringe Beweise mit».",
   "ma4619": "23:10 · Ferran an Dieter: «Wenn du in Wien erzählst, dass meine Fahrkarten Kopien sind, mache ich dich fertig. Das schwöre ich dir».",
@@ -161,10 +160,6 @@ const dict: Dict = {
   "x8qeap": "Die Verschiebung ist die Nummer von Dieters Abteil.",
   "1o3q6eb": "Verschiebe um 12 Buchstaben.",
   "cbsvs": "Dieters Handy",
-  "157af1a": "DIETERS HANDY · PIN",
-  "9hbkm4": "Vierstellige PIN. Dieter hat seine erste Fahrkarte nie vergessen.",
-  "18933p3": "Der Archivar hat Dieters Akte.",
-  "lskf75": "Es ist das Jahr, in dem er seine erste Fahrkarte geschenkt bekam.",
   "1hycbov": "Dieters Nachrichten",
   "hz0uib": "Nachrichten · 4. April",
   "1ewz98r": "Erzählst du mir morgen die Sache mit dem Stern? Für das Buch. Ich zitiere dich, versprochen.",
@@ -212,7 +207,6 @@ const dict: Dict = {
   "1v4ttae": "Wien–Salzburg, ein Geschenk seines Vaters, 1966",
   "11rqnrq": "Seine Sammlung",
   "1uvycod": "1.200 Schaffnerzangen aus ganz Europa",
-  "1od3mqm": "Notiz von Beatriz: «Dieter benutzt das Jahr seiner ersten Fahrkarte für alles. Für alles».",
   "tkfdes": "Dieters Katalog",
   "62efvz": "KATALOG BRANDL DER SCHAFFNERZANGEN · SEITE 47",
   "10ph1ty": "Jeder Schaffner hatte seine Zange, und jede Zange ihre Form: So wusste man, wer welche Fahrkarte gelocht hatte. Der fünfzackige Stern gehört einem Schaffner des Trenhotel Madrid–Paris, zwischen 1995 und 2013. Nicht identifiziert.",
@@ -248,6 +242,7 @@ const dict: Dict = {
   "7fkssd": "Gibt es einen physischen Beweis, dass Irene in Abteil 12 war?",
   "x9wzq1": "Nimm den Abdruck am Glashalter.",
   "1jc15ei": "DER STERN IST DIE LOCHZANGE EINES SCHAFFNERS DES TRENHOTEL. ICH WEISS, WEM SIE GEHOERT. IN WIEN SAGE ICH ES DER POLIZEI.",
+  "1wh98sx": "Samstag, 5. April",
 };
 
 export default dict;

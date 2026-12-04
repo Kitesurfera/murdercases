@@ -51,7 +51,6 @@ const dict: Dict = {
   "1cy7re": "Under UV light, the pillow has saliva in the middle: someone pressed it against his face.",
   "3og4rc": "Dieter’s notebook, deciphered: “The star is the punch of a Trenhotel conductor. I know whose it is. In Vienna I’ll tell the police.”",
   "c27x9o": "The print on the glass holder belongs to Irene Valls.",
-  "17zrwkv": "Dieter used the year of his first ticket as his PIN: 1966.",
   "1kmnmwn": "21:50 · Agnès to Dieter: “Will you tell me about the star tomorrow? For the book. I’ll credit you, I promise.”",
   "sqmtoo": "22:40 · Dieter to Inspector Huber of the Vienna police: “Tomorrow, at 7:30, on the platform. I know who the Conductor is. I’ll bring proof.”",
   "ma4619": "23:10 · Ferran to Dieter: “If you tell anyone in Vienna that my tickets are copies, I’ll ruin you. I swear.”",
@@ -161,10 +160,6 @@ const dict: Dict = {
   "x8qeap": "The shift is the number of Dieter’s compartment.",
   "1o3q6eb": "Shift by 12 letters.",
   "cbsvs": "Dieter’s phone",
-  "157af1a": "DIETER’S PHONE · PIN",
-  "9hbkm4": "4-digit PIN. Dieter never forgot his first ticket.",
-  "18933p3": "The archivist has Dieter’s file.",
-  "lskf75": "It’s the year he was given his first ticket.",
   "1hycbov": "Dieter’s messages",
   "hz0uib": "Messages · 4 April",
   "1ewz98r": "Will you tell me about the star tomorrow? For the book. I’ll credit you, I promise.",
@@ -212,7 +207,6 @@ const dict: Dict = {
   "1v4ttae": "Vienna–Salzburg, a present from his father in 1966",
   "11rqnrq": "His collection",
   "1uvycod": "1,200 conductors’ punches from all over Europe",
-  "1od3mqm": "Note from Beatriz: “Dieter uses the year of his first ticket for everything. Everything.”",
   "tkfdes": "Dieter’s catalogue",
   "62efvz": "BRANDL CATALOGUE OF CONDUCTORS’ PUNCHES · PAGE 47",
   "10ph1ty": "Each conductor had their own punch, and each punch its own shape: that’s how you knew who had punched each ticket. The five-pointed star belongs to a conductor on the Madrid–Paris Trenhotel, between 1995 and 2013. Unidentified.",
@@ -248,6 +242,7 @@ const dict: Dict = {
   "7fkssd": "Is there any physical evidence that Irene was in compartment 12?",
   "x9wzq1": "Use the print on the glass holder.",
   "1jc15ei": "THE STAR IS THE PUNCH OF A TRENHOTEL CONDUCTOR. I KNOW WHOSE IT IS. IN VIENNA I WILL TELL THE POLICE.",
+  "1wh98sx": "Saturday, April 5",
 };
 
 export default dict;

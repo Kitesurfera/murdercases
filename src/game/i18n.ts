@@ -106,6 +106,12 @@ const SKIP = new Set([
   'align',
   'ch',
   'used',
+  'decoys',
+  'owner',
+  'make',
+  'model',
+  'software',
+  'gps',
   // Hora de la muerte: fila de la tabla de ropa y estado de cada signo
   'cover',
   'state',

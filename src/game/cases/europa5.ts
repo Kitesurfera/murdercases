@@ -1,5 +1,6 @@
 import type { Case } from '../types.js';
 import { caesar, plainLetters } from '../engine.js';
+import { patternTask } from '../digitalText.js';
 
 /**
  * Campaña «Europa Express», capítulo 5: «Última parada» — Maestro, 90 min.
@@ -146,7 +147,6 @@ export function europa5(): Case {
         text: 'El cuaderno de Dieter, descifrado: «La estrella es la pinza de un revisor del Trenhotel. Sé de quién es. En Viena se lo diré a la policía».',
       },
       'c-print': { id: 'c-print', text: 'La huella del portavasos es de Irene Valls.' },
-      'c-pin': { id: 'c-pin', private: true, text: 'Dieter usaba de PIN el año de su primer billete: 1966.' },
       'c-agnes-msg': { id: 'c-agnes-msg', time: at(21, 50), text: '21:50 · Agnès a Dieter: «¿Me cuentas mañana lo de la estrella? Para el libro. Te citaré, prometido».' },
       'c-police-msg': {
         id: 'c-police-msg',
@@ -455,18 +455,18 @@ export function europa5(): Case {
         reveals: ['c-note'],
       },
       // ---------------- ANALISTA ----------------
-      {
+      // Móvil de Dieter: se desbloquea con un patrón; las manchas de grasa solo se ven con la luz casi de lado.
+      patternTask('es', {
         id: 'e5-a0',
-        role: 'analyst',
-        kind: 'code',
-        icon: '📱',
         title: 'Móvil de Dieter',
-        lock: 'MÓVIL DE DIETER · PIN',
-        prompt: 'PIN de 4 cifras. Dieter nunca olvidó su primer billete.',
-        answer: '1966',
-        hints: ['El archivista tiene la ficha de Dieter.', 'Es el año en que le regalaron su primer billete.'],
+        path: [8, 7, 2, 3, 6, 1],
+        decoys: ['swipe-up', 'shade'],
+        faint: true,
+        owner: n.dieter,
+        date: { y: 2025, m: 4, d: 5 },
+        at: at(3, 5),
         reveals: [],
-      },
+      }),
       {
         id: 'e5-a1',
         role: 'analyst',
@@ -578,7 +578,7 @@ export function europa5(): Case {
         kind: 'read',
         icon: '📇',
         title: 'Ficha de Dieter Brandl',
-        reveals: ['c-pin'],
+        reveals: [],
         doc: {
           style: 'file',
           title: 'FICHA · DIETER BRANDL',
@@ -591,7 +591,6 @@ export function europa5(): Case {
                 ['Su colección', '1.200 pinzas de revisor de toda Europa'],
               ],
             },
-            { t: 'note', text: 'Nota de Beatriz: «Dieter usa el año de su primer billete para todo. Para todo».' },
           ],
         },
       },

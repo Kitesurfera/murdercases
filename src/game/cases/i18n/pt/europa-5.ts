@@ -51,7 +51,6 @@ const dict: Dict = {
   "1cy7re": "À luz ultravioleta, a almofada tem saliva no centro: alguém lha apertou contra a cara.",
   "3og4rc": "O caderno do Dieter, decifrado: «A estrela é o alicate de um revisor do Trenhotel. Sei de quem é. Em Viena, vou dizê-lo à polícia».",
   "c27x9o": "A impressão digital do porta-copos é da Irene Valls.",
-  "17zrwkv": "O Dieter usava como PIN o ano do primeiro bilhete: 1966.",
   "1kmnmwn": "21:50 · A Agnès ao Dieter: «Contas-me amanhã a história da estrela? Para o livro. Cito-te, prometo».",
   "sqmtoo": "22:40 · O Dieter ao comissário Huber, da polícia de Viena: «Amanhã, às 7:30, no cais. Sei quem é o Revisor. Levo provas».",
   "ma4619": "23:10 · O Ferran ao Dieter: «Se contares em Viena que os meus bilhetes são cópias, afundo-te. Juro».",
@@ -161,10 +160,6 @@ const dict: Dict = {
   "x8qeap": "O deslocamento é o número do compartimento do Dieter.",
   "1o3q6eb": "Desloca 12 letras.",
   "cbsvs": "Telemóvel do Dieter",
-  "157af1a": "TELEMÓVEL DO DIETER · PIN",
-  "9hbkm4": "PIN de 4 algarismos. O Dieter nunca esqueceu o primeiro bilhete.",
-  "18933p3": "O arquivista tem a ficha do Dieter.",
-  "lskf75": "É o ano em que lhe ofereceram o primeiro bilhete.",
   "1hycbov": "Mensagens do Dieter",
   "hz0uib": "Mensagens · 4 de abril",
   "1ewz98r": "Contas-me amanhã a história da estrela? Para o livro. Cito-te, prometo.",
@@ -212,7 +207,6 @@ const dict: Dict = {
   "1v4ttae": "Viena–Salzburgo, oferta do pai em 1966",
   "11rqnrq": "A coleção",
   "1uvycod": "1200 alicates de revisor de toda a Europa",
-  "1od3mqm": "Nota da Beatriz: «O Dieter usa o ano do primeiro bilhete para tudo. Para tudo».",
   "tkfdes": "O catálogo do Dieter",
   "62efvz": "CATÁLOGO BRANDL DE ALICATES DE REVISOR · PÁGINA 47",
   "10ph1ty": "Cada revisor tinha o seu alicate, e cada alicate a sua forma: assim se sabia quem tinha picado cada bilhete. A estrela de cinco pontas pertence a um revisor do Trenhotel Madrid–Paris, entre 1995 e 2013. Por identificar.",
@@ -248,6 +242,7 @@ const dict: Dict = {
   "7fkssd": "Há alguma prova física de que a Irene esteve no compartimento 12?",
   "x9wzq1": "Usa a impressão do porta-copos.",
   "1jc15ei": "A ESTRELA E O ALICATE DE UM REVISOR DO TRENHOTEL. SEI DE QUEM E. EM VIENA, VOU DIZE-LO A POLICIA.",
+  "1wh98sx": "Sábado, 5 de abril",
 };
 
 export default dict;

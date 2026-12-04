@@ -269,6 +269,15 @@ const dict: Dict = {
   "1myvr4v": "« …J’ai attaché la montre à la bouée, oui. J’avais besoin d’être seul après son message. Je suis allé pleurer dans la voiture. Je n’ai pas touché à son aile ! »",
   "1bf235g": "Le GPS de Sergio montre-t-il vraiment qu’il naviguait ?",
   "8gtjwj": "Servez-vous des 45 minutes près de la bouée 2.",
+  "oagvc4": "La photo de la paillote que Sergio a envoyée au groupe à 11 h 46 a été prise à 10 h 14, juste après le message de Nerea. À 11 h 46, il n’était pas à la paillote.",
+  "9s9z9o": "La photo de Marco dans la tente de Bianchi Kites a été prise à 11 h 51, au moment de l’envoi : il y était.",
+  "i5mkhf": "Photos du groupe de la Coupe",
+  "61e9wn": "Depuis la tour des juges : tout le monde est à l’eau.",
+  "1uccrkb": "TOUR DES JUGES",
+  "u5usy": "Un café à la paillote. Avec ce vent, je ne m’entraîne pas.",
+  "15oh23c": "PAILLOTE",
+  "1oic1rr": "Visio avec Milan depuis notre tente.",
+  "ev5ijv": "BIANCHI KITES",
 };
 
 export default dict;

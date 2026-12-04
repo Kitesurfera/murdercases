@@ -51,7 +51,6 @@ const dict: Dict = {
   "1cy7re": "À la lumière ultraviolette, l’oreiller porte de la salive au centre : quelqu’un l’a pressé contre son visage.",
   "3og4rc": "Le carnet de Dieter, déchiffré : « L’étoile est la pince d’un contrôleur du Trenhotel. Je sais à qui elle est. À Vienne, je le dirai à la police. »",
   "c27x9o": "L’empreinte du porte-verre est celle d’Irene Valls.",
-  "17zrwkv": "Dieter utilisait comme code PIN l’année de son premier billet : 1966.",
   "1kmnmwn": "21 h 50 · Agnès à Dieter : « Tu me racontes demain l’histoire de l’étoile ? Pour le livre. Je te citerai, promis. »",
   "sqmtoo": "22 h 40 · Dieter au commissaire Huber, de la police de Vienne : « Demain, à 7 h 30, sur le quai. Je sais qui est le Contrôleur. J’apporte des preuves. »",
   "ma4619": "23 h 10 · Ferran à Dieter : « Si tu racontes à Vienne que mes billets sont des copies, je te coule. Je te le jure. »",
@@ -161,10 +160,6 @@ const dict: Dict = {
   "x8qeap": "Le décalage est le numéro du compartiment de Dieter.",
   "1o3q6eb": "Décalez de 12 lettres.",
   "cbsvs": "Téléphone de Dieter",
-  "157af1a": "TÉLÉPHONE DE DIETER · CODE PIN",
-  "9hbkm4": "Code PIN à 4 chiffres. Dieter n’a jamais oublié son premier billet.",
-  "18933p3": "L’archiviste a la fiche de Dieter.",
-  "lskf75": "C’est l’année où on lui a offert son premier billet.",
   "1hycbov": "Messages de Dieter",
   "hz0uib": "Messages · 4 avril",
   "1ewz98r": "Tu me racontes demain l’histoire de l’étoile ? Pour le livre. Je te citerai, promis.",
@@ -212,7 +207,6 @@ const dict: Dict = {
   "1v4ttae": "Vienne–Salzbourg, cadeau de son père en 1966",
   "11rqnrq": "Sa collection",
   "1uvycod": "1 200 pinces de contrôleur de toute l’Europe",
-  "1od3mqm": "Note de Beatriz : « Dieter utilise l’année de son premier billet pour tout. Pour tout. »",
   "tkfdes": "Le catalogue de Dieter",
   "62efvz": "CATALOGUE BRANDL DES PINCES DE CONTRÔLEUR · PAGE 47",
   "10ph1ty": "Chaque contrôleur avait sa pince, et chaque pince sa forme : c’est ainsi qu’on savait qui avait poinçonné chaque billet. L’étoile à cinq branches appartient à un contrôleur du Trenhotel Madrid–Paris, entre 1995 et 2013. Non identifié.",
@@ -248,6 +242,7 @@ const dict: Dict = {
   "7fkssd": "Y a-t-il une preuve matérielle qu’Irene était dans le compartiment 12 ?",
   "x9wzq1": "Utilisez l’empreinte du porte-verre.",
   "1jc15ei": "L’ETOILE EST LA PINCE D’UN CONTROLEUR DU TRENHOTEL. JE SAIS A QUI ELLE EST. A VIENNE, JE LE DIRAI A LA POLICE.",
+  "1wh98sx": "Samedi 5 avril",
 };
 
 export default dict;

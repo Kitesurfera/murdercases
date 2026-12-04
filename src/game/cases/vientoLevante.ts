@@ -1,10 +1,32 @@
-import type { Case } from '../types.js';
+import type { Case, ExifPhoto } from '../types.js';
+import { exifTask } from '../digitalText.js';
 
 /** «Viento de levante» — Experto, 60 min. Escrito en español; las traducciones están en cases/i18n. */
 export function vientoLevante(): Case {
   const n = { nerea: 'Nerea Lozano', sergio: 'Sergio Vidal', carla: 'Carla Mendoza', toni: 'Toni Ruiz', ines: 'Inés Navarro', marco: 'Marco Bianchi' };
   const h = (cm: number) => (cm / 100).toFixed(2).replace('.', ',');
   const hm = (hh: number, mm: number) => hh * 60 + mm;
+  // Fotos del grupo de la Copa en el móvil de Nerea (sábado 18 de julio, horario de verano: UTC+2). Todas en la playa de la Copa.
+  const photo = (owner: string, ownerName: string, sentAt: number, taken: number, claim: string, place: number, sign: string, make: string, model: string): ExifPhoto => ({
+    owner,
+    ownerName,
+    sentAt,
+    claim,
+    place,
+    sign,
+    taken,
+    offset: 120,
+    gpsUtc: taken - 120,
+    make,
+    model,
+    genuine: Math.abs(sentAt - taken) <= 10,
+  });
+  const photos = [
+    photo('s4', n.ines, hm(11, 38), hm(11, 37), 'Desde la torre de jueces: todo el mundo en el agua.', 1, 'TORRE DE JUECES', 'Samsung', 'SM-S921B'),
+    // Sergio la hizo a las 10:14, recién dejado por Nerea, y la mandó en pleno entrenamiento para que pareciera que estaba allí.
+    photo('s1', n.sergio, hm(11, 46), hm(10, 14), 'En el chiringuito con un café. Con este viento no entreno.', 2, 'CHIRINGUITO', 'Apple', 'iPhone 15'),
+    photo('s5', n.marco, hm(11, 52), hm(11, 51), 'Videollamada con Milán desde nuestra carpa.', 4, 'BIANCHI KITES', 'Google', 'Pixel 8'),
+  ];
 
   return {
     id: 'viento-levante',
@@ -154,6 +176,11 @@ export function vientoLevante(): Case {
         private: true,
         text: `Estaturas: Sergio ${h(186)} · Carla ${h(168)} · Toni ${h(175)} · Inés ${h(162)} · Marco ${h(178)} m.`,
       },
+      'c-photo-sergio': {
+        id: 'c-photo-sergio',
+        text: 'La foto del chiringuito que Sergio mandó al grupo a las 11:46 se hizo a las 10:14, justo después del mensaje de Nerea. A las 11:46 no estaba en el chiringuito.',
+      },
+      'c-photo-marco': { id: 'c-photo-marco', text: 'La foto de Marco en la carpa de Bianchi Kites se hizo a las 11:51, cuando la mandó: estaba allí.' },
       'c-ranking': { id: 'c-ranking', text: 'Ranking: Nerea, 1.ª; Carla, 2.ª. Si Nerea no termina la final, Carla es campeona.' },
       'c-policy': { id: 'c-policy', text: 'Póliza de vida de Nerea: 600.000 €. Beneficiario: Sergio Vidal.' },
       'c-contract': { id: 'c-contract', text: 'Nerea avisó a Bianchi Kites de que no renovaría el contrato y se iría con la competencia.' },
@@ -525,6 +552,15 @@ export function vientoLevante(): Case {
           ],
         },
       },
+      exifTask('es', {
+        id: 'vl-a4',
+        title: 'Fotos del grupo de la Copa',
+        date: { y: 2026, m: 7, d: 18 },
+        gps: [36.0656, -5.6876],
+        photos,
+        requires: ['vl-a2'],
+        reveals: ['c-photo-sergio', 'c-photo-marco'],
+      }),
       // ---------------- ARCHIVISTA ----------------
       {
         id: 'vl-r0',

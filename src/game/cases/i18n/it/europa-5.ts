@@ -51,7 +51,6 @@ const dict: Dict = {
   "1cy7re": "Alla luce ultravioletta, il cuscino ha tracce di saliva al centro: qualcuno gliel’ha premuto sulla faccia.",
   "3og4rc": "Il taccuino di Dieter, decifrato: «La stella è la pinza di un controllore del Trenhotel. So di chi è. A Vienna lo dirò alla polizia».",
   "c27x9o": "L’impronta sul portabicchiere è di Irene Valls.",
-  "17zrwkv": "Dieter usava come PIN l’anno del suo primo biglietto: 1966.",
   "1kmnmwn": "21:50 · Agnès a Dieter: «Domani mi racconti la storia della stella? Per il libro. Ti citerò, promesso».",
   "sqmtoo": "22:40 · Dieter al commissario Huber, della polizia di Vienna: «Domani, alle 7:30, sulla banchina. So chi è il Controllore. Porto le prove».",
   "ma4619": "23:10 · Ferran a Dieter: «Se a Vienna racconti che i miei biglietti sono copie, ti rovino. Te lo giuro».",
@@ -161,10 +160,6 @@ const dict: Dict = {
   "x8qeap": "Lo spostamento è il numero dello scompartimento di Dieter.",
   "1o3q6eb": "Sposta di 12 lettere.",
   "cbsvs": "Cellulare di Dieter",
-  "157af1a": "CELLULARE DI DIETER · PIN",
-  "9hbkm4": "PIN di 4 cifre. Dieter non ha mai dimenticato il suo primo biglietto.",
-  "18933p3": "L’archivista ha la scheda di Dieter.",
-  "lskf75": "È l’anno in cui gli regalarono il suo primo biglietto.",
   "1hycbov": "Messaggi di Dieter",
   "hz0uib": "Messaggi · 4 aprile",
   "1ewz98r": "Domani mi racconti la storia della stella? Per il libro. Ti citerò, promesso.",
@@ -212,7 +207,6 @@ const dict: Dict = {
   "1v4ttae": "Vienna–Salisburgo, regalo di suo padre nel 1966",
   "11rqnrq": "La sua collezione",
   "1uvycod": "1.200 pinze da controllore di tutta Europa",
-  "1od3mqm": "Appunto di Beatriz: «Dieter usa l’anno del suo primo biglietto per tutto. Per tutto».",
   "tkfdes": "Il catalogo di Dieter",
   "62efvz": "CATALOGO BRANDL DELLE PINZE DA CONTROLLORE · PAGINA 47",
   "10ph1ty": "Ogni controllore aveva la sua pinza, e ogni pinza la sua forma: così si sapeva chi aveva forato ogni biglietto. La stella a cinque punte appartiene a un controllore del Trenhotel Madrid–Parigi, tra il 1995 e il 2013. Non identificato.",
@@ -248,6 +242,7 @@ const dict: Dict = {
   "7fkssd": "C’è qualche prova materiale che Irene sia stata nello scompartimento 12?",
   "x9wzq1": "Usa l’impronta sul portabicchiere.",
   "1jc15ei": "LA STELLA E LA PINZA DI UN CONTROLLORE DEL TRENHOTEL. SO DI CHI E. A VIENNA LO DIRO ALLA POLIZIA.",
+  "1wh98sx": "Sabato 5 aprile",
 };
 
 export default dict;

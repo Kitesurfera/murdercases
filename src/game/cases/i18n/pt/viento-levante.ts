@@ -269,6 +269,15 @@ const dict: Dict = {
   "1myvr4v": "«…Prendi o relógio à boia, sim. Precisava de estar sozinho depois da mensagem dela. Fui chorar para o carro. Eu não toquei no papagaio dela!».",
   "1bf235g": "O GPS do Sergio diz mesmo que ele navegava?",
   "8gtjwj": "Usa os 45 minutos junto à boia 2.",
+  "oagvc4": "A foto do bar de praia que o Sergio mandou ao grupo às 11h46 foi tirada às 10h14, logo a seguir à mensagem da Nerea. Às 11h46 ele não estava no bar de praia.",
+  "9s9z9o": "A foto do Marco na tenda da Bianchi Kites foi tirada às 11h51, quando a mandou: estava lá.",
+  "i5mkhf": "Fotos do grupo da Taça",
+  "61e9wn": "Da torre dos juízes: está toda a gente na água.",
+  "1uccrkb": "TORRE DOS JUÍZES",
+  "u5usy": "A tomar um café no bar de praia. Com este vento não treino.",
+  "15oh23c": "BAR DE PRAIA",
+  "1oic1rr": "Videochamada com Milão a partir da nossa tenda.",
+  "ev5ijv": "BIANCHI KITES",
 };
 
 export default dict;
