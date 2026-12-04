@@ -3,6 +3,7 @@ import { deathAnswer, deathErrors, deathOptionIds } from './deathtime.js';
 import { digitalErrors } from './digital.js';
 import { insectAnswer, insectErrors, insectOptionIds } from './insects.js';
 import { toxAnswer, toxErrors, toxOptionIds } from './tox.js';
+import { shoeAnswer, shoeErrors, shoeOptionIds } from './shoe.js';
 import { documentErrors } from './documents.js';
 import { rangeAnswer, rangeOptionIds, shooterPostureFor, trajectoryAnswer, trajectoryLayout } from './ballistics.js';
 import {
@@ -110,6 +111,7 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'typewriter':
     case 'insects':
     case 'tox':
+    case 'shoe':
       return answer === task.answer;
   }
 }
@@ -225,6 +227,7 @@ export function solutionText(c: Case, task: Task): string {
     case 'typewriter':
     case 'insects':
     case 'tox':
+    case 'shoe':
       return task.options.find((o) => o.id === task.answer)?.label ?? '';
     case 'pattern':
       return task.smudge.path.map((d) => d + 1).join(' → ');
@@ -373,6 +376,11 @@ export function validateCase(c: Case): string[] {
       if (t.answer !== toxAnswer(t.tox)) errors.push(`${t.id} tox answer mismatch`);
       if (t.options.map((o) => o.id).join() !== toxOptionIds(t.tox).join()) errors.push(`${t.id} tox options mismatch`);
       for (const e of toxErrors(t.tox)) errors.push(`${t.id} tox: ${e}`);
+    }
+    if (t.kind === 'shoe') {
+      if (t.answer !== shoeAnswer(t.shoe)) errors.push(`${t.id} shoe answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== shoeOptionIds(t.shoe).join()) errors.push(`${t.id} shoe options mismatch`);
+      for (const e of shoeErrors(t.shoe)) errors.push(`${t.id} shoe: ${e}`);
     }
     if (t.kind === 'pattern' || t.kind === 'recover' || t.kind === 'exif') {
       for (const e of digitalErrors(t)) errors.push(`${t.id} ${t.kind}: ${e}`);

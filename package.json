@@ -32,7 +32,8 @@
     "e2e:documents": "node e2e/documents.mjs",
     "e2e:written": "node e2e/written.mjs",
     "e2e:insects": "node e2e/insects.mjs",
-    "e2e:tox": "node e2e/tox.mjs"
+    "e2e:tox": "node e2e/tox.mjs",
+    "e2e:shoe": "node e2e/shoe.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

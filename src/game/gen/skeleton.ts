@@ -1,4 +1,5 @@
-import type { CaseDate, DeathTimeSpec, FlySpecies, GenParams, InsectSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
+import type { CaseDate, DeathTimeSpec, FlySpecies, GenParams, InsectSpec, ShoeSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
+import { shoeSpecFor } from '../shoe.js';
 import { COVERS, deathSpecFor, deathWindow } from '../deathtime.js';
 import { caseDateFor, patternFor } from '../digital.js';
 import { blockDate, cumulative, insectErrors, SPECIES, specimensFor, stationTemps } from '../insects.js';
@@ -78,6 +79,8 @@ export interface Skeleton {
   hidden?: { days: number; date: CaseDate; found: number; exam: number; meal: number; pct: number; insects: InsectSpec };
   /** Versión 8: la víctima estaba sedada; la toxicología dice con qué y cuánto antes de morir. */
   tox?: ToxSpec;
+  /** Versión 8: la huella de calzado del culpable (cuando la talla es prueba): modelo, talla y estatura por el paso. */
+  shoe?: ShoeSpec;
   wound?: { side: Hand; front: boolean };
   heightRange: [number, number];
   codes: { caseNo: string; keyTag: string; sample: string };
@@ -151,6 +154,9 @@ export const usesInsects = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x1
 
 /** Versión 8: la víctima estaba sedada (toxicología, cualquier nivel). No en los envenenamientos. */
 export const usesTox = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x70c5).bool(0.3);
+
+/** Versión 8: huella de calzado del criminalista (cualquier nivel), cuando la talla es prueba. La app mide y calcula en Novato y Detective. */
+export const usesShoe = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x5f0e5).bool(0.4);
 
 /** Sustancia y semividas antes de la muerte: en los fáciles, entre hora y media y dos horas y media; en los difíciles, más. */
 const TOX_PLANS: Record<'easy' | 'hard', [ToxSubstance, number][]> = {
@@ -409,6 +415,12 @@ export function buildSkeleton(p: GenParams): Skeleton {
   // ---- Sedada (versión 8) ----
   const tox = usesTox(p) && method !== 'poison' ? toxFor(p) : undefined;
 
+  // ---- Huella de calzado (versión 8): solo si la talla es prueba (si no, la huella no diría nada útil) ----
+  const shoe =
+    usesShoe(p) && dims.includes('shoe')
+      ? shoeSpecFor(rng(p.seed ^ 0x5f0ea), { size: killer.shoe, height: killer.height, calc: p.difficulty >= 3 ? 'manual' : 'auto', seed: p.seed ^ 0x5f0 })
+      : undefined;
+
   // ---- Informática forense (versión 5), con su propia secuencia aleatoria ----
   let digital: Skeleton['digital'];
   if (usesDigital(p) && window) {
@@ -445,6 +457,7 @@ export function buildSkeleton(p: GenParams): Skeleton {
     ...(digital ? { digital } : {}),
     ...(hidden ? { hidden, ...(window ? { window } : {}) } : {}),
     ...(tox ? { tox } : {}),
+    ...(shoe ? { shoe } : {}),
     wound,
     heightRange,
     codes: uniqueCodes(r),

@@ -29,6 +29,7 @@ import { DOC_TEXT, dayMonth, handTime, printTask, signatureTask, typewriterTask,
 import { insectWhen, insectsTask, weekday } from '../insectText.js';
 import { toxDelta } from '../tox.js';
 import { toxClue, toxTask } from '../toxText.js';
+import { shoeClue, shoeTask } from '../shoeText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { FEMALE, MALE, SURNAMES, lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
@@ -424,7 +425,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     { id: 'weapon', emoji: WEAPON_EMOJI[s.method][s.weapon], label: T.methods[s.method].item(weaponName), clue: 'c-weapon' },
   ];
   add('c-weapon', T.methods[s.method].clue(weaponName));
-  if (s.dims.includes('shoe')) items.push({ id: 'shoe', emoji: '👞', label: T.items.shoe(s.killer.shoe), clue: add('c-shoe', T.clues.shoe(s.killer.shoe)) });
+  // La talla suele salir de un dato suelto en la escena; en la versión 8, de la tarea de huella de calzado (abajo).
+  if (s.dims.includes('shoe') && !s.shoe) items.push({ id: 'shoe', emoji: '👞', label: T.items.shoe(s.killer.shoe), clue: add('c-shoe', T.clues.shoe(s.killer.shoe)) });
   if (s.dims.includes('hair')) items.push({ id: 'hair', emoji: '🧵', label: T.items.hair(s.killer.hair), clue: add('c-hair', T.clues.hair(s.killer.hair)) });
   if (s.dims.includes('smoker')) items.push({ id: 'butt', emoji: '🚬', label: T.items.smoker, clue: add('c-smoker', T.clues.smoker) });
   if (s.dims.includes('blood')) items.push({ id: 'sample', emoji: '🩸', label: T.items.sample, clue: add('c-sample', T.clues.sample(s.codes.sample), true) });
@@ -458,6 +460,13 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     scene: { bg: meta.bg, props: meta.props, items: placed },
     reveals: items.filter((i) => i.clue).map((i) => i.clue!),
   });
+
+  // Versión 8: huella de calzado del criminalista. El modelo (catálogo), el desgaste y la estatura por el paso, y la
+  // talla por la longitud (la misma que el dato suelto que sustituye). Requiere el maletín abierto, como la escena.
+  if (s.shoe) {
+    const SH = T.shoe;
+    tasks.push(shoeTask(SH, { id: 'g-shoe', shoe: s.shoe, requires: ['g-locker'], reveals: [add('c-shoe', shoeClue(SH, s.shoe))] }));
+  }
 
   if (mods.has('prints')) {
     const killerPattern = prints.get(culprit.id)!;

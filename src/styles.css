@@ -5717,6 +5717,116 @@ body.with-notes-fab::after {
   max-height: 40vh;
 }
 
+/* ---------- Huellas de calzado (fase 25) ---------- */
+.shoe h4 {
+  margin: 6px 0 2px;
+  font-family: var(--font-head);
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+}
+.shoe-scene {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+.shoe-sole {
+  height: 150px;
+  width: auto;
+}
+.shoe-outline {
+  fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.shoe-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shoe-fill {
+  fill: color-mix(in srgb, var(--ink) 72%, transparent);
+}
+.shoe-sole.dirty .shoe-line {
+  stroke: color-mix(in srgb, var(--ink) 80%, transparent);
+}
+.shoe-sole.dirty .shoe-fill {
+  fill: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+.shoe-smudge circle {
+  fill: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.shoe-worn {
+  fill: color-mix(in srgb, #d8563c 60%, transparent);
+  stroke: #d8563c;
+  stroke-width: 1.5;
+}
+.shoe-ruler line {
+  stroke: var(--muted);
+  stroke-width: 1.4;
+}
+.shoe-catalog {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.shoe-catalog legend {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.shoe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+.shoe-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.shoe-card .shoe-sole {
+  height: 96px;
+}
+.shoe-card.picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.shoe-card:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+.shoe-name {
+  font-weight: 600;
+  font-size: 0.82rem;
+  text-align: center;
+}
+.shoe-trail {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+.shoe-mini .shoe-outline {
+  fill: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.shoe-cota line {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+.shoe-cota text {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* ---------- Balística: trayectorias (paredes, inclinómetro, láser, cristal) y distancia de disparo ---------- */
 .gun-wall-fig,
 .incl {

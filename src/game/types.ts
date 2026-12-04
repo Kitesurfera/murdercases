@@ -489,6 +489,50 @@ export interface ToxTask extends TaskBase {
   answer: string;
 }
 
+// ---------------------------------------------------------------- Huellas de calzado (fase 25)
+
+/** Tipo de dibujo de la suela: espiga, gofre, barras, tacos o panal. */
+export type SoleTread = 'chevron' | 'waffle' | 'bars' | 'lugs' | 'hex';
+/** Dónde se gasta más la suela (según cómo pisa). */
+export type ShoeWear = 'heel-out' | 'heel-in' | 'forefoot' | 'even';
+
+/** Un modelo del catálogo de suelas: marca, nombre, dibujo y variante (para distinguir los de la misma familia). */
+export interface ShoeModel {
+  id: string;
+  brand: string;
+  name: string;
+  tread: SoleTread;
+  variant: number;
+}
+
+/** Datos de la huella: el modelo, el catálogo que se enseña, la longitud (→ talla), el paso (→ estatura) y el desgaste. */
+export interface ShoeSpec {
+  seed: number;
+  /** El modelo que dejó la huella de la escena. */
+  model: string;
+  /** Catálogo que se enseña (incluye el bueno y uno de la misma familia). */
+  catalog: string[];
+  /** Longitud de la huella (cm): talla EU ≈ 1,5 × longitud − 2. */
+  printLen: number;
+  size: number;
+  /** Longitud del paso en el rastro (cm): estatura ≈ paso ÷ 0,43. */
+  step: number;
+  wear: ShoeWear;
+  /** 'auto': la app mide y calcula; 'manual': el jugador lee la regla y calcula la estatura. */
+  calc: 'auto' | 'manual';
+}
+
+/** Huellas de calzado (criminalista): modelo de la suela, desgaste, estatura por el paso y talla por la longitud. */
+export interface ShoeTask extends TaskBase {
+  kind: 'shoe';
+  prompt: string;
+  shoe: ShoeSpec;
+  question: string;
+  /** Tallas EU (ver shoeOptionIds); la buena es shoeAnswer. */
+  options: Option[];
+  answer: string;
+}
+
 // ---------------------------------------------------------------- Informática forense (fase 20)
 
 /** Día del caso (para las horas Unix y el horario de verano). */
@@ -662,6 +706,7 @@ export interface TypewriterTask extends TaskBase {
 }
 
 export type Task =
+  | ShoeTask
   | ToxTask
   | InsectsTask
   | SignatureTask

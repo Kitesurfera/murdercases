@@ -455,6 +455,25 @@ npm run e2e:tox
 
 Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que la parecida o lo de la ficha médica no valen como respuesta, que un cociente, una concentración, un nivel o unas semividas equivocados no dejan seguir, y que la pista dice la sustancia y cuánto antes de morir se la dieron.
 
+### Huellas de calzado (criminalista)
+
+Desde la fase 25, en algunos casos generados el asesino dejó una **huella de suela** marcada junto al cuerpo y un rastro que se aleja. El criminalista la trabaja como en el laboratorio (`src/screens/ShoeTask.tsx`):
+
+1. **Catálogo de suelas.** El dibujo de la suela (características de clase: espiga, gofre, barras, tacos o panal) señala la marca y el modelo. En el catálogo hay otro modelo de la **misma familia** casi idéntico (la trampa), así que hay que mirar los detalles.
+2. **Desgaste.** La suela se gasta por donde más se pisa (talón por fuera o por dentro, puntera, o pareja), y ese mismo desgaste aparece en el rastro: son de un solo zapato.
+3. **Zancada.** En el rastro, la longitud del paso es ~43 % de la estatura, así que se estima cuánto medía quien caminó (en una banda de 10 cm).
+4. **Talla.** La longitud de la huella da la talla EU (talla ≈ 1,5 × longitud − 2).
+
+En **Novato** y **Detective** la app estima la estatura por el paso; en **Inspector** y **Leyenda** se hace a mano. El catálogo, el desgaste y la talla se eligen tocando.
+
+La pista 👟 dice el modelo, la talla y la estatura aproximada por el paso. El modelo es puro (`src/game/shoe.ts`): catálogo de diez modelos en cinco familias de dibujo (dos por familia, para que siempre haya un parecido), talla por la longitud, estatura por el paso y bandas de 10 cm. Los textos están en los seis idiomas (`src/game/shoeText.ts`) y la tarea sirve también para los casos escritos. La talla es un dato que el caso ya seguía (el número de calzado del culpable), así que la huella **sustituye** el dato suelto de la escena por la tarea, sin cambiar la solución. `tests/shoe.test.ts` comprueba que la talla y la longitud se corresponden, que cada modelo tiene un solo parecido de su familia, que la huella sale del culpable (talla y paso) y que los casos con huella se validan en los seis idiomas. Va en la **versión 8 del generador**, todavía sin estrenar (como los insectos y la toxicología): los casos nuevos siguen saliendo con la versión 7 hasta la fase 29. Los casos de las versiones 1 a 7 salen igual que antes.
+
+```bash
+npm run e2e:shoe
+```
+
+Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que el modelo parecido no vale como respuesta, que un desgaste o una estatura equivocados no dejan seguir, y que la pista dice el modelo, la talla y la estatura por el paso.
+
 ### Las técnicas nuevas en los casos escritos
 
 Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
@@ -574,6 +593,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:tox` prueba la tarea de toxicología en tres casos generados v8 con la víctima sedada: Detective, Leyenda e Inspector en inglés (véase [Análisis toxicológico](#análisis-toxicológico-forense)).
 
+`npm run e2e:shoe` prueba la tarea de huella de calzado en tres casos generados v8 con huella: Detective, Leyenda e Inspector en inglés (véase [Huellas de calzado](#huellas-de-calzado-criminalista)).
+
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
@@ -680,6 +701,8 @@ src/game/insects.ts      Especies, fases, grados-hora acumulados, bloque de la p
 src/game/insectText.ts   Textos de la tarea de insectos en seis idiomas y la función que la monta
 src/game/tox.ts           Sustancias, cromatograma, recta de calibrado, semividas hacia atrás, opciones y errores
 src/game/toxText.ts       Textos de la tarea de toxicología en seis idiomas y la función que la monta
+src/game/shoe.ts          Catálogo de suelas, talla por la longitud, estatura por el paso, opciones y errores
+src/game/shoeText.ts      Textos de la tarea de huellas de calzado en seis idiomas y la función que la monta
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -773,3 +796,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 22 | Las técnicas nuevas en los casos escritos difíciles, seis idiomas | ✅ |
 | 23 | Insectos del cadáver: clave de la especie, fases con la lupa, grados-hora y temperaturas; el cuerpo escondido con el contenido gástrico (generador v8, sin estrenar) | ✅ |
 | 24 | Análisis toxicológico: cromatograma, recta de calibrado, umbrales y semividas; la víctima sedada (generador v8, sin estrenar) | ✅ |
+| 25 | Huellas de calzado: catálogo de suelas, desgaste, estatura por el paso y talla por la longitud (generador v8, sin estrenar) | ✅ |

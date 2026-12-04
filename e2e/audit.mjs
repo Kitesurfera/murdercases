@@ -10,6 +10,7 @@ import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
 import { solveInsects } from './insectSolver.mjs';
 import { solveTox } from './toxSolver.mjs';
+import { solveShoe } from './shoeSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -45,7 +46,8 @@ const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
 const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
 const INS = await vite.ssrLoadModule('/src/game/insects.ts');
 const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
-const { usesInsects, usesTox } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
+const SHOE = await vite.ssrLoadModule('/src/game/shoe.ts');
+const { usesInsects, usesTox, usesShoe } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const post = async (body) =>
@@ -162,6 +164,16 @@ try {
   const toxRoom = async () => {
     const code = await room(toxRef);
     for (const id of toxTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
+    return code;
+  };
+  // Huellas de calzado (fase 25): un caso Leyenda v8 con huella; a mano (estatura por el paso).
+  let shoeSeed = 4100;
+  while (!(usesShoe({ seed: shoeSeed, difficulty: 4, minutes: 90, v: 8 }) && buildCase({ id: `gen-${shoeSeed.toString(36)}`, gen: { seed: shoeSeed, difficulty: 4, minutes: 90, v: 8 } }, LANG).tasks.some((x) => x.kind === 'shoe'))) shoeSeed++;
+  const shoeRef = { id: `gen-${shoeSeed.toString(36)}`, gen: { seed: shoeSeed, difficulty: 4, minutes: 90, v: 8 } };
+  const shoeTask = buildCase(shoeRef, LANG).tasks.find((x) => x.kind === 'shoe');
+  const shoeRoom = async () => {
+    const code = await room(shoeRef);
+    for (const id of shoeTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
     return code;
   };
   const tutorialCase = buildCase(tutorial, LANG);
@@ -392,6 +404,15 @@ try {
     await page.locator('.role-chips .chip').nth(ROLES.indexOf(toxTask.role)).click();
     await page.locator(`.task-card.open[data-task="${toxTask.id}"]`).click();
     await solveTox(page, toxTask, TOX, { label: '20c-toxicologia', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20c-toxicologia', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
+
+    // Huellas de calzado (fase 25): catálogo, desgaste, estatura por el paso y talla, a mano
+    await page.goto(`${BASE}/room/${await shoeRoom()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(shoeTask.role)).click();
+    await page.locator(`.task-card.open[data-task="${shoeTask.id}"]`).click();
+    await solveShoe(page, shoeTask, SHOE, { label: '20d-calzado', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20d-calzado', 'resolutor', m) });
     await page.locator('.sheet .icon-btn').click();
 
     await page.goto(`${BASE}/room/${ended}`);

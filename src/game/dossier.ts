@@ -151,7 +151,7 @@ export const SPECIALTIES: { id: SpecialtyId; icon: string; kinds: TaskKind[] }[]
   { id: 'docs', icon: '🖋️', kinds: ['signature', 'uvdoc', 'printdots', 'typewriter'] },
   { id: 'interview', icon: '🎙️', kinds: ['interview', 'confront'] },
   { id: 'prints', icon: '🖐️', kinds: ['prints'] },
-  { id: 'scene', icon: '🔦', kinds: ['search', 'diorama'] },
+  { id: 'scene', icon: '🔦', kinds: ['search', 'diorama', 'shoe'] },
   { id: 'blood', icon: '🩸', kinds: ['blood'] },
   { id: 'ballistics', icon: '🎯', kinds: ['trajectory'] },
   { id: 'cctv', icon: '📹', kinds: ['frames'] },
@@ -332,7 +332,7 @@ export function buildDossier(recordsIn: PlayRecord[], badges: BadgeEntry[]): Dos
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const num = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo);
-const TASK_KINDS = new Set<string>(['read', 'code', 'choice', 'search', 'confront', 'order', 'match', 'body', 'prints', 'cipher', 'frames', 'interview', 'diorama', 'blood', 'trajectory', 'gunshot', 'deathtime', 'insects', 'tox', 'pattern', 'recover', 'exif', 'signature', 'uvdoc', 'printdots', 'typewriter']);
+const TASK_KINDS = new Set<string>(['read', 'code', 'choice', 'search', 'confront', 'order', 'match', 'body', 'prints', 'cipher', 'frames', 'interview', 'diorama', 'blood', 'trajectory', 'gunshot', 'deathtime', 'insects', 'tox', 'shoe', 'pattern', 'recover', 'exif', 'signature', 'uvdoc', 'printdots', 'typewriter']);
 
 /** Tipos de tarea que acepta el registro. Las fases nuevas añaden los suyos aquí. */
 export function addTaskKinds(...kinds: string[]) {

@@ -20,6 +20,7 @@ const TASK_POINTS: Record<Task['kind'], number> = {
   deathtime: 170,
   insects: 170,
   tox: 160,
+  shoe: 140,
   pattern: 110,
   recover: 160,
   exif: 150,
