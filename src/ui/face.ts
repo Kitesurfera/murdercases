@@ -79,6 +79,7 @@ const TONES: Partial<Record<Outfit, string[]>> = {
   guard: ['#141518'],
   photo: ['#4e5240', '#5a4634'],
   smock: ['#b9ad94', '#8e9a92'],
+  detective: ['#9c8460', '#7d6a4f', '#5e5546', '#3c3a36'],
 };
 const ACCENTS = ['#7a2630', '#24344f', '#5a4a1e', '#2f4a3a', '#5b2a4a'];
 const DRESSES = ['#4a1d2a', '#1b2a3f', '#2f3d2c', '#141518'];
@@ -111,7 +112,9 @@ export function faceOf(p: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>):
     age < 56
       ? [['bob', 3], ['long', 3], ['bun', 2], ['pixie', 1], ['waves', 3], ['curly', 1], ['afro', 1]]
       : [['bob', 3], ['bun', 3], ['pixie', 2], ['waves', 2]];
-  const hair = pickW(r, female ? women : men);
+  const picked = pickW(r, female ? women : men);
+  // Bajo el sombrero del expediente no cabe un moño ni un afro: asoman por encima de la copa.
+  const hair: HairStyle = outfit === 'detective' && (picked === 'bun' || picked === 'afro') ? (female ? 'waves' : 'crop') : picked;
 
   const beard: Beard = female
     ? 'none'

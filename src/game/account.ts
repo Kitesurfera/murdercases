@@ -1,5 +1,17 @@
 // Datos de progreso que se guardan en la cuenta (y en el navegador). Compartido por cliente y servidor.
+import { MAX_RECORDS, mergeRecords, sanitizeRecord, type PlayRecord } from './dossier.js';
 import { LANGS, type CaseRef, type Difficulty, type Lang, type RoleId } from './types.js';
+
+/** Ropa que se puede elegir para el retrato del expediente. */
+export const LOOK_OUTFITS = ['detective', 'suit', 'uniform', 'casual', 'press', 'doctor'] as const;
+export type LookOutfit = (typeof LOOK_OUTFITS)[number];
+
+/** El retrato del jugador en su expediente: cara (semilla), sexo del retrato y ropa. */
+export interface Look {
+  seed: number;
+  g: 'f' | 'm';
+  outfit: LookOutfit;
+}
 
 export interface Profile {
   playerId: string;
@@ -9,6 +21,8 @@ export interface Profile {
   sound: boolean;
   /** Votación antes de acusar que abre este jugador: secreta (sin valor) o en equipo. */
   voteMode?: 'secret' | 'team';
+  /** Retrato del expediente (sin valor: uno que sale del playerId). */
+  look?: Look;
 }
 
 export interface BadgeEntry {
@@ -44,6 +58,8 @@ export interface SyncData {
   badges: BadgeEntry[];
   assigned: AssignedCase[];
   lastRoom?: LastRoom;
+  /** Expediente: cada partida terminada, resuelta o no (las chapas antiguas no lo tienen). */
+  records?: PlayRecord[];
 }
 
 export interface AccountView {
@@ -66,11 +82,13 @@ export function mergeData(a: SyncData, b: SyncData): SyncData {
   const assigned = new Map<string, AssignedCase>();
   for (const x of [...a.assigned, ...b.assigned]) if (!assigned.has(x.ref.id)) assigned.set(x.ref.id, x);
   const lastRoom = !a.lastRoom ? b.lastRoom : !b.lastRoom ? a.lastRoom : b.lastRoom.at >= a.lastRoom.at ? b.lastRoom : a.lastRoom;
+  const records = mergeRecords(a.records, b.records);
   return {
     profile: b.profile.at >= a.profile.at ? b.profile : a.profile,
     badges: [...badges.values()].sort((x, y) => y.solvedAt - x.solvedAt),
     assigned: [...assigned.values()].sort((x, y) => y.createdAt - x.createdAt),
     ...(lastRoom ? { lastRoom } : {}),
+    ...(records.length ? { records } : {}),
   };
 }
 
@@ -87,6 +105,7 @@ export function sanitizeData(x: unknown): SyncData | null {
     vibrate: p.vibrate !== false,
     sound: p.sound !== false,
     voteMode: p.voteMode === 'team' ? ('team' as const) : ('secret' as const),
+    ...(sanitizeLook(p.look) ? { look: sanitizeLook(p.look)! } : {}),
     at: typeof p.at === 'number' ? p.at : 0,
   };
   const badges = (Array.isArray(x.badges) ? x.badges : [])
@@ -97,5 +116,12 @@ export function sanitizeData(x: unknown): SyncData | null {
     .slice(0, 300);
   const lr = x.lastRoom;
   const lastRoom = isObj(lr) && typeof lr.code === 'string' && /^[A-Z]{0,4}$/.test(lr.code) && typeof lr.at === 'number' ? { code: lr.code, at: lr.at } : undefined;
-  return { profile, badges, assigned, ...(lastRoom ? { lastRoom } : {}) };
+  const records = (Array.isArray(x.records) ? x.records : []).slice(0, MAX_RECORDS).map(sanitizeRecord).filter((r): r is PlayRecord => !!r);
+  return { profile, badges, assigned, ...(lastRoom ? { lastRoom } : {}), ...(records.length ? { records } : {}) };
+}
+
+export function sanitizeLook(x: unknown): Look | null {
+  if (!isObj(x) || typeof x.seed !== 'number' || !Number.isFinite(x.seed)) return null;
+  const outfit = (LOOK_OUTFITS as readonly string[]).includes(x.outfit as string) ? (x.outfit as LookOutfit) : 'detective';
+  return { seed: Math.abs(Math.round(x.seed)) % 100000, g: x.g === 'f' ? 'f' : 'm', outfit };
 }

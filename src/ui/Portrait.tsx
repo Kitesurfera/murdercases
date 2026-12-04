@@ -225,6 +225,26 @@ function Outfit({ f, sw, nw, uid }: { f: Face; sw: number; nw: number; uid: stri
           <circle cx={80.5} cy={103} r={2.2} fill="#0d0e10" />
         </>
       );
+    case 'detective':
+      // Gabardina con las solapas anchas y el cuello subido, sobre camisa y corbata (o jersey de cuello alto).
+      return (
+        <>
+          {f.female ? shirtV('#1c1d21', 92) : shirtV('#d8d2c4')}
+          {!f.female && collar('#e6e0d2')}
+          {!f.female && tie(f.accent)}
+          <g fill={t} stroke="#0008" strokeWidth={0.45}>
+            <path d={d`M${50 - nw - 1} 70.5 L${50 - nw - 6.4} 76 L${50 - nw - 10.5} 86 L${50 - 2} 97 L${50 - 7.5} 89 L${50 - nw - 3.4} 79.4 Z`} />
+            <path d={d`M${50 + nw + 1} 70.5 L${50 + nw + 6.4} 76 L${50 + nw + 10.5} 86 L${50 + 2} 97 L${50 + 7.5} 89 L${50 + nw + 3.4} 79.4 Z`} />
+          </g>
+          <g stroke="#0006" strokeWidth={0.5} fill="none">
+            <path d={d`M${50 - nw - 8.8} 84.6 L${50 - 6.4} 90`} />
+            <path d={d`M${50 + nw + 8.8} 84.6 L${50 + 6.4} 90`} />
+          </g>
+          {[-1, 1].map((k) => (
+            <circle key={k} cx={50 + k * 9.6} cy={101} r={1.1} fill="#2a2520" stroke="#0007" strokeWidth={0.3} />
+          ))}
+        </>
+      );
     case 'smock':
       return (
         <>
@@ -268,6 +288,18 @@ function Hat({ f }: { f: Face }) {
         <path d={d`M50 ${T - 1.6} l2 1 l-0.6 2.6 l-1.4 0.9 l-1.4 -0.9 l-0.6 -2.6 Z`} fill="#d6b25a" />
         <path d={d`M${50 - fw + 0.4} ${T + 7.2} Q50 ${T + 12.6} ${50 + fw - 0.4} ${T + 7.2} Q50 ${T + 9.2} ${50 - fw + 0.4} ${T + 7.2} Z`} fill="#08090b" />
         <path d={d`M${50 - 6} ${T + 9.4} Q50 ${T + 10.6} ${50 + 6} ${T + 9.4}`} stroke="#fff" strokeOpacity={0.25} strokeWidth={0.5} fill="none" />
+      </g>
+    );
+  if (f.outfit === 'detective')
+    // Sombrero de fieltro: copa estrecha con el pellizco arriba, cinta oscura y ala que baja por delante.
+    return (
+      <g>
+        <path d={d`M${50 - fw - 1.4} ${T + 7.6} L${50 - fw + 0.8} ${T - 4.6} Q${50 - fw + 1.6} ${T - 8.2} ${50 - 5.4} ${T - 7.8} Q50 ${T - 5.6} ${50 + 5.4} ${T - 7.8} Q${50 + fw - 1.6} ${T - 8.2} ${50 + fw - 0.8} ${T - 4.6} L${50 + fw + 1.4} ${T + 7.6} Z`} fill="#2b2826" />
+        <path d={d`M${50 - 4.6} ${T - 7.2} Q50 ${T - 3.4} ${50 + 4.6} ${T - 7.2}`} stroke="#000a" strokeWidth={0.8} fill="none" />
+        <path d={d`M${50 - fw + 2.6} ${T - 5.6} Q${50 - fw + 4} ${T - 1} ${50 - fw + 3.4} ${T + 3}`} stroke="#fff" strokeOpacity={0.08} strokeWidth={0.8} fill="none" />
+        <path d={d`M${50 - fw - 0.9} ${T + 3.6} L${50 + fw + 0.9} ${T + 3.6} L${50 + fw + 1.3} ${T + 7.2} L${50 - fw - 1.3} ${T + 7.2} Z`} fill="#0d0c0c" />
+        <path d={d`M${50 - fw - 10.5} ${T + 8.4} Q50 ${T + 3.8} ${50 + fw + 10.5} ${T + 8.4} Q${50 + fw + 5} ${T + 11.8} 50 ${T + 10.8} Q${50 - fw - 5} ${T + 11.8} ${50 - fw - 10.5} ${T + 8.4} Z`} fill="#1f1d1b" />
+        <path d={d`M${50 - fw - 9} ${T + 8.6} Q50 ${T + 5} ${50 + fw + 9} ${T + 8.6}`} stroke="#fff" strokeOpacity={0.1} strokeWidth={0.5} fill="none" />
       </g>
     );
   return null;

@@ -14,12 +14,12 @@ import { PLAYER_COLORS } from '../ui/Art';
 export const POSTER_W = 1080;
 export const POSTER_H = 1620;
 
-const HEAD = '"Bebas Neue", "Arial Narrow", sans-serif';
-const TYPE = '"Special Elite", "Courier New", monospace';
-const MONO = '"Courier Prime", "Courier New", monospace';
+export const HEAD = '"Bebas Neue", "Arial Narrow", sans-serif';
+export const TYPE = '"Special Elite", "Courier New", monospace';
+export const MONO = '"Courier Prime", "Courier New", monospace';
 
 /** El retrato de la ficha policial como SVG suelto (para dibujarlo en el lienzo). */
-function portraitSvg(p: Person, mood: 'calm' | 'nervous' | 'angry'): string {
+export function portraitSvg(p: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>, mood: 'calm' | 'nervous' | 'angry'): string {
   const div = document.createElement('div');
   const root = createRoot(div);
   flushSync(() =>
@@ -36,7 +36,7 @@ function portraitSvg(p: Person, mood: 'calm' | 'nervous' | 'angry'): string {
   return html;
 }
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => res(img);
@@ -46,7 +46,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /** Números pseudoaleatorios repetibles (la lluvia y el grano del cartel salen siempre iguales para una sala). */
-function rng(seed: string) {
+export function rng(seed: string) {
   let h = 2166136261;
   for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return () => {
@@ -57,7 +57,7 @@ function rng(seed: string) {
 }
 
 /** Texto en una caja: baja el tamaño hasta que cabe en `maxLines` renglones de `width`. */
-function fitLines(ctx: CanvasRenderingContext2D, text: string, family: string, size: number, min: number, width: number, maxLines: number) {
+export function fitLines(ctx: CanvasRenderingContext2D, text: string, family: string, size: number, min: number, width: number, maxLines: number) {
   for (let px = size; px >= min; px -= 2) {
     ctx.font = `${px}px ${family}`;
     const lines = wrap(ctx, text, width);
@@ -67,7 +67,7 @@ function fitLines(ctx: CanvasRenderingContext2D, text: string, family: string, s
   return { px: min, lines: wrap(ctx, text, width).slice(0, maxLines) };
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
   const out: string[] = [];
   let line = '';
   for (const w of text.split(/\s+/)) {
@@ -82,7 +82,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
 }
 
 /** Letras espaciadas a mano (no todos los navegadores tienen `letterSpacing` en el lienzo). */
-function spaced(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, gap: number) {
+export function spaced(ctx: CanvasRenderingContext2D, text: string, cx: number, y: number, gap: number) {
   const chars = [...text];
   const w = chars.reduce((a, ch) => a + ctx.measureText(ch).width, 0) + gap * (chars.length - 1);
   let x = cx - w / 2;

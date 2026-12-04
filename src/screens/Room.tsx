@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildCase } from '../game/catalog';
+import { recordFrom } from '../game/dossier';
 import { similarParams } from '../game/gen';
 import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState, type ScoreBreakdown } from '../game/types';
 import { campaignText, formatDuration, useT } from '../i18n';
@@ -438,7 +439,11 @@ export function useRewards(state: RoomState, c: Case, withBadge: boolean) {
   }, [state.code, state.caseRef.id, c.difficulty, c.minutes]);
 
   useEffect(() => {
-    if (state.phase !== 'ended' || !state.result?.solved) return;
+    if (state.phase !== 'ended' || !state.result) return;
+    // Expediente: la partida cuenta, resuelta o no.
+    const rec = withBadge ? recordFrom(state, c, profile.playerId) : null;
+    if (rec) local.addRecord(rec);
+    if (!state.result.solved) return;
     const me = state.players.find((p) => p.id === profile.playerId);
     if (withBadge && me) {
       local.addBadge({

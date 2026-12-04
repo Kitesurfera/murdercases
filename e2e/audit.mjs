@@ -140,6 +140,11 @@ try {
             profile: { playerId: id, name: 'Ana', lang, vibrate: true },
             badges: [{ room: 'ABCD', caseRef: { id: 'ascensor-7' }, difficulty: 1, minutes: 25, stars: 3, timeMs: 900000, hints: 1, mistakes: 0, roles: ['inspector'], team: ['Ana', 'Bea'], solvedAt: Date.now(), score: 2400 }],
             assigned: [],
+            // Expediente: una partida resuelta con tareas y otra perdida (caso pendiente con «Reintentar»).
+            records: [
+              { room: 'EFGH', caseRef: { id: 'ultimo-brindis' }, difficulty: 1, minutes: 30, solved: true, stars: 2, timeMs: 1500000, score: 1900, hints: 0, mistakes: 1, roles: ['forensic'], tasks: { body: 2, blood: 1 }, perRole: { forensic: { t: 3, e: 1, h: 0 } }, awards: ['mvp'], at: Date.now() - 7200000 },
+              { room: 'IJKL', caseRef: { id: 'sala-12' }, difficulty: 2, minutes: 35, solved: false, stars: 0, timeMs: 2100000, hints: 2, mistakes: 3, roles: ['csi'], tasks: { search: 1 }, perRole: { csi: { t: 1, e: 3, h: 2 } }, awards: [], at: Date.now() - 3600000 },
+            ],
           }),
         );
     }, [ME, LANG]);
@@ -168,7 +173,12 @@ try {
     await page.locator('.campaign .dossier summary').first().click();
     await check(page, vp, '01c-campana-abierta');
     await page.goto(`${BASE}/?tab=achievements`);
+    await page.locator('[data-dossier]').waitFor();
     await check(page, vp, '02-logros');
+    await page.locator('[data-act="dossier"]').click();
+    await page.locator('.sheet [data-dossier-sheet]').waitFor();
+    await check(page, vp, '02b-expediente');
+    await page.locator('.sheet .icon-btn').click();
     await page.goto(`${BASE}/?tab=settings`);
     await check(page, vp, '03-ajustes');
     await page.goto(BASE);

@@ -396,7 +396,9 @@ export type Outfit =
   | 'press'
   | 'guard'
   | 'photo'
-  | 'smock';
+  | 'smock'
+  /** Gabardina y sombrero: el retrato del jugador en su expediente. */
+  | 'detective';
 
 export interface Person {
   id: string;

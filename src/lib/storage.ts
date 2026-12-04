@@ -1,6 +1,7 @@
 // Perfil, chapas y casos asignados: viven en este dispositivo (localStorage).
 import { useSyncExternalStore } from 'react';
 import type { AssignedCase, BadgeEntry, LastRoom, Profile, SyncData } from '../game/account';
+import { mergeRecords, recordKey, type PlayRecord } from '../game/dossier';
 import { LANGS, type Lang } from '../game/types';
 import { migrateKey } from './keys';
 
@@ -13,6 +14,8 @@ export interface LocalData {
   badges: BadgeEntry[];
   assigned: AssignedCase[];
   lastRoom?: LastRoom;
+  /** Expediente: las partidas terminadas, resueltas o no. */
+  records: PlayRecord[];
 }
 
 const KEY = 'murdercase:v1';
@@ -29,7 +32,7 @@ function detectLang(): Lang {
 }
 
 function fresh(): LocalData {
-  return { profile: { playerId: randomId(), name: '', lang: detectLang(), vibrate: true, sound: true }, profileAt: 0, badges: [], assigned: [] };
+  return { profile: { playerId: randomId(), name: '', lang: detectLang(), vibrate: true, sound: true }, profileAt: 0, badges: [], assigned: [], records: [] };
 }
 
 function load(): LocalData {
@@ -45,6 +48,7 @@ function load(): LocalData {
       badges: Array.isArray(d.badges) ? d.badges : [],
       assigned: Array.isArray(d.assigned) ? d.assigned : [],
       lastRoom: d.lastRoom,
+      records: Array.isArray(d.records) ? d.records : [],
     };
   } catch {
     return fresh();
@@ -82,6 +86,13 @@ export const local = {
     save();
     return true;
   },
+  /** Guarda la partida en el expediente (una vez por sala y caso). */
+  addRecord(r: PlayRecord): boolean {
+    if (data.records.some((x) => recordKey(x) === recordKey(r))) return false;
+    data = { ...data, records: mergeRecords([r], data.records) };
+    save();
+    return true;
+  },
   addAssigned(a: AssignedCase): boolean {
     if (data.assigned.some((x) => x.ref.id === a.ref.id)) return false;
     data = { ...data, assigned: [a, ...data.assigned] };
@@ -109,7 +120,13 @@ export const local = {
   /** Lo que se sincroniza con la cuenta. */
   syncData(): SyncData {
     const { playerId: _id, ...profile } = data.profile;
-    return { profile: { ...profile, at: data.profileAt }, badges: data.badges, assigned: data.assigned, ...(data.lastRoom ? { lastRoom: data.lastRoom } : {}) };
+    return {
+      profile: { ...profile, at: data.profileAt },
+      badges: data.badges,
+      assigned: data.assigned,
+      ...(data.lastRoom ? { lastRoom: data.lastRoom } : {}),
+      ...(data.records.length ? { records: data.records } : {}),
+    };
   },
   /** Aplica el progreso de la cuenta (ya fusionado) y el playerId de la cuenta. */
   applyAccount(playerId: string, d: SyncData) {
@@ -120,6 +137,7 @@ export const local = {
       badges: d.badges,
       assigned: d.assigned,
       ...(d.lastRoom ? { lastRoom: d.lastRoom } : {}),
+      records: d.records ?? [],
     };
     if (JSON.stringify(next) === JSON.stringify(data)) return;
     data = next;
@@ -130,11 +148,3 @@ export const local = {
 export function useLocal(): LocalData {
   return useSyncExternalStore(local.subscribe, local.get, local.get);
 }
-
-export function rankIndex(solved: number): number {
-  const thresholds = [0, 1, 3, 6, 10, 20];
-  let r = 0;
-  thresholds.forEach((t, i) => solved >= t && (r = i));
-  return r;
-}
-export const RANK_THRESHOLDS = [0, 1, 3, 6, 10, 20];

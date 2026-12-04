@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 17 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística y manchas de sangre, y música y efectos grabados con instrumentos de verdad. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 18 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística y manchas de sangre, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -26,7 +26,8 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 8. **Puntuación**: puntos por tareas (menos errores y ayudas), acusación, bonus de tiempo y multiplicador de dificultad, con desglose por rol y distinciones (🥇 Placa de oro, 💎 Impecable, 🦅 Ojo de halcón, ⚡ Relámpago, 🎯 A la primera).
 9. **Minijuegos**: los casos generados incluyen siempre autopsia y entrevistas, y además uno de estos módulos por nivel de dificultad: huellas, nota cifrada, cámara y registro de llamadas (Leyenda los trae todos).
 10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros** y la central asigna **un caso nuevo de dificultad y duración parecidas**. Es un caso generado: el mismo para todo el equipo.
-11. Los casos resueltos salen de la lista y pasan al **🗄️ Archivo** que hay al final de **Casos** (plegado, con las estrellas y el sello ✔ de cada uno), así que la lista solo enseña lo que queda por resolver. Desde el archivo se puede abrir cualquiera para volver a jugarlo.
+11. **Expediente del detective** (en **Logros**): cada partida terminada, resuelta o no, entra en tu expediente. Ver más abajo.
+12. Los casos resueltos salen de la lista y pasan al **🗄️ Archivo** que hay al final de **Casos** (plegado, con las estrellas y el sello ✔ de cada uno), así que la lista solo enseña lo que queda por resolver. Desde el archivo se puede abrir cualquiera para volver a jugarlo.
 
 Idiomas: español, inglés, francés, portugués, italiano y alemán (en **Ajustes**). Todo está traducido: la interfaz, los casos generados y los trece casos escritos a mano.
 
@@ -78,6 +79,21 @@ Un botón redondo **📝** está en todas las pantallas de la partida (no en la 
 - **Mías**: un bloc de papel rayado para apuntar PINs, horas o sospechas. Solo lo ves tú y se guarda en el móvil, uno general y otro para cada sala; sobrevive a recargar.
 - **Equipo** (dentro de una sala): notas que ve todo el mundo en la sala, con el nombre y el color de quien las escribe. Cada cual borra las suyas. Cuando un compañero comparte algo, el botón muestra un globo con las nuevas. La pantalla compartida enseña las últimas.
 - El botón **se arrastra** arriba o abajo si tapa algo, y recuerda dónde lo dejaste.
+
+### Expediente del detective
+
+En **Logros**, arriba del todo, está tu ficha: retrato, rango, experiencia y lo que te falta para el siguiente rango. **Abrir el expediente** enseña el resto.
+
+- **Rango por experiencia.** Nueve rangos, de *Cadete* a *Leyenda*. Cada caso resuelto da experiencia según su dificultad (100, 160, 250 o 400), con extras por estrellas, por no pedir ayudas y por cada distinción. Un caso perdido también cuenta, aunque poco.
+- **Retrato propio.** Mujer u hombre, otra cara y seis ropas (gabardina y sombrero, traje, uniforme, de calle, prensa, bata). Se guarda en el perfil y en la cuenta.
+- **Especialidades.** Nueve, según el tipo de tareas que resuelves: autopsia, interrogatorio, huellas, escena, sangre, balística, cámaras, códigos e hilos. Cada una sube de grado (I, II, III) con 5, 15 y 40 tareas.
+- **Roles.** Una tabla con las partidas, tareas, errores, ayudas y acierto de cada rol, y tu rol favorito.
+- **Récords y rachas.** Partidas, casos resueltos, estrellas, racha actual y mejor racha, y por cada caso tu mejor tiempo, estrellas y puntuación. La ficha de un caso que ya resolviste enseña **🏆 Tu récord**.
+- **Distinciones** ganadas, con cuántas veces.
+- **Casos pendientes**: los que perdiste y aún no has resuelto, con **↻ Reintentar** para abrirlos.
+- **Ficha para compartir**: una imagen de 1080 × 1350 con tu retrato, rango, números, especialidades y distinciones, para guardar o compartir.
+
+Las chapas de antes del expediente cuentan como partidas resueltas. El expediente se guarda en el móvil y, con cuenta, se sincroniza entre dispositivos.
 
 ### Retratos y autopsia
 
@@ -435,6 +451,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:music` prueba la música en una tele: que descargue y toque una pieza tranquila con su volumen (en un capítulo de campaña, su tema; `CASE=relojero-2` cambia el caso), que al acabar venga un silencio y otra distinta (ya descargada), que con medio caso resuelto la siguiente sea movida, que la votación entre al momento con «Veredicto» y al cerrarla vuelva el silencio, y que se quite y se ponga desde la tele. En un móvil, que los efectos grabados se descarguen con el primer toque y suenen con la pista de otro jugador, la acusación equivocada y el caso resuelto.
 
+`npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
+
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
 
 `npm run e2e:tv` prueba la tele: que el escenario quepa a 720p, 1080p y 4K sin salirse, el título entero en la sala de espera, el panel «Quién hace qué», la pista nueva en grande y legible, un hilo tendido y cortado desde el móvil, el tablón con muchas pistas (todas a la vez, sin páginas, la última en grande, sin notas montadas ni texto que se salga, a 720p, 1080p y 960×540), el mando a distancia, la ayuda para conectar, `/tv` con el código y el modo ligero en una Smart TV. La Smart TV entra sin iniciar sesión (también con un enlace de sala), ofrece volver a su sala y «No es una tele» lo deshace; un portátil usa «Esta pantalla es la tele». También prueba un iPad: la pregunta tablón o jugador, el tablón de pie y tumbado sin salirse, que se recuerde la elección y que se pueda cambiar en los dos sentidos (y que un móvil no pregunte).
@@ -456,7 +474,7 @@ Vercel no admite servidores de WebSockets permanentes, así que el servidor del 
 
 ### Cuentas
 
-Al abrir la app se pide **crear una cuenta o entrar** (nombre de detective y contraseña). La cuenta guarda en Redis las chapas, los casos asignados, el perfil y la partida en curso, y cada móvil se sincroniza solo: al abrir la app, tras cada cambio y al volver a primer plano. Las dos copias se **fusionan** (no se pisan), así que se puede jugar desde varios móviles. La cuenta también fija el identificador de jugador: al recargar o cambiar de móvil vuelves a la sala con tus mismos roles.
+Al abrir la app se pide **crear una cuenta o entrar** (nombre de detective y contraseña). La cuenta guarda en Redis las chapas, el expediente, los casos asignados, el perfil (con el retrato) y la partida en curso, y cada móvil se sincroniza solo: al abrir la app, tras cada cambio y al volver a primer plano. Las dos copias se **fusionan** (no se pisan), así que se puede jugar desde varios móviles. La cuenta también fija el identificador de jugador: al recargar o cambiar de móvil vuelves a la sala con tus mismos roles.
 
 - Contraseñas con PBKDF2-SHA256 (120.000 iteraciones) y sal propia; sesiones de 180 días; 10 intentos fallidos bloquean el inicio de sesión 15 minutos.
 - «Jugar sin cuenta» sigue disponible (el progreso queda solo en ese navegador). La pantalla compartida de la tele no pide cuenta.
@@ -511,6 +529,9 @@ src/screens/TvVote.tsx   Votación en la tele: sobres sellados y votos que caen 
 src/screens/TvOpening.tsx  Apertura de película al empezar
 src/screens/TvFinale.tsx   Reconstrucción final con la rueda y el sello, y puntuaciones en la tele
 src/lib/poster.ts        El cartel del caso (1080×1620) dibujado en un lienzo
+src/game/dossier.ts      Expediente: registro de cada partida, experiencia, rangos, especialidades, récords y rachas
+src/ui/Dossier.tsx       Expediente en Logros: ficha, retrato, especialidades, roles, récords y casos pendientes
+src/lib/dossierCard.ts   La ficha del detective para compartir (1080×1350) dibujada en un lienzo
 src/ui/PosterButton.tsx  «Guardar el cartel»: compartir o descargar
 src/lib/tvDevice.ts      La tele como aparato: escala, pantalla completa, mando, modo ligero, letra que cabe
 src/lib/tvLayout.ts      Reparto del tablón en páginas, tamaño de cada nota y por dónde van los hilos
@@ -606,3 +627,8 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | — | Música grabada 1: compositor, seis piezas con instrumentos de verdad, saxo más suave, silencios entre piezas y «Veredicto» en la votación | ✅ |
 | — | Música grabada 2: un tema propio para cada una de las cinco campañas | ✅ |
 | — | Música grabada 3: efectos con instrumentos de verdad, y sonidos de caso resuelto y de acusación equivocada | ✅ |
+| 18 | Expediente del detective: rango por experiencia, retrato propio, especialidades, roles, récords y rachas, casos pendientes y ficha para compartir | ✅ |
+| 19 | Hora de la muerte con el método compuesto: nomograma de Henssge, rigidez, livideces, córnea y signos supravitales | 🔜 |
+| 20 | Informática forense: patrón de desbloqueo, chats borrados y metadatos de fotos | 🔜 |
+| 21 | Documentos: firmas falsas, luz UV y rasante, máquina de escribir y puntos de impresora | 🔜 |
+| 22 | Las técnicas nuevas en los casos escritos difíciles, seis idiomas | 🔜 |

@@ -8,7 +8,9 @@ import { LANG_NAMES } from '../i18n/strings';
 import { logout, showAuth, useServerHealth, useSession } from '../lib/account';
 import { health, sendAction, useOnline } from '../lib/api';
 import { navigate, query, usePath } from '../lib/router';
-import { RANK_THRESHOLDS, local, rankIndex, useLocal, type BadgeEntry } from '../lib/storage';
+import { local, useLocal, type BadgeEntry } from '../lib/storage';
+import { DossierSummary } from '../ui/Dossier';
+import { allRecords, caseBests } from '../game/dossier';
 import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
 import { Overlays, Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { audioState, isIOS, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
@@ -596,7 +598,8 @@ function fileNo(id: string) {
 
 function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => void }) {
   const { s, f, lang } = useT();
-  const { profile } = useLocal();
+  const { profile, records, badges } = useLocal();
+  const best = useMemo(() => (item ? caseBests(allRecords(records, badges)).find((b) => b.caseRef.id === item.ref.id && b.solves > 0) : undefined), [item, records, badges]);
   const [name, setName] = useState(profile.name);
   const [busy, setBusy] = useState(false);
   // En un iPad, «Abrir sala» pregunta antes si el iPad será el tablón para todos o un jugador más.
@@ -643,6 +646,13 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
           </p>
         )}
         <p className="place">📍 {c.place}</p>
+        {best && (
+          <p className="case-best" data-case-best>
+            🏆 {s.dossier.yourBest}: {best.bestTimeMs !== undefined && `⏱ ${formatDuration(best.bestTimeMs)}`}
+            {best.bestScore !== undefined && ` · ${best.bestScore.toLocaleString(lang)}`} · {'★'.repeat(best.bestStars)}
+            {'☆'.repeat(3 - best.bestStars)}
+          </p>
+        )}
         {c.onlyLang && c.onlyLang !== lang && <p className="muted small">🇪🇸 {s.cases.onlyEs}</p>}
         {fromTitle && <p className="muted small">↳ {f(s.cases.fromCase, { title: fromTitle })}</p>}
         <div className="paper intro">
@@ -692,45 +702,13 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
 }
 
 function AchievementsTab() {
-  const { s, f, lang } = useT();
+  const { s, lang } = useT();
   const { badges } = useLocal();
   const [open, setOpen] = useState<BadgeEntry | null>(null);
-  const solved = badges.length;
-  const stars = badges.reduce((a, b) => a + b.stars, 0);
-  const best = badges.reduce((a, b) => Math.max(a, b.score ?? 0), 0);
-  const r = rankIndex(solved);
-  const next = RANK_THRESHOLDS[r + 1];
 
   return (
     <>
-      <div className="rank-card">
-        <div className="rank-label">{s.ach.rank}</div>
-        <div className="rank-name">{s.ach.ranks[r]}</div>
-        <div className="rank-stats">
-          <div>
-            <b>{solved}</b>
-            <span>{s.ach.solved}</span>
-          </div>
-          <div>
-            <b>{stars}</b>
-            <span>{s.ach.stars}</span>
-          </div>
-          {best > 0 && (
-            <div>
-              <b>{best.toLocaleString()}</b>
-              <span>{s.ach.bestScore}</span>
-            </div>
-          )}
-        </div>
-        {next !== undefined && (
-          <>
-            <div className="progress">
-              <i style={{ width: `${Math.min(100, (solved / next) * 100)}%` }} />
-            </div>
-            <div className="muted small">{f(s.ach.nextRank, { rank: s.ach.ranks[r + 1], n: next })}</div>
-          </>
-        )}
-      </div>
+      <DossierSummary />
       {CAMPAIGNS.map((def) => (
         <CampaignMedal key={def.id} def={def} />
       ))}
