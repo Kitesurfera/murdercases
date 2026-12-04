@@ -4,10 +4,13 @@ import {
   type Block,
   type BodyMark,
   type BodyZone,
+  type Carved,
   type Case,
   type Clue,
   type DioramaSpec,
+  type ExifPhoto,
   type Frame,
+  type MsgRow,
   type Option,
   type Person,
   type PrintPattern,
@@ -18,6 +21,8 @@ import {
 import { bloodAnswer, bloodLayout } from '../blood.js';
 import { RANGE_LIMITS, rangeAnswer, trajectoryLayout } from '../ballistics.js';
 import { deathTask, gunshotTask, rangeLabel, trajectoryTask } from '../forensicText.js';
+import { isSummer, unixOf } from '../digital.js';
+import { exifTask, patternTask, recoverTask } from '../digitalText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
@@ -408,48 +413,171 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   }
 
   // ---------- Analista ----------
-  const ddmm = `${pad2(v.birth.d)}${pad2(v.birth.m)}`;
-  tasks.push({
-    id: 'g-phone',
-    role: 'analyst',
-    kind: 'code',
-    icon: '📱',
-    title: T.phone.title,
-    lock: T.phone.lock,
-    prompt: T.phone.prompt,
-    answer: ddmm,
-    hints: [T.phone.hint, T.hint2.phone],
-    reveals: [],
-  });
   const phoneSus = sus.filter((x) => x.motiveIn === 'phone');
   const safeSus = sus.filter((x) => x.motiveIn === 'safe');
   const chatTimes = phoneSus.map((_, i) => s.tod - 300 + i * 70);
-  tasks.push({
-    id: 'g-chat',
-    role: 'analyst',
-    kind: 'read',
-    icon: '💬',
-    requires: ['g-phone'],
-    title: T.phone.readTitle,
-    reveals: phoneSus.map((x, i) => {
+  const chatReveals = () =>
+    phoneSus.map((x, i) => {
       const out = T.motives[x.motive].chat(x.name, v.name, x.g).out;
       events.push({ at: chatTimes[i], label: out ? T.timeline.ev.chatOut(v.name, x.name) : T.timeline.ev.chatIn(x.name, v.name), req: 'g-chat' });
       return add(`c-mot-${x.id}`, T.motives[x.motive].clue(x.name, v.name, x.g), false, { time: chatTimes[i] });
-    }),
-    doc: {
-      style: 'phone',
-      title: T.phone.chatTitle,
-      blocks: [
-        {
-          t: 'chat',
-          msgs: phoneSus.map((x, i) => {
-            const m = T.motives[x.motive].chat(x.name, v.name, x.g);
-            return { from: m.out ? T.phone.outFrom(x.name) : x.name, time: time(chatTimes[i]), text: m.text, out: m.out };
-          }),
-        },
-      ],
-    },
-  });
+    });
+  const dig = s.digital;
+  if (dig && s.window) {
+    // Versión 5: patrón por las manchas, mensajes borrados recuperados del diario y fotos con metadatos.
+    const D = T.digital;
+    const rd = rng(s.p.seed ^ 0xd161a2);
+    const hard = s.p.difficulty >= 4;
+    tasks.push(patternTask(D, { id: 'g-phone', path: dig.path, decoys: dig.decoys, faint: dig.faint, owner: v.name, date: dig.date, at: s.exam, reveals: [] }));
+
+    type Entry = { min: number; chat: string; fromMe: boolean; text: string; del?: number; old?: string };
+    const contacts = Object.values(D.contacts);
+    const fillers = rd.shuffle(D.filler);
+    const edits = rd.shuffle(D.edited).slice(0, hard ? 2 : 1);
+    const entries: Entry[] = [];
+    const fillAt: number[] = [];
+    let t = chatTimes[0] - rd.range(95, 140);
+    for (let k = rd.range(2, 3); k > 0; k--) {
+      fillAt.push(t);
+      t += rd.range(20, 35);
+    }
+    // Entre dos mensajes borrados casi siempre queda otro: cada borrado deja su propio hueco (en Leyenda, a veces dos juntos).
+    for (let i = 0; i + 1 < chatTimes.length; i++) if (!hard || rd.bool(0.6)) fillAt.push(chatTimes[i] + rd.range(15, 50));
+    const editAt = new Set(rd.shuffle(fillAt.map((_, k) => k)).slice(0, edits.length));
+    fillAt.forEach((min, k) => {
+      const e = editAt.has(k) ? edits[[...editAt].indexOf(k)] : null;
+      entries.push({ min, chat: rd.pick(contacts), fromMe: rd.bool(), text: e ? e[1] : fillers[k % fillers.length], ...(e ? { old: e[0] } : {}) });
+    });
+    phoneSus.forEach((x, i) => {
+      const m = T.motives[x.motive].chat(x.name, v.name, x.g);
+      entries.push({ min: chatTimes[i], chat: x.name, fromMe: m.out, text: m.text, del: i });
+    });
+    entries.push({ min: s.tod + rd.range(20, 60), chat: D.contacts.mum, fromMe: false, text: D.late });
+    entries.sort((a, b) => a.min - b.min);
+    const idBase = rd.range(1200, 4800);
+    const ts = entries.map((e) => unixOf(D.base, dig.date, e.min) + rd.range(0, 29));
+    const msgRows: MsgRow[] = [];
+    const carved: Omit<Carved, 'off'>[] = [];
+    entries.forEach((e, k) => {
+      const row = { id: idBase + k, chat: e.chat, fromMe: e.fromMe, ts: ts[k], text: e.text };
+      if (e.del !== undefined) carved.push({ kind: 'deleted', ...row });
+      else msgRows.push(row);
+      if (e.old) carved.push({ kind: 'old', ...row, text: e.old });
+    });
+    const cc = { es: '34 6', en: '44 7', fr: '33 6', pt: '351 9', it: '39 3', de: '49 15' }[D.lang];
+    for (const name of rd.shuffle(contacts).slice(0, hard ? 2 : 1))
+      carved.push({ kind: 'other', id: rd.range(3, 90), text: `${name}|+${cc}${rd.range(10, 99)} ${rd.range(100, 999)} ${rd.range(100, 999)}` });
+    let off = 0x1f000 + rd.range(0, 0x3ff);
+    const wal: Carved[] = rd.shuffle(carved).map((c) => {
+      const out = { ...c, off } as Carved;
+      off += rd.range(0x60, 0x1c0);
+      return out;
+    });
+    tasks.push(
+      recoverTask(D, {
+        id: 'g-chat',
+        date: dig.date,
+        rows: msgRows,
+        carved: wal,
+        key: idBase + entries.findIndex((e) => e.del === 0),
+        calc: hard ? 'manual' : 'auto',
+        requires: ['g-phone'],
+        reveals: chatReveals(),
+      }),
+    );
+
+    // Fotos al grupo: la del culpable, hecha horas antes en otro sitio; las de los demás, hechas al mandarlas.
+    const summer = isSummer(Date.UTC(dig.date.y, dig.date.m - 1, dig.date.d, 12) / 1000);
+    const offMin = D.base + (summer ? 60 : 0);
+    const devices = rd.shuffle([
+      ['Apple', 'iPhone 13'],
+      ['samsung', 'SM-S911B'],
+      ['Google', 'Pixel 7'],
+      ['Xiaomi', '2201123G'],
+      ['OnePlus', 'CPH2449'],
+    ]);
+    const photos: ExifPhoto[] = [
+      {
+        owner: culprit.id,
+        ownerName: culprit.name,
+        sentAt: dig.photoSent,
+        claim: D.claimFake(placeOf(s.fakePlace)),
+        place: s.fakePlace,
+        sign: camOf(s.fakePlace),
+        make: devices[0][0],
+        model: devices[0][1],
+        genuine: false,
+        // Leyenda: le cambiaron la fecha con una app (sin desfase); la hora buena está en el GPS y en la miniatura.
+        ...(hard
+          ? { taken: dig.photoSent - 2, software: 'DateShift Photo 2.4', modified: dig.photoSent - 1, gpsUtc: dig.photoTaken - offMin, thumbClock: true }
+          : { taken: dig.photoTaken, offset: offMin, gpsUtc: dig.photoTaken - offMin }),
+      },
+    ];
+    const witnesses = [...rd.shuffle(sus.filter((x) => x.seen?.kind === 'alibi')), ...rd.shuffle(sus.filter((x) => x.seen?.kind === 'away'))].slice(0, hard ? 2 : rd.range(1, 2));
+    const photoReveals = [add(`c-photo-${culprit.id}`, D.cluePhotoFake(culprit.name, time(dig.photoSent), time(dig.photoTaken)))];
+    witnesses.forEach((x, k) => {
+      const seen = x.seen!;
+      const [lo, hi] = seen.kind === 'alibi' ? [s.window!.from, s.window!.to] : [seen.from, seen.to];
+      const sentAt = rd.range(lo + 4, hi - 4);
+      // En Leyenda una foto buena va retocada con un filtro: ModifyDate posterior, pero se hizo al mandarla.
+      const lure = hard && k === witnesses.length - 1;
+      const taken = sentAt - (lure ? rd.range(3, 6) : rd.range(0, 3));
+      photos.push({
+        owner: x.id,
+        ownerName: x.name,
+        sentAt,
+        claim: D.claimTrue(placeOf(seen.place)),
+        place: seen.place,
+        sign: camOf(seen.place),
+        taken,
+        offset: offMin,
+        gpsUtc: taken - offMin,
+        make: devices[k + 1][0],
+        model: devices[k + 1][1],
+        genuine: true,
+        ...(lure ? { software: 'Lumafilter 3.1', modified: sentAt - 1 } : {}),
+      });
+      photoReveals.push(add(`c-photo-${x.id}`, D.cluePhotoTrue(x.name, placeOf(seen.place), time(taken))));
+    });
+    photos.sort((a, b) => a.sentAt - b.sentAt);
+    tasks.push(exifTask(D, { id: 'g-photo', date: dig.date, photos, requires: ['g-phone'], reveals: photoReveals }));
+  } else {
+    const ddmm = `${pad2(v.birth.d)}${pad2(v.birth.m)}`;
+    tasks.push({
+      id: 'g-phone',
+      role: 'analyst',
+      kind: 'code',
+      icon: '📱',
+      title: T.phone.title,
+      lock: T.phone.lock,
+      prompt: T.phone.prompt,
+      answer: ddmm,
+      hints: [T.phone.hint, T.hint2.phone],
+      reveals: [],
+    });
+    tasks.push({
+      id: 'g-chat',
+      role: 'analyst',
+      kind: 'read',
+      icon: '💬',
+      requires: ['g-phone'],
+      title: T.phone.readTitle,
+      reveals: chatReveals(),
+      doc: {
+        style: 'phone',
+        title: T.phone.chatTitle,
+        blocks: [
+          {
+            t: 'chat',
+            msgs: phoneSus.map((x, i) => {
+              const m = T.motives[x.motive].chat(x.name, v.name, x.g);
+              return { from: m.out ? T.phone.outFrom(x.name) : x.name, time: time(chatTimes[i]), text: m.text, out: m.out };
+            }),
+          },
+        ],
+      },
+    });
+  }
 
   const rows: { at: number; text: string }[] = [];
   const cctvReveals: string[] = [];
@@ -607,7 +735,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     kind: 'read',
     icon: '🗃️',
     title: T.victimFile.title,
-    reveals: [add('c-birth', T.victimFile.clueBirth(v.name, v.birth.d, v.birth.m, v.birth.y), true)],
+    // Con patrón (versión 5) la fecha de nacimiento ya no abre el móvil: es un dato más, no una pista 🔒.
+    reveals: [add('c-birth', T.victimFile.clueBirth(v.name, v.birth.d, v.birth.m, v.birth.y), !s.digital)],
     doc: {
       style: 'file',
       title: T.victimFile.docTitle(v.name),
@@ -621,7 +750,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
           ],
         },
         { t: 'p', text: T.victimFile.note(`${st.name}`) },
-        { t: 'tip', text: T.victimFile.tip },
+        ...(s.digital ? [] : [{ t: 'tip' as const, text: T.victimFile.tip }]),
       ],
     },
   });

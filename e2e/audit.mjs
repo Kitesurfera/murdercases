@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveDeathTime } from './deathSolver.mjs';
+import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -37,6 +38,8 @@ if (LANG !== 'es') {
 const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 const { taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
 const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
+const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
+const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const post = async (body) =>
   (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
@@ -305,6 +308,24 @@ try {
     await page.locator(`.task-card.open[data-task="${todTask.id}"]`).click();
     await solveDeathTime(page, todTask, DT, { label: '18-muerte', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '18-muerte', 'resolutor', m) });
     await page.locator('.sheet .icon-btn').click();
+
+    // Informática forense (fase 20): patrón por las manchas, mensajes borrados y fotos, en Leyenda
+    await page.goto(`${BASE}/room/${await room({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP })}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf('analyst')).click();
+    for (const [id, solve] of [
+      ['g-phone', solvePattern],
+      ['g-chat', solveRecover],
+      ['g-photo', solveExif],
+    ]) {
+      const t = gunCase.tasks.find((x) => x.id === id);
+      const label = `19-digital-${t.kind}`;
+      await page.locator(`.task-card.open[data-task="${id}"]`).click();
+      await solve(page, t, DIG, { label, shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, label, 'resolutor', m), clockText: (m) => clockText(LANG, m) });
+      await page.waitForTimeout(400);
+      await page.locator('.sheet .icon-btn').click();
+    }
 
     await page.goto(`${BASE}/room/${ended}`);
     await page.locator('.result').waitFor();

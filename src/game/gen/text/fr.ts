@@ -1,5 +1,6 @@
 import type { GenText, G } from './types.js';
 import { BALLISTICS_TEXT, BLOOD_TEXT, DEATH_TEXT } from '../../forensicText.js';
+import { DIGITAL_TEXT } from '../../digitalText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -23,6 +24,7 @@ export const fr: GenText = {
   blood: BLOOD_TEXT.fr,
   gun: BALLISTICS_TEXT.fr,
   death: DEATH_TEXT.fr,
+  digital: DIGITAL_TEXT.fr,
   time: hm,
   list,
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')),

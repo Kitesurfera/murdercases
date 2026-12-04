@@ -1,5 +1,6 @@
 import { bloodAnswer, bloodLayout } from './blood.js';
 import { deathAnswer, deathErrors, deathOptionIds } from './deathtime.js';
+import { digitalErrors } from './digital.js';
 import { rangeAnswer, rangeOptionIds, shooterPostureFor, trajectoryAnswer, trajectoryLayout } from './ballistics.js';
 import {
   MAX_ACCUSATIONS,
@@ -97,6 +98,9 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'trajectory':
     case 'gunshot':
     case 'deathtime':
+    case 'pattern':
+    case 'recover':
+    case 'exif':
       return answer === task.answer;
   }
 }
@@ -204,7 +208,11 @@ export function solutionText(c: Case, task: Task): string {
     }
     case 'gunshot':
     case 'deathtime':
+    case 'recover':
+    case 'exif':
       return task.options.find((o) => o.id === task.answer)?.label ?? '';
+    case 'pattern':
+      return task.smudge.path.map((d) => d + 1).join(' → ');
   }
 }
 
@@ -340,6 +348,9 @@ export function validateCase(c: Case): string[] {
       if (t.answer !== deathAnswer(t.death)) errors.push(`${t.id} deathtime answer mismatch`);
       if (t.options.map((o) => o.id).join() !== deathOptionIds(t.death).join()) errors.push(`${t.id} deathtime options mismatch`);
       for (const e of deathErrors(t.death)) errors.push(`${t.id} deathtime: ${e}`);
+    }
+    if (t.kind === 'pattern' || t.kind === 'recover' || t.kind === 'exif') {
+      for (const e of digitalErrors(t)) errors.push(`${t.id} ${t.kind}: ${e}`);
     }
     if (t.kind === 'interview') {
       if (!simulateInterview(t, t.answer).ok) errors.push(`${t.id} interview answer fails`);

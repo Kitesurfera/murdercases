@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 19 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística, manchas de sangre y hora de la muerte por el método compuesto, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 20 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -86,7 +86,7 @@ En **Logros**, arriba del todo, está tu ficha: retrato, rango, experiencia y lo
 
 - **Rango por experiencia.** Nueve rangos, de *Cadete* a *Leyenda*. Cada caso resuelto da experiencia según su dificultad (100, 160, 250 o 400), con extras por estrellas, por no pedir ayudas y por cada distinción. Un caso perdido también cuenta, aunque poco.
 - **Retrato propio.** Mujer u hombre, otra cara y seis ropas (gabardina y sombrero, traje, uniforme, de calle, prensa, bata). Se guarda en el perfil y en la cuenta.
-- **Especialidades.** Diez, según el tipo de tareas que resuelves: autopsia, hora de la muerte, interrogatorio, huellas, escena, sangre, balística, cámaras, códigos e hilos. Cada una sube de grado (I, II, III) con 5, 15 y 40 tareas.
+- **Especialidades.** Once, según el tipo de tareas que resuelves: autopsia, hora de la muerte, interrogatorio, huellas, escena, sangre, balística, cámaras, códigos, hilos y análisis digital (móviles, mensajes y fotos). Cada una sube de grado (I, II, III) con 5, 15 y 40 tareas.
 - **Roles.** Una tabla con las partidas, tareas, errores, ayudas y acierto de cada rol, y tu rol favorito.
 - **Récords y rachas.** Partidas, casos resueltos, estrellas, racha actual y mejor racha, y por cada caso tu mejor tiempo, estrellas y puntuación. La ficha de un caso que ya resolviste enseña **🏆 Tu récord**.
 - **Distinciones** ganadas, con cuántas veces.
@@ -382,6 +382,22 @@ npm run e2e:deathtime
 
 Esta prueba resuelve la tarea en la interfaz en un caso Inspector y en dos Leyenda (en el móvil y a lo ancho). En Leyenda comprueba también que una fila equivocada de la tabla o un arco equivocado no dejan seguir, y al final que la pista dice la ventana. La partida completa (`npm run e2e`) y la auditoría también la recorren.
 
+### Informática forense (analista)
+
+Desde la fase 20, en los casos generados **Inspector** y **Leyenda** el analista ya no abre el móvil de la víctima con la fecha de nacimiento. Trabaja como un perito informático, con tres tareas (`src/screens/DigitalTask.tsx`). Todas las ambientaciones generadas son actuales: hotel, yate, mansión, teatro, museo, tren, refugio y plató.
+
+1. **Patrón de desbloqueo por las manchas.** Con la lámpara de frente el cristal parece limpio. Al moverla hacia un lado (luz rasante, unos 70°) brilla la grasa que dejó el dedo. Las rayas son los tramos del patrón; el borrón más grande, donde empezó. Las rayas que llegan al borde son de despertar el móvil o bajar los avisos, y no cuentan. El patrón se dibuja arrastrando el dedo y se comprueba al levantarlo, como en Android: al menos cuatro puntos, sin repetir y sin saltar un punto sin tocar. Con cinco fallos, el móvil se bloquea 30 segundos. Los patrones generados nunca pasan por encima de otro punto, así que con los tramos y el inicio solo hay una lectura.
+2. **Mensajes borrados.** La tabla `messages` numera cada mensaje con el `_id` siguiente. Donde salta la numeración, alguien borró mensajes. En el diario de la base de datos (WAL), en hexadecimal, siguen los registros: solo valen los que llenan un hueco. Los otros son versiones viejas de mensajes editados o fichas de contactos. Los mensajes recuperados son los de los móviles de los sospechosos. Después, la hora Unix se pasa a UTC con el conversor y a la hora del móvil con su zona horaria. En Leyenda hay que decidir si la fecha caía en horario de verano (del último domingo de marzo al último de octubre).
+3. **Fotos del grupo.** Varios sospechosos mandaron una foto al grupo para que se viera dónde estaban. En el EXIF de cada una se compara `DateTimeOriginal` con la hora a la que se mandó. La del culpable se hizo horas antes, en otro sitio. En Leyenda le cambiaron la fecha con una app (aparece en `Software` y falta el desfase horario): la hora buena sale del GPS, que va en UTC, y de la miniatura incrustada, que conserva el reloj de pared que el recorte quitó. Además, una foto buena lleva un filtro con `ModifyDate` posterior, que no la invalida. La luz de la ventana en la foto es la de la hora en que se hizo de verdad.
+
+Las tres tareas dan pistas: los móviles de los sospechosos (como antes) y qué foto no sirve de coartada. El modelo es puro (`src/game/digital.ts`): reglas del patrón, manchas, huecos en la numeración, horario de verano europeo, hora Unix y EXIF. Los textos están en los seis idiomas (`src/game/digitalText.ts`) y sirven también para los casos escritos. `tests/digital.test.ts` comprueba las reglas de Android, que 400 patrones al azar se leen de una sola manera, los cambios de hora de 2025 y que los casos generados se validan en los seis idiomas con un único culpable. Es la **versión 5 del generador**. Los casos Novato y Detective, y los de las versiones 1 a 4, salen igual que antes.
+
+```bash
+npm run e2e:digital
+```
+
+Esta prueba resuelve las tres tareas en la interfaz en un caso Inspector y en dos Leyenda (en el móvil y a lo ancho). Comprueba que con la luz de frente no se ve nada, que las manchas dan un solo patrón, que un intento malo gasta un intento, que una fila sin hueco, una versión vieja o un huso equivocado no dejan seguir, que el conversor y la hora del móvil cuadran, que la miniatura enseña la hora real y que un veredicto equivocado no vale. La partida completa (`npm run e2e`) y la auditoría también las recorren.
+
 ## Tarjetas impresas
 
 Es opcional: al abrir la sala, cualquiera puede activar **«Partida con tarjetas impresas»**. Entonces las pruebas de la escena no se buscan en la pantalla, sino en papel:
@@ -471,6 +487,8 @@ AUDIT_LANG=de npm run audit
 `npm run e2e:music` prueba la música en una tele: que descargue y toque una pieza tranquila con su volumen (en un capítulo de campaña, su tema; `CASE=relojero-2` cambia el caso), que al acabar venga un silencio y otra distinta (ya descargada), que con medio caso resuelto la siguiente sea movida, que la votación entre al momento con «Veredicto» y al cerrarla vuelva el silencio, y que se quite y se ponga desde la tele. En un móvil, que los efectos grabados se descarguen con el primer toque y suenen con la pista de otro jugador, la acusación equivocada y el caso resuelto.
 
 `npm run e2e:deathtime` prueba la hora de la muerte en un caso Inspector y en dos Leyenda (véase [Hora de la muerte](#hora-de-la-muerte-método-compuesto)).
+
+`npm run e2e:digital` prueba el patrón, los mensajes borrados y las fotos en un caso Inspector y en dos Leyenda (véase [Informática forense](#informática-forense-analista)).
 
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
@@ -565,6 +583,9 @@ src/screens/BallisticsTask.tsx  Balística: varillas, láser, altura del cañón
 src/game/ballistics.ts   Modelo balístico (orificios, tirador, cristal, tatuaje y disparos de prueba)
 src/screens/DeathTimeTask.tsx  Hora de la muerte: factor corrector, nomograma de Henssge, signos y cruce
 src/game/deathtime.ts    Modelo de Henssge, tabla de signos, ventana, opciones y geometría del nomograma
+src/screens/DigitalTask.tsx  Informática forense: patrón por las manchas, mensajes borrados (tabla y diario) y EXIF de fotos
+src/game/digital.ts      Reglas del patrón, manchas, huecos en los _id, horario de verano, hora Unix y EXIF
+src/game/digitalText.ts  Textos de las tareas digitales en seis idiomas y funciones que las montan
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -652,6 +673,6 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | — | Música grabada 3: efectos con instrumentos de verdad, y sonidos de caso resuelto y de acusación equivocada | ✅ |
 | 18 | Expediente del detective: rango por experiencia, retrato propio, especialidades, roles, récords y rachas, casos pendientes y ficha para compartir | ✅ |
 | 19 | Hora de la muerte con el método compuesto: nomograma de Henssge, rigidez, livideces, córnea y signos supravitales | ✅ |
-| 20 | Informática forense: patrón de desbloqueo, chats borrados y metadatos de fotos | 🔜 |
+| 20 | Informática forense: patrón de desbloqueo por las manchas, mensajes borrados del diario de la base de datos y metadatos de fotos | ✅ |
 | 21 | Documentos: firmas falsas, luz UV y rasante, máquina de escribir y puntos de impresora | 🔜 |
 | 22 | Las técnicas nuevas en los casos escritos difíciles, seis idiomas | 🔜 |

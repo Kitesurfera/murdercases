@@ -1,5 +1,6 @@
 import type { GenText, G } from './types.js';
 import { BALLISTICS_TEXT, BLOOD_TEXT, DEATH_TEXT } from '../../forensicText.js';
+import { DIGITAL_TEXT } from '../../digitalText.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const first = (s: string) => s.split(' ')[0];
@@ -22,9 +23,9 @@ const list = (items: string[]) => (items.length <= 1 ? items.join('') : `${items
 const DAT: Record<string, string> = { der: 'dem', die: 'der', das: 'dem', ein: 'einem', eine: 'einer' };
 const AKK: Record<string, string> = { der: 'den' };
 /** Dativ: «die Bibliothek» → «der Bibliothek», «das Labor» → «dem Labor». */
-const dat = (p: string) => p.replace(/^(der|die|das|ein|eine) /, (_m, a: string) => `${DAT[a]} `);
+const dat = (p: string) => p.replace(/^(der|die|das|ein|eine) (?:(\S+e) (?=\S))?/, (_m, a: string, adj?: string) => `${DAT[a]} ${adj ? `${adj}n ` : ''}`);
 /** Akkusativ: «der Speisewagen» → «den Speisewagen». */
-const akk = (p: string) => p.replace(/^der /, () => `${AKK.der} `);
+const akk = (p: string) => p.replace(/^der (?:(\S+e) (?=\S))?/, (_m, adj?: string) => `${AKK.der} ${adj ? `${adj}n ` : ''}`);
 // Zusammenziehungen: «in dem» → «im», «in das» → «ins», «an dem» → «am», «zu der» → «zur»…
 const post = (s: string) =>
   s
@@ -41,6 +42,7 @@ export const de: GenText = {
   blood: BLOOD_TEXT.de,
   gun: BALLISTICS_TEXT.de,
   death: DEATH_TEXT.de,
+  digital: DIGITAL_TEXT.de,
   time: hhmm,
   list,
   post,

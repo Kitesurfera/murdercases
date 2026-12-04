@@ -8,6 +8,7 @@ import { createServer } from 'vite';
 import { solveBlood } from './bloodSolver.mjs';
 import { solveGunshot, solveTrajectory } from './ballisticsSolver.mjs';
 import { solveDeathTime } from './deathSolver.mjs';
+import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 
 // Playwright viene preinstalado en el entorno; si no, instálalo con npm i -D playwright.
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -125,6 +126,8 @@ const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 const { bloodLayout, convergence } = await vite.ssrLoadModule('/src/game/blood.ts');
 const BAL = await vite.ssrLoadModule('/src/game/ballistics.ts');
 const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
+const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
+const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' };
 
@@ -366,6 +369,16 @@ async function solveTask(page, task, label) {
     case 'deathtime':
       // Hora de la muerte (fase 19): factor corrector, nomograma de Henssge, signos y cruce de intervalos.
       await solveDeathTime(page, task, DT, { label, shot, assert });
+      break;
+    case 'pattern':
+      // Informática forense (fase 20): luz rasante, manchas del patrón, un fallo y el dibujo arrastrando el dedo.
+      await solvePattern(page, task, DIG, { label, shot, assert });
+      break;
+    case 'recover':
+      await solveRecover(page, task, DIG, { label, shot, assert, clockText: (m) => clockText(LANG, m) });
+      break;
+    case 'exif':
+      await solveExif(page, task, DIG, { label, shot, assert });
       break;
   }
   await sheet.locator('.revealed, .lock.open, .speech.reply, .option.right, .scene.lit, .order-item:disabled, select:disabled').first().waitFor({ timeout: 5000 }).catch(() => {});

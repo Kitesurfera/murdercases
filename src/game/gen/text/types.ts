@@ -1,5 +1,6 @@
 import type { BodyZone, PrintPattern, RoleId } from '../../types.js';
 import type { BallisticsText, BloodText, DeathText } from '../../forensicText.js';
+import type { DigitalText } from '../../digitalText.js';
 import type { Hair, Hand, MethodId, MotiveId, SettingId } from '../data.js';
 
 export type G = 'f' | 'm';
@@ -50,6 +51,7 @@ export interface GenText {
   gun: BallisticsText;
   /** Hora de la muerte por el método compuesto (versión 4). */
   death: DeathText;
+  digital: DigitalText;
   time: (min: number) => string;
   list: (items: string[]) => string;
   /** Arreglos gramaticales finales (contracciones, elisiones…). */

@@ -1,5 +1,6 @@
-import type { DeathTimeSpec, GenParams, SignKind } from '../types.js';
+import type { CaseDate, DeathTimeSpec, GenParams, SignKind, SmudgeDecoy } from '../types.js';
 import { COVERS, deathSpecFor, deathWindow } from '../deathtime.js';
+import { caseDateFor, patternFor } from '../digital.js';
 import { rng, type Rng } from '../rng.js';
 import {
   BLOOD_TYPES,
@@ -67,6 +68,9 @@ export interface Skeleton {
   /** Versión 4 (Inspector y Leyenda): hora de la muerte por el método compuesto y su ventana (reloj). */
   death?: DeathTimeSpec;
   window?: { from: number; to: number };
+  /** Versión 5 (Inspector y Leyenda): informática forense. Fecha del caso, patrón del móvil con sus manchas y la foto
+   *  con la que el culpable quiso hacerse una coartada (cuándo la mandó y cuándo se hizo de verdad). */
+  digital?: { date: CaseDate; path: number[]; decoys: SmudgeDecoy[]; faint: boolean; photoSent: number; photoTaken: number };
   wound?: { side: Hand; front: boolean };
   heightRange: [number, number];
   codes: { caseNo: string; keyTag: string; sample: string };
@@ -131,6 +135,8 @@ const round5 = (n: number) => Math.round(n / 5) * 5;
 
 /** Los casos generados con hora de la muerte por el método compuesto: versión 4, Inspector y Leyenda. */
 export const usesDeathTime = (p: GenParams) => (p.v ?? 1) >= 4 && p.difficulty >= 3;
+/** Los casos generados con informática forense (patrón, mensajes borrados y fotos): versión 5, Inspector y Leyenda. */
+export const usesDigital = (p: GenParams) => (p.v ?? 1) >= 5 && p.difficulty >= 3;
 
 export function buildSkeleton(p: GenParams): Skeleton {
   const r = rng(p.seed);
@@ -300,6 +306,20 @@ export function buildSkeleton(p: GenParams): Skeleton {
       if (x.seen?.kind === 'alibi') x.seen = { ...x.seen, from: round5(w.from - r4.range(10, 40)), to: round5(w.to + r4.range(10, 40)) };
   }
 
+  // ---- Informática forense (versión 5), con su propia secuencia aleatoria ----
+  let digital: Skeleton['digital'];
+  if (usesDigital(p) && window) {
+    const rd = rng(p.seed ^ 0xd161a1);
+    const hard = p.difficulty >= 4;
+    const date = caseDateFor(rd, rd.bool());
+    const path = patternFor(rd, hard ? rd.range(6, 7) : rd.range(4, 5));
+    const decoys: SmudgeDecoy[] = hard ? rd.shuffle(['swipe-up', 'shade', 'tap-sos'] as SmudgeDecoy[]).slice(0, rd.range(2, 3)) : ['swipe-up'];
+    // El culpable manda al grupo, en plena ventana, una foto hecha horas antes en otro sitio.
+    const photoSent = Math.min(window.to - 6, Math.max(window.from + 6, tod + rd.range(-14, 14)));
+    const photoTaken = window.from - rd.range(60, 150);
+    digital = { date, path, decoys, faint: hard, photoSent, photoTaken };
+  }
+
   return {
     p,
     setting,
@@ -318,6 +338,7 @@ export function buildSkeleton(p: GenParams): Skeleton {
     tod,
     todOptions,
     ...(death ? { death, window } : {}),
+    ...(digital ? { digital } : {}),
     wound,
     heightRange,
     codes: uniqueCodes(r),

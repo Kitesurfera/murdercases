@@ -386,7 +386,116 @@ export interface DeathTimeTask extends TaskBase {
   answer: string;
 }
 
+// ---------------------------------------------------------------- Informática forense (fase 20)
+
+/** Día del caso (para las horas Unix y el horario de verano). */
+export interface CaseDate {
+  y: number;
+  m: number;
+  d: number;
+}
+
+export interface MsgRow {
+  id: number;
+  /** Con quién es la conversación (nombre del contacto o número). */
+  chat: string;
+  fromMe: boolean;
+  /** Segundos Unix (UTC), como los guarda la base de datos. */
+  ts: number;
+  text: string;
+}
+
+/** Un registro recuperado del diario (WAL) de la base de datos: borrado (llena un hueco), una versión vieja de un
+ *  mensaje que sigue en la tabla, o un registro de otra tabla (contactos), que no tiene hora. */
+export interface Carved {
+  off: number;
+  kind: 'deleted' | 'old' | 'other';
+  id: number;
+  ts?: number;
+  chat?: string;
+  fromMe?: boolean;
+  text: string;
+}
+
+export interface ExifPhoto {
+  /** Quién la mandó y qué dijo al mandarla. */
+  owner: string;
+  ownerName: string;
+  sentAt: number;
+  claim: string;
+  /** Lugar que se ve en la foto (índice del lugar del caso) y lo que dice su letrero. */
+  place: number;
+  sign: string;
+  /** DateTimeOriginal: hora local de la cámara (minutos), y su desfase si el móvil lo guarda. */
+  taken: number;
+  offset?: number;
+  /** Hora UTC del GPS (minutos desde la medianoche UTC del día del caso). */
+  gpsUtc?: number;
+  make: string;
+  model: string;
+  /** Editada con una app: ModifyDate es cuando se editó, no cuando se hizo. */
+  software?: string;
+  modified?: number;
+  /** Miniatura incrustada: la foto sin recortar, con el reloj de pared que el recorte quitó. */
+  thumbClock?: boolean;
+  genuine: boolean;
+}
+
+/** Manchas que no son del patrón: deslizar hacia arriba, bajar la persiana de avisos, tocar «Emergencia». */
+export type SmudgeDecoy = 'swipe-up' | 'shade' | 'tap-sos';
+
+/** Patrón de desbloqueo (analista): las manchas de grasa del dedo, vistas con luz rasante. */
+export interface PatternTask extends TaskBase {
+  kind: 'pattern';
+  prompt: string;
+  /** Lo que enseña la pantalla bloqueada. */
+  lock: { time: string; date: string; owner: string };
+  /** `path`: el patrón (puntos 0–8); `faint`: manchas tenues que solo se ven casi de lado (Leyenda). */
+  smudge: { path: number[]; decoys: SmudgeDecoy[]; faint: boolean };
+  /** El patrón como texto («03478»). */
+  answer: string;
+}
+
+/** Mensajes borrados (analista): huecos en la numeración, registros del diario y hora Unix → hora del móvil. */
+export interface RecoverTask extends TaskBase {
+  kind: 'recover';
+  prompt: string;
+  db: {
+    /** Zona horaria como la enseñan los ajustes del móvil, y su desfase en invierno (minutos). */
+    zone: string;
+    base: number;
+    date: CaseDate;
+    rows: MsgRow[];
+    carved: Carved[];
+    /** 'auto': la app pone el desfase; 'manual': el jugador decide si era horario de verano. */
+    calc: 'auto' | 'manual';
+  };
+  /** El mensaje borrado por el que se pregunta (su _id). */
+  key: number;
+  question: string;
+  options: Option[];
+  answer: string;
+}
+
+/** Metadatos de foto (analista): ¿se hizo cada foto cuando se mandó? La que no, ¿a qué hora se hizo? */
+export interface ExifTask extends TaskBase {
+  kind: 'exif';
+  prompt: string;
+  date: CaseDate;
+  base: number;
+  summer: boolean;
+  /** Coordenadas (iguales en todas: el mismo edificio). */
+  gps: string;
+  photos: ExifPhoto[];
+  question: string;
+  options: Option[];
+  answer: string;
+}
+
 export type Task =
+  | PatternTask
+  | RecoverTask
+  | ExifTask
   | DeathTimeTask
   | GunshotTask
   | TrajectoryTask

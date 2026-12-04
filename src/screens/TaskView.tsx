@@ -12,6 +12,7 @@ import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from '.
 import { BloodExam } from './BloodTask';
 import { GunshotExam, TrajectoryExam } from './BallisticsTask';
 import { DeathTimeExam } from './DeathTimeTask';
+import { ExifExam, PatternExam, RecoverExam } from './DigitalTask';
 import { ListenButton } from '../ui/Listen';
 import { CastScope, useCast } from '../ui/Cast';
 import { speak, stopSpeaking } from '../lib/voice';
@@ -87,6 +88,9 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
         {task.kind === 'trajectory' && <TrajectoryExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'gunshot' && <GunshotExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'deathtime' && <DeathTimeExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'pattern' && <PatternExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'recover' && <RecoverExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'exif' && <ExifExam task={task} solved={solved} onSubmit={solve} />}
 
         {task.kind === 'read' && !solved && (
           <button className="btn btn-primary btn-block" data-act="read" onClick={() => solve()}>
