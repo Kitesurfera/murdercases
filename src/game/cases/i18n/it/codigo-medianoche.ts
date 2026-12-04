@@ -258,6 +258,16 @@ const dict: Dict = {
   "1rfeafn": "«L'ho minacciata, sì: sono i soldi del mio fondo. Ma sono uscita dall'edificio alle 23:20. Guardate il tornello.»",
   "3z0rcc": "Marina ha scritto qualcosa a Sofía quella sera?",
   "1idzp1t": "Usa il messaggio delle 22:40.",
+  "t1e8hj": "Messaggio cancellato dal telefono di Sofía, 23:52 · Nerea: «Prima del consiglio, lascia che ti mostri i numeri veri. Nella sala server, a mezzanotte. E cancella questo messaggio.» Sofía ha risposto «Va bene» e ha cancellato tutto.",
+  "1woxkvm": "Messaggi cancellati di Sofía",
+  "3p9e7z": "Nella tabella dei messaggi del telefono di Sofía manca qualcosa: la numerazione salta. Cerca nel diario del database i record che riempiono il buco e scopri a che ora le hanno scritto.",
+  "1aqv4vt": "Mamma",
+  "159pb60": "Sei ancora in ufficio? Chiamami quando esci.",
+  "p8lq7c": "Non puoi farmi questo.",
+  "1iznjm5": "Va bene. Scendo a mezzanotte.",
+  "1jdpqwv": "Mamma|+34 655 418 902",
+  "4y99z3": "Prima del consiglio, lascia che ti mostri i numeri veri. Nella sala server, a mezzanotte. E cancella questo messaggio.",
+  "1v4my2w": "A che ora del telefono è stato inviato il messaggio cancellato «Prima del consiglio, lascia che ti mostri i …»?",
 };
 
 export default dict;

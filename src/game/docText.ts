@@ -2,6 +2,7 @@
 // (las usan el generador y los casos escritos).
 import { decodeMic, encodeMic, micAnswer, signatureSet, tracedFrom, type MicData, type TypeDefect } from './documents.js';
 import { clockText } from './forensicText.js';
+import { registerShared, textHash, type Dict } from './i18n.js';
 import type { CaseDate, Lang, Option, PrintTask, SignatureTask, TypewriterTask, UvRow, UvTask } from './types.js';
 
 export interface DocText {
@@ -332,6 +333,19 @@ export const DOC_TEXT: Record<Lang, DocText> = {
 };
 
 const T_OF = (lang: Lang | DocText) => (typeof lang === 'string' ? DOC_TEXT[lang] : lang);
+
+
+// Diccionario compartido para los casos escritos en español (los textos fijos de las tareas; las etiquetas propias
+// de cada caso van en su diccionario).
+const DOC_KEYS = ['sigTitle', 'sigPrompt', 'sigQuestion', 'sigGenuine', 'uvTitle', 'uvPrompt', 'printTitle', 'printPrompt', 'printQuestion', 'typeTitle', 'typePrompt', 'typeQuestion', 'sample'] as const;
+const DOC_LISTS = ['sigHints', 'uvHints', 'printHints', 'typeHints'] as const;
+for (const lang of Object.keys(DOC_TEXT) as Lang[]) {
+  if (lang === 'es') continue;
+  const d: Dict = {};
+  for (const k of DOC_KEYS) d[textHash(DOC_TEXT.es[k])] = DOC_TEXT[lang][k];
+  for (const k of DOC_LISTS) DOC_TEXT.es[k].forEach((v, i) => (d[textHash(v)] = DOC_TEXT[lang][k][i]));
+  registerShared(lang, d);
+}
 
 /** «14 de julio» en cada idioma. */
 export function dayMonth(lang: Lang, d: CaseDate): string {

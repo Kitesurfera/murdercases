@@ -258,6 +258,16 @@ const dict: Dict = {
   "1rfeafn": "«Ich habe ihr gedroht, ja: Es ist das Geld meines Fonds. Aber ich habe das Gebäude um 23:20 Uhr verlassen. Schauen Sie aufs Drehkreuz.»",
   "3z0rcc": "Hat Marina Sofía an dem Abend etwas geschrieben?",
   "1idzp1t": "Nimm die Nachricht von 22:40 Uhr.",
+  "t1e8hj": "Gelöschte Nachricht auf Sofías Handy, 23:52 Uhr · Nerea: „Lass mich dir vor der Vorstandssitzung die echten Zahlen zeigen. Im Serverraum, um Mitternacht. Und lösch diese Nachricht.“ Sofía antwortete „Okay“ und löschte alles.",
+  "1woxkvm": "Sofías gelöschte Nachrichten",
+  "3p9e7z": "In der Nachrichtentabelle auf Sofías Handy fehlt etwas: Die Nummerierung springt. Suche im Journal der Datenbank die Einträge, die die Lücke füllen, und finde heraus, wann ihr geschrieben wurde.",
+  "1aqv4vt": "Mama",
+  "159pb60": "Bist du noch im Büro? Ruf mich an, wenn du rausgehst.",
+  "p8lq7c": "Das kannst du mir nicht antun.",
+  "1iznjm5": "Okay. Ich komme um Mitternacht runter.",
+  "1jdpqwv": "Mama|+34 655 418 902",
+  "4y99z3": "Lass mich dir vor der Vorstandssitzung die echten Zahlen zeigen. Im Serverraum, um Mitternacht. Und lösch diese Nachricht.",
+  "1v4my2w": "Um wie viel Uhr (Handyzeit) wurde die gelöschte Nachricht „Lass mich dir vor der Vorstandssitzung die e…“ gesendet?",
 };
 
 export default dict;

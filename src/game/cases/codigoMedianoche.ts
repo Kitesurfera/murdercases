@@ -1,4 +1,6 @@
-import type { Case, L, Lang } from '../types.js';
+import type { Carved, Case, L, Lang, MsgRow } from '../types.js';
+import { unixOf } from '../digital.js';
+import { recoverTask } from '../digitalText.js';
 
 /** «Código Medianoche» — Inspector, 75 min. Una CEO muere encerrada en la sala de servidores cuando salta el gas de extinción. */
 export function codigoMedianoche(lang: Lang): Case {
@@ -6,6 +8,40 @@ export function codigoMedianoche(lang: Lang): Case {
   const n = { sofia: 'Sofía Arrieta', hugo: 'Hugo Ferrer', nerea: 'Nerea Galdós', pau: 'Pau Ribas', marina: 'Marina Soler', oscar: 'Óscar Llorens' };
   const h = (cm: number) => (lang === 'en' ? (cm / 100).toFixed(2) : (cm / 100).toFixed(2).replace('.', ','));
   const at = (hh: number, mm: number) => (hh < 12 ? 24 * 60 : 0) + hh * 60 + mm;
+  // Mensajes del móvil de Sofía (miércoles 11 de marzo de 2026): la lectura enseña los que quedan; la base de datos, también los borrados.
+  const sms = {
+    pau: T('Pau: sé que filtraste el código. El lunes hablamos con Recursos Humanos.', 'Pau: I know you leaked the code. Monday we talk to HR.', 'Pau : je sais que tu as divulgué le code. Lundi, on voit ça avec les RH.', 'Pau: sei que divulgaste o código. Na segunda falamos com os Recursos Humanos.'),
+    hugo: T('Hugo: mañana anuncio el nuevo director de tecnología. Lo siento.', 'Hugo: tomorrow I announce the new CTO. I’m sorry.', 'Hugo : demain j’annonce le nouveau directeur technique. Désolée.', 'Hugo: amanhã anuncio o novo diretor de tecnologia. Lamento.'),
+    nerea: T('Nerea: he visto las métricas reales, la mitad de los usuarios son bots. Mañana se lo cuento al consejo y cancelo la salida a bolsa.', 'Nerea: I’ve seen the real metrics, half the users are bots. Tomorrow I tell the board and cancel the IPO.', 'Nerea : j’ai vu les vraies métriques, la moitié des utilisateurs sont des bots. Demain je le dis au conseil et j’annule l’introduction en Bourse.', 'Nerea: vi as métricas reais, metade dos utilizadores são bots. Amanhã conto ao conselho e cancelo a entrada em bolsa.'),
+    nereaIn: T('No puedes hacerme esto. Hablemos esta noche, por favor.', 'You can’t do this to me. Let’s talk tonight, please.', 'Tu ne peux pas me faire ça. Parlons-en ce soir, s’il te plaît.', 'Não me podes fazer isto. Falamos esta noite, por favor.'),
+    marina: T('Si cancelas la salida a bolsa, te saco del consejo.', 'If you cancel the IPO, I’ll throw you off the board.', 'Si tu annules l’introduction en Bourse, je te fais sortir du conseil.', 'Se cancelares a entrada em bolsa, tiro-te do conselho.'),
+    lure: T(
+      'Antes del consejo, déjame enseñarte las cifras de verdad. En la sala de servidores, a las doce. Y borra esto.',
+      'Before the board meeting, let me show you the real numbers. In the server room, at midnight. And delete this.',
+      'Avant le conseil, laisse-moi te montrer les vrais chiffres. Dans la salle des serveurs, à minuit. Et efface ce message.',
+      'Antes do conselho, deixa-me mostrar-te os números a sério. Na sala dos servidores, à meia-noite. E apaga isto.',
+    ),
+    ok: T('Vale. Bajo a las doce.', 'OK. I’ll come down at midnight.', 'D’accord. Je descends à minuit.', 'Está bem. Desço à meia-noite.'),
+    oldNerea: T('No puedes hacerme esto.', 'You can’t do this to me.', 'Tu ne peux pas me faire ça.', 'Não me podes fazer isto.'),
+    mum: T('¿Sigues en la oficina? Llámame cuando salgas.', 'Still at the office? Call me when you leave.', 'Tu es encore au bureau ? Appelle-moi quand tu sors.', 'Ainda estás no escritório? Liga-me quando saíres.'),
+  };
+  const mum = T('Mamá', 'Mum', 'Maman', 'Mãe');
+  const day = { y: 2026, m: 3, d: 11 };
+  const ts = (min: number, sec: number) => unixOf(60, day, min) + sec;
+  const rows: MsgRow[] = [
+    { id: 4410, chat: n.pau, fromMe: true, ts: ts(19 * 60 + 15, 8), text: sms.pau },
+    { id: 4411, chat: n.hugo, fromMe: true, ts: ts(20 * 60 + 30, 41), text: sms.hugo },
+    { id: 4412, chat: n.nerea, fromMe: true, ts: ts(21 * 60 + 50, 17), text: sms.nerea },
+    { id: 4413, chat: n.nerea, fromMe: false, ts: ts(22 * 60 + 5, 52), text: sms.nereaIn },
+    { id: 4414, chat: n.marina, fromMe: false, ts: ts(22 * 60 + 40, 3), text: sms.marina },
+    { id: 4417, chat: mum, fromMe: false, ts: ts(24 * 60 + 31, 26), text: sms.mum },
+  ];
+  const carved: Carved[] = [
+    { off: 0x1f2a0, kind: 'old', id: 4413, chat: n.nerea, fromMe: false, ts: ts(22 * 60 + 5, 52), text: sms.oldNerea },
+    { off: 0x1f3c8, kind: 'deleted', id: 4416, chat: n.nerea, fromMe: true, ts: ts(23 * 60 + 53, 30), text: sms.ok },
+    { off: 0x1f4f0, kind: 'other', id: 37, text: `${mum}|+34 655 418 902` },
+    { off: 0x1f610, kind: 'deleted', id: 4415, chat: n.nerea, fromMe: false, ts: ts(23 * 60 + 52, 11), text: sms.lure },
+  ];
 
   return {
     id: 'codigo-medianoche',
@@ -265,6 +301,16 @@ export function codigoMedianoche(lang: Lang): Case {
         id: 'c-hugo-msg',
         time: at(20, 30),
         text: T('20:30 · Sofía a Hugo: «Mañana anuncio el nuevo director de tecnología. Lo siento, Hugo».', '20:30 · Sofía to Hugo: “Tomorrow I announce the new CTO. I’m sorry, Hugo.”', '20 h 30 · Sofía à Hugo : « Demain j’annonce le nouveau directeur technique. Désolée, Hugo. »', '20h30 · A Sofía ao Hugo: «Amanhã anuncio o novo diretor de tecnologia. Lamento, Hugo.»'),
+      },
+      'c-lure': {
+        id: 'c-lure',
+        time: at(23, 52),
+        text: T(
+          'Mensaje borrado del móvil de Sofía, 23:52 · Nerea: «Antes del consejo, déjame enseñarte las cifras de verdad. En la sala de servidores, a las doce. Y borra esto». Sofía contestó «Vale» y lo borró todo.',
+          'Deleted message on Sofía’s phone, 23:52 · Nerea: “Before the board meeting, let me show you the real numbers. In the server room, at midnight. And delete this.” Sofía replied “OK” and deleted it all.',
+          'Message effacé du téléphone de Sofía, 23 h 52 · Nerea : « Avant le conseil, laisse-moi te montrer les vrais chiffres. Dans la salle des serveurs, à minuit. Et efface ce message. » Sofía a répondu « D’accord » et a tout effacé.',
+          'Mensagem apagada do telemóvel da Sofía, 23h52 · Nerea: «Antes do conselho, deixa-me mostrar-te os números a sério. Na sala dos servidores, à meia-noite. E apaga isto.» A Sofía respondeu «Está bem» e apagou tudo.',
+        ),
       },
       'c-pau-msg': {
         id: 'c-pau-msg',
@@ -667,16 +713,35 @@ export function codigoMedianoche(lang: Lang): Case {
             {
               t: 'chat',
               msgs: [
-                { from: n.sofia, out: true, time: '19:15', text: T('Pau: sé que filtraste el código. El lunes hablamos con Recursos Humanos.', 'Pau: I know you leaked the code. Monday we talk to HR.', 'Pau : je sais que tu as divulgué le code. Lundi, on voit ça avec les RH.', 'Pau: sei que divulgaste o código. Na segunda falamos com os Recursos Humanos.') },
-                { from: n.sofia, out: true, time: '20:30', text: T('Hugo: mañana anuncio el nuevo director de tecnología. Lo siento.', 'Hugo: tomorrow I announce the new CTO. I’m sorry.', 'Hugo : demain j’annonce le nouveau directeur technique. Désolée.', 'Hugo: amanhã anuncio o novo diretor de tecnologia. Lamento.') },
-                { from: n.sofia, out: true, time: '21:50', text: T('Nerea: he visto las métricas reales, la mitad de los usuarios son bots. Mañana se lo cuento al consejo y cancelo la salida a bolsa.', 'Nerea: I’ve seen the real metrics, half the users are bots. Tomorrow I tell the board and cancel the IPO.', 'Nerea : j’ai vu les vraies métriques, la moitié des utilisateurs sont des bots. Demain je le dis au conseil et j’annule l’introduction en Bourse.', 'Nerea: vi as métricas reais, metade dos utilizadores são bots. Amanhã conto ao conselho e cancelo a entrada em bolsa.') },
-                { from: n.nerea, time: '22:05', text: T('No puedes hacerme esto. Hablemos esta noche, por favor.', 'You can’t do this to me. Let’s talk tonight, please.', 'Tu ne peux pas me faire ça. Parlons-en ce soir, s’il te plaît.', 'Não me podes fazer isto. Falamos esta noite, por favor.') },
-                { from: n.marina, time: '22:40', text: T('Si cancelas la salida a bolsa, te saco del consejo.', 'If you cancel the IPO, I’ll throw you off the board.', 'Si tu annules l’introduction en Bourse, je te fais sortir du conseil.', 'Se cancelares a entrada em bolsa, tiro-te do conselho.') },
+                { from: n.sofia, out: true, time: '19:15', text: sms.pau },
+                { from: n.sofia, out: true, time: '20:30', text: sms.hugo },
+                { from: n.sofia, out: true, time: '21:50', text: sms.nerea },
+                { from: n.nerea, time: '22:05', text: sms.nereaIn },
+                { from: n.marina, time: '22:40', text: sms.marina },
               ],
             },
           ],
         },
       },
+      recoverTask(lang, {
+        id: 'cm-a4',
+        title: T('Mensajes borrados de Sofía', 'Sofía’s deleted messages', 'Messages effacés de Sofía', 'Mensagens apagadas da Sofía'),
+        prompt: T(
+          'En la tabla de mensajes del móvil de Sofía falta algo: la numeración salta. Busca en el diario de la base de datos los registros que llenan el hueco y averigua a qué hora le escribieron.',
+          'Something is missing from the messages table on Sofía’s phone: the numbering jumps. Look in the database journal for the records that fill the gap and find out when the message was sent.',
+          'Il manque quelque chose dans la table des messages du téléphone de Sofía : la numérotation saute. Cherchez dans le journal de la base de données les enregistrements qui comblent le trou et trouvez à quelle heure on lui a écrit.',
+          'Falta algo na tabela de mensagens do telemóvel da Sofía: a numeração salta. Procura no diário da base de dados os registos que preenchem o buraco e descobre a que horas lhe escreveram.',
+        ),
+        date: day,
+        zone: T('Europa/Madrid (UTC+1)', 'Europe/Madrid (UTC+1)', 'Europe/Madrid (UTC+1)', 'Europa/Madrid (UTC+1)'),
+        base: 60,
+        rows,
+        carved,
+        key: 4415,
+        calc: 'auto',
+        requires: ['cm-a3'],
+        reveals: ['c-lure'],
+      }),
       // ---------------- ARCHIVISTA ----------------
       {
         id: 'cm-r0',

@@ -101,6 +101,14 @@ const SKIP = new Set([
   'posture',
   'weapon',
   'glass',
+  // Documentos e informática forense: ids, letras de los tipos y modos
+  'traced',
+  'align',
+  'ch',
+  'used',
+  // Hora de la muerte: fila de la tabla de ropa y estado de cada signo
+  'cover',
+  'state',
 ]);
 
 /** Textos que no hace falta traducir: horas, cifras, estaturas, perfiles genéticos. */

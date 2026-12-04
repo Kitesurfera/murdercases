@@ -1,5 +1,5 @@
 import type { Case, DioramaSpec } from '../types.js';
-import { bloodTask } from '../forensicText.js';
+import { bloodTask, deathTask } from '../forensicText.js';
 import { caesar, plainLetters } from '../engine.js';
 
 /**
@@ -147,7 +147,7 @@ export function relojero5(): Case {
       'c-ink': { id: 'c-ink', text: 'Tinta azul en la mano derecha y la pluma no está en su bolsillo: la usó justo antes de morir.' },
       'c-cause': { id: 'c-cause', text: 'Causa de la muerte: golpes en la cabeza con la pesa de plomo del péndulo.' },
       'c-bpa': { id: 'c-bpa', text: 'Manchas de sangre: Aurelio sangró tendido en el suelo. Recibió al menos tres golpes: el asesino siguió golpeándolo cuando ya había caído.' },
-      'c-window': { id: 'c-window', text: 'Por la temperatura y la rigidez, Aurelio murió entre las 23:00 y las 00:30.' },
+      'c-window': { id: 'c-window', text: 'Hora de la muerte por el método compuesto: Aurelio murió entre las 20:55 y las 02:20.' },
       'c-tod': { id: 'c-tod', time: at(23, 47), tod: true, text: 'Hora de la muerte: las 23:47, la hora a la que se paró el reloj de la torre.' },
       'c-weight': { id: 'c-weight', text: 'La pesa de plomo del péndulo, descolgada y con sangre, bajo la maquinaria.' },
       'c-pen': {
@@ -350,30 +350,28 @@ export function relojero5(): Case {
         hints: ['Las piernas descartan la caída. ¿Qué tiene forma de lágrima en una torre de reloj?', 'El criminalista encontró la pesa del péndulo con sangre.'],
         reveals: ['c-cause'],
       },
-      {
+      // Hora de la muerte por el método compuesto: medido a las 07:20 en la sala de máquinas, sin calefacción (12 °C).
+      deathTask('es', {
         id: 'r5-f2',
-        role: 'forensic',
-        kind: 'read',
-        icon: '📄',
-        requires: ['r5-f0'],
-        title: 'Informe preliminar',
-        reveals: ['c-window'],
-        doc: {
-          style: 'report',
-          title: 'INFORME PRELIMINAR · FORENSE DE GUARDIA',
-          blocks: [
-            {
-              t: 'kv',
-              rows: [
-                ['Temperatura del cuerpo', '29,4 °C a las 07:20'],
-                ['Rigidez', 'Completa'],
-                ['Sala de máquinas', 'Sin calefacción, 12 °C'],
-              ],
-            },
-            { t: 'note', text: 'Murió entre las 23:00 y las 00:30. Con esta horquilla no basta: el criminalista tiene algo más preciso.' },
+        death: {
+          at: 7 * 60 + 20,
+          rectal: 32.1,
+          ambient: 12,
+          weight: 67,
+          cover: 'street',
+          signs: [
+            { kind: 'rigor', state: 'full' },
+            { kind: 'livor', state: 'confluent' },
+            { kind: 'press', state: 'complete' },
+            { kind: 'eyelid', state: 'g1' },
+            { kind: 'pupil', state: 'tropicamide-' },
           ],
+          calc: 'manual',
         },
-      },
+        scene: 'Viste camisa, chaleco y pantalón de lana (dos o tres capas) y está tendido en el suelo de madera de la sala de máquinas, sin calefacción (12 °C). No corre el aire.',
+        requires: ['r5-f0'],
+        reveals: ['c-window'],
+      }),
       {
         id: 'r5-f3',
         role: 'forensic',
@@ -388,7 +386,7 @@ export function relojero5(): Case {
           { id: 't0115', label: '01:15' },
         ],
         answer: 't2347',
-        hints: ['Mira el intervalo del informe preliminar y lo que encontró el criminalista en el reloj.', 'El reloj de la torre se paró, con su pluma clavada, a las 23:47.'],
+        hints: ['Mira la ventana de la hora de la muerte y lo que encontró el criminalista en el reloj.', 'El reloj de la torre se paró, con su pluma clavada, a las 23:47.'],
         reveals: ['c-tod'],
       },
       bloodTask('es', {

@@ -11,6 +11,7 @@ import {
   timeId,
 } from './digital.js';
 import { clockText } from './forensicText.js';
+import { registerShared, textHash, type Dict } from './i18n.js';
 import type { CaseDate, Carved, ExifPhoto, ExifTask, Lang, MsgRow, PatternTask, RecoverTask, SmudgeDecoy } from './types.js';
 
 export interface DigitalText {
@@ -320,6 +321,18 @@ export const DIGITAL_TEXT: Record<Lang, DigitalText> = {
     cluePhotoTrue: (w, p, t) => `Das Foto von ${w} wurde um ${t} Uhr in ${dat(p)} aufgenommen: Das passt zur Aussage.`,
   },
 };
+
+
+// Diccionario compartido para los casos escritos en español (los textos fijos de las tareas).
+const DIG_KEYS = ['patTitle', 'patPrompt', 'recTitle', 'recPrompt', 'exifTitle', 'exifPrompt', 'exifQuestion'] as const;
+const DIG_LISTS = ['patHints', 'recHints', 'exifHints'] as const;
+for (const lang of Object.keys(DIGITAL_TEXT) as Lang[]) {
+  if (lang === 'es') continue;
+  const d: Dict = {};
+  for (const k of DIG_KEYS) d[textHash(DIGITAL_TEXT.es[k])] = DIGITAL_TEXT[lang][k];
+  for (const k of DIG_LISTS) DIGITAL_TEXT.es[k].forEach((v, i) => (d[textHash(v)] = DIGITAL_TEXT[lang][k][i]));
+  registerShared(lang, d);
+}
 
 /** Fecha de la pantalla bloqueada («lunes, 14 de julio»). */
 export function lockDate(lang: Lang, d: CaseDate): string {

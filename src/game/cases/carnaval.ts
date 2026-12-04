@@ -1,10 +1,25 @@
 import type { Case, L, Lang } from '../types.js';
+import { printTask, signatureTask } from '../docText.js';
 
 /** «Carnaval» — Inspector, 60 min. Baile de máscaras en Cádiz: el anfitrión, apuñalado en la biblioteca por alguien con un disfraz prestado. */
 export function carnaval(lang: Lang): Case {
   const T = (es: string, en: string, fr: string, pt: string) => ({ es, en, fr, pt } as L)[lang] ?? es;
   const n = { rodrigo: 'Rodrigo Saavedra', clara: 'Clara Saavedra', inigo: 'Íñigo Saavedra', victoria: 'Victoria Morel', fermin: 'Fermín Ocaña', leo: 'Leo Duarte' };
   const h = (cm: number) => (lang === 'en' ? (cm / 100).toFixed(2) : (cm / 100).toFixed(2).replace('.', ','));
+  // La carta del escritorio que deshereda a Íñigo: la imprimió Victoria y calcó la firma del acuerdo prenupcial.
+  const will = {
+    title: T('CARTA DE RODRIGO SAAVEDRA', 'LETTER FROM RODRIGO SAAVEDRA', 'LETTRE DE RODRIGO SAAVEDRA', 'CARTA DE RODRIGO SAAVEDRA'),
+    lines: [
+      T('Palacio de Recaño, sábado de Carnaval.', 'Palacio de Recaño, Carnival Saturday.', 'Palais de Recaño, samedi de Carnaval.', 'Palácio de Recaño, sábado de Carnaval.'),
+      T(
+        'Mi hijo Íñigo queda fuera de mi testamento: no heredará ni un barco ni un euro.',
+        'My son Íñigo is cut out of my will: he will not inherit a single ship or a single euro.',
+        'Mon fils Íñigo est exclu de mon testament : il n’héritera ni d’un navire ni d’un euro.',
+        'O meu filho Íñigo fica fora do meu testamento: não herdará nem um barco nem um euro.',
+      ),
+      T('Así lo decido, en pleno uso de mis facultades.', 'I so decide, being of sound mind.', 'J’en décide ainsi, en pleine possession de mes facultés.', 'Assim o decido, no pleno uso das minhas faculdades.'),
+    ],
+  };
   const doctor = T('Médico de la peste', 'Plague Doctor', 'Médecin de la peste', 'Médico da peste');
   const mask = {
     colombina: T('Colombina dorada', 'Golden Columbina', 'Colombine dorée', 'Colombina dourada'),
@@ -291,6 +306,25 @@ export function carnaval(lang: Lang): Case {
           `Rented costumes: ${mask.colombina} = Clara · ${doctor} = Íñigo · ${mask.bauta}, with red high heels = Victoria · ${mask.arlequin} = Fermín · ${mask.pierrot} = Leo.`,
           `Costumes loués : ${mask.colombina} = Clara · ${doctor} = Íñigo · ${mask.bauta}, avec escarpins rouges = Victoria · ${mask.arlequin} = Fermín · ${mask.pierrot} = Leo.`,
           `Disfarces alugados: ${mask.colombina} = Clara · ${doctor} = Íñigo · ${mask.bauta}, com sapatos vermelhos de salto = Victoria · ${mask.arlequin} = Fermín · ${mask.pierrot} = Leo.`,
+        ),
+      },
+      'c-will-forged': {
+        id: 'c-will-forged',
+        text: T(
+          'La carta del escritorio que deshereda a Íñigo es falsa: la firma de Rodrigo está calcada de la del acuerdo prenupcial.',
+          'The letter on the desk cutting Íñigo out of the will is a forgery: Rodrigo’s signature was traced from the one on the prenup.',
+          'La lettre du bureau qui déshérite Íñigo est un faux : la signature de Rodrigo est décalquée de celle du contrat prénuptial.',
+          'A carta da secretária que deserda o Íñigo é falsa: a assinatura do Rodrigo foi decalcada da do acordo pré-nupcial.',
+        ),
+      },
+      'c-will-printed': {
+        id: 'c-will-printed',
+        time: 23 * 60 + 41,
+        text: T(
+          'La carta falsa salió a las 23:41 de la impresora del vestidor de Victoria, una hora después del mensaje del divorcio.',
+          'The forged letter came out of the printer in Victoria’s dressing room at 23:41, an hour after the divorce message.',
+          'La fausse lettre est sortie à 23 h 41 de l’imprimante du dressing de Victoria, une heure après le message du divorce.',
+          'A carta falsa saiu às 23h41 da impressora do quarto de vestir da Victoria, uma hora depois da mensagem do divórcio.',
         ),
       },
       'c-prenup': {
@@ -794,6 +828,43 @@ export function carnaval(lang: Lang): Case {
           ],
         },
       },
+      signatureTask(lang, {
+        id: 'cv-r3',
+        seed: 1888,
+        name: n.rodrigo,
+        title: T('La carta del escritorio', 'The letter on the desk', 'La lettre du bureau', 'A carta da secretária'),
+        prompt: T(
+          'Sobre el escritorio de la biblioteca había una carta firmada por Rodrigo: deshereda a Íñigo. Compara la firma con las auténticas del archivo de la naviera.',
+          'On the library desk there was a letter signed by Rodrigo: it cuts Íñigo out of his will. Compare the signature with the genuine ones in the shipping line’s archive.',
+          'Sur le bureau de la bibliothèque, il y avait une lettre signée par Rodrigo : il y déshérite Íñigo. Comparez la signature avec les authentiques des archives de la compagnie.',
+          'Na secretária da biblioteca havia uma carta assinada pelo Rodrigo: deserda o Íñigo. Compara a assinatura com as autênticas do arquivo da companhia.',
+        ),
+        exemplars: [
+          { id: 'ex-a', label: T('Acuerdo prenupcial (2021)', 'Prenup (2021)', 'Contrat prénuptial (2021)', 'Acordo pré-nupcial (2021)') },
+          { id: 'ex-b', label: T('Escritura de la naviera (2019)', 'Shipping line deed (2019)', 'Acte de la compagnie (2019)', 'Escritura da companhia (2019)') },
+          { id: 'ex-c', label: T('Dedicatoria de un libro (2024)', 'Book inscription (2024)', 'Dédicace d’un livre (2024)', 'Dedicatória de um livro (2024)') },
+        ],
+        questioned: { ...will, traced: 'ex-a' },
+        align: 'auto',
+        loupe: true,
+        requires: ['cv-r2'],
+        reveals: ['c-will-forged'],
+      }),
+      printTask(lang, {
+        id: 'cv-r4',
+        title: T('Los puntos de la carta', 'The dots on the letter', 'Les points de la lettre', 'Os pontos da carta'),
+        doc: will,
+        mic: { minute: 41, hour: 23, day: 14, month: 2, year: 26, serial: '27184063' },
+        printers: [
+          { serial: '51923377', label: T('Impresora del cuarto de Íñigo', 'Printer in Íñigo’s room', 'Imprimante de la chambre d’Íñigo', 'Impressora do quarto do Íñigo') },
+          { serial: '27184063', label: T('Impresora del vestidor de Victoria', 'Printer in Victoria’s dressing room', 'Imprimante du dressing de Victoria', 'Impressora do quarto de vestir da Victoria') },
+          { serial: '86402915', label: T('Impresora del despacho de Fermín', 'Printer in Fermín’s office', 'Imprimante du bureau de Fermín', 'Impressora do escritório do Fermín') },
+          { serial: '13657288', label: T('Impresora de la conserjería del palacio', 'Printer at the palace porter’s lodge', 'Imprimante de la loge du palais', 'Impressora da portaria do palácio') },
+        ],
+        calc: 'auto',
+        requires: ['cv-r3'],
+        reveals: ['c-will-printed'],
+      }),
       // ---------------- INTERROGADOR ----------------
       {
         id: 'cv-n0',

@@ -1,5 +1,6 @@
 import { caesar, plainLetters } from '../engine.js';
 import type { Case, L, Lang } from '../types.js';
+import { signatureTask, typewriterTask } from '../docText.js';
 
 /** «Cinta VHS, 1987» — Leyenda, 90 min. Caso archivado como ahogamiento en 1987; el ADN de 2026 lo reabre. */
 export function vhs1987(lang: Lang): Case {
@@ -17,6 +18,20 @@ export function vhs1987(lang: Lang): Case {
     ),
   );
   const band = '«Los Aullidos»';
+  // La carta que Discos Faro recibió en junio de 1987 «de Carmen»: la escribió Julio en la Olivetti del local de ensayo y calcó la firma.
+  const faro = {
+    title: T('CARTA A DISCOS FARO', 'LETTER TO DISCOS FARO', 'LETTRE À DISCOS FARO', 'CARTA À DISCOS FARO'),
+    lines: [
+      T('Villamar, 20 de junio de 1987.', 'Villamar, 20 June 1987.', 'Villamar, le 20 juin 1987.', 'Villamar, 20 de junho de 1987.'),
+      T(
+        'Señores de Discos Faro: les agradezco su oferta, pero no firmaré como solista.',
+        'Dear Sirs at Discos Faro: thank you for your offer, but I will not sign as a solo artist.',
+        'Messieurs de Discos Faro, je vous remercie de votre offre, mais je ne signerai pas en solo.',
+        'Senhores da Discos Faro: agradeço a vossa oferta, mas não assinarei a solo.',
+      ),
+      T('O graban a Los Aullidos enteros, o no grabo nada.', 'Either you record the whole of Los Aullidos, or I record nothing.', 'Soit vous enregistrez Los Aullidos au complet, soit je n’enregistre rien.', 'Ou gravam os Los Aullidos inteiros, ou não gravo nada.'),
+    ],
+  };
 
   return {
     id: 'vhs-1987',
@@ -315,6 +330,24 @@ export function vhs1987(lang: Lang): Case {
       'c-verdict': {
         id: 'c-verdict',
         text: T('La Nueva España, 25 de junio de 1987: «Muere ahogada una joven cantante tras la verbena de San Juan. La Guardia Civil descarta cualquier violencia».', 'La Nueva España, 25 June 1987: “Young singer drowns after the Midsummer fair. The Guardia Civil rules out any violence.”', 'La Nueva España, 25 juin 1987 : « Une jeune chanteuse se noie après la fête de la Saint-Jean. La Guardia Civil écarte toute violence. »', 'La Nueva España, 25 de junho de 1987: «Morre afogada uma jovem cantora depois do arraial de São João. A Guardia Civil afasta qualquer violência.»'),
+      },
+      'c-faro-forged': {
+        id: 'c-faro-forged',
+        text: T(
+          'La carta de junio de 1987 en la que Carmen «renunciaba» a Discos Faro es falsa: la firma está calcada de la del contrato de Los Aullidos con el bar del puerto. Carmen nunca renunció.',
+          'The June 1987 letter in which Carmen “turned down” Discos Faro is a forgery: the signature was traced from the one on Los Aullidos’ contract with the harbour bar. Carmen never turned it down.',
+          'La lettre de juin 1987 dans laquelle Carmen « renonçait » à Discos Faro est un faux : la signature est décalquée de celle du contrat de Los Aullidos avec le bar du port. Carmen n’a jamais renoncé.',
+          'A carta de junho de 1987 em que a Carmen «renunciava» à Discos Faro é falsa: a assinatura foi decalcada da do contrato dos Los Aullidos com o bar do porto. A Carmen nunca renunciou.',
+        ),
+      },
+      'c-faro-typed': {
+        id: 'c-faro-typed',
+        text: T(
+          'La carta falsa se escribió en la Olivetti del local de ensayo de Los Aullidos, la que usaba Julio para los carteles del grupo.',
+          'The forged letter was typed on the Olivetti in Los Aullidos’ rehearsal room, the one Julio used for the band’s posters.',
+          'La fausse lettre a été tapée sur l’Olivetti du local de répétition de Los Aullidos, celle dont Julio se servait pour les affiches du groupe.',
+          'A carta falsa foi escrita na Olivetti do local de ensaio dos Los Aullidos, a que o Julio usava para os cartazes da banda.',
+        ),
       },
       'c-toni-carmen': {
         id: 'c-toni-carmen',
@@ -861,6 +894,49 @@ export function vhs1987(lang: Lang): Case {
         ],
         reveals: ['c-lies'],
       },
+      signatureTask(lang, {
+        id: 'vhs-r4',
+        seed: 1987,
+        name: n.carmen,
+        title: T('La carta a Discos Faro', 'The letter to Discos Faro', 'La lettre à Discos Faro', 'A carta à Discos Faro'),
+        prompt: T(
+          'Discos Faro ha mandado desde Madrid la carta que recibió en junio de 1987, firmada por Carmen: renunciaba al contrato. En el pueblo nadie lo sabía. Compara su firma con las cuatro auténticas del archivo.',
+          'Discos Faro has sent from Madrid the letter it received in June 1987, signed by Carmen: she was turning down the contract. Nobody in the village knew. Compare its signature with the four genuine ones in the archive.',
+          'Discos Faro a envoyé de Madrid la lettre reçue en juin 1987, signée par Carmen : elle renonçait au contrat. Au village, personne ne le savait. Comparez sa signature avec les quatre authentiques des archives.',
+          'A Discos Faro mandou de Madrid a carta que recebeu em junho de 1987, assinada pela Carmen: renunciava ao contrato. Na vila ninguém sabia. Compara a assinatura com as quatro autênticas do arquivo.',
+        ),
+        exemplars: [
+          { id: 'ex-a', label: T('DNI (1985)', 'ID card (1985)', 'Carte d’identité (1985)', 'Bilhete de identidade (1985)') },
+          { id: 'ex-b', label: T('Contrato del grupo con el bar del puerto (1986)', 'Band contract with the harbour bar (1986)', 'Contrat du groupe avec le bar du port (1986)', 'Contrato da banda com o bar do porto (1986)') },
+          { id: 'ex-c', label: T('Dedicatoria en una foto del grupo (1987)', 'Inscription on a band photo (1987)', 'Dédicace sur une photo du groupe (1987)', 'Dedicatória numa foto da banda (1987)') },
+          { id: 'ex-d', label: T('Matrícula del instituto (1986)', 'School enrolment form (1986)', 'Inscription au lycée (1986)', 'Matrícula do liceu (1986)') },
+        ],
+        questioned: { ...faro, traced: 'ex-b' },
+        align: 'manual',
+        loupe: true,
+        requires: ['vhs-r1'],
+        reveals: ['c-faro-forged'],
+      }),
+      typewriterTask(lang, {
+        id: 'vhs-r5',
+        title: T('La máquina de la carta', 'The letter’s typewriter', 'La machine de la lettre', 'A máquina da carta'),
+        prompt: T(
+          'La carta está escrita a máquina. En Villamar había cuatro máquinas de escribir en 1987 y las cuatro se conservan. Cada una tiene tipos gastados o torcidos: búscalos en la carta y compáralos con las muestras.',
+          'The letter is typewritten. In 1987 there were four typewriters in Villamar, and all four still exist. Each has worn or crooked type: find it in the letter and compare it with the samples.',
+          'La lettre est tapée à la machine. En 1987, il y avait quatre machines à écrire à Villamar, et toutes les quatre existent encore. Chacune a des caractères usés ou tordus : cherchez-les dans la lettre et comparez-les aux échantillons.',
+          'A carta está escrita à máquina. Em Villamar havia quatro máquinas de escrever em 1987 e as quatro conservam-se. Cada uma tem tipos gastos ou tortos: procura-os na carta e compara-os com as amostras.',
+        ),
+        doc: faro,
+        machines: [
+          { id: 'm-town', label: T('La del Ayuntamiento', 'The town hall’s', 'Celle de la mairie', 'A da Câmara'), defects: [{ ch: 'e', kind: 'dropped' }, { ch: 's', kind: 'broken' }, { ch: 'r', kind: 'heavy' }] },
+          { id: 'm-band', label: T('La Olivetti del local de ensayo de Los Aullidos', 'The Olivetti in Los Aullidos’ rehearsal room', 'L’Olivetti du local de répétition de Los Aullidos', 'A Olivetti do local de ensaio dos Los Aullidos'), defects: [{ ch: 'e', kind: 'tilt' }, { ch: 'a', kind: 'raised' }, { ch: 'o', kind: 'faint' }] },
+          { id: 'm-bar', label: T('La del bar del puerto', 'The harbour bar’s', 'Celle du bar du port', 'A do bar do porto'), defects: [{ ch: 'a', kind: 'faint' }, { ch: 'n', kind: 'tilt' }, { ch: 'd', kind: 'raised' }] },
+          { id: 'm-office', label: T('La de la gestoría del puerto', 'The harbour agency’s', 'Celle de l’agence du port', 'A da agência do porto'), defects: [{ ch: 'o', kind: 'broken' }, { ch: 't', kind: 'dropped' }, { ch: 'l', kind: 'heavy' }] },
+        ],
+        used: 'm-band',
+        requires: ['vhs-r4'],
+        reveals: ['c-faro-typed'],
+      }),
       // ---------------- INTERROGADOR ----------------
       {
         id: 'vhs-n0',
