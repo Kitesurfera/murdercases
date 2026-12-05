@@ -155,24 +155,40 @@ export const usesDeathTime = (p: GenParams) => (p.v ?? 1) >= 4 && p.difficulty >
 export const usesDigital = (p: GenParams) => (p.v ?? 1) >= 5 && p.difficulty >= 3;
 /** Versión 7: documentos (firma calcada, impresora o máquina de escribir y, en Leyenda, el registro retocado). */
 export const usesDocuments = (p: GenParams) => (p.v ?? 1) >= 7 && p.difficulty >= 3;
-/** Versión 8: cuerpo escondido con insectos (cualquier nivel; la app hace las cuentas en Novato y Detective). */
-export const usesInsects = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x1e5ec7).bool(0.3);
+/** Las seis técnicas forenses nuevas de la versión 8. */
+export const NEW_TECHS = ['insects', 'tox', 'shoe', 'antenna', 'enf', 'composite'] as const;
+export type NewTech = (typeof NEW_TECHS)[number];
 
-/** Versión 8: la víctima estaba sedada (toxicología, cualquier nivel). No en los envenenamientos. */
-export const usesTox = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x70c5).bool(0.3);
+/** Cuántas técnicas nuevas, como mucho, lleva un caso según el nivel: así ninguno se amontona de minijuegos. */
+const TECH_CAP: Record<number, number> = { 1: 1, 2: 2, 3: 2, 4: 2 };
 
-/** Versión 8: huella de calzado del criminalista (cualquier nivel), cuando la talla es prueba. La app mide y calcula en Novato y Detective. */
-export const usesShoe = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x5f0e5).bool(0.4);
+/**
+ * Reparte las técnicas nuevas (versión 8) para que el juego varíe de un caso a otro sin amontonarlas. Cada caso elige
+ * un puñado de las seis —hasta el tope de su nivel— con su propia secuencia aleatoria, de modo que las seis salen por
+ * igual a lo largo de muchos casos. Luego cada técnica solo aparece de verdad si el caso la admite: la huella necesita
+ * que la talla sea prueba, el retrato que los rasgos distingan al culpable, la toxicología que no sea un envenenamiento
+ * y los insectos ocupan el sitio del nomograma. Así el número real baja un poco y cambia de caso a caso.
+ * En las versiones 1 a 7 el conjunto va vacío: esos casos salen byte a byte igual que antes.
+ */
+export function techSet(p: GenParams): Set<NewTech> {
+  if ((p.v ?? 1) < 8) return new Set();
+  const n = TECH_CAP[p.difficulty] ?? 2;
+  return new Set(rng(p.seed ^ 0x7ec8).shuffle([...NEW_TECHS]).slice(0, n));
+}
 
-/** Versión 8: antenas de telefonía del analista (cualquier nivel). Sitúan el móvil del culpable en la escena. La app cruza las antenas en Novato y Detective. */
-export const usesAntenna = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0xa17e5).bool(0.35);
-
-/** Versión 8: zumbido de la red del analista (cualquier nivel). Data la grabación del culpable. La app engancha la curva en Novato y Detective. */
-export const usesEnf = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x3e7f5).bool(0.3);
-
-/** Versión 8: retrato robot del interrogador (cualquier nivel). El testigo describe la cara del culpable; solo se usa si
- *  sus rasgos lo distinguen (lo decide `compositePlan` al renderizar). La app apunta los rasgos en Novato y Detective. */
-export const usesComposite = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0xc0e5).bool(0.3);
+/** Versión 8: cuerpo escondido con insectos (la app hace las cuentas en Novato y Detective). Ocupa el sitio del nomograma. */
+export const usesInsects = (p: GenParams) => techSet(p).has('insects');
+/** Versión 8: la víctima estaba sedada (toxicología). No en los envenenamientos. */
+export const usesTox = (p: GenParams) => techSet(p).has('tox');
+/** Versión 8: huella de calzado del criminalista, cuando la talla es prueba. La app mide y calcula en Novato y Detective. */
+export const usesShoe = (p: GenParams) => techSet(p).has('shoe');
+/** Versión 8: antenas de telefonía del analista. Sitúan el móvil del culpable en la escena. La app cruza las antenas en Novato y Detective. */
+export const usesAntenna = (p: GenParams) => techSet(p).has('antenna');
+/** Versión 8: zumbido de la red del analista. Data la grabación del culpable. La app engancha la curva en Novato y Detective. */
+export const usesEnf = (p: GenParams) => techSet(p).has('enf');
+/** Versión 8: retrato robot del interrogador. El testigo describe la cara del culpable; solo se usa si sus rasgos lo
+ *  distinguen (lo decide `compositePlan` al renderizar). La app apunta los rasgos en Novato y Detective. */
+export const usesComposite = (p: GenParams) => techSet(p).has('composite');
 
 /** Sustancia y semividas antes de la muerte: en los fáciles, entre hora y media y dos horas y media; en los difíciles, más. */
 const TOX_PLANS: Record<'easy' | 'hard', [ToxSubstance, number][]> = {

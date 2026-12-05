@@ -115,8 +115,10 @@ export const DIFF_SPEC = {
 
 /** Versión del generador: si cambia la lógica, los casos antiguos se siguen generando igual con su versión.
  *  v6: la duración elegida en el generador cuenta (un caso corto trae un minijuego menos; uno largo, uno más).
- *  v7: documentos en Inspector y Leyenda (firma calcada, impresora o máquina de escribir y registro retocado). */
-export const GEN_VERSION = 7;
+ *  v7: documentos en Inspector y Leyenda (firma calcada, impresora o máquina de escribir y registro retocado).
+ *  v8: técnicas forenses nuevas (insectos, toxicología, huella de calzado, antenas, zumbido de la red y retrato robot),
+ *      repartidas por `techSet` para que el juego varíe de un caso a otro sin amontonarlas (como mucho, dos por caso). */
+export const GEN_VERSION = 8;
 
 /** Duraciones que ofrece el generador en cada nivel: corta, normal y larga. */
 export function lengthOptions(d: keyof typeof DIFF_SPEC): [number, number, number] {

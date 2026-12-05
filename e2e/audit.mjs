@@ -144,11 +144,19 @@ try {
     if (!['trajectory', 'gunshot'].includes(t.kind)) await post({ code: gun, playerId: ME, action: { type: 'solve', taskId: t.id, answer } });
   };
   for (const t of gunCase.tasks.filter((x) => x.kind === 'trajectory' || x.kind === 'gunshot')) await solveReq(t);
-  // Hora de la muerte (fase 19): una sala por pantalla, con la autopsia hecha, para recorrer los cuatro pasos.
-  const todTask = gunCase.tasks.find((x) => x.kind === 'deathtime');
+  // Hora de la muerte (fase 19): un caso Leyenda con el nomograma (los insectos lo sustituyen, así que se busca uno que
+  // lo lleve); una sala por pantalla, con la autopsia hecha, para recorrer los cuatro pasos.
+  let todSeed = 4100;
+  while (!buildCase({ id: `gen-${todSeed.toString(36)}`, gen: { seed: todSeed, difficulty: 4, minutes: 90, v: 8 } }, LANG).tasks.some((x) => x.kind === 'deathtime')) todSeed++;
+  const todRef = { id: `gen-${todSeed.toString(36)}`, gen: { seed: todSeed, difficulty: 4, minutes: 90, v: 8 } };
+  const todTask = buildCase(todRef, LANG).tasks.find((x) => x.kind === 'deathtime');
   const todRoom = async () => {
-    const code = await room({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP });
-    for (const id of todTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: gunCase.tasks.find((x) => x.id === id).answer } });
+    const code = await room(todRef);
+    const k = buildCase(todRef, LANG);
+    for (const id of todTask.requires ?? []) {
+      const rq = k.tasks.find((x) => x.id === id);
+      await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: rq.kind === 'read' ? undefined : rq.answer } });
+    }
     return code;
   };
   // Insectos (fase 23): un caso Leyenda v8 con el cuerpo escondido; una sala por pantalla, con la autopsia leída.
