@@ -78,6 +78,9 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     clues[cid] = { id: cid, text, ...(priv ? { private: true } : {}), ...extra };
     return cid;
   };
+  // Variedad de redacción (versión 8): elige una de varias redacciones por semilla, con un hash propio por tipo de pista
+  // para que no vayan siempre a la par. En las versiones 1 a 7 devuelve siempre 0: esos casos salen byte a byte como antes.
+  const phrasing = (salt: number, n = 3) => ((s.p.v ?? 1) >= 8 ? rng(s.p.seed ^ salt).int(n) : 0);
   // Segunda secuencia aleatoria: lo añadido en la fase 2 no altera el esqueleto de casos ya asignados.
   const r2 = rng(s.p.seed ^ 0x2f2f2f);
   /** Hechos con hora para la tarea de cronología del inspector. */
@@ -430,10 +433,10 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   ];
   add('c-weapon', T.methods[s.method].clue(weaponName));
   // La talla suele salir de un dato suelto en la escena; en la versión 8, de la tarea de huella de calzado (abajo).
-  if (s.dims.includes('shoe') && !s.shoe) items.push({ id: 'shoe', emoji: '👞', label: T.items.shoe(s.killer.shoe), clue: add('c-shoe', T.clues.shoe(s.killer.shoe)) });
-  if (s.dims.includes('hair')) items.push({ id: 'hair', emoji: '🧵', label: T.items.hair(s.killer.hair), clue: add('c-hair', T.clues.hair(s.killer.hair)) });
-  if (s.dims.includes('smoker')) items.push({ id: 'butt', emoji: '🚬', label: T.items.smoker, clue: add('c-smoker', T.clues.smoker) });
-  if (s.dims.includes('blood')) items.push({ id: 'sample', emoji: '🩸', label: T.items.sample, clue: add('c-sample', T.clues.sample(s.codes.sample), true) });
+  if (s.dims.includes('shoe') && !s.shoe) items.push({ id: 'shoe', emoji: '👞', label: T.items.shoe(s.killer.shoe), clue: add('c-shoe', T.clues.shoe(s.killer.shoe, phrasing(0x5401))) });
+  if (s.dims.includes('hair')) items.push({ id: 'hair', emoji: '🧵', label: T.items.hair(s.killer.hair), clue: add('c-hair', T.clues.hair(s.killer.hair, phrasing(0x8a12))) });
+  if (s.dims.includes('smoker')) items.push({ id: 'butt', emoji: '🚬', label: T.items.smoker, clue: add('c-smoker', T.clues.smoker(phrasing(0x5309))) });
+  if (s.dims.includes('blood')) items.push({ id: 'sample', emoji: '🩸', label: T.items.sample, clue: add('c-sample', T.clues.sample(s.codes.sample, phrasing(0x5a3b)), true) });
   if (mods.has('cipher')) items.push({ id: 'note', emoji: '📝', label: T.cipher.item, clue: add('c-cipherkey', T.cipher.keyClue(shift), true) });
   const decoyEmoji = sceneRng.shuffle(meta.decoys).slice(0, s.decoys);
   decoyEmoji.forEach((e, i) => items.push({ id: `decoy${i}`, emoji: e, label: T.items.decoy }));

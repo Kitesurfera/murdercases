@@ -117,10 +117,11 @@ export interface GenText {
   scene: { title: string; prompt: (n: number) => string; hint: string };
   items: { shoe: (n: number) => string; hair: (h: Hair) => string; smoker: string; sample: string; decoy: string };
   clues: {
-    shoe: (n: number) => string;
-    hair: (h: Hair) => string;
-    smoker: string;
-    sample: (code: string) => string;
+    // El índice opcional `k` elige una de varias redacciones (versión 8); sin él, o con 0, sale la de siempre.
+    shoe: (n: number, k?: number) => string;
+    hair: (h: Hair, k?: number) => string;
+    smoker: (k?: number) => string;
+    sample: (code: string, k?: number) => string;
   };
   phone: { title: string; lock: string; prompt: string; hint: string; chatTitle: string; readTitle: string; outFrom: (v: string) => string };
   cctv: {

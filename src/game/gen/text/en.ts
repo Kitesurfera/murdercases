@@ -390,10 +390,30 @@ export const en: GenText = {
     decoy: 'Nothing relevant… for now',
   },
   clues: {
-    shoe: (n) => `A size ${n} shoe print that isn’t the victim’s.`,
-    hair: (h) => `A ${HAIR[h].clue} hair that isn’t the victim’s.`,
-    smoker: 'A fresh cigarette butt that isn’t the victim’s: whoever left it smokes.',
-    sample: (code) => `The attacker’s blood sample, tagged ${code}. The forensic lab needs it.`,
+    shoe: (n, k = 0) =>
+      [
+        `A size ${n} shoe print that isn’t the victim’s.`,
+        `A clean size ${n} footprint on the floor; the victim didn’t wear that size.`,
+        `The tread of a size ${n} shoe, and it isn’t the victim’s.`,
+      ][k],
+    hair: (h, k = 0) =>
+      [
+        `A ${HAIR[h].clue} hair that isn’t the victim’s.`,
+        `Caught on the clothing, a ${HAIR[h].clue} hair the victim didn’t have.`,
+        `A stray ${HAIR[h].clue} hair that doesn’t match the victim.`,
+      ][k],
+    smoker: (k = 0) =>
+      [
+        'A fresh cigarette butt that isn’t the victim’s: whoever left it smokes.',
+        'A recently stubbed-out cigarette, not the victim’s: whoever left it smokes.',
+        'Fresh tobacco ash that isn’t the victim’s; whoever put it out smokes.',
+      ][k],
+    sample: (code, k = 0) =>
+      [
+        `The attacker’s blood sample, tagged ${code}. The forensic lab needs it.`,
+        `The attacker’s blood, collected as sample ${code}; the forensic lab wants it.`,
+        `A vial of the attacker’s blood, reference ${code}, ready for the forensic lab.`,
+      ][k],
   },
   phone: {
     title: 'Victim’s phone',

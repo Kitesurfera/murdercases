@@ -410,10 +410,30 @@ export const de: GenText = {
     decoy: 'Nichts Wichtiges … vorerst',
   },
   clues: {
-    shoe: (n) => `Ein Schuhabdruck in Größe ${n}, der nicht vom Opfer stammt.`,
-    hair: (h) => `Ein ${HAIR[h].clue} Haar, das nicht vom Opfer stammt.`,
-    smoker: 'Eine frische Kippe, die nicht vom Opfer stammt: Wer sie hinterlassen hat, raucht.',
-    sample: (code) => `Die Blutprobe des Täters, beschriftet mit ${code}. Das Kriminallabor braucht sie.`,
+    shoe: (n, k = 0) =>
+      [
+        `Ein Schuhabdruck in Größe ${n}, der nicht vom Opfer stammt.`,
+        `Auf dem Boden ein klarer Fußabdruck in Größe ${n}; das Opfer trug diese Größe nicht.`,
+        `Der Sohlenabdruck eines Schuhs in Größe ${n}, und er stammt nicht vom Opfer.`,
+      ][k],
+    hair: (h, k = 0) =>
+      [
+        `Ein ${HAIR[h].clue} Haar, das nicht vom Opfer stammt.`,
+        `An der Kleidung hängt ein ${HAIR[h].clue} Haar, das das Opfer nicht hatte.`,
+        `Ein einzelnes ${HAIR[h].clue} Haar, das nicht zum Opfer passt.`,
+      ][k],
+    smoker: (k = 0) =>
+      [
+        'Eine frische Kippe, die nicht vom Opfer stammt: Wer sie hinterlassen hat, raucht.',
+        'Eine vor Kurzem ausgedrückte Zigarette, nicht vom Opfer: Wer sie hinterließ, raucht.',
+        'Frische Tabakreste, die nicht vom Opfer stammen; wer sie ausdrückte, raucht.',
+      ][k],
+    sample: (code, k = 0) =>
+      [
+        `Die Blutprobe des Täters, beschriftet mit ${code}. Das Kriminallabor braucht sie.`,
+        `Das Blut des Täters, als Probe ${code} gesichert; das Kriminallabor fordert sie an.`,
+        `Ein Röhrchen mit dem Blut des Täters, Kennung ${code}, bereit fürs Kriminallabor.`,
+      ][k],
   },
   phone: {
     title: 'Handy des Opfers',

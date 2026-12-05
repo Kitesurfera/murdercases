@@ -401,10 +401,30 @@ export const pt: GenText = {
     decoy: 'Nada de relevante… por agora',
   },
   clues: {
-    shoe: (n) => `Pegada de sapato tamanho ${n} que não é da vítima.`,
-    hair: (h) => `Um cabelo ${HAIR[h].clue} que não é da vítima.`,
-    smoker: 'Uma beata recente que não é da vítima: quem a deixou fuma.',
-    sample: (code) => `Amostra de sangue do agressor, com a etiqueta ${code}. O laboratório forense precisa dela.`,
+    shoe: (n, k = 0) =>
+      [
+        `Pegada de sapato tamanho ${n} que não é da vítima.`,
+        `No chão, uma pegada nítida do número ${n}; a vítima não calçava esse tamanho.`,
+        `A marca da sola de um sapato tamanho ${n}, e não é da vítima.`,
+      ][k],
+    hair: (h, k = 0) =>
+      [
+        `Um cabelo ${HAIR[h].clue} que não é da vítima.`,
+        `Preso na roupa, um cabelo ${HAIR[h].clue} que a vítima não tinha.`,
+        `Um cabelo ${HAIR[h].clue} solto que não corresponde à vítima.`,
+      ][k],
+    smoker: (k = 0) =>
+      [
+        'Uma beata recente que não é da vítima: quem a deixou fuma.',
+        'Um cigarro apagado há pouco, que não é da vítima: quem o deixou fuma.',
+        'Restos de tabaco fresco que não são da vítima; quem os apagou fuma.',
+      ][k],
+    sample: (code, k = 0) =>
+      [
+        `Amostra de sangue do agressor, com a etiqueta ${code}. O laboratório forense precisa dela.`,
+        `O sangue do agressor, recolhido na amostra ${code}; o laboratório forense reclama-o.`,
+        `Um frasco com sangue do agressor, referência ${code}, pronto para o laboratório forense.`,
+      ][k],
   },
   phone: {
     title: 'Telemóvel da vítima',
