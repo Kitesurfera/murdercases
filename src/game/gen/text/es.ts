@@ -398,7 +398,14 @@ export const es: GenText = {
     smoker: 'Colilla reciente',
     sample: 'Muestra de sangre con etiqueta',
     decoy: 'Nada relevante… de momento',
+    herring: 'Una nota doblada',
   },
+  herringClue: (name, k = 0) =>
+    [
+      `Una nota mencionaba que ${name} le debía dinero a la víctima.`,
+      `Alguien había oído a ${name} discutir con la víctima hacía poco.`,
+      `Una carta sin terminar acusaba a ${name} de una vieja rencilla.`,
+    ][k],
   clues: {
     shoe: (n, k = 0) =>
       [

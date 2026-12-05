@@ -399,7 +399,14 @@ export const pt: GenText = {
     smoker: 'Beata recente',
     sample: 'Amostra de sangue com etiqueta',
     decoy: 'Nada de relevante… por agora',
+    herring: 'Um bilhete dobrado',
   },
+  herringClue: (name, k = 0) =>
+    [
+      `Um bilhete dizia que ${name} devia dinheiro à vítima.`,
+      `Alguém tinha ouvido ${name} discutir com a vítima há pouco.`,
+      `Uma carta por terminar acusava ${name} de uma velha rixa.`,
+    ][k],
   clues: {
     shoe: (n, k = 0) =>
       [

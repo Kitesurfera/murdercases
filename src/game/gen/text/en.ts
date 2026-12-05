@@ -388,7 +388,14 @@ export const en: GenText = {
     smoker: 'Fresh cigarette butt',
     sample: 'Tagged blood sample',
     decoy: 'Nothing relevant… for now',
+    herring: 'A folded note',
   },
+  herringClue: (name, k = 0) =>
+    [
+      `A note said ${name} owed the victim money.`,
+      `Someone had heard ${name} argue with the victim recently.`,
+      `An unfinished letter blamed ${name} for an old grudge.`,
+    ][k],
   clues: {
     shoe: (n, k = 0) =>
       [

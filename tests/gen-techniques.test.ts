@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateCase, similarParams } from '../src/game/gen';
 import { GEN_VERSION } from '../src/game/gen/data';
-import { NEW_TECHS, techSet, type NewTech } from '../src/game/gen/skeleton';
+import { NEW_TECHS, buildSkeleton, candidates, techSet, type NewTech } from '../src/game/gen/skeleton';
 import { es } from '../src/game/gen/text/es';
 import { type Difficulty, type GenParams } from '../src/game/types';
 
@@ -141,5 +141,41 @@ describe('señuelo de cámaras enriquecido (B3a)', () => {
     }
     expect(v8.size, 'en v8 salen varios comportamientos').toBeGreaterThan(1);
     expect([...v7], 'en v7 solo el comportamiento 0').toEqual([0]);
+  });
+});
+
+describe('señuelo independiente en el tablón (B3b)', () => {
+  it('en v8 la nota-señuelo sale en todos los niveles, y en v<8 nunca', () => {
+    for (const d of DIFFS) {
+      let v8 = 0;
+      let v7 = 0;
+      for (let i = 0; i < 100; i++) {
+        const base = similarParams({ difficulty: d, minutes: MINUTES[d] }, `note-${d}-${i}`);
+        if (generateCase({ ...base, v: 8 }, 'es').clues['c-herring']) v8++;
+        if (generateCase({ ...base, v: 7 }, 'es').clues['c-herring']) v7++;
+      }
+      expect(v8, `v8 d${d} lleva la nota-señuelo`).toBeGreaterThan(0);
+      expect(v7, `v7 d${d} no la lleva (byte a byte)`).toBe(0);
+    }
+  });
+
+  it('la nota-señuelo apunta a un inocente y nunca al culpable, y no rompe la unicidad', () => {
+    let checked = 0;
+    for (let i = 0; i < 300; i++) {
+      const p = similarParams({ difficulty: 3, minutes: 60 }, `note-u-${i}`);
+      const c = generateCase(p, 'es');
+      const h = c.clues['c-herring'];
+      if (!h) continue;
+      checked++;
+      const culprit = c.suspects.find((s) => s.id === c.solution.suspectId)!;
+      expect(h.text.includes(culprit.name), `${i}: el señuelo no nombra al culpable`).toBe(false);
+      const named = c.suspects.filter((s) => h.text.includes(s.name));
+      expect(named.length, `${i}: el señuelo nombra a un sospechoso`).toBeGreaterThan(0);
+      expect(named.every((s) => s.id !== c.solution.suspectId), `${i}: solo inocentes`).toBe(true);
+      // La solución sigue siendo única pese al señuelo.
+      const sk = buildSkeleton(p);
+      expect(candidates(sk).map((x) => x.id)).toEqual([sk.suspects[sk.culprit].id]);
+    }
+    expect(checked, 'se comprobó algún caso con nota-señuelo').toBeGreaterThan(0);
   });
 });

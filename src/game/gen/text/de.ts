@@ -408,7 +408,14 @@ export const de: GenText = {
     smoker: 'Frische Zigarettenkippe',
     sample: 'Beschriftete Blutprobe',
     decoy: 'Nichts Wichtiges … vorerst',
+    herring: 'Ein gefalteter Zettel',
   },
+  herringClue: (name, k = 0) =>
+    [
+      `Ein Zettel besagte, dass ${name} dem Opfer Geld schuldete.`,
+      `Jemand hatte ${name} kürzlich mit dem Opfer streiten hören.`,
+      `Ein unvollendeter Brief beschuldigte ${name} wegen eines alten Grolls.`,
+    ][k],
   clues: {
     shoe: (n, k = 0) =>
       [

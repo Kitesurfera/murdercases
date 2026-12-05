@@ -440,6 +440,13 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   if (mods.has('cipher')) items.push({ id: 'note', emoji: '📝', label: T.cipher.item, clue: add('c-cipherkey', T.cipher.keyClue(shift), true) });
   const decoyEmoji = sceneRng.shuffle(meta.decoys).slice(0, s.decoys);
   decoyEmoji.forEach((e, i) => items.push({ id: `decoy${i}`, emoji: e, label: T.items.decoy }));
+  // Pista-señuelo (versión 8): una nota en la escena que apunta a un inocente con un motivo que no prueba nada. No toca
+  // la unicidad de la solución (que solo mira coartada y pruebas físicas), solo despista. En v<8 no se añade.
+  if ((s.p.v ?? 1) >= 8) {
+    const innocents = sus.filter((x) => x.id !== culprit.id);
+    const who = rng(s.p.seed ^ 0x5be1).pick(innocents);
+    items.push({ id: 'herring-note', emoji: '📄', label: T.items.herring, clue: add('c-herring', T.herringClue(who.name, phrasing(0x5be2, 3))) });
+  }
 
   // Posiciones repartidas en una rejilla para que no se solapen.
   const cells = sceneRng.shuffle(Array.from({ length: 12 }, (_, i) => i));

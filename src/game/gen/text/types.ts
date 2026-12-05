@@ -115,7 +115,9 @@ export interface GenText {
   lab: { title: string; lock: string; prompt: string; hint: string; clue: (type: string) => string };
   locker: { title: string; lock: string; prompt: string; hint: string };
   scene: { title: string; prompt: (n: number) => string; hint: string };
-  items: { shoe: (n: number) => string; hair: (h: Hair) => string; smoker: string; sample: string; decoy: string };
+  items: { shoe: (n: number) => string; hair: (h: Hair) => string; smoker: string; sample: string; decoy: string; herring: string };
+  /** Pista-señuelo: una nota hallada en la escena que apunta a un inocente con un motivo que no prueba nada. */
+  herringClue: (name: string, k?: number) => string;
   clues: {
     // El índice opcional `k` elige una de varias redacciones (versión 8); sin él, o con 0, sale la de siempre.
     shoe: (n: number, k?: number) => string;
