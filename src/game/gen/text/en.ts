@@ -431,13 +431,19 @@ export const en: GenText = {
     rowAway: (name, cam, to) => `${cam} — ${name} (on screen until ${to})`,
     rowNear: (name, cam) => `${cam} — ${name} hurries past`,
     rowExit: (name) => `SERVICE DOOR — Exit: ${name}`,
-    rowHerring: (name, cam) => `${cam} — ${name} stops for a moment, then leaves`,
+    rowHerring: (name, cam, k = 0) =>
+      [`${cam} — ${name} stops for a moment, then leaves`, `${cam} — ${name} argues with someone, then walks off`, `${cam} — ${name} lingers, glancing around`][k],
     rowFigure: (cam, lo, hi) => `${cam} — Unidentified figure, between ${lo} and ${hi} tall`,
     clueAlibi: (name, place, from, to) => `Cameras show ${name} in ${place} from ${from} to ${to}.`,
     clueAway: (name, place, from, to) => `Cameras show ${name} in ${place} from ${from} to ${to}.`,
     clueNear: (name, spot, time) => `${name} walks past ${spot} at ${time}.`,
     clueExit: (name, time) => `${name} leaves through the service door at ${time}.`,
-    clueHerring: (name, spot, time) => `${name} stops by ${spot} at ${time}.`,
+    clueHerring: (name, spot, time, k = 0) =>
+      [
+        `${name} stops by ${spot} at ${time}.`,
+        `${name} argues with someone by ${spot} at ${time}.`,
+        `${name} lingers by ${spot} at ${time}, glancing around.`,
+      ][k],
     clueFigure: (lo, hi, time) => `At ${time}, a figure between ${lo} and ${hi} tall enters the crime scene area.`,
   },
   victimFile: {
@@ -514,7 +520,7 @@ export const en: GenText = {
       seen: (name, place) => `Cameras catch ${name} in ${place}`,
       near: (name, spot) => `${name} walks past ${spot}`,
       exit: (name) => `${name} leaves through the service door`,
-      herring: (name, spot) => `${name} stops by ${spot}`,
+      herring: (name, spot, k = 0) => [`${name} stops by ${spot}`, `${name} argues by ${spot}`, `${name} lingers by ${spot}`][k],
       figure: () => 'An unidentified figure enters the crime scene area',
       call: (s, v) => `${s} calls ${v}`,
     },

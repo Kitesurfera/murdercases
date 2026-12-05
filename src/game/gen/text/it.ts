@@ -442,13 +442,19 @@ export const it: GenText = {
     rowAway: (name, cam, to) => `${cam} — ${name} (in video fino alle ${to})`,
     rowNear: (name, cam) => `${cam} — ${name} passa di corsa`,
     rowExit: (name) => `PORTA DI SERVIZIO — Uscita: ${name}`,
-    rowHerring: (name, cam) => `${cam} — ${name} si ferma un momento e se ne va`,
+    rowHerring: (name, cam, k = 0) =>
+      [`${cam} — ${name} si ferma un momento e se ne va`, `${cam} — ${name} litiga con qualcuno e se ne va`, `${cam} — ${name} gironzola guardandosi attorno`][k],
     rowFigure: (cam, lo, hi) => `${cam} — Figura non identificata, alta tra ${lo} e ${hi}`,
     clueAlibi: (name, place, from, to) => `Le telecamere mostrano ${name} in ${place} dalle ${from} alle ${to}.`,
     clueAway: (name, place, from, to) => `Le telecamere mostrano ${name} in ${place} dalle ${from} alle ${to}.`,
     clueNear: (name, spot, time) => `${name} passa davanti a ${spot} alle ${time}.`,
     clueExit: (name, time) => `${name} esce dalla porta di servizio alle ${time}.`,
-    clueHerring: (name, spot, time) => `${name} si ferma presso ${spot} alle ${time}.`,
+    clueHerring: (name, spot, time, k = 0) =>
+      [
+        `${name} si ferma presso ${spot} alle ${time}.`,
+        `${name} litiga con qualcuno presso ${spot} alle ${time}.`,
+        `${name} gironzola presso ${spot} alle ${time}, guardandosi attorno.`,
+      ][k],
     clueFigure: (lo, hi, time) => `Alle ${time}, una figura alta tra ${lo} e ${hi} entra nella zona del delitto.`,
   },
   victimFile: {
@@ -527,7 +533,7 @@ export const it: GenText = {
       seen: (name, place) => `Le telecamere riprendono ${name} in ${place}`,
       near: (name, spot) => `${name} passa davanti a ${spot}`,
       exit: (name) => `${name} esce dalla porta di servizio`,
-      herring: (name, spot) => `${name} si ferma presso ${spot}`,
+      herring: (name, spot, k = 0) => [`${name} si ferma presso ${spot}`, `${name} litiga presso ${spot}`, `${name} gironzola presso ${spot}`][k],
       figure: () => 'Una figura non identificata entra nella zona del delitto',
       call: (s, v) => `${s} chiama ${v}`,
     },

@@ -451,13 +451,19 @@ export const de: GenText = {
     rowAway: (name, cam, to) => `${cam} — ${name} (im Bild bis ${to} Uhr)`,
     rowNear: (name, cam) => `${cam} — ${name} eilt vorbei`,
     rowExit: (name) => `HINTERAUSGANG — Verlässt das Haus: ${name}`,
-    rowHerring: (name, cam) => `${cam} — ${name} bleibt kurz stehen und geht wieder`,
+    rowHerring: (name, cam, k = 0) =>
+      [`${cam} — ${name} bleibt kurz stehen und geht wieder`, `${cam} — ${name} streitet mit jemandem und geht wieder`, `${cam} — ${name} lungert herum und schaut sich um`][k],
     rowFigure: (cam, lo, hi) => `${cam} — Unbekannte Gestalt, zwischen ${lo} und ${hi} groß`,
     clueAlibi: (name, place, from, to) => `Die Kameras zeigen ${name} von ${from} bis ${to} Uhr in ${dat(place)}.`,
     clueAway: (name, place, from, to) => `Die Kameras zeigen ${name} von ${from} bis ${to} Uhr in ${dat(place)}.`,
     clueNear: (name, spot, time) => `${name} geht um ${time} Uhr an ${dat(spot)} vorbei.`,
     clueExit: (name, time) => `${name} verlässt das Haus um ${time} Uhr durch den Hinterausgang.`,
-    clueHerring: (name, spot, time) => `${name} bleibt um ${time} Uhr an ${dat(spot)} stehen.`,
+    clueHerring: (name, spot, time, k = 0) =>
+      [
+        `${name} bleibt um ${time} Uhr an ${dat(spot)} stehen.`,
+        `${name} streitet um ${time} Uhr mit jemandem an ${dat(spot)}.`,
+        `${name} lungert um ${time} Uhr an ${dat(spot)} herum und schaut sich um.`,
+      ][k],
     clueFigure: (lo, hi, time) => `Um ${time} Uhr betritt eine Gestalt zwischen ${lo} und ${hi} den Bereich des Tatorts.`,
   },
   victimFile: {
@@ -536,7 +542,7 @@ export const de: GenText = {
       seen: (name, place) => `Die Kameras erfassen ${name} in ${dat(place)}`,
       near: (name, spot) => `${name} geht an ${dat(spot)} vorbei`,
       exit: (name) => `${name} verlässt das Haus durch den Hinterausgang`,
-      herring: (name, spot) => `${name} bleibt an ${dat(spot)} stehen`,
+      herring: (name, spot, k = 0) => [`${name} bleibt an ${dat(spot)} stehen`, `${name} streitet an ${dat(spot)}`, `${name} lungert an ${dat(spot)} herum`][k],
       figure: () => 'Eine unbekannte Gestalt betritt den Bereich des Tatorts',
       call: (s, v) => `${s} ruft ${v} an`,
     },

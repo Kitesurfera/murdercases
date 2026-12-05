@@ -442,13 +442,19 @@ export const fr: GenText = {
     rowAway: (name, cam, to) => `${cam} — ${name} (à l’image jusqu’à ${to})`,
     rowNear: (name, cam) => `${cam} — ${name} passe d’un pas pressé`,
     rowExit: (name) => `PORTE DE SERVICE — Sortie : ${name}`,
-    rowHerring: (name, cam) => `${cam} — ${name} s’arrête un instant puis repart`,
+    rowHerring: (name, cam, k = 0) =>
+      [`${cam} — ${name} s’arrête un instant puis repart`, `${cam} — ${name} se dispute avec quelqu’un puis s’en va`, `${cam} — ${name} rôde en regardant autour`][k],
     rowFigure: (cam, lo, hi) => `${cam} — Silhouette non identifiée, entre ${lo} et ${hi}`,
     clueAlibi: (name, place, from, to) => `Les caméras montrent ${name} dans ${place} de ${from} à ${to}.`,
     clueAway: (name, place, from, to) => `Les caméras montrent ${name} dans ${place} de ${from} à ${to}.`,
     clueNear: (name, spot, time) => `${name} passe près de ${spot} à ${time}.`,
     clueExit: (name, time) => `${name} sort par la porte de service à ${time}.`,
-    clueHerring: (name, spot, time) => `${name} s’arrête près de ${spot} à ${time}.`,
+    clueHerring: (name, spot, time, k = 0) =>
+      [
+        `${name} s’arrête près de ${spot} à ${time}.`,
+        `${name} se dispute avec quelqu’un près de ${spot} à ${time}.`,
+        `${name} rôde près de ${spot} à ${time}, en regardant autour.`,
+      ][k],
     clueFigure: (lo, hi, time) => `À ${time}, une silhouette mesurant entre ${lo} et ${hi} entre dans la zone du crime.`,
   },
   victimFile: {
@@ -527,7 +533,7 @@ export const fr: GenText = {
       seen: (name, place) => `Les caméras filment ${name} dans ${place}`,
       near: (name, spot) => `${name} passe près de ${spot}`,
       exit: (name) => `${name} sort par la porte de service`,
-      herring: (name, spot) => `${name} s’arrête près de ${spot}`,
+      herring: (name, spot, k = 0) => [`${name} s’arrête près de ${spot}`, `${name} se dispute près de ${spot}`, `${name} rôde près de ${spot}`][k],
       figure: () => 'Une silhouette non identifiée entre dans la zone du crime',
       call: (s, v) => `${s} appelle ${v}`,
     },

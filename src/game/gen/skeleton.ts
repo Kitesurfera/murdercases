@@ -398,7 +398,9 @@ export function buildSkeleton(p: GenParams): Skeleton {
       s.seen = { kind: 'away', from: round5(tod - r.range(140, 170)), to: round5(tod - r.range(70, 90)), place: s.place };
     }
   }
-  if (p.difficulty >= 3 && noAlibi.length > 0) {
+  // Señuelo de cámaras: un inocente sin coartada, captado cerca de la escena (pero a destiempo). En la versión 8 sale ya
+  // desde Detective; en las anteriores se queda en Experto y Leyenda, para que esos casos salgan byte a byte como antes.
+  if (((p.v ?? 1) >= 8 ? p.difficulty >= 2 : p.difficulty >= 3) && noAlibi.length > 0) {
     const h = r.pick(noAlibi);
     h.seen = { kind: 'herring', from: round5(tod - r.range(85, 110)), to: 0, place: -1 };
   }

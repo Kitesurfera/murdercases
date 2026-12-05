@@ -721,11 +721,14 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueExit(x.name, time(seen.from)), false, { time: seen.from }));
         events.push({ at: seen.from, label: T.timeline.ev.exit(x.name), req: 'g-cctv' });
         break;
-      case 'herring':
-        rows.push({ at: seen.from, text: T.cctv.rowHerring(x.name, st.spotCam) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueHerring(x.name, st.spot, time(seen.from)), false, { time: seen.from }));
-        events.push({ at: seen.from, label: T.timeline.ev.herring(x.name, st.spot), req: 'g-cctv' });
+      case 'herring': {
+        // Comportamiento del señuelo (se detiene / discute / merodea), elegido por semilla; en v<8 siempre el primero.
+        const hk = phrasing(0x4e11, 3);
+        rows.push({ at: seen.from, text: T.cctv.rowHerring(x.name, st.spotCam, hk) });
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueHerring(x.name, st.spot, time(seen.from), hk), false, { time: seen.from }));
+        events.push({ at: seen.from, label: T.timeline.ev.herring(x.name, st.spot, hk), req: 'g-cctv' });
         break;
+      }
     }
   }
   rows.sort((a, b) => a.at - b.at);

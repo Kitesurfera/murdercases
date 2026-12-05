@@ -442,13 +442,19 @@ export const pt: GenText = {
     rowAway: (name, cam, to) => `${cam} — ${name} (em imagem até às ${to})`,
     rowNear: (name, cam) => `${cam} — ${name} passa em passo apressado`,
     rowExit: (name) => `PORTA DE SERVIÇO — Saída: ${name}`,
-    rowHerring: (name, cam) => `${cam} — ${name} para um momento e vai-se embora`,
+    rowHerring: (name, cam, k = 0) =>
+      [`${cam} — ${name} para um momento e vai-se embora`, `${cam} — ${name} discute com alguém e vai-se embora`, `${cam} — ${name} ronda e olha em volta`][k],
     rowFigure: (cam, lo, hi) => `${cam} — Figura não identificada, entre ${lo} e ${hi}`,
     clueAlibi: (name, place, from, to) => `As câmaras mostram ${name} em ${place} das ${from} às ${to}.`,
     clueAway: (name, place, from, to) => `As câmaras mostram ${name} em ${place} das ${from} às ${to}.`,
     clueNear: (name, spot, time) => `${name} passa junto a ${spot} às ${time}.`,
     clueExit: (name, time) => `${name} sai pela porta de serviço às ${time}.`,
-    clueHerring: (name, spot, time) => `${name} detém-se junto a ${spot} às ${time}.`,
+    clueHerring: (name, spot, time, k = 0) =>
+      [
+        `${name} detém-se junto a ${spot} às ${time}.`,
+        `${name} discute com alguém junto a ${spot} às ${time}.`,
+        `${name} ronda junto a ${spot} às ${time}, olhando em volta.`,
+      ][k],
     clueFigure: (lo, hi, time) => `Às ${time}, uma figura entre ${lo} e ${hi} entra na zona do crime.`,
   },
   victimFile: {
@@ -527,7 +533,7 @@ export const pt: GenText = {
       seen: (name, place) => `As câmaras captam ${name} em ${place}`,
       near: (name, spot) => `${name} passa junto a ${spot}`,
       exit: (name) => `${name} sai pela porta de serviço`,
-      herring: (name, spot) => `${name} detém-se junto a ${spot}`,
+      herring: (name, spot, k = 0) => [`${name} detém-se junto a ${spot}`, `${name} discute junto a ${spot}`, `${name} ronda junto a ${spot}`][k],
       figure: () => 'Uma figura não identificada entra na zona do crime',
       call: (s, v) => `${s} liga a ${v}`,
     },

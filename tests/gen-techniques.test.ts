@@ -109,3 +109,37 @@ describe('variedad de redacción de las pistas genéricas (B1)', () => {
     expect(seen, 'algún caso v7 lleva colilla').toBeGreaterThan(0);
   });
 });
+
+// Los tres comportamientos del señuelo de cámaras, por su trozo de texto en español.
+const HERRING = ['se detiene junto a', 'discute con alguien junto a', 'merodea junto a'];
+const herringKinds = (c: ReturnType<typeof generateCase>) => {
+  const kinds = new Set<number>();
+  for (const cl of Object.values(c.clues)) HERRING.forEach((frag, i) => cl.text.includes(frag) && kinds.add(i));
+  return kinds;
+};
+
+describe('señuelo de cámaras enriquecido (B3a)', () => {
+  it('en v8 el señuelo llega a Detective; en v<8 se queda en Experto (byte a byte)', () => {
+    let v8d2 = 0;
+    let v7d2 = 0;
+    for (let i = 0; i < 300; i++) {
+      const base = similarParams({ difficulty: 2, minutes: 40 }, `herr-${i}`);
+      if (herringKinds(generateCase({ ...base, v: 8 }, 'es')).size) v8d2++;
+      if (herringKinds(generateCase({ ...base, v: 7 }, 'es')).size) v7d2++;
+    }
+    expect(v8d2, 'en v8 hay señuelos en Detective').toBeGreaterThan(0);
+    expect(v7d2, 'en v7 no hay señuelos en Detective').toBe(0);
+  });
+
+  it('en v8 el comportamiento del señuelo varía; en v<8 solo es el de siempre', () => {
+    const v8 = new Set<number>();
+    const v7 = new Set<number>();
+    for (let i = 0; i < 300; i++) {
+      const base = similarParams({ difficulty: 3, minutes: 60 }, `herrk-${i}`);
+      herringKinds(generateCase({ ...base, v: 8 }, 'es')).forEach((k) => v8.add(k));
+      herringKinds(generateCase({ ...base, v: 7 }, 'es')).forEach((k) => v7.add(k));
+    }
+    expect(v8.size, 'en v8 salen varios comportamientos').toBeGreaterThan(1);
+    expect([...v7], 'en v7 solo el comportamiento 0').toEqual([0]);
+  });
+});

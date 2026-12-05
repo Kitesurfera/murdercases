@@ -131,13 +131,13 @@ export interface GenText {
     rowAway: (name: string, cam: string, to: string) => string;
     rowNear: (name: string, cam: string) => string;
     rowExit: (name: string) => string;
-    rowHerring: (name: string, cam: string) => string;
+    rowHerring: (name: string, cam: string, k?: number) => string;
     rowFigure: (cam: string, lo: string, hi: string) => string;
     clueAlibi: (name: string, place: string, from: string, to: string) => string;
     clueAway: (name: string, place: string, from: string, to: string) => string;
     clueNear: (name: string, spot: string, time: string) => string;
     clueExit: (name: string, time: string) => string;
-    clueHerring: (name: string, spot: string, time: string) => string;
+    clueHerring: (name: string, spot: string, time: string, k?: number) => string;
     clueFigure: (lo: string, hi: string, time: string) => string;
   };
   victimFile: {
@@ -209,7 +209,7 @@ export interface GenText {
       seen: (name: string, place: string) => string;
       near: (name: string, spot: string) => string;
       exit: (name: string) => string;
-      herring: (name: string, spot: string) => string;
+      herring: (name: string, spot: string, k?: number) => string;
       figure: () => string;
       call: (s: string, victim: string) => string;
     };
