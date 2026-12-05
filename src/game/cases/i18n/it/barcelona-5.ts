@@ -2,6 +2,8 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "p13zeg": "Un cameriere lo ha visto scendere dalla galleria alta subito dopo mezzanotte: capelli corti, occhi a mandorla, naso dritto e occhiali, mentre si sistemava il guanto della mano sinistra.",
+  "4rft62": "Identikit: un cameriere ha visto un uomo scendere dalla galleria dopo mezzanotte, sistemandosi il guanto sinistro. Secondo il disegnatore della Brigata: capelli corti, occhi a mandorla, naso dritto e occhiali. L’identikit combacia con uno solo degli invitati.",
   "m4sozt": "Fine della festa",
   "1e78qwy": "A mezzanotte avrebbe consegnato i libri dell’Asso. Non è arrivato a mezzanotte.",
   "1mqwyt6": "Palazzo Nazionale, Montjuïc (Barcellona)",

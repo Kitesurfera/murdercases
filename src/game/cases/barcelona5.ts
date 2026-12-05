@@ -1,5 +1,8 @@
 import type { Case } from '../types.js';
 import { caesar, plainLetters } from '../engine.js';
+import { compositePlan } from '../composite.js';
+import { compositeTask } from '../compositeText.js';
+import { rng } from '../rng.js';
 
 /**
  * Campaña «Barcelona, 1929», capítulo 5: «Fin de fiesta» — Maestro, 90 min.
@@ -11,6 +14,16 @@ export function barcelona5(): Case {
   const at = (hh: number, mm: number) => hh * 60 + mm;
   const SHIFT = 15;
   const note = plainLetters('Esta noche entrego los libros. El As estará en la fiesta. Si me pasa algo, buscad un guante con un dedo vacío.');
+  // Retrato robot: el dibujante de la Brigada compone la cara que describe un camarero; de los invitados solo encaja
+  // Horacio (s3). Los rasgos salen de la ficha (avatar) de cada sospechoso, como las caras del tablón.
+  const faces = [
+    { id: 's1', gender: 'm' as const, avatar: 2612, age: 49, outfit: 'suit' as const },
+    { id: 's2', gender: 'm' as const, avatar: 2623, age: 55, outfit: 'suit' as const },
+    { id: 's3', gender: 'm' as const, avatar: 2634, age: 50, outfit: 'evening' as const },
+    { id: 's4', gender: 'f' as const, avatar: 2645, age: 44, outfit: 'evening' as const },
+    { id: 's5', gender: 'm' as const, avatar: 2656, age: 60, outfit: 'suit' as const },
+  ];
+  const composite = compositePlan(rng(1930), faces, 's3')!;
 
   return {
     id: 'barcelona-5',
@@ -190,6 +203,10 @@ export function barcelona5(): Case {
       'c-smokers': {
         id: 'c-smokers',
         text: 'Después del brindis, Amparo vio a tres caballeros fumando puros al pie de la escalera de la galería: Gaspar, Tomás y Horacio.',
+      },
+      'c-composite': {
+        id: 'c-composite',
+        text: 'Retrato robot: un camarero vio bajar de la galería, tras la medianoche, a un hombre que se recolocaba el guante izquierdo. Según el dibujante de la Brigada: pelo corto, ojos rasgados, nariz recta y gafas. El montaje solo encaja con uno de los invitados.',
       },
       'c-gaspar-alibi': {
         id: 'c-gaspar-alibi',
@@ -669,6 +686,14 @@ export function barcelona5(): Case {
         hints: ['¿Hay alguna prueba física de que Horacio subió a la galería?', 'Usa la huella del pomo.'],
         reveals: ['c-horacio-lie'],
       },
+      compositeTask('es', {
+        id: 'bc5-n4',
+        plan: composite,
+        calc: 'manual',
+        requires: ['bc5-n0'],
+        statement: 'Un camarero lo vio bajar de la galería alta justo después de medianoche: pelo corto, ojos rasgados, nariz recta y con gafas, mientras se recolocaba el guante de la mano izquierda.',
+        reveals: ['c-composite'],
+      }),
     ],
   };
 }

@@ -2,6 +2,8 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "p13zeg": "Ein Kellner sah ihn kurz nach Mitternacht von der oberen Galerie herunterkommen: kurzes Haar, mandelförmige Augen, gerade Nase und Brille, während er den Handschuh an seiner linken Hand zurechtrückte.",
+  "4rft62": "Phantombild: Ein Kellner sah einen Mann nach Mitternacht von der Galerie herunterkommen, der seinen linken Handschuh zurechtrückte. Laut dem Zeichner der Brigade: kurzes Haar, mandelförmige Augen, gerade Nase und Brille. Das Bild passt nur zu einem der Gäste.",
   "m4sozt": "Das Fest ist aus",
   "1e78qwy": "Um Mitternacht wollte er die Bücher des Ass übergeben. Mitternacht erlebte er nicht.",
   "1mqwyt6": "Palau Nacional, Montjuïc (Barcelona)",

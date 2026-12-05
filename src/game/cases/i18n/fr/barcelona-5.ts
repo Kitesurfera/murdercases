@@ -2,6 +2,8 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "p13zeg": "Un serveur l’a vu descendre de la galerie haute juste après minuit : cheveux courts, yeux en amande, nez droit et lunettes, en rajustant le gant de sa main gauche.",
+  "4rft62": "Portrait-robot : un serveur a vu un homme descendre de la galerie après minuit, en rajustant son gant gauche. D’après le dessinateur de la Brigade : cheveux courts, yeux en amande, nez droit et lunettes. Le portrait ne correspond qu’à un seul des invités.",
   "m4sozt": "La fête est finie",
   "1e78qwy": "À minuit, il devait remettre les livres de l’As. Il n’a pas vu minuit.",
   "1mqwyt6": "Palais national, Montjuïc (Barcelone)",

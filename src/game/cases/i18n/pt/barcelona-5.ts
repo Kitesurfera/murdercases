@@ -2,6 +2,8 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "p13zeg": "Um empregado viu-o descer da galeria alta logo depois da meia-noite: cabelo curto, olhos amendoados, nariz reto e óculos, ajustando a luva da mão esquerda.",
+  "4rft62": "Retrato falado: um empregado viu um homem descer da galeria depois da meia-noite, ajustando a luva esquerda. Segundo o desenhador da Brigada: cabelo curto, olhos amendoados, nariz reto e óculos. O retrato só encaixa num dos convidados.",
   "m4sozt": "Fim de festa",
   "1e78qwy": "À meia-noite ia entregar os livros do Ás. Não chegou à meia-noite.",
   "1mqwyt6": "Palácio Nacional, Montjuïc (Barcelona)",

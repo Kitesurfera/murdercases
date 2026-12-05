@@ -125,6 +125,10 @@ const SKIP = new Set([
   'library',
   'usual',
   'level',
+  // Retrato robot: la cara base del montaje (colores, rasgos, geometría) son datos de dibujo, no texto; `key` es el id
+  // de cada ranura (pelo/ojos/nariz/detalle), que la pantalla nombra por idioma.
+  'base',
+  'key',
 ]);
 
 /** Textos que no hace falta traducir: horas, cifras, estaturas, perfiles genéticos. */

@@ -2,6 +2,8 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "p13zeg": "A waiter saw him come down from the upper gallery just after midnight: short hair, almond eyes, a straight nose and glasses, adjusting the glove on his left hand.",
+  "4rft62": "Composite sketch: a waiter saw a man come down from the gallery after midnight, adjusting his left glove. Per the police artist: short hair, almond eyes, a straight nose and glasses. The sketch matches only one of the guests.",
   "m4sozt": "The Party’s Over",
   "1e78qwy": "At midnight he was going to hand over the Ace’s books. He didn’t live to see midnight.",
   "1mqwyt6": "Palau Nacional, Montjuïc (Barcelona)",
