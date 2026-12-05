@@ -13,6 +13,7 @@ import { solveTox } from './toxSolver.mjs';
 import { solveShoe } from './shoeSolver.mjs';
 import { solveAntenna } from './antennaSolver.mjs';
 import { solveEnf } from './enfSolver.mjs';
+import { solveComposite } from './compositeSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -51,7 +52,7 @@ const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
 const SHOE = await vite.ssrLoadModule('/src/game/shoe.ts');
 const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
 const ENF = await vite.ssrLoadModule('/src/game/enf.ts');
-const { usesInsects, usesTox, usesShoe, usesAntenna, usesEnf } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
+const { usesInsects, usesTox, usesShoe, usesAntenna, usesEnf, usesComposite } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const post = async (body) =>
@@ -157,7 +158,11 @@ try {
   const insTask = buildCase(insRef, LANG).tasks.find((x) => x.kind === 'insects');
   const insRoom = async () => {
     const code = await room(insRef);
-    for (const id of insTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
+    const k = buildCase(insRef, LANG);
+    for (const id of insTask.requires ?? []) {
+      const rq = k.tasks.find((x) => x.id === id);
+      await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: rq.kind === 'read' ? undefined : rq.answer } });
+    }
     return code;
   };
   // Toxicología (fase 24): un caso Leyenda v8 con la víctima sedada; a mano, con la autopsia leída.
@@ -167,7 +172,11 @@ try {
   const toxTask = buildCase(toxRef, LANG).tasks.find((x) => x.kind === 'tox');
   const toxRoom = async () => {
     const code = await room(toxRef);
-    for (const id of toxTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
+    const k = buildCase(toxRef, LANG);
+    for (const id of toxTask.requires ?? []) {
+      const rq = k.tasks.find((x) => x.id === id);
+      await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: rq.kind === 'read' ? undefined : rq.answer } });
+    }
     return code;
   };
   // Huellas de calzado (fase 25): un caso Leyenda v8 con huella; a mano (estatura por el paso).
@@ -177,7 +186,11 @@ try {
   const shoeTask = buildCase(shoeRef, LANG).tasks.find((x) => x.kind === 'shoe');
   const shoeRoom = async () => {
     const code = await room(shoeRef);
-    for (const id of shoeTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
+    const k = buildCase(shoeRef, LANG);
+    for (const id of shoeTask.requires ?? []) {
+      const rq = k.tasks.find((x) => x.id === id);
+      await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: rq.kind === 'read' ? undefined : rq.answer } });
+    }
     return code;
   };
   // Antenas de telefonía (fase 26): un caso Leyenda v8 con antenas; a mano (distancia por el avance de tiempo).
@@ -187,7 +200,11 @@ try {
   const antTask = buildCase(antRef, LANG).tasks.find((x) => x.kind === 'antenna');
   const antRoom = async () => {
     const code = await room(antRef);
-    for (const id of antTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
+    const k = buildCase(antRef, LANG);
+    for (const id of antTask.requires ?? []) {
+      const rq = k.tasks.find((x) => x.id === id);
+      await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: rq.kind === 'read' ? undefined : rq.answer } });
+    }
     return code;
   };
   // Zumbido de la red (fase 27): un caso Leyenda v8 con el zumbido; a mano (enganche de la curva en el registro).
@@ -197,7 +214,25 @@ try {
   const enfTask = buildCase(enfRef, LANG).tasks.find((x) => x.kind === 'enf');
   const enfRoom = async () => {
     const code = await room(enfRef);
-    for (const id of enfTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
+    const k = buildCase(enfRef, LANG);
+    for (const id of enfTask.requires ?? []) {
+      const rq = k.tasks.find((x) => x.id === id);
+      await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: rq.kind === 'read' ? undefined : rq.answer } });
+    }
+    return code;
+  };
+  // Retrato robot (fase 28): un caso Leyenda v8 con el retrato; a mano (armar la cara descrita por el testigo).
+  let cmpSeed = 4300;
+  while (!(usesComposite({ seed: cmpSeed, difficulty: 4, minutes: 90, v: 8 }) && buildCase({ id: `gen-${cmpSeed.toString(36)}`, gen: { seed: cmpSeed, difficulty: 4, minutes: 90, v: 8 } }, LANG).tasks.some((x) => x.kind === 'composite'))) cmpSeed++;
+  const cmpRef = { id: `gen-${cmpSeed.toString(36)}`, gen: { seed: cmpSeed, difficulty: 4, minutes: 90, v: 8 } };
+  const cmpTask = buildCase(cmpRef, LANG).tasks.find((x) => x.kind === 'composite');
+  const cmpRoom = async () => {
+    const code = await room(cmpRef);
+    const k = buildCase(cmpRef, LANG);
+    for (const id of cmpTask.requires ?? []) {
+      const rq = k.tasks.find((x) => x.id === id);
+      await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: rq.kind === 'read' ? undefined : rq.answer } });
+    }
     return code;
   };
   const tutorialCase = buildCase(tutorial, LANG);
@@ -455,6 +490,15 @@ try {
     await page.locator('.role-chips .chip').nth(ROLES.indexOf(enfTask.role)).click();
     await page.locator(`.task-card.open[data-task="${enfTask.id}"]`).click();
     await solveEnf(page, enfTask, ENF, { label: '20f-zumbido', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20f-zumbido', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
+
+    // Retrato robot (fase 28): el testigo describe la cara → armar el montaje con sus rasgos, a mano
+    await page.goto(`${BASE}/room/${await cmpRoom()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(cmpTask.role)).click();
+    await page.locator(`.task-card.open[data-task="${cmpTask.id}"]`).click();
+    await solveComposite(page, cmpTask, null, { label: '20g-retrato', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20g-retrato', 'resolutor', m) });
     await page.locator('.sheet .icon-btn').click();
 
     await page.goto(`${BASE}/room/${ended}`);

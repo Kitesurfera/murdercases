@@ -13,6 +13,7 @@ import { solveTox } from './toxSolver.mjs';
 import { solveShoe } from './shoeSolver.mjs';
 import { solveAntenna } from './antennaSolver.mjs';
 import { solveEnf } from './enfSolver.mjs';
+import { solveComposite } from './compositeSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
 
@@ -401,6 +402,10 @@ async function solveTask(page, task, label) {
     case 'enf':
       // Zumbido de la red (fase 27): la curva de frecuencia engancha en el registro → la hora de verdad.
       await solveEnf(page, task, ENF, { label, shot, assert });
+      break;
+    case 'composite':
+      // Retrato robot (fase 28): el testigo describe la cara → armar el montaje con sus rasgos.
+      await solveComposite(page, task, null, { label, shot, assert });
       break;
     case 'pattern':
       // Informática forense (fase 20): luz rasante, manchas del patrón, un fallo y el dibujo arrastrando el dedo.

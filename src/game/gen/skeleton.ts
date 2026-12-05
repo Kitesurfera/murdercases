@@ -170,6 +170,10 @@ export const usesAntenna = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0xa
 /** Versión 8: zumbido de la red del analista (cualquier nivel). Data la grabación del culpable. La app engancha la curva en Novato y Detective. */
 export const usesEnf = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x3e7f5).bool(0.3);
 
+/** Versión 8: retrato robot del interrogador (cualquier nivel). El testigo describe la cara del culpable; solo se usa si
+ *  sus rasgos lo distinguen (lo decide `compositePlan` al renderizar). La app apunta los rasgos en Novato y Detective. */
+export const usesComposite = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0xc0e5).bool(0.3);
+
 /** Sustancia y semividas antes de la muerte: en los fáciles, entre hora y media y dos horas y media; en los difíciles, más. */
 const TOX_PLANS: Record<'easy' | 'hard', [ToxSubstance, number][]> = {
   easy: [

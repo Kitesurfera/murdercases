@@ -1180,6 +1180,11 @@ const es = {
     startLabel: 'inicio',
     next: 'Siguiente',
   },
+  composite: {
+    help: 'Elige cada rasgo que describió el testigo. El montaje se arma solo.',
+    sketch: 'Montaje del retrato robot',
+    saw: 'El testigo dijo',
+  },
   bpa: {
     steps: ['Medir', 'Ángulos', 'Hilos', 'Origen', 'Golpes'],
     stain: 'Mancha {n}',
@@ -2509,6 +2514,11 @@ const en: Strings = {
     startLabel: 'start',
     next: 'Next',
   },
+  composite: {
+    help: 'Pick each feature the witness described. The sketch builds itself.',
+    sketch: 'Composite sketch build',
+    saw: 'The witness said',
+  },
   bpa: {
     steps: ['Measure', 'Angles', 'Strings', 'Origin', 'Blows'],
     stain: 'Stain {n}',
@@ -3835,6 +3845,11 @@ const fr: Strings = {
     momentHelp: 'La courbe se cale sur une seule minute : l’enregistrement commence là. Quelle heure est-il ?',
     startLabel: 'début',
     next: 'Suivant',
+  },
+  composite: {
+    help: 'Choisis chaque trait décrit par le témoin. Le montage se construit tout seul.',
+    sketch: 'Montage du portrait-robot',
+    saw: 'Le témoin a dit',
   },
   bpa: {
     steps: ['Mesurer', 'Angles', 'Fils', 'Origine', 'Coups'],
@@ -5163,6 +5178,11 @@ const pt: Strings = {
     startLabel: 'início',
     next: 'Seguinte',
   },
+  composite: {
+    help: 'Escolhe cada traço que a testemunha descreveu. A montagem faz-se sozinha.',
+    sketch: 'Montagem do retrato falado',
+    saw: 'A testemunha disse',
+  },
   bpa: {
     steps: ['Medir', 'Ângulos', 'Fios', 'Origem', 'Golpes'],
     stain: 'Mancha {n}',
@@ -6490,6 +6510,11 @@ const it: Strings = {
     startLabel: 'inizio',
     next: 'Avanti',
   },
+  composite: {
+    help: 'Scegli ogni tratto descritto dal testimone. Il montaggio si compone da sé.',
+    sketch: 'Montaggio dell’identikit',
+    saw: 'Il testimone ha detto',
+  },
   bpa: {
     steps: ['Misura', 'Angoli', 'Fili', 'Origine', 'Colpi'],
     stain: 'Macchia {n}',
@@ -7816,6 +7841,11 @@ const de: Strings = {
     momentHelp: 'Die Kurve rastet bei einer einzigen Minute ein: da beginnt die Aufnahme. Wie spät ist es?',
     startLabel: 'Beginn',
     next: 'Weiter',
+  },
+  composite: {
+    help: 'Wähle jedes Merkmal, das der Zeuge beschrieb. Das Bild baut sich von selbst.',
+    sketch: 'Phantombild-Montage',
+    saw: 'Der Zeuge sagte',
   },
   bpa: {
     steps: ['Messen', 'Winkel', 'Fäden', 'Ursprung', 'Schläge'],

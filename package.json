@@ -35,7 +35,8 @@
     "e2e:tox": "node e2e/tox.mjs",
     "e2e:shoe": "node e2e/shoe.mjs",
     "e2e:antenna": "node e2e/antenna.mjs",
-    "e2e:enf": "node e2e/enf.mjs"
+    "e2e:enf": "node e2e/enf.mjs",
+    "e2e:composite": "node e2e/composite.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

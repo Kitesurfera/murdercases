@@ -6,6 +6,7 @@ import { toxAnswer, toxErrors, toxOptionIds } from './tox.js';
 import { shoeAnswer, shoeErrors, shoeOptionIds } from './shoe.js';
 import { antennaAnswer, antennaErrors, antennaOptionIds } from './antenna.js';
 import { enfAnswer, enfErrors, enfOptionIds } from './enf.js';
+import { compositeErrors } from './composite.js';
 import { documentErrors } from './documents.js';
 import { rangeAnswer, rangeOptionIds, shooterPostureFor, trajectoryAnswer, trajectoryLayout } from './ballistics.js';
 import {
@@ -116,6 +117,7 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'shoe':
     case 'antenna':
     case 'enf':
+    case 'composite':
       return answer === task.answer;
   }
 }
@@ -235,6 +237,8 @@ export function solutionText(c: Case, task: Task): string {
     case 'antenna':
     case 'enf':
       return task.options.find((o) => o.id === task.answer)?.label ?? '';
+    case 'composite':
+      return task.slots.map((sl) => sl.options.find((o) => o.id === sl.answer)?.label ?? sl.answer).join(' · ');
     case 'pattern':
       return task.smudge.path.map((d) => d + 1).join(' → ');
   }
@@ -397,6 +401,9 @@ export function validateCase(c: Case): string[] {
       if (t.answer !== enfAnswer(t.enf)) errors.push(`${t.id} enf answer mismatch`);
       if (t.options.map((o) => o.id).join() !== enfOptionIds(t.enf).join()) errors.push(`${t.id} enf options mismatch`);
       for (const e of enfErrors(t.enf)) errors.push(`${t.id} enf: ${e}`);
+    }
+    if (t.kind === 'composite') {
+      for (const e of compositeErrors(t)) errors.push(`${t.id} composite: ${e}`);
     }
     if (t.kind === 'pattern' || t.kind === 'recover' || t.kind === 'exif') {
       for (const e of digitalErrors(t)) errors.push(`${t.id} ${t.kind}: ${e}`);

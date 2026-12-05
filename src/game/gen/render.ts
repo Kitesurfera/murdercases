@@ -32,10 +32,12 @@ import { toxClue, toxTask } from '../toxText.js';
 import { shoeClue, shoeTask } from '../shoeText.js';
 import { antennaTask } from '../antennaText.js';
 import { enfTask } from '../enfText.js';
+import { compositePlan } from '../composite.js';
+import { compositeClue, compositeKeys, compositeTask } from '../compositeText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { FEMALE, MALE, SURNAMES, lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
-import { usesDocuments, type Skeleton, type SSuspect } from './skeleton.js';
+import { usesComposite, usesDocuments, type Skeleton, type SSuspect } from './skeleton.js';
 import type { GenText } from './text/types.js';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -1043,6 +1045,25 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     reveals: [add('c-notes', T.notes.clue(noteLines), true)],
     doc: { style: 'notebook', title: T.notes.docTitle, blocks: [{ t: 'list', items: noteLines }] },
   });
+
+  // Versión 8: retrato robot. Un testigo describe cuatro rasgos de la cara del culpable; el montaje se arma con el mismo
+  // motor que las fichas. Solo se pone si los rasgos distinguen al culpable de todos los demás (lo decide compositePlan).
+  if (usesComposite(s.p)) {
+    const C = T.composite;
+    const faces = sus.map((x) => ({ id: x.id, gender: x.g, avatar: x.avatar, age: x.age, outfit: SETTING_OUTFITS[s.setting].rels[x.rel] }));
+    const plan = compositePlan(rng(s.p.seed ^ 0xc0e5a), faces, culprit.id);
+    if (plan) {
+      tasks.push(
+        compositeTask(C, {
+          id: 'g-composite',
+          plan,
+          calc: s.p.difficulty >= 3 ? 'manual' : 'auto',
+          requires: ['g-notes'],
+          reveals: [add('c-composite', compositeClue(C, compositeKeys(plan)))],
+        }),
+      );
+    }
+  }
 
   const confronted = sus.filter((x) => x.culprit || x.liar);
   const talkers = sus.filter((x) => !x.culprit && !x.liar);

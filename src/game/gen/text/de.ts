@@ -6,6 +6,7 @@ import { TOX_TEXT } from '../../toxText.js';
 import { SHOE_TEXT } from '../../shoeText.js';
 import { ANTENNA_TEXT } from '../../antennaText.js';
 import { ENF_TEXT } from '../../enfText.js';
+import { COMPOSITE_TEXT } from '../../compositeText.js';
 import { HIDDEN_TEXT } from './hidden.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -54,6 +55,7 @@ export const de: GenText = {
   shoe: SHOE_TEXT.de,
   antenna: ANTENNA_TEXT.de,
   enf: ENF_TEXT.de,
+  composite: COMPOSITE_TEXT.de,
   digital: DIGITAL_TEXT.de,
   time: hhmm,
   list,

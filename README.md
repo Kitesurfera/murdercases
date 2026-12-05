@@ -510,6 +510,25 @@ npm run e2e:enf
 
 Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que un zumbido equivocado no deja seguir, que la curva se desliza hasta encajar (desajuste 0) y que la pista data la grabación del culpable en la hora de la muerte.
 
+### Retrato robot (interrogador)
+
+Desde la fase 28, en algunos casos generados un **testigo vio huir a alguien** y lo describe. El interrogador arma el **montaje** (retrato robot) con la misma cara que dibuja las fichas policiales, así que, bien armado, se parece a la ficha del culpable (`src/screens/CompositeTask.tsx`). Son cuatro rasgos toscos, los que un testigo recuerda de verdad:
+
+1. **Pelo.** Rizado, corto, largo o calvo.
+2. **Ojos.** Rasgados, redondos, caídos o entornados.
+3. **Nariz.** Recta, ancha, aguileña o respingona.
+4. **Un detalle.** Gafas, barba, bigote o sin más señas.
+
+En **Novato** y **Detective** la app apunta junto a cada ranura lo que dijo el testigo (👁️); en **Inspector** y **Leyenda** hay que sacarlo de la declaración y montarlo a mano. El montaje se dibuja en vivo según se eligen los rasgos.
+
+La pista 👤 describe a quien huía (su pelo, ojos, nariz y detalle); en la acusación, esa descripción cuadra con una sola ficha. El retrato **no resuelve** el caso: solo lo hay cuando esos cuatro rasgos distinguen al culpable del resto de sospechosos (si no, el caso sale sin él), así que corrobora sin señalar a dedo. El modelo es puro (`src/game/composite.ts`): la cara base es la del culpable, cada ranura trae sus cuatro opciones y el montaje solo cuadra con una ficha. Los textos están en los seis idiomas (`src/game/compositeText.ts`) y la tarea sirve también para los casos escritos. `tests/composite.test.ts` comprueba que cada rasgo sale de la cara, que el montaje es de ida y vuelta, que solo se arma cuando el culpable es único, y que los casos con retrato se validan en los seis idiomas. Va en la **versión 8 del generador**, todavía sin estrenar (como los insectos, la toxicología, las huellas, las antenas y el zumbido): los casos nuevos siguen saliendo con la versión 7 hasta la fase 29. Los casos de las versiones 1 a 7 salen igual que antes.
+
+```bash
+npm run e2e:composite
+```
+
+Esta prueba arma el retrato en la interfaz en un caso Detective (automático), uno Leyenda (a mano, en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que el culpable es el único que encaja en el montaje, que en manual un rasgo equivocado no cuadra, y que la pista describe a quien huía.
+
 ### Las técnicas nuevas en los casos escritos
 
 Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
@@ -635,6 +654,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:enf` prueba la tarea del zumbido de la red en tres casos generados v8 con la grabación del culpable: Detective (enganche automático), Leyenda (enganche manual) e Inspector en inglés (enganche manual) (véase [Zumbido de la red](#zumbido-de-la-red-analista)).
 
+`npm run e2e:composite` arma el retrato robot en tres casos generados v8 con testigo: Detective (automático), Leyenda (a mano) e Inspector en inglés (a mano) (véase [Retrato robot](#retrato-robot-interrogador)).
+
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
@@ -747,6 +768,9 @@ src/game/antenna.ts       Sectores por la geometría, distancia por el avance de
 src/game/antennaText.ts   Textos de la tarea de antenas de telefonía en seis idiomas y la función que la monta
 src/game/enf.ts           Registro de la red, curva que encaja en un solo minuto (enganche único), opciones y errores
 src/game/enfText.ts       Textos de la tarea del zumbido de la red en seis idiomas y la función que la monta
+src/game/composite.ts     Retrato robot: cuatro rasgos toscos de la cara, montaje de ida y vuelta, plan único y errores
+src/game/compositeText.ts Textos de la tarea del retrato robot en seis idiomas y la función que la monta
+src/screens/CompositeTask.tsx  Retrato robot: declaración del testigo, montaje de la cara en vivo y las cuatro ranuras
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -843,3 +867,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 25 | Huellas de calzado: catálogo de suelas, desgaste, estatura por el paso y talla por la longitud (generador v8, sin estrenar) | ✅ |
 | 26 | Antenas de telefonía: sector por la geometría, distancia por el avance de tiempo, bandas y cruce de tres antenas en la escena (generador v8, sin estrenar) | ✅ |
 | 27 | Zumbido de la red (ENF): la curva de frecuencia de la grabación engancha en el registro de la red y data la hora de verdad (generador v8, sin estrenar) | ✅ |
+| 28 | Retrato robot: el testigo describe cuatro rasgos y el interrogador arma el montaje con la cara del culpable, único que encaja (generador v8, sin estrenar) | ✅ |

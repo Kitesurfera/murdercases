@@ -6030,6 +6030,44 @@ body.with-notes-fab::after {
   font-weight: 700;
 }
 
+/* ---------- Retrato robot (interrogador): declaración, montaje de la cara y ranuras de rasgos ---------- */
+.cmp-witness {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--tape);
+  background: color-mix(in srgb, var(--tape) 10%, transparent);
+  border-radius: 0 8px 8px 0;
+  font-style: italic;
+  line-height: 1.4;
+}
+.cmp-sketch {
+  width: 100%;
+  max-width: 240px;
+  margin: 8px auto;
+}
+.cmp-sketch svg {
+  width: 100%;
+  display: block;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 10px #0006;
+}
+.cmp-paper {
+  fill: #221f1b;
+}
+.cmp-slot {
+  margin: 8px 0;
+}
+.cmp-slot .bpa-opts .btn::first-letter {
+  text-transform: uppercase;
+}
+.cmp-saw {
+  margin: 2px 2px 0;
+  font-size: 0.8rem;
+  color: var(--green);
+  font-style: italic;
+}
+
 /* ---------- Balística: trayectorias (paredes, inclinómetro, láser, cristal) y distancia de disparo ---------- */
 .gun-wall-fig,
 .incl {

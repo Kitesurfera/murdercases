@@ -1,6 +1,7 @@
 // Tipos compartidos por el cliente (React) y el servidor (función de Vercel).
 // Nada de este archivo puede depender del DOM.
 import type { MicData, TypeDefect } from './documents.js';
+import type { Face } from '../ui/face.js';
 
 export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -624,6 +625,35 @@ export interface EnfTask extends TaskBase {
   answer: string;
 }
 
+// ---------------------------------------------------------------- Retrato robot (fase 28)
+
+/** Las cuatro ranuras del retrato robot: pelo, ojos, nariz y un detalle (gafas/barba…). */
+export type CompositeSlot = 'hair' | 'eyes' | 'nose' | 'extra';
+
+/** Una ranura del retrato: su título, las cuatro opciones (id = clave de rasgo) y la que vio el testigo. */
+export interface CompositeSlotView {
+  key: CompositeSlot;
+  title: string;
+  options: Option[];
+  answer: string;
+}
+
+/** Retrato robot (interrogador): armar la cara que describe el testigo a partir de sus rasgos.
+ *  `base` es la cara del culpable (geometría y piel); el montaje aplica encima los cuatro rasgos elegidos. */
+export interface CompositeTask extends TaskBase {
+  kind: 'composite';
+  prompt: string;
+  /** Declaración del testigo (prosa). */
+  statement: string;
+  /** Cara base sobre la que se dibuja el montaje (la del culpable). */
+  base: Face;
+  /** 'auto': la app apunta el rasgo que dijo el testigo; 'manual': solo la declaración. */
+  calc: 'auto' | 'manual';
+  slots: CompositeSlotView[];
+  /** Código montado correcto: slots.map(answer).join('|'). */
+  answer: string;
+}
+
 // ---------------------------------------------------------------- Informática forense (fase 20)
 
 /** Día del caso (para las horas Unix y el horario de verano). */
@@ -800,6 +830,7 @@ export type Task =
   | ShoeTask
   | AntennaTask
   | EnfTask
+  | CompositeTask
   | ToxTask
   | InsectsTask
   | SignatureTask
