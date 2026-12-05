@@ -2,6 +2,9 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "4r7m8u": "Der Abdruck im Sand",
+  "1qrvq3e": "Am Eingang des Zelts zeigt der Sand einen deutlichen Stiefelabdruck und eine Spur, die sich entfernt. Miss die Sohle und den Schritt.",
+  "vvsjy0": "Stiefelabdruck Größe 44 im Sand, direkt am Eingang des Materialzelts; nach der Schrittlänge ist die Person, die ihn hinterließ, zwischen 1,80 und 1,90 m groß.",
   "vs2uae": "Levante-Wind",
   "t90pbw": "Die Favoritin des Meerengen-Cups konnte ihren Kite nicht auslösen.",
   "1iksc4k": "Tarifa, Strand von Valdevaqueros · Kitesurf-Cup der Meerenge",

@@ -10,6 +10,12 @@ import { createServer } from 'vite';
 import { solvePrintDots, solveSignature, solveTypewriter } from './docSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solveDeathTime } from './deathSolver.mjs';
+import { solveShoe } from './shoeSolver.mjs';
+import { solveTox } from './toxSolver.mjs';
+import { solveAntenna } from './antennaSolver.mjs';
+import { solveEnf } from './enfSolver.mjs';
+import { solveComposite } from './compositeSolver.mjs';
+import { solveInsects } from './insectSolver.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
@@ -29,6 +35,10 @@ const { STRINGS } = await vite.ssrLoadModule('/src/i18n/strings.ts');
 const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
 const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
 const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
+const SHOE = await vite.ssrLoadModule('/src/game/shoe.ts');
+const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
+const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
+const INS = await vite.ssrLoadModule('/src/game/insects.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const RUNS = [
@@ -37,7 +47,7 @@ const RUNS = [
   ['codigo-medianoche', ['cm-a4'], 'es', { width: 390, height: 844 }],
   ['relojero-5', ['r5-f2'], 'es', { width: 390, height: 844 }],
   ['europa-5', ['e5-a0'], 'en', { width: 390, height: 844 }],
-  ['viento-levante', ['vl-a4'], 'de', { width: 390, height: 844 }],
+  ['viento-levante', ['vl-a4', 'vl-c4'], 'de', { width: 390, height: 844 }],
 ];
 
 /** Respuesta por la API de las tareas previas (lecturas, códigos, el cuerpo). */
@@ -123,6 +133,24 @@ try {
       } else if (t.kind === 'exif') {
         const e = await solveExif(page, t, DIG, o);
         note = `${e.photos} fotos, la de ${e.fake} es de antes`;
+      } else if (t.kind === 'shoe') {
+        const r = await solveShoe(page, t, SHOE, o);
+        note = `huella talla ${r.size}, estatura ~${r.height}`;
+      } else if (t.kind === 'tox') {
+        const r = await solveTox(page, t, TOX, o);
+        note = `${r.substance} (${r.level}), ${r.halvings} semividas`;
+      } else if (t.kind === 'antenna') {
+        const r = await solveAntenna(page, t, ANT, o);
+        note = `móvil situado (servidora ${r.serving}, ${r.band}, ${r.places} antenas)`;
+      } else if (t.kind === 'enf') {
+        const r = await solveEnf(page, t, null, o);
+        note = `grabación datada (${r.truth} min, ${r.marks} marcas)`;
+      } else if (t.kind === 'composite') {
+        const r = await solveComposite(page, t, null, o);
+        note = `retrato ${r.code}`;
+      } else if (t.kind === 'insects') {
+        const r = await solveInsects(page, t, INS, o);
+        note = `${r.species} → bloque ${r.block}`;
       } else throw new Error(`sin solucionador para ${t.kind}`);
       await page.waitForFunction(async ([u, tid]) => (await (await fetch(u)).json()).state.solved[tid], [`${BASE}/api/game?code=${code}`, t.id], { timeout: 5000 }).catch(() => {});
       if (t.reveals.length) {

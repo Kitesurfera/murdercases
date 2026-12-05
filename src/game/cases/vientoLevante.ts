@@ -1,5 +1,8 @@
 import type { Case, ExifPhoto } from '../types.js';
 import { exifTask } from '../digitalText.js';
+import { shoeSpecFor } from '../shoe.js';
+import { shoeTask } from '../shoeText.js';
+import { rng } from '../rng.js';
 
 /** «Viento de levante» — Experto, 60 min. Escrito en español; las traducciones están en cases/i18n. */
 export function vientoLevante(): Case {
@@ -151,6 +154,10 @@ export function vientoLevante(): Case {
       'c-spatula': { id: 'c-spatula', text: 'Una espátula de madera con restos de la misma resina, tirada bajo la mesa de material.' },
       'c-rope': { id: 'c-rope', text: 'Un trozo de cabo naranja, como el de las boyas del campo de regatas, en el suelo de la carpa.' },
       'c-print': { id: 'c-print', text: 'La huella del tubo de epoxi es de Sergio Vidal.' },
+      'c-shoe': {
+        id: 'c-shoe',
+        text: 'Huella de bota del 44 en la arena, justo a la entrada de la carpa de material; por la zancada, quien la dejó mide entre 1,80 y 1,90 m.',
+      },
       'c-figure': {
         id: 'c-figure',
         time: hm(11, 42),
@@ -459,6 +466,14 @@ export function vientoLevante(): Case {
         hints: ['Fíjate primero en el dibujo general de las crestas.', 'Es una doble presilla: dos lazos que se enroscan uno con otro.'],
         reveals: ['c-print'],
       },
+      shoeTask('es', {
+        id: 'vl-c4',
+        title: 'La huella en la arena',
+        prompt: 'A la entrada de la carpa, la arena guarda una huella de bota marcada y un rastro que se aleja. Mide la suela y el paso.',
+        shoe: shoeSpecFor(rng(0x5e46a), { size: 44, height: 186, calc: 'manual', seed: 0x5e46, model: 'trail' }),
+        requires: ['vl-c1'],
+        reveals: ['c-shoe'],
+      }),
       // ---------------- ANALISTA ----------------
       {
         id: 'vl-a0',

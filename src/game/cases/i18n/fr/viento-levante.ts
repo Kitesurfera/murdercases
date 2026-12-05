@@ -2,6 +2,9 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "4r7m8u": "L’empreinte dans le sable",
+  "1qrvq3e": "À l’entrée de la tente, le sable garde une empreinte de botte nette et une piste qui s’éloigne. Mesure la semelle et le pas.",
+  "vvsjy0": "Empreinte de botte du 44 dans le sable, juste à l’entrée de la tente de matériel ; d’après la foulée, la personne qui l’a laissée mesure entre 1,80 et 1,90 m.",
   "vs2uae": "Vent de levant",
   "t90pbw": "La favorite de la Coupe du Détroit n’a pas pu larguer son aile.",
   "1iksc4k": "Tarifa, plage de Valdevaqueros · Coupe du Détroit de kitesurf",

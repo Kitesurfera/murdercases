@@ -115,6 +115,9 @@ const SKIP = new Set([
   // Hora de la muerte: fila de la tabla de ropa y estado de cada signo
   'cover',
   'state',
+  // Huella de calzado: catálogo de modelos (ids) y tipo de desgaste (enum)
+  'catalog',
+  'wear',
 ]);
 
 /** Textos que no hace falta traducir: horas, cifras, estaturas, perfiles genéticos. */

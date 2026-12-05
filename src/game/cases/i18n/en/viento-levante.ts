@@ -2,6 +2,9 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "4r7m8u": "The print in the sand",
+  "1qrvq3e": "At the mouth of the tent, the sand holds a clear boot print and a trail leading away. Measure the sole and the stride.",
+  "vvsjy0": "Size-44 boot print in the sand, right at the entrance to the gear tent; from the stride, whoever left it is between 1.80 and 1.90 m tall.",
   "vs2uae": "Levanter Wind",
   "t90pbw": "The favourite for the Strait Cup couldn’t release her kite.",
   "1iksc4k": "Tarifa, Valdevaqueros beach · Strait Cup kitesurfing",

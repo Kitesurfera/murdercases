@@ -2,6 +2,9 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "4r7m8u": "L’impronta nella sabbia",
+  "1qrvq3e": "All’ingresso della tenda, la sabbia conserva un’impronta di scarpone marcata e una scia che si allontana. Misura la suola e il passo.",
+  "vvsjy0": "Impronta di scarpone del 44 nella sabbia, proprio all’ingresso della tenda dell’attrezzatura; dal passo, chi l’ha lasciata è alto tra 1,80 e 1,90 m.",
   "vs2uae": "Vento di levante",
   "t90pbw": "La favorita della Coppa dello Stretto non è riuscita a sganciare il suo kite.",
   "1iksc4k": "Tarifa, spiaggia di Valdevaqueros · Coppa dello Stretto di kitesurf",

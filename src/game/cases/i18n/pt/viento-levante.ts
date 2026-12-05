@@ -2,6 +2,9 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "4r7m8u": "A pegada na areia",
+  "1qrvq3e": "À entrada da tenda, a areia guarda uma pegada de bota marcada e um rasto que se afasta. Mede a sola e a passada.",
+  "vvsjy0": "Pegada de bota do 44 na areia, mesmo à entrada da tenda do material; pela passada, quem a deixou mede entre 1,80 e 1,90 m.",
   "vs2uae": "Vento levante",
   "t90pbw": "A favorita da Taça do Estreito não conseguiu soltar o papagaio.",
   "1iksc4k": "Tarifa, praia de Valdevaqueros · Taça do Estreito de kitesurf",
