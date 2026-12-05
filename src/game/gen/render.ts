@@ -446,6 +446,15 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     const innocents = sus.filter((x) => x.id !== culprit.id);
     const who = rng(s.p.seed ^ 0x5be1).pick(innocents);
     items.push({ id: 'herring-note', emoji: '📄', label: T.items.herring, clue: add('c-herring', T.herringClue(who.name, phrasing(0x5be2, 3))) });
+    // Versión 9, solo Leyenda: una segunda nota-señuelo sobre otro inocente, para espesar el ruido arriba. Solo si queda
+    // hueco en la rejilla de la escena (12 casillas); como las anteriores, no toca la unicidad de la solución.
+    if ((s.p.v ?? 1) >= 9 && s.p.difficulty >= 4 && items.length < 12) {
+      const rest = innocents.filter((x) => x.id !== who.id);
+      if (rest.length > 0) {
+        const who2 = rng(s.p.seed ^ 0x5be3).pick(rest);
+        items.push({ id: 'herring-note-2', emoji: '📄', label: T.items.herring, clue: add('c-herring-2', T.herringClue(who2.name, phrasing(0x5be4, 3))) });
+      }
+    }
   }
 
   // Posiciones repartidas en una rejilla para que no se solapen.

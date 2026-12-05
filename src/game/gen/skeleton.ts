@@ -172,7 +172,8 @@ const TECH_CAP: Record<number, number> = { 1: 1, 2: 2, 3: 2, 4: 2 };
  */
 export function techSet(p: GenParams): Set<NewTech> {
   if ((p.v ?? 1) < 8) return new Set();
-  const n = TECH_CAP[p.difficulty] ?? 2;
+  // Versión 9: Leyenda admite hasta tres técnicas (antes dos); el resto de niveles no cambia.
+  const n = (p.v ?? 1) >= 9 && p.difficulty === 4 ? 3 : TECH_CAP[p.difficulty] ?? 2;
   return new Set(rng(p.seed ^ 0x7ec8).shuffle([...NEW_TECHS]).slice(0, n));
 }
 
@@ -319,14 +320,22 @@ export function buildSkeleton(p: GenParams): Skeleton {
       tic: tics[i],
     });
   }
-  const decoyMotives = motives.slice(n, n + (p.difficulty === 1 ? 1 : 2));
+  // Versión 9: Detective lleva un móvil-señuelo de más (tres en vez de dos). Los móviles-señuelo nombran a inocentes y
+  // no entran en `candidates()`, así que no tocan la unicidad: solo espesan el ruido del tablón.
+  const decoyMotives = motives.slice(n, n + (p.difficulty === 1 ? 1 : (p.v ?? 1) >= 9 && p.difficulty === 3 ? 3 : 2));
   // Mitad de los móviles en el teléfono, mitad en la caja fuerte.
   const order = r.shuffle(suspects.map((s) => s.idx));
   order.forEach((idx, k) => (suspects[idx].motiveIn = k % 2 === 0 ? 'phone' : 'safe'));
 
   // ---- Dimensiones de identificación ----
   const pool = DIMS.filter((d) => (d === 'hand' ? method === 'blunt' || method === 'stab' : true));
-  const nd = r.range(spec.dims[0], spec.dims[1]);
+  // Versión 9: Detective cruza siempre 4 dimensiones (antes 3 o 4) y Leyenda siempre las 5 (antes 4 o 5): la curva por
+  // nivel sube de forma clara. `r.range` consume el mismo azar sea cual sea el rango, así que v1–v8 salen byte a byte igual.
+  const dimRange: [number, number] =
+    (p.v ?? 1) >= 9 && p.difficulty === 3 ? [4, 4]
+      : (p.v ?? 1) >= 9 && p.difficulty === 4 ? [5, 5]
+        : [spec.dims[0], spec.dims[1]];
+  const nd = r.range(dimRange[0], dimRange[1]);
   const dims = r.shuffle(pool).slice(0, nd) as Dim[];
 
   const killerS = suspects[culprit];
@@ -403,6 +412,15 @@ export function buildSkeleton(p: GenParams): Skeleton {
   if (((p.v ?? 1) >= 8 ? p.difficulty >= 2 : p.difficulty >= 3) && noAlibi.length > 0) {
     const h = r.pick(noAlibi);
     h.seen = { kind: 'herring', from: round5(tod - r.range(85, 110)), to: 0, place: -1 };
+  }
+  // Versión 9, solo Leyenda: un segundo señuelo de cámaras sobre otro inocente sin coartada, a otra hora, para espesar
+  // el ruido arriba. Sigue siendo señuelo (no entra en `candidates()`): no toca la unicidad.
+  if ((p.v ?? 1) >= 9 && p.difficulty >= 4) {
+    const more = noAlibi.filter((s) => s.seen?.kind !== 'herring');
+    if (more.length > 0) {
+      const h2 = r.pick(more);
+      h2.seen = { kind: 'herring', from: round5(tod - r.range(55, 80)), to: 0, place: -1 };
+    }
   }
 
   const fakePlace = (killerS.place + 1 + r.int(3)) % 4;

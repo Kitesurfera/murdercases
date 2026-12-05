@@ -117,8 +117,11 @@ export const DIFF_SPEC = {
  *  v6: la duración elegida en el generador cuenta (un caso corto trae un minijuego menos; uno largo, uno más).
  *  v7: documentos en Inspector y Leyenda (firma calcada, impresora o máquina de escribir y registro retocado).
  *  v8: técnicas forenses nuevas (insectos, toxicología, huella de calzado, antenas, zumbido de la red y retrato robot),
- *      repartidas por `techSet` para que el juego varíe de un caso a otro sin amontonarlas (como mucho, dos por caso). */
-export const GEN_VERSION = 8;
+ *      repartidas por `techSet` para que el juego varíe de un caso a otro sin amontonarlas (como mucho, dos por caso).
+ *  v9: curva por nivel más marcada y más señuelos arriba. Detective cruza siempre 4 dimensiones y lleva un móvil-señuelo
+ *      extra; Leyenda cruza siempre las 5, mete hasta tres técnicas y suma un segundo señuelo de cámaras y una segunda
+ *      nota-señuelo en la escena. Todo es aditivo y no toca la unicidad (solo coartada y pruebas físicas deciden). */
+export const GEN_VERSION = 9;
 
 /** Duraciones que ofrece el generador en cada nivel: corta, normal y larga. */
 export function lengthOptions(d: keyof typeof DIFF_SPEC): [number, number, number] {

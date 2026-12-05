@@ -8,8 +8,8 @@ import { NEW_TECHS, buildSkeleton, candidates, techSet, type NewTech } from '../
 import { es } from '../src/game/gen/text/es';
 import { type Difficulty, type GenParams } from '../src/game/types';
 
-// El tope por nivel, igual que `TECH_CAP` en el esqueleto (Novato una; el resto, dos).
-const cap = (d: Difficulty) => (d === 1 ? 1 : 2);
+// El tope por nivel en la versión actual (9): Novato una, Leyenda tres, el resto dos. (Hasta v8 Leyenda eran dos.)
+const cap = (d: Difficulty) => (d === 1 ? 1 : d === 4 ? 3 : 2);
 const MINUTES: Record<Difficulty, number> = { 1: 15, 2: 40, 3: 60, 4: 90 };
 const DIFFS: Difficulty[] = [1, 2, 3, 4];
 
@@ -68,6 +68,115 @@ describe('reparto de técnicas nuevas en los generados (fase 29)', () => {
     }
     // Y tras la criba de admisibilidad, las seis aparecen al menos una vez en casos reales.
     for (const t of NEW_TECHS) expect(rendered.has(t), `${t} aparece en algún caso`).toBe(true);
+  });
+});
+
+describe('curva por nivel y más señuelos arriba (frente D · versión 9)', () => {
+  const herrings = (sk: ReturnType<typeof buildSkeleton>) => sk.suspects.filter((s) => s.seen?.kind === 'herring').length;
+
+  it('en v9 la versión por defecto es la 9', () => {
+    expect(GEN_VERSION).toBe(9);
+    expect(similarParams({ difficulty: 4, minutes: MINUTES[4] }, 'v9-def').v).toBe(9);
+  });
+
+  it('Leyenda admite tres técnicas en v9 (dos hasta v8); el resto de niveles no cambia', () => {
+    for (let i = 0; i < 100; i++) {
+      const base = similarParams({ difficulty: 4, minutes: MINUTES[4] }, `v9-cap-${i}`);
+      expect(techSet({ ...base, v: 9 }).size, `v9 d4 · ${i}`).toBe(3);
+      expect(techSet({ ...base, v: 8 }).size, `v8 d4 · ${i}`).toBe(2);
+    }
+    for (let i = 0; i < 60; i++) {
+      expect(techSet(similarParams({ difficulty: 1, minutes: MINUTES[1] }, `v9-cap1-${i}`)).size).toBeLessThanOrEqual(1);
+      expect(techSet({ ...similarParams({ difficulty: 3, minutes: MINUTES[3] }, `v9-cap3-${i}`), v: 9 }).size).toBe(2);
+    }
+  });
+
+  it('en el corpus de Leyenda (v9) algún caso renderiza tres técnicas; en v8 como mucho dos', () => {
+    let maxV9 = 0;
+    let maxV8 = 0;
+    for (let i = 0; i < 500; i++) {
+      const base = similarParams({ difficulty: 4, minutes: MINUTES[4] }, `v9-rend-${i}`);
+      const count = (v: number) => generateCase({ ...base, v }, 'es').tasks.filter((t) => (NEW_TECHS as readonly string[]).includes(t.kind)).length;
+      maxV9 = Math.max(maxV9, count(9));
+      maxV8 = Math.max(maxV8, count(8));
+    }
+    expect(maxV9, 'v9 d4 llega a tres técnicas en algún caso').toBe(3);
+    expect(maxV8, 'v8 d4 nunca pasa de dos (byte a byte)').toBe(2);
+  });
+
+  it('Detective cruza siempre 4 dimensiones en v9 (3 o 4 hasta v8); Leyenda siempre las 5', () => {
+    for (let i = 0; i < 120; i++) {
+      const d3 = similarParams({ difficulty: 3, minutes: MINUTES[3] }, `v9-dim3-${i}`);
+      const d4 = similarParams({ difficulty: 4, minutes: MINUTES[4] }, `v9-dim4-${i}`);
+      expect(buildSkeleton({ ...d3, v: 9 }).dims.length, `v9 d3 · ${i}`).toBe(4);
+      expect(buildSkeleton({ ...d4, v: 9 }).dims.length, `v9 d4 · ${i}`).toBe(5);
+      expect([3, 4], `v8 d3 · ${i}`).toContain(buildSkeleton({ ...d3, v: 8 }).dims.length);
+      expect([4, 5], `v8 d4 · ${i}`).toContain(buildSkeleton({ ...d4, v: 8 }).dims.length);
+    }
+  });
+
+  it('Detective lleva un móvil-señuelo de más en v9 (tres en vez de dos); Leyenda no cambia', () => {
+    for (let i = 0; i < 120; i++) {
+      const d3 = similarParams({ difficulty: 3, minutes: MINUTES[3] }, `v9-mot3-${i}`);
+      const d4 = similarParams({ difficulty: 4, minutes: MINUTES[4] }, `v9-mot4-${i}`);
+      expect(buildSkeleton({ ...d3, v: 9 }).decoyMotives.length, `v9 d3 · ${i}`).toBe(3);
+      expect(buildSkeleton({ ...d3, v: 8 }).decoyMotives.length, `v8 d3 · ${i}`).toBe(2);
+      expect(buildSkeleton({ ...d4, v: 9 }).decoyMotives.length, `d4 v9 · ${i}`).toBe(2);
+      expect(buildSkeleton({ ...d4, v: 8 }).decoyMotives.length, `d4 v8 · ${i}`).toBe(2);
+    }
+  });
+
+  it('Leyenda suma un segundo señuelo de cámaras en v9 (dos en vez de uno); Detective no', () => {
+    for (let i = 0; i < 120; i++) {
+      const d4 = similarParams({ difficulty: 4, minutes: MINUTES[4] }, `v9-cam-${i}`);
+      expect(herrings(buildSkeleton({ ...d4, v: 9 })), `v9 d4 · ${i}`).toBe(2);
+      expect(herrings(buildSkeleton({ ...d4, v: 8 })), `v8 d4 · ${i}`).toBe(1);
+      const d3 = similarParams({ difficulty: 3, minutes: MINUTES[3] }, `v9-cam3-${i}`);
+      expect(herrings(buildSkeleton({ ...d3, v: 9 })), `v9 d3 · ${i}`).toBe(1);
+    }
+  });
+
+  it('en v9 Leyenda añade una segunda nota-señuelo en el tablón; en v8 nunca', () => {
+    let v9 = 0;
+    let v8 = 0;
+    for (let i = 0; i < 200; i++) {
+      const base = similarParams({ difficulty: 4, minutes: MINUTES[4] }, `v9-note2-${i}`);
+      if (generateCase({ ...base, v: 9 }, 'es').clues['c-herring-2']) v9++;
+      if (generateCase({ ...base, v: 8 }, 'es').clues['c-herring-2']) v8++;
+    }
+    expect(v9, 'v9 d4 lleva la segunda nota-señuelo').toBeGreaterThan(0);
+    expect(v8, 'v8 nunca la lleva (byte a byte)').toBe(0);
+  });
+
+  it('las dos notas-señuelo de Leyenda apuntan a inocentes distintos y nunca al culpable', () => {
+    let checked = 0;
+    for (let i = 0; i < 200; i++) {
+      const p = { ...similarParams({ difficulty: 4, minutes: MINUTES[4] }, `v9-note2u-${i}`), v: 9 };
+      const c = generateCase(p, 'es');
+      const h1 = c.clues['c-herring'];
+      const h2 = c.clues['c-herring-2'];
+      if (!h2) continue;
+      checked++;
+      const culprit = c.suspects.find((s) => s.id === c.solution.suspectId)!;
+      const named = (t: string) => c.suspects.filter((s) => t.includes(s.name));
+      expect(h2.text.includes(culprit.name), `${i}: la 2.ª nota no nombra al culpable`).toBe(false);
+      const n1 = named(h1.text);
+      const n2 = named(h2.text);
+      expect(n2.length, `${i}: la 2.ª nota nombra a alguien`).toBeGreaterThan(0);
+      expect(n2.every((s) => s.id !== c.solution.suspectId), `${i}: solo inocentes`).toBe(true);
+      expect(n1.some((a) => n2.some((b) => b.id === a.id)), `${i}: inocentes distintos`).toBe(false);
+    }
+    expect(checked, 'se comprobó algún caso con segunda nota').toBeGreaterThan(0);
+  });
+
+  it('la solución sigue siendo única en v9 (Detective y Leyenda), pese a los señuelos de más', () => {
+    for (const d of [3, 4] as const) {
+      for (let i = 0; i < 150; i++) {
+        const p = { ...similarParams({ difficulty: d, minutes: MINUTES[d] }, `v9-uniq-${d}-${i}`), v: 9 };
+        const sk = buildSkeleton(p);
+        expect(candidates(sk).map((x) => x.id), `d${d} · ${i}`).toEqual([sk.suspects[sk.culprit].id]);
+      }
+    }
   });
 });
 
