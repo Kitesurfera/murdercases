@@ -12,6 +12,7 @@ import { solveInsects } from './insectSolver.mjs';
 import { solveTox } from './toxSolver.mjs';
 import { solveShoe } from './shoeSolver.mjs';
 import { solveAntenna } from './antennaSolver.mjs';
+import { solveEnf } from './enfSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -49,7 +50,8 @@ const INS = await vite.ssrLoadModule('/src/game/insects.ts');
 const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
 const SHOE = await vite.ssrLoadModule('/src/game/shoe.ts');
 const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
-const { usesInsects, usesTox, usesShoe, usesAntenna } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
+const ENF = await vite.ssrLoadModule('/src/game/enf.ts');
+const { usesInsects, usesTox, usesShoe, usesAntenna, usesEnf } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const post = async (body) =>
@@ -186,6 +188,16 @@ try {
   const antRoom = async () => {
     const code = await room(antRef);
     for (const id of antTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
+    return code;
+  };
+  // Zumbido de la red (fase 27): un caso Leyenda v8 con el zumbido; a mano (enganche de la curva en el registro).
+  let enfSeed = 4100;
+  while (!(usesEnf({ seed: enfSeed, difficulty: 4, minutes: 90, v: 8 }) && buildCase({ id: `gen-${enfSeed.toString(36)}`, gen: { seed: enfSeed, difficulty: 4, minutes: 90, v: 8 } }, LANG).tasks.some((x) => x.kind === 'enf'))) enfSeed++;
+  const enfRef = { id: `gen-${enfSeed.toString(36)}`, gen: { seed: enfSeed, difficulty: 4, minutes: 90, v: 8 } };
+  const enfTask = buildCase(enfRef, LANG).tasks.find((x) => x.kind === 'enf');
+  const enfRoom = async () => {
+    const code = await room(enfRef);
+    for (const id of enfTask.requires ?? []) await post({ code, playerId: ME, action: { type: 'solve', taskId: id } });
     return code;
   };
   const tutorialCase = buildCase(tutorial, LANG);
@@ -434,6 +446,15 @@ try {
     await page.locator('.role-chips .chip').nth(ROLES.indexOf(antTask.role)).click();
     await page.locator(`.task-card.open[data-task="${antTask.id}"]`).click();
     await solveAntenna(page, antTask, ANT, { label: '20e-antenas', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20e-antenas', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
+
+    // Zumbido de la red (fase 27): la curva de frecuencia engancha en el registro → la hora de verdad, a mano
+    await page.goto(`${BASE}/room/${await enfRoom()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(enfTask.role)).click();
+    await page.locator(`.task-card.open[data-task="${enfTask.id}"]`).click();
+    await solveEnf(page, enfTask, ENF, { label: '20f-zumbido', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20f-zumbido', 'resolutor', m) });
     await page.locator('.sheet .icon-btn').click();
 
     await page.goto(`${BASE}/room/${ended}`);

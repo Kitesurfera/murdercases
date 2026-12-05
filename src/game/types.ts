@@ -583,6 +583,47 @@ export interface AntennaTask extends TaskBase {
   answer: string;
 }
 
+// ---------------------------------------------------------------- Zumbido de la red (fase 27)
+
+/** Un momento marcado en el registro: la hora de verdad (la que encaja) o una hora suelta que alega el sospechoso.
+ *  `off` es el minuto del registro donde empezaría la grabación si fuese ese momento. */
+export interface EnfMark {
+  id: string;
+  /** Desfase (minuto del registro) de ese momento. El bueno es el que encaja la curva (enfTruth). */
+  off: number;
+}
+
+/** Datos del zumbido de la red eléctrica: el registro de la operadora para esa noche (pequeñas variaciones de la
+ *  frecuencia alrededor de los 50 o 60 Hz) y la curva sacada de la grabación, que encaja en un solo minuto del registro. */
+export interface EnfSpec {
+  seed: number;
+  /** Frecuencia nominal de la red: 50 Hz (Europa) o 60 Hz (América). */
+  base: 50 | 60;
+  /** Registro de la operadora: desviaciones en miliherzios, una por minuto. */
+  log: number[];
+  /** Curva sacada de la grabación (un tramo del registro): desviaciones en miliherzios. */
+  rec: number[];
+  /** Minuto del registro donde encaja la curva (único). */
+  truth: number;
+  /** Momentos marcados; el bueno (enfAnswer) es el que tiene off === truth. */
+  marks: EnfMark[];
+  /** El momento que encaja: id del marcado con off === truth. */
+  answer: string;
+  /** 'auto': la app engancha la curva y marca el minuto; 'manual': el jugador la desliza hasta que encaja. */
+  calc: 'auto' | 'manual';
+}
+
+/** Zumbido de la red (analista): enganchar la curva de la grabación en el registro de la red para datar la hora. */
+export interface EnfTask extends TaskBase {
+  kind: 'enf';
+  prompt: string;
+  enf: EnfSpec;
+  question: string;
+  /** Los momentos marcados (ver enfOptionIds); el bueno es enfAnswer. */
+  options: Option[];
+  answer: string;
+}
+
 // ---------------------------------------------------------------- Informática forense (fase 20)
 
 /** Día del caso (para las horas Unix y el horario de verano). */
@@ -758,6 +799,7 @@ export interface TypewriterTask extends TaskBase {
 export type Task =
   | ShoeTask
   | AntennaTask
+  | EnfTask
   | ToxTask
   | InsectsTask
   | SignatureTask

@@ -1,6 +1,7 @@
 import type { ToxText } from '../../toxText.js';
 import type { ShoeText } from '../../shoeText.js';
 import type { AntennaText } from '../../antennaText.js';
+import type { EnfText } from '../../enfText.js';
 import type { BodyZone, PrintPattern, RoleId } from '../../types.js';
 import type { BallisticsText, BloodText, DeathText } from '../../forensicText.js';
 import type { DigitalText } from '../../digitalText.js';
@@ -61,6 +62,7 @@ export interface GenText {
   tox: ToxText;
   shoe: ShoeText;
   antenna: AntennaText;
+  enf: EnfText;
   digital: DigitalText;
   time: (min: number) => string;
   list: (items: string[]) => string;

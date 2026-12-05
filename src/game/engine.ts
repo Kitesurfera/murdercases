@@ -5,6 +5,7 @@ import { insectAnswer, insectErrors, insectOptionIds } from './insects.js';
 import { toxAnswer, toxErrors, toxOptionIds } from './tox.js';
 import { shoeAnswer, shoeErrors, shoeOptionIds } from './shoe.js';
 import { antennaAnswer, antennaErrors, antennaOptionIds } from './antenna.js';
+import { enfAnswer, enfErrors, enfOptionIds } from './enf.js';
 import { documentErrors } from './documents.js';
 import { rangeAnswer, rangeOptionIds, shooterPostureFor, trajectoryAnswer, trajectoryLayout } from './ballistics.js';
 import {
@@ -114,6 +115,7 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'tox':
     case 'shoe':
     case 'antenna':
+    case 'enf':
       return answer === task.answer;
   }
 }
@@ -231,6 +233,7 @@ export function solutionText(c: Case, task: Task): string {
     case 'tox':
     case 'shoe':
     case 'antenna':
+    case 'enf':
       return task.options.find((o) => o.id === task.answer)?.label ?? '';
     case 'pattern':
       return task.smudge.path.map((d) => d + 1).join(' → ');
@@ -389,6 +392,11 @@ export function validateCase(c: Case): string[] {
       if (t.answer !== antennaAnswer(t.antenna)) errors.push(`${t.id} antenna answer mismatch`);
       if (t.options.map((o) => o.id).join() !== antennaOptionIds(t.antenna).join()) errors.push(`${t.id} antenna options mismatch`);
       for (const e of antennaErrors(t.antenna)) errors.push(`${t.id} antenna: ${e}`);
+    }
+    if (t.kind === 'enf') {
+      if (t.answer !== enfAnswer(t.enf)) errors.push(`${t.id} enf answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== enfOptionIds(t.enf).join()) errors.push(`${t.id} enf options mismatch`);
+      for (const e of enfErrors(t.enf)) errors.push(`${t.id} enf: ${e}`);
     }
     if (t.kind === 'pattern' || t.kind === 'recover' || t.kind === 'exif') {
       for (const e of digitalErrors(t)) errors.push(`${t.id} ${t.kind}: ${e}`);

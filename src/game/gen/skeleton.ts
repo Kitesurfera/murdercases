@@ -1,6 +1,7 @@
-import type { AntennaSpec, CaseDate, DeathTimeSpec, FlySpecies, GenParams, InsectSpec, ShoeSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
+import type { AntennaSpec, CaseDate, DeathTimeSpec, EnfSpec, FlySpecies, GenParams, InsectSpec, ShoeSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
 import { shoeSpecFor } from '../shoe.js';
 import { antennaSpecFor } from '../antenna.js';
+import { enfSpecFor } from '../enf.js';
 import { COVERS, deathSpecFor, deathWindow } from '../deathtime.js';
 import { caseDateFor, patternFor } from '../digital.js';
 import { blockDate, cumulative, insectErrors, SPECIES, specimensFor, stationTemps } from '../insects.js';
@@ -84,6 +85,8 @@ export interface Skeleton {
   shoe?: ShoeSpec;
   /** Versión 8: las antenas de telefonía sitúan el móvil del culpable en la escena (localización por el móvil). */
   antenna?: AntennaSpec;
+  /** Versión 8: el zumbido de la red data la grabación del culpable (hora de verdad por la frecuencia de la red). */
+  enf?: EnfSpec;
   wound?: { side: Hand; front: boolean };
   heightRange: [number, number];
   codes: { caseNo: string; keyTag: string; sample: string };
@@ -163,6 +166,9 @@ export const usesShoe = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x5f0e
 
 /** Versión 8: antenas de telefonía del analista (cualquier nivel). Sitúan el móvil del culpable en la escena. La app cruza las antenas en Novato y Detective. */
 export const usesAntenna = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0xa17e5).bool(0.35);
+
+/** Versión 8: zumbido de la red del analista (cualquier nivel). Data la grabación del culpable. La app engancha la curva en Novato y Detective. */
+export const usesEnf = (p: GenParams) => (p.v ?? 1) >= 8 && rng(p.seed ^ 0x3e7f5).bool(0.3);
 
 /** Sustancia y semividas antes de la muerte: en los fáciles, entre hora y media y dos horas y media; en los difíciles, más. */
 const TOX_PLANS: Record<'easy' | 'hard', [ToxSubstance, number][]> = {
@@ -432,6 +438,11 @@ export function buildSkeleton(p: GenParams): Skeleton {
     ? antennaSpecFor(rng(p.seed ^ 0xa17ea), { seed: p.seed ^ 0xa17, calc: p.difficulty >= 3 ? 'manual' : 'auto', decoys: p.difficulty <= 2 ? 2 : 3 })
     : undefined;
 
+  // ---- Zumbido de la red (versión 8): la grabación del culpable, datada por la frecuencia de la red ----
+  const enf = usesEnf(p)
+    ? enfSpecFor(rng(p.seed ^ 0x3e7fa), { seed: p.seed ^ 0x3e7, calc: p.difficulty >= 3 ? 'manual' : 'auto', decoys: p.difficulty <= 2 ? 2 : 3 })
+    : undefined;
+
   // ---- Informática forense (versión 5), con su propia secuencia aleatoria ----
   let digital: Skeleton['digital'];
   if (usesDigital(p) && window) {
@@ -470,6 +481,7 @@ export function buildSkeleton(p: GenParams): Skeleton {
     ...(tox ? { tox } : {}),
     ...(shoe ? { shoe } : {}),
     ...(antenna ? { antenna } : {}),
+    ...(enf ? { enf } : {}),
     wound,
     heightRange,
     codes: uniqueCodes(r),

@@ -5903,6 +5903,129 @@ body.with-notes-fab::after {
   letter-spacing: 0.04em;
 }
 
+/* ---------- Zumbido de la red (fase 27): registro de la red, curva de la grabación y momentos marcados ----------
+   El gráfico es una tarjeta clara (papel) sobre la hoja oscura, así que los trazos van en tinta oscura (--paper-ink),
+   la curva enganchada en azul (--blue) y el momento de verdad en rojo (--red). */
+.enf h4 {
+  margin: 6px 0 2px;
+  font-family: var(--font-head);
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+}
+.enf-chart {
+  width: 100%;
+  max-width: 420px;
+  display: block;
+  margin: 6px auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.enf-bg {
+  fill: var(--paper);
+}
+.enf-grid {
+  stroke: var(--paper-ink);
+  stroke-opacity: 0.12;
+  stroke-width: 0.3;
+}
+.enf-zero {
+  stroke: var(--paper-ink);
+  stroke-opacity: 0.32;
+  stroke-width: 0.4;
+  stroke-dasharray: 2 1.4;
+}
+.enf-hz {
+  fill: var(--paper-ink);
+  fill-opacity: 0.6;
+  font-size: 3px;
+  font-family: var(--font-head);
+  letter-spacing: 0.02em;
+}
+.enf-log {
+  stroke: var(--paper-ink);
+  stroke-opacity: 0.68;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.enf-win {
+  fill: var(--paper-ink);
+  fill-opacity: 0.06;
+}
+.enf-win.fit {
+  fill: var(--blue);
+  fill-opacity: 0.14;
+}
+.enf-rec {
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.enf-rec.off {
+  stroke: var(--paper-ink);
+  stroke-opacity: 0.55;
+  stroke-dasharray: 2 1.4;
+}
+.enf-rec.fit {
+  stroke: var(--blue);
+}
+.enf-mark line {
+  stroke: var(--paper-ink);
+  stroke-opacity: 0.4;
+  stroke-width: 0.6;
+}
+.enf-mark text {
+  fill: var(--paper-ink);
+  fill-opacity: 0.7;
+  font-size: 3.2px;
+}
+.enf-mark.real line {
+  stroke: var(--red);
+  stroke-opacity: 1;
+  stroke-width: 1;
+}
+.enf-mark.real text {
+  fill: var(--red);
+  fill-opacity: 1;
+  font-weight: 700;
+}
+.enf-start line {
+  stroke: var(--red);
+  stroke-width: 0.8;
+  stroke-dasharray: 1.6 1.2;
+}
+.enf-start text {
+  fill: var(--red);
+  font-size: 3.2px;
+  font-weight: 700;
+}
+.enf-slider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 6px 0;
+}
+.enf-nudge {
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+}
+.enf-off {
+  min-width: 96px;
+  text-align: center;
+  font-family: var(--font-head);
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+}
+.enf-fit {
+  color: var(--green);
+  font-weight: 700;
+}
+
 /* ---------- Balística: trayectorias (paredes, inclinómetro, láser, cristal) y distancia de disparo ---------- */
 .gun-wall-fig,
 .incl {

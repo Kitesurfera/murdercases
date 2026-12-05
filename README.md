@@ -492,6 +492,24 @@ npm run e2e:antenna
 
 Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que una distancia o un anillo equivocados no dejan seguir, y que la pista sitúa el móvil del culpable en la escena.
 
+### Zumbido de la red (analista)
+
+Desde la fase 27, en algunos casos generados el analista **data una grabación** del culpable (una nota de voz, un vídeo) por el zumbido de la red eléctrica. La corriente de casa zumba a 50 Hz (Europa) o 60 Hz (América), pero la red nunca va clavada: la frecuencia baila unos miliherzios según el consumo, y la operadora lo apunta minuto a minuto. Cualquier grabación cerca de un enchufe cuela ese zumbido (`src/screens/EnfTask.tsx`):
+
+1. **Zumbido.** La red zumba en la grabación a 50 o 60 Hz: dice la zona (red europea o americana) y qué registro usar.
+2. **Enganche.** La curva de frecuencia de la grabación es ese mismo baile; se desliza por el registro de la operadora hasta que encaja (desajuste 0). Solo encaja en un minuto.
+3. **Momento.** Ahí empieza la grabación: su hora es la de verdad, entre varias horas marcadas.
+
+En **Novato** y **Detective** la app lee el zumbido y engancha la curva; en **Inspector** y **Leyenda** se hace a mano (la frecuencia y el minuto que encaja, deslizando con − y +). La hora se elige tocando.
+
+La pista 〰️ dice a qué hora se grabó de verdad la grabación del culpable (la hora de la muerte), rompiendo su coartada. El modelo es puro (`src/game/enf.ts`): un registro de la red con relieve, una curva que encaja en un solo minuto (desajuste 0) y señuelos que quedan claramente lejos, para que el enganche sea único. Los textos están en los seis idiomas (`src/game/enfText.ts`) y la tarea sirve también para los casos escritos. `tests/enf.test.ts` comprueba que la curva sale del registro y encaja en un solo minuto, que miles de casos salen válidos en 50 y 60 Hz, y que los casos con el zumbido se validan en los seis idiomas. Va en la **versión 8 del generador**, todavía sin estrenar (como los insectos, la toxicología, las huellas y las antenas): los casos nuevos siguen saliendo con la versión 7 hasta la fase 29. Los casos de las versiones 1 a 7 salen igual que antes.
+
+```bash
+npm run e2e:enf
+```
+
+Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda (en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que un zumbido equivocado no deja seguir, que la curva se desliza hasta encajar (desajuste 0) y que la pista data la grabación del culpable en la hora de la muerte.
+
 ### Las técnicas nuevas en los casos escritos
 
 Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
@@ -615,6 +633,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:antenna` prueba la tarea de antenas de telefonía en tres casos generados v8 con la conexión del móvil: Detective (alcance automático), Leyenda (cálculo manual) e Inspector en inglés (cálculo manual) (véase [Antenas de telefonía](#antenas-de-telefonía-analista)).
 
+`npm run e2e:enf` prueba la tarea del zumbido de la red en tres casos generados v8 con la grabación del culpable: Detective (enganche automático), Leyenda (enganche manual) e Inspector en inglés (enganche manual) (véase [Zumbido de la red](#zumbido-de-la-red-analista)).
+
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
@@ -725,6 +745,8 @@ src/game/shoe.ts          Catálogo de suelas, talla por la longitud, estatura p
 src/game/shoeText.ts      Textos de la tarea de huellas de calzado en seis idiomas y la función que la monta
 src/game/antenna.ts       Sectores por la geometría, distancia por el avance de tiempo, bandas, opciones y errores
 src/game/antennaText.ts   Textos de la tarea de antenas de telefonía en seis idiomas y la función que la monta
+src/game/enf.ts           Registro de la red, curva que encaja en un solo minuto (enganche único), opciones y errores
+src/game/enfText.ts       Textos de la tarea del zumbido de la red en seis idiomas y la función que la monta
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -820,3 +842,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 24 | Análisis toxicológico: cromatograma, recta de calibrado, umbrales y semividas; la víctima sedada (generador v8, sin estrenar) | ✅ |
 | 25 | Huellas de calzado: catálogo de suelas, desgaste, estatura por el paso y talla por la longitud (generador v8, sin estrenar) | ✅ |
 | 26 | Antenas de telefonía: sector por la geometría, distancia por el avance de tiempo, bandas y cruce de tres antenas en la escena (generador v8, sin estrenar) | ✅ |
+| 27 | Zumbido de la red (ENF): la curva de frecuencia de la grabación engancha en el registro de la red y data la hora de verdad (generador v8, sin estrenar) | ✅ |

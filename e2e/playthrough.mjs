@@ -12,6 +12,7 @@ import { solveInsects } from './insectSolver.mjs';
 import { solveTox } from './toxSolver.mjs';
 import { solveShoe } from './shoeSolver.mjs';
 import { solveAntenna } from './antennaSolver.mjs';
+import { solveEnf } from './enfSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
 
@@ -135,6 +136,7 @@ const INS = await vite.ssrLoadModule('/src/game/insects.ts');
 const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
 const SHOE = await vite.ssrLoadModule('/src/game/shoe.ts');
 const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
+const ENF = await vite.ssrLoadModule('/src/game/enf.ts');
 const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
 const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
@@ -395,6 +397,10 @@ async function solveTask(page, task, label) {
     case 'antenna':
       // Antenas de telefonía (fase 26): sector y distancia de tres antenas → cruce → sitio.
       await solveAntenna(page, task, ANT, { label, shot, assert });
+      break;
+    case 'enf':
+      // Zumbido de la red (fase 27): la curva de frecuencia engancha en el registro → la hora de verdad.
+      await solveEnf(page, task, ENF, { label, shot, assert });
       break;
     case 'pattern':
       // Informática forense (fase 20): luz rasante, manchas del patrón, un fallo y el dibujo arrastrando el dedo.

@@ -5,6 +5,7 @@ import { INSECT_TEXT } from '../../insectText.js';
 import { TOX_TEXT } from '../../toxText.js';
 import { SHOE_TEXT } from '../../shoeText.js';
 import { ANTENNA_TEXT } from '../../antennaText.js';
+import { ENF_TEXT } from '../../enfText.js';
 import { HIDDEN_TEXT } from './hidden.js';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -33,6 +34,7 @@ export const en: GenText = {
   tox: TOX_TEXT.en,
   shoe: SHOE_TEXT.en,
   antenna: ANTENNA_TEXT.en,
+  enf: ENF_TEXT.en,
   digital: DIGITAL_TEXT.en,
   time: hhmm,
   list,

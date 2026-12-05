@@ -31,6 +31,7 @@ import { toxDelta } from '../tox.js';
 import { toxClue, toxTask } from '../toxText.js';
 import { shoeClue, shoeTask } from '../shoeText.js';
 import { antennaTask } from '../antennaText.js';
+import { enfTask } from '../enfText.js';
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { FEMALE, MALE, SURNAMES, lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
@@ -668,6 +669,24 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         labels: antLabels,
         requires: ['g-phone'],
         reveals: [add('c-antenna', A.clue(culprit.name, st.spot, time(s.tod)), false, { time: s.tod })],
+      }),
+    );
+  }
+
+  // Versión 8: zumbido de la red. La grabación del culpable, datada por la frecuencia de la red en la hora de la muerte
+  // (requiere el móvil desbloqueado, como el resto del analista). Las etiquetas de los momentos marcados son horas.
+  if (s.enf) {
+    const E = T.enf;
+    const startMin = s.tod - s.enf.truth;
+    const enfLabels: Record<string, string> = {};
+    for (const m of s.enf.marks) enfLabels[m.id] = time(startMin + m.off);
+    tasks.push(
+      enfTask(E, {
+        id: 'g-enf',
+        enf: s.enf,
+        labels: enfLabels,
+        requires: ['g-phone'],
+        reveals: [add('c-enf', E.clue(culprit.name, time(s.tod)), false, { time: s.tod })],
       }),
     );
   }
