@@ -49,7 +49,9 @@ export function EnfLab({ task, solved, onSubmit }: { task: EnfTask; solved: bool
       <p className="lock-prompt">{task.prompt}</p>
       <Steps labels={T.steps} step={step} unlocked={unlocked} onGo={setStep} />
 
-      <GridChart d={d} off={off} fit={fit} showRec={showRec} showMarks={showMarks} marks={task.options} startLabel={T.startLabel} label={T.chart} />
+      <div className="tech-view">
+        <GridChart d={d} off={off} fit={fit} showRec={showRec} showMarks={showMarks} marks={task.options} startLabel={T.startLabel} label={T.chart} />
+      </div>
 
       {step === 0 && (
         <div className="bpa-pane">

@@ -57,7 +57,7 @@ export function ShoeExam({ task, solved, onSubmit }: { task: ShoeTask; solved: b
       {step === 0 && (
         <div className="bpa-pane">
           <h4>{T.print}</h4>
-          <div className="shoe-scene">
+          <div className="shoe-scene tech-view">
             <SolePrint tread={MODELS[d.model].tread} variant={MODELS[d.model].variant} seed={d.seed} dirty />
           </div>
           <p className="muted small">{manual ? T.catalogHelp : T.autoCatalog}</p>
@@ -97,7 +97,7 @@ export function ShoeExam({ task, solved, onSubmit }: { task: ShoeTask; solved: b
       {step === 1 && (
         <div className="bpa-pane">
           <h4>{T.wearTitle}</h4>
-          <div className="shoe-scene">
+          <div className="shoe-scene tech-view">
             <SoleWear wear={d.wear} />
           </div>
           <p className="muted small">{T.wearHelp}</p>
@@ -151,7 +151,7 @@ export function ShoeExam({ task, solved, onSubmit }: { task: ShoeTask; solved: b
       {step === 3 && (
         <div className="bpa-pane">
           <h4>{T.print}</h4>
-          <div className="shoe-scene">
+          <div className="shoe-scene tech-view">
             <SolePrint tread={MODELS[d.model].tread} variant={MODELS[d.model].variant} seed={d.seed} dirty ruler />
           </div>
           <p className="bpa-origin" data-len={d.printLen}>

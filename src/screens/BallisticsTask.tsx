@@ -46,21 +46,26 @@ function seeded(seed: number) {
 export function Steps({ labels, step, unlocked, onGo }: { labels: string[]; step: number; unlocked: boolean[]; onGo: (i: number) => void }) {
   return (
     <ol className="bpa-steps" role="tablist">
-      {labels.map((l, i) => (
-        <li key={i} role="presentation">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={step === i}
-            className={`${step === i ? 'active' : ''} ${unlocked[i] ? '' : 'locked'}`}
-            disabled={!unlocked[i]}
-            data-step={i}
-            onClick={() => unlocked[i] && onGo(i)}
-          >
-            <span className="bpa-num">{i + 1}</span> <span className="bpa-label">{l}</span>
-          </button>
-        </li>
-      ))}
+      {labels.map((l, i) => {
+        // Riel con progreso: cada paso es «hecho», «actual», «siguiente» (alcanzable) o «bloqueado».
+        const state = i === step ? 'cur' : i < step ? 'done' : unlocked[i] ? 'next' : 'lock';
+        return (
+          <li key={i} role="presentation" className={`rstep ${state} ${step === i ? 'active' : ''} ${unlocked[i] ? '' : 'locked'}`}>
+            {i > 0 && <span className={`rseg ${i <= step ? 'fill' : ''}`} aria-hidden="true" />}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={step === i}
+              className={state}
+              disabled={!unlocked[i]}
+              data-step={i}
+              onClick={() => unlocked[i] && onGo(i)}
+            >
+              <span className="bpa-num" aria-hidden="true">{state === 'done' ? '✓' : i + 1}</span> <span className="bpa-label">{l}</span>
+            </button>
+          </li>
+        );
+      })}
     </ol>
   );
 }

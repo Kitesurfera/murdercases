@@ -74,7 +74,9 @@ export function InsectsExam({ task, solved, onSubmit }: { task: InsectsTask; sol
       {step === 0 && (
         <div className="bpa-pane">
           <h4>{T.adult}</h4>
-          <Fly species={d.species} label={T.adult} />
+          <div className="tech-view">
+            <Fly species={d.species} label={T.adult} />
+          </div>
           <p className="muted small">{T.keyHelp}</p>
           <ol className="ins-key">
             {path.slice(0, Math.min(keys + 1, path.length)).map((k, i) => {

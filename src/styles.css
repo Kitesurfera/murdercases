@@ -4727,65 +4727,136 @@ body.with-notes-fab::after {
   flex-direction: column;
   gap: 10px;
 }
+/* Riel de pasos con progreso: nodos conectados por una línea que se llena al avanzar. */
 .bpa-steps {
   list-style: none;
   display: flex;
-  gap: 6px;
-  padding: 0;
+  align-items: flex-start;
+  gap: 0;
+  padding: 2px 0 4px;
   margin: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.bpa-steps li {
-  flex: 1 0 auto;
+.bpa-steps::-webkit-scrollbar {
+  display: none;
+}
+.rstep {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 60px;
+}
+/* El segmento que une con el nodo anterior, alineado al centro de las burbujas. */
+.rstep .rseg {
+  position: absolute;
+  top: 17px;
+  left: -50%;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+  z-index: 0;
+}
+.rstep .rseg.fill {
+  background: linear-gradient(90deg, var(--green), var(--tape));
 }
 .bpa-steps button {
+  position: relative;
+  z-index: 1;
   width: 100%;
   min-height: 44px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  padding: 0 2px;
   font-size: 0.85rem;
-  white-space: nowrap;
-}
-.bpa-steps button.active {
-  background: var(--tape);
-  color: var(--tape-ink);
-  border-color: var(--tape);
-}
-.bpa-steps button.locked {
-  opacity: 0.45;
-}
-/* En el móvil, solo el paso activo lleva nombre: los demás, el número. */
-@media (max-width: 520px) {
-  .bpa-steps li {
-    flex: 0 0 auto;
-  }
-  .bpa-steps li:has(.active) {
-    flex: 1 0 auto;
-  }
-  .bpa-steps button:not(.active) .bpa-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .bpa-steps button:not(.active) {
-    min-width: 44px;
-  }
 }
 .bpa-num {
-  display: inline-grid;
+  display: grid;
   place-items: center;
-  width: 1.4em;
-  height: 1.4em;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: #0006;
-  color: #fff;
-  font-size: 0.8em;
-  margin-right: 2px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--ink-dim);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.rstep.done .bpa-num {
+  background: var(--green);
+  border-color: var(--green);
+  color: #05140c;
+}
+.rstep.cur .bpa-num {
+  background: var(--tape);
+  border-color: var(--tape);
+  color: var(--tape-ink);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tape) 22%, transparent);
+}
+.rstep.lock {
+  opacity: 0.5;
+}
+.bpa-label {
+  font-size: 0.72rem;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--ink-dim);
+  white-space: normal;
+  text-wrap: balance;
+}
+.rstep.cur .bpa-label,
+.rstep.done .bpa-label {
+  color: var(--ink);
+}
+.rstep.cur .bpa-label {
+  font-weight: 700;
+}
+
+/* Visor de laboratorio: marco oscuro común para la imagen de cada técnica (frente C, 2B).
+   Las artes oscuras se funden con la pantalla; las claras (mosca, mapa, curva) se montan como lámina dentro. */
+.tech-view {
+  position: relative;
+  margin: 8px auto;
+  max-width: 440px;
+  padding: 12px;
+  background: #0c1110;
+  border: 1px solid #1e2a25;
+  border-radius: 12px;
+  box-shadow: inset 0 0 36px #0009, inset 0 0 0 1px #4ad08a1f;
+  overflow: hidden;
+}
+.tech-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, #ffffff07 0 1px, transparent 1px 3px);
+  mix-blend-mode: screen;
+}
+.tech-view > * {
+  position: relative;
+  z-index: 1;
+}
+.tech-view .ant-map,
+.tech-view .enf-chart {
+  border: none;
+  margin: 0 auto;
+}
+.tech-view .tox-chart {
+  background: transparent;
+  border: none;
+}
+.cmp-sketch.tech-view {
+  padding: 12px;
+}
+.cmp-sketch.tech-view svg {
+  border: none;
+  box-shadow: none;
 }
 .bpa-chips {
   display: flex;
@@ -5423,12 +5494,25 @@ body.with-notes-fab::after {
 }
 .bpa-opts .btn {
   flex: 1 1 90px;
-  min-height: 44px;
+  min-height: 48px;
+  position: relative;
+  font-size: 1rem;
 }
+/* Elegido (frente C, 3A): marco dorado + ✓, mismo gesto en todas las técnicas. */
 .bpa-opts .btn.picked {
-  background: var(--tape);
-  color: var(--tape-ink);
+  background: color-mix(in srgb, var(--tape) 14%, transparent);
+  color: var(--tape);
   border-color: var(--tape);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tape) 55%, transparent) inset;
+  font-weight: 700;
+}
+.bpa-opts .btn.picked::after {
+  content: '✓';
+  position: absolute;
+  top: 3px;
+  right: 7px;
+  font-size: 0.72rem;
+  line-height: 1;
 }
 
 /* ---------- Insectos del cadáver (fase 23) ---------- */
@@ -5500,9 +5584,29 @@ body.with-notes-fab::after {
 .ins-key li.done {
   color: var(--green);
 }
+/* La clave de insectos usa la misma familia de botón grande (frente C, 3A). */
 .ins-key .chip {
-  min-height: 44px;
-  min-width: 64px;
+  min-height: 48px;
+  min-width: 80px;
+  border-radius: 10px;
+  padding: 8px 16px;
+  justify-content: center;
+  position: relative;
+}
+.ins-key .chip.active {
+  background: color-mix(in srgb, var(--tape) 14%, transparent);
+  color: var(--tape);
+  border-color: var(--tape);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tape) 55%, transparent) inset;
+  font-weight: 700;
+}
+.ins-key .chip.active::after {
+  content: '✓';
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  font-size: 0.66rem;
+  line-height: 1;
 }
 .ins-sample {
   display: block;

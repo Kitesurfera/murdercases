@@ -62,7 +62,9 @@ export function AntennaMap({ task, solved, onSubmit }: { task: AntennaTask; solv
       <p className="lock-prompt">{task.prompt}</p>
       <Steps labels={T.steps} step={step} unlocked={unlocked} onGo={setStep} />
 
-      <CellMap d={d} scene={scene} rings={rings} wedges={wedges} zone={zone} pins={showPins ? task.options : []} label={T.map} />
+      <div className="tech-view">
+        <CellMap d={d} scene={scene} rings={rings} wedges={wedges} zone={zone} pins={showPins ? task.options : []} label={T.map} />
+      </div>
 
       {step === 0 && (
         <div className="bpa-pane">

@@ -84,7 +84,9 @@ export function ToxExam({ task, solved, onSubmit }: { task: ToxTask; solved: boo
       {step === 0 && (
         <div className="bpa-pane">
           <h4>{T.chart}</h4>
-          <Chromatogram d={d} selected={peak} label={T.chart} isShort={T.isShort} />
+          <div className="tech-view">
+            <Chromatogram d={d} selected={peak} label={T.chart} isShort={T.isShort} />
+          </div>
           <p className="muted small">{manual ? T.peakHelp : T.autoPeaks}</p>
           <div className="bpa-chips tox-peaks" role="group" aria-label={T.chart}>
             {d.peaks.map((_p, i) => (

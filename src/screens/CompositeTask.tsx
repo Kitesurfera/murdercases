@@ -47,7 +47,7 @@ export function CompositeKit({ task, solved, onSubmit }: { task: CompositeTask; 
       <p className="lock-prompt">{task.prompt}</p>
       <blockquote className="cmp-witness">🗣️ {task.statement}</blockquote>
 
-      <div className="cmp-sketch" data-code={solved ? task.answer : code}>
+      <div className="cmp-sketch tech-view" data-code={solved ? task.answer : code}>
         <svg viewBox="0 0 100 100" role="img" aria-label={T.sketch}>
           <rect className="cmp-paper" x={0} y={0} width={100} height={100} />
           <g transform="translate(50 60) scale(1.3) translate(-50 -60)">
