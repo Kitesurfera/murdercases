@@ -82,3 +82,39 @@ describe('técnicas nuevas en los casos escritos (fase 22)', () => {
     expect(t.summer).toBe(true);
   });
 });
+
+// Fase 30: las técnicas de la versión 8 (huella, zumbido de la red, antenas, toxicología y retrato robot) repartidas por
+// los casos escritos difíciles, para que no solo salgan en los generados. Cada una lleva su pista a medida traducida.
+const V8_WRITTEN: Record<string, [string, Task['kind'], string]> = {
+  'viento-levante': ['vl-c4', 'shoe', 'c-shoe'],
+  'belenista-3': ['b3-a4', 'enf', 'c-enf'],
+  'codigo-medianoche': ['cm-a5', 'antenna', 'c-antenna'],
+  'cupido-3': ['v3-f5', 'tox', 'c-tox'],
+  'barcelona-5': ['bc5-n4', 'composite', 'c-composite'],
+};
+
+describe('técnicas de la versión 8 en los casos escritos (fase 30)', () => {
+  it('cada técnica nueva está colocada en su caso difícil, coherente y con su pista traducida a los seis idiomas', () => {
+    for (const [id, [tid, kind, clueId]] of Object.entries(V8_WRITTEN)) {
+      const es = buildCase({ id }, 'es')!;
+      expect(es.difficulty, id).toBeGreaterThanOrEqual(3);
+      const et = task(es, tid);
+      expect(et.kind, `${id} · ${tid}`).toBe(kind);
+      expect(et.reveals, `${id} · ${tid}`).toContain(clueId);
+      expect(es.clues[clueId]?.text, `${id} → ${clueId}`).toBeTruthy();
+      const esAnswer = 'answer' in et && et.answer;
+      for (const lang of LANGS) {
+        const c = buildCase({ id }, lang)!;
+        expect(validateCase(c), `${id} · ${lang}`).toEqual([]);
+        const t = task(c, tid);
+        expect(t.kind, `${tid} · ${lang}`).toBe(kind);
+        expect(t.role, `${tid} · ${lang}`).toBe(et.role); // misma estructura en todos los idiomas
+        expect('answer' in t && t.answer, `${tid} · ${lang}`).toBe(esAnswer);
+        if (lang === 'es') continue;
+        // El título y la pista a medida llegan traducidos a la tarea (no quedan en español).
+        expect(t.title, `${tid} · ${lang}`).not.toBe(et.title);
+        expect(c.clues[clueId].text, `${id} → ${clueId} · ${lang}`).not.toBe(es.clues[clueId].text);
+      }
+    }
+  });
+});
