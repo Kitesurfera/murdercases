@@ -1,6 +1,9 @@
 import type { Carved, Case, L, Lang, MsgRow } from '../types.js';
 import { unixOf } from '../digital.js';
 import { recoverTask } from '../digitalText.js';
+import { antennaSpecFor } from '../antenna.js';
+import { antennaTask } from '../antennaText.js';
+import { rng } from '../rng.js';
 
 /** «Código Medianoche» — Inspector, 75 min. Una CEO muere encerrada en la sala de servidores cuando salta el gas de extinción. */
 export function codigoMedianoche(lang: Lang): Case {
@@ -42,6 +45,15 @@ export function codigoMedianoche(lang: Lang): Case {
     { off: 0x1f4f0, kind: 'other', id: 37, text: `${mum}|+34 655 418 902` },
     { off: 0x1f610, kind: 'deleted', id: 4415, chat: n.nerea, fromMe: false, ts: ts(23 * 60 + 52, 11), text: sms.lure },
   ];
+  // Antenas de telefonía: el móvil de Nerea se conectó junto a Nimbus a las 00:04, cuando ella decía estar en casa. Tres
+  // antenas lo sitúan en el Parc Tecnològic (la escena); los señuelos son otros sitios de la ciudad.
+  const antenna = antennaSpecFor(rng(4040), { seed: 4040, calc: 'manual', decoys: 3 });
+  const antLabels: Record<string, string> = {
+    scene: T('Parc Tecnològic (sede de Nimbus)', 'Tech park (Nimbus HQ)', 'Parc technologique (siège de Nimbus)', 'Parque tecnológico (sede da Nimbus)'),
+    p1: T('Sarrià (casa de Nerea)', 'Sarrià (Nerea’s home)', 'Sarrià (chez Nerea)', 'Sarrià (casa da Nerea)'),
+    p2: T('Aeropuerto del Prat', 'El Prat airport', 'Aéroport du Prat', 'Aeroporto do Prat'),
+    p3: T('Hotel de la Barceloneta', 'A hotel in Barceloneta', 'Un hôtel de la Barceloneta', 'Hotel da Barceloneta'),
+  };
 
   return {
     id: 'codigo-medianoche',
@@ -310,6 +322,16 @@ export function codigoMedianoche(lang: Lang): Case {
           'Deleted message on Sofía’s phone, 23:52 · Nerea: “Before the board meeting, let me show you the real numbers. In the server room, at midnight. And delete this.” Sofía replied “OK” and deleted it all.',
           'Message effacé du téléphone de Sofía, 23 h 52 · Nerea : « Avant le conseil, laisse-moi te montrer les vrais chiffres. Dans la salle des serveurs, à minuit. Et efface ce message. » Sofía a répondu « D’accord » et a tout effacé.',
           'Mensagem apagada do telemóvel da Sofía, 23h52 · Nerea: «Antes do conselho, deixa-me mostrar-te os números a sério. Na sala dos servidores, à meia-noite. E apaga isto.» A Sofía respondeu «Está bem» e apagou tudo.',
+        ),
+      },
+      'c-antenna': {
+        id: 'c-antenna',
+        time: at(0, 4),
+        text: T(
+          'Antenas de telefonía: el móvil de Nerea Galdós se conectó a las antenas del Parc Tecnològic a las 00:04, junto a la sede de Nimbus. Había dicho que a esa hora ya estaba en su casa, al otro lado de la ciudad.',
+          'Cell towers: Nerea Galdós’s phone connected to the towers at the tech park at 00:04, next to Nimbus HQ. She had said she was already home by then, on the other side of the city.',
+          'Antennes-relais : le téléphone de Nerea Galdós s’est connecté aux antennes du parc technologique à 0 h 04, près du siège de Nimbus. Elle avait dit qu’à cette heure-là elle était déjà chez elle, à l’autre bout de la ville.',
+          'Antenas de telefonia: o telemóvel da Nerea Galdós ligou-se às antenas do parque tecnológico às 00h04, junto à sede da Nimbus. Tinha dito que a essa hora já estava em casa, do outro lado da cidade.',
         ),
       },
       'c-pau-msg': {
@@ -741,6 +763,13 @@ export function codigoMedianoche(lang: Lang): Case {
         calc: 'auto',
         requires: ['cm-a3'],
         reveals: ['c-lure'],
+      }),
+      antennaTask(lang, {
+        id: 'cm-a5',
+        antenna,
+        labels: antLabels,
+        requires: ['cm-a1'],
+        reveals: ['c-antenna'],
       }),
       // ---------------- ARCHIVISTA ----------------
       {

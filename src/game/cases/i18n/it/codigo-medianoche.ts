@@ -2,6 +2,11 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "o82tfa": "Celle telefoniche: il telefono di Nerea Galdós si è connesso alle antenne del parco tecnologico alle 00:04, vicino alla sede di Nimbus. Aveva detto che a quell’ora era già a casa, dall’altra parte della città.",
+  "1rw8yek": "Parco tecnologico (sede di Nimbus)",
+  "14b4eyb": "Sarrià (casa di Nerea)",
+  "1o5350f": "Aeroporto del Prat",
+  "tg6b7x": "Hotel della Barceloneta",
   "19tz3s1": "Codice Mezzanotte",
   "1x6n7qj": "Una CEO morta nella sala server. L'IA dell'azienda è testimone.",
   "hgqqew": "Nimbus, distretto 22@, Barcellona",

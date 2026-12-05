@@ -2,6 +2,11 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "o82tfa": "Funkzellen: Nerea Galdós’ Handy verband sich um 00:04 mit den Antennen des Technologieparks, direkt neben der Nimbus-Zentrale. Sie hatte gesagt, sie sei um diese Zeit schon zu Hause gewesen, am anderen Ende der Stadt.",
+  "1rw8yek": "Technologiepark (Nimbus-Zentrale)",
+  "14b4eyb": "Sarrià (Nereas Wohnung)",
+  "1o5350f": "Flughafen El Prat",
+  "tg6b7x": "Hotel in der Barceloneta",
   "19tz3s1": "Code Mitternacht",
   "1x6n7qj": "Eine tote CEO im Serverraum. Die KI der Firma ist Zeugin.",
   "hgqqew": "Nimbus, Bezirk 22@, Barcelona",

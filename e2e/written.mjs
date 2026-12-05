@@ -44,7 +44,7 @@ const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 const RUNS = [
   ['vhs-1987', ['vhs-r4', 'vhs-r5'], 'es', { width: 390, height: 844 }],
   ['carnaval', ['cv-r3', 'cv-r4'], 'es', { width: 1280, height: 800 }],
-  ['codigo-medianoche', ['cm-a4'], 'es', { width: 390, height: 844 }],
+  ['codigo-medianoche', ['cm-a4', 'cm-a5'], 'es', { width: 390, height: 844 }],
   ['relojero-5', ['r5-f2'], 'es', { width: 390, height: 844 }],
   ['europa-5', ['e5-a0'], 'en', { width: 390, height: 844 }],
   ['viento-levante', ['vl-a4', 'vl-c4'], 'de', { width: 390, height: 844 }],
