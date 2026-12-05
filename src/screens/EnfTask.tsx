@@ -179,8 +179,25 @@ function GridChart({
 
   return (
     <svg className="enf-chart" viewBox="0 0 100 56" role="img" aria-label={label}>
+      <defs>
+        <filter id="enf-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.05 0" />
+        </filter>
+      </defs>
       <rect x={0} y={0} width={100} height={56} className="enf-bg" />
-      {/* Rejilla y línea del cero (la frecuencia nominal) */}
+      {/* Pauta fina del papel de registro */}
+      <g className="enf-rule" aria-hidden="true">
+        {Array.from({ length: 19 }, (_, i) => PADX + i * 5).map((gx) => (
+          <line key={`rv${gx}`} x1={gx} y1={TOP} x2={gx} y2={PLOT} />
+        ))}
+        {Array.from({ length: 11 }, (_, i) => TOP + (i * (PLOT - TOP)) / 10).map((gy, i) => (
+          <line key={`rh${i}`} x1={PADX} y1={gy} x2={100 - PADX} y2={gy} />
+        ))}
+      </g>
+      {/* Grano del papel */}
+      <rect x={0} y={0} width={100} height={56} filter="url(#enf-grain)" pointerEvents="none" />
+      {/* Líneas mayores y línea del cero (la frecuencia nominal) */}
       {[-0.6, 0, 0.6].map((frac) => (
         <line key={frac} className={frac === 0 ? 'enf-zero' : 'enf-grid'} x1={PADX} y1={MID - frac * AMP} x2={100 - PADX} y2={MID - frac * AMP} />
       ))}

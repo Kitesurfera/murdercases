@@ -339,6 +339,14 @@ function Chromatogram({ d, selected, label, isShort }: { d: ToxSpec; selected: n
   }, [d]);
   return (
     <svg className="tox-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+      <g className="tox-grid" aria-hidden="true">
+        {[3, 4, 5, 6, 7, 8, 9].map((t) => (
+          <line key={`v${t}`} x1={X(t)} y1={top - 10} x2={X(t)} y2={base} />
+        ))}
+        {[0.25, 0.5, 0.75, 1].map((fr, i) => (
+          <line key={`h${i}`} x1={L} y1={base - (base - top) * fr} x2={W - R} y2={base - (base - top) * fr} />
+        ))}
+      </g>
       <line x1={L} y1={base} x2={W - R} y2={base} className="tox-axis" />
       {[3, 4, 5, 6, 7, 8, 9].map((t) => (
         <g key={t}>

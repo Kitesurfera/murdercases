@@ -58,7 +58,7 @@ export function ShoeExam({ task, solved, onSubmit }: { task: ShoeTask; solved: b
         <div className="bpa-pane">
           <h4>{T.print}</h4>
           <div className="shoe-scene tech-view">
-            <SolePrint tread={MODELS[d.model].tread} variant={MODELS[d.model].variant} seed={d.seed} dirty />
+            <SolePrint tread={MODELS[d.model].tread} variant={MODELS[d.model].variant} seed={d.seed} dirty ruler />
           </div>
           <p className="muted small">{manual ? T.catalogHelp : T.autoCatalog}</p>
           <fieldset className="bpa-q shoe-catalog" data-q="model">
@@ -244,7 +244,7 @@ function SolePrint({ tread, variant, seed, dirty, ruler }: { tread: SoleTread; v
     return out;
   }, [dirty, seed]);
   return (
-    <svg className={`shoe-sole ${dirty ? 'dirty' : ''}`} viewBox={`0 0 ${ruler ? W + 22 : W} ${H}`} role="img" aria-hidden="true">
+    <svg className={`shoe-sole ${dirty ? 'dirty' : ''}`} viewBox={`0 0 ${ruler ? W + 30 : W} ${H}`} role="img" aria-hidden="true">
       <defs>
         <clipPath id={id}>
           <path d={SOLE} />
@@ -256,11 +256,23 @@ function SolePrint({ tread, variant, seed, dirty, ruler }: { tread: SoleTread; v
         {dirty && <g className="shoe-smudge">{smudges.map((sm, i) => <circle key={i} cx={sm.x} cy={sm.y} r={sm.r} />)}</g>}
       </g>
       {ruler && (
-        <g className="shoe-ruler" transform={`translate(${W + 4} 6)`}>
-          <line x1={0} y1={0} x2={0} y2={H - 12} />
-          {Array.from({ length: 10 }, (_, i) => (
-            <line key={i} x1={0} y1={(i * (H - 12)) / 9} x2={i % 2 ? 4 : 8} y2={(i * (H - 12)) / 9} />
-          ))}
+        <g className="shoe-ruler" transform={`translate(${W + 6} 8)`}>
+          <text className="shoe-ruler-unit" x={0} y={-2}>cm</text>
+          <line x1={0} y1={0} x2={0} y2={H - 16} />
+          {Array.from({ length: 13 }, (_, i) => {
+            const yy = (i * (H - 16)) / 12;
+            const major = i % 2 === 0;
+            return (
+              <g key={i}>
+                <line x1={0} y1={yy} x2={major ? 9 : 5} y2={yy} />
+                {major && (
+                  <text className="shoe-ruler-tick" x={12} y={yy + 3}>
+                    {i}
+                  </text>
+                )}
+              </g>
+            );
+          })}
         </g>
       )}
     </svg>
