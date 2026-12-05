@@ -86,8 +86,10 @@ describe('zumbido de la red: la tarea y los textos', () => {
     const c = generateCase(enfParams(1)[0], 'es');
     expect(checkAnswer(c, t, 'real', { solved: {} })).toBe(true);
     expect(checkAnswer(c, t, d.marks.find((m) => m.id !== 'real')!.id, { solved: {} })).toBe(false);
-    expect(enfClue('es', 'Ana', '23:10')).toBe('Zumbido de la red: la grabación de Ana se hizo a las 23:10.');
-    expect(enfClue('de', 'Ana', '23:10')).toBe('Netzbrummen: Anas Aufnahme wurde um 23:10 gemacht.');
+    expect(enfClue('es', 'Ana', '23:10')).toBe('Zumbido de la red: la grabación de Ana se hizo a las 23:10, la hora de la muerte, y no a la hora que dice.');
+    expect(enfClue('de', 'Ana', '23:10')).toBe('Netzbrummen: Anas Aufnahme entstand um 23:10, zur Todeszeit — nicht zur angegebenen Zeit.');
+    // La redacción alternativa (k=1) data igual la grabación.
+    expect(enfClue('es', 'Ana', '23:10', 1)).toBe('Zumbido de la red: la frecuencia de la red data la grabación de Ana a las 23:10; su coartada no se sostiene.');
   });
 
   it('los textos fijos se traducen en los casos escritos en español', () => {

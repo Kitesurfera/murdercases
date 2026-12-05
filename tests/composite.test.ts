@@ -126,8 +126,10 @@ describe('retrato robot: la tarea y los textos', () => {
 
   it('la pista arma la descripción en español y alemán', () => {
     const keys: Record<CompositeSlot, string> = { hair: 'curly', eyes: 'almond', nose: 'hooked', extra: 'glasses' };
-    expect(compositeClue('es', keys)).toBe('Retrato robot: quien huía tenía pelo rizado, ojos rasgados, nariz aguileña, con gafas.');
-    expect(compositeClue('de', keys)).toBe('Phantombild: die fliehende Person hatte Haare lockig, Augen mandelförmig, Nase gebogen, mit Brille.');
+    expect(compositeClue('es', keys)).toBe('Retrato robot: quien huía tenía esta cara: pelo rizado, ojos rasgados, nariz aguileña, con gafas.');
+    expect(compositeClue('de', keys)).toBe('Phantombild: die fliehende Person hatte dieses Gesicht: Haare lockig, Augen mandelförmig, Nase gebogen, mit Brille.');
+    // La redacción alternativa (k=1) describe la misma cara con otras palabras.
+    expect(compositeClue('es', keys, 1)).toBe('Retrato robot: la cara de quien escapaba: pelo rizado, ojos rasgados, nariz aguileña, con gafas.');
   });
 
   it('los textos y el vocabulario fijos se traducen en los casos escritos en español', () => {

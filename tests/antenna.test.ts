@@ -103,8 +103,10 @@ describe('antenas de telefonía: la tarea y los textos', () => {
     const c = generateCase(antennaParams(1)[0], 'es');
     expect(checkAnswer(c, t, 'scene', { solved: {} })).toBe(true);
     expect(checkAnswer(c, t, d.places.find((p) => p.id !== 'scene')!.id, { solved: {} })).toBe(false);
-    expect(antennaClue('es', 'Ana', 'el salón', '23:10')).toBe('Antenas de telefonía: el móvil de Ana se conectó junto a el salón sobre las 23:10.');
-    expect(antennaClue('de', 'Ana', 'dem Salon', '23:10')).toMatch(/^Funkzellen: Anas Handy verband sich nahe dem Salon gegen 23:10\.$/);
+    expect(antennaClue('es', 'Ana', 'el salón', '23:10')).toBe('Antenas de telefonía: el móvil de Ana se conectó junto a el salón sobre las 23:10, en la escena y a la hora de la muerte.');
+    expect(antennaClue('de', 'Ana', 'dem Salon', '23:10')).toMatch(/^Funkzellen: Anas Handy verband sich nahe dem Salon gegen 23:10, am Tatort und zur Todeszeit\.$/);
+    // La redacción alternativa (k=1) sitúa el móvil igual.
+    expect(antennaClue('es', 'Ana', 'el salón', '23:10', 1)).toBe('Antenas de telefonía: a las 23:10, la hora de la muerte, el móvil de Ana enganchó la antena junto a el salón, a un paso del crimen.');
   });
 
   it('los textos fijos se traducen en los casos escritos en español', () => {

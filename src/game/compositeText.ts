@@ -21,7 +21,7 @@ export interface CompositeText {
   /** Declaración del testigo (prosa), a partir de la lista de rasgos. */
   statement: (desc: string) => string;
   /** Pista revelada, a partir de la lista de rasgos. */
-  clue: (desc: string) => string;
+  clue: (desc: string, k?: number) => string;
 }
 
 export const COMPOSITE_TEXT: Record<Lang, CompositeText> = {
@@ -43,7 +43,7 @@ export const COMPOSITE_TEXT: Record<Lang, CompositeText> = {
     extraPhrase: { glasses: 'con gafas', beard: 'con barba', mustache: 'con bigote', none: 'sin más señas' },
     join: (h, e, n, x) => `pelo ${h}, ojos ${e}, nariz ${n}, ${x}`,
     statement: (desc) => `Un testigo lo vio salir a toda prisa. Lo describe así: ${desc}.`,
-    clue: (desc) => `Retrato robot: quien huía tenía ${desc}.`,
+    clue: (desc, k = 0) => [`Retrato robot: quien huía tenía esta cara: ${desc}.`, `Retrato robot: la cara de quien escapaba: ${desc}.`][k],
   },
   en: {
     lang: 'en',
@@ -63,7 +63,7 @@ export const COMPOSITE_TEXT: Record<Lang, CompositeText> = {
     extraPhrase: { glasses: 'wearing glasses', beard: 'with a beard', mustache: 'with a moustache', none: 'no other marks' },
     join: (h, e, n, x) => `${h} hair, ${e} eyes, a ${n} nose, ${x}`,
     statement: (desc) => `A witness saw them rush out. The description: ${desc}.`,
-    clue: (desc) => `Composite sketch: the person fleeing had ${desc}.`,
+    clue: (desc, k = 0) => [`Composite sketch: the person who fled had this face: ${desc}.`, `Composite sketch: the face of whoever escaped: ${desc}.`][k],
   },
   fr: {
     lang: 'fr',
@@ -83,7 +83,7 @@ export const COMPOSITE_TEXT: Record<Lang, CompositeText> = {
     extraPhrase: { glasses: 'avec des lunettes', beard: 'avec une barbe', mustache: 'avec une moustache', none: 'sans autre signe' },
     join: (h, e, n, x) => `cheveux ${h}, yeux ${e}, nez ${n}, ${x}`,
     statement: (desc) => `Un témoin l’a vu sortir en trombe. Le signalement : ${desc}.`,
-    clue: (desc) => `Portrait-robot : la personne en fuite avait ${desc}.`,
+    clue: (desc, k = 0) => [`Portrait-robot : la personne en fuite avait ce visage : ${desc}.`, `Portrait-robot : le visage de la personne qui s’est enfuie : ${desc}.`][k],
   },
   pt: {
     lang: 'pt',
@@ -103,7 +103,7 @@ export const COMPOSITE_TEXT: Record<Lang, CompositeText> = {
     extraPhrase: { glasses: 'de óculos', beard: 'com barba', mustache: 'com bigode', none: 'sem outros sinais' },
     join: (h, e, n, x) => `cabelo ${h}, olhos ${e}, nariz ${n}, ${x}`,
     statement: (desc) => `Uma testemunha viu-o sair a correr. A descrição: ${desc}.`,
-    clue: (desc) => `Retrato falado: quem fugia tinha ${desc}.`,
+    clue: (desc, k = 0) => [`Retrato falado: quem fugia tinha este rosto: ${desc}.`, `Retrato falado: o rosto de quem escapou: ${desc}.`][k],
   },
   it: {
     lang: 'it',
@@ -123,7 +123,7 @@ export const COMPOSITE_TEXT: Record<Lang, CompositeText> = {
     extraPhrase: { glasses: 'con gli occhiali', beard: 'con la barba', mustache: 'con i baffi', none: 'senza altri segni' },
     join: (h, e, n, x) => `capelli ${h}, occhi ${e}, naso ${n}, ${x}`,
     statement: (desc) => `Un testimone lo ha visto uscire di corsa. La descrizione: ${desc}.`,
-    clue: (desc) => `Identikit: chi fuggiva aveva ${desc}.`,
+    clue: (desc, k = 0) => [`Identikit: chi fuggiva aveva questo volto: ${desc}.`, `Identikit: il volto di chi è scappato: ${desc}.`][k],
   },
   de: {
     lang: 'de',
@@ -143,7 +143,7 @@ export const COMPOSITE_TEXT: Record<Lang, CompositeText> = {
     extraPhrase: { glasses: 'mit Brille', beard: 'mit Bart', mustache: 'mit Schnurrbart', none: 'ohne weitere Merkmale' },
     join: (h, e, n, x) => `Haare ${h}, Augen ${e}, Nase ${n}, ${x}`,
     statement: (desc) => `Ein Zeuge sah ihn hinausstürmen. Die Beschreibung: ${desc}.`,
-    clue: (desc) => `Phantombild: die fliehende Person hatte ${desc}.`,
+    clue: (desc, k = 0) => [`Phantombild: die fliehende Person hatte dieses Gesicht: ${desc}.`, `Phantombild: das Gesicht der geflohenen Person: ${desc}.`][k],
   },
 };
 
@@ -156,9 +156,9 @@ export function compositeDesc(lang: Lang | CompositeText, keys: Record<Composite
 }
 
 /** Pista revelada: el que huía tenía tales rasgos. */
-export function compositeClue(lang: Lang | CompositeText, keys: Record<CompositeSlot, string>): string {
+export function compositeClue(lang: Lang | CompositeText, keys: Record<CompositeSlot, string>, k = 0): string {
   const T = T_OF(lang);
-  return T.clue(compositeDesc(T, keys));
+  return T.clue(compositeDesc(T, keys), k);
 }
 
 /** Claves de respuesta de cada ranura, por SLOTS, a partir del plan. */

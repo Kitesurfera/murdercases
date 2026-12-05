@@ -673,7 +673,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         antenna: s.antenna,
         labels: antLabels,
         requires: ['g-phone'],
-        reveals: [add('c-antenna', A.clue(culprit.name, st.spot, time(s.tod)), false, { time: s.tod })],
+        reveals: [add('c-antenna', A.clue(culprit.name, st.spot, time(s.tod), phrasing(0xa71e, 2)), false, { time: s.tod })],
       }),
     );
   }
@@ -691,7 +691,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         enf: s.enf,
         labels: enfLabels,
         requires: ['g-phone'],
-        reveals: [add('c-enf', E.clue(culprit.name, time(s.tod)), false, { time: s.tod })],
+        reveals: [add('c-enf', E.clue(culprit.name, time(s.tod), phrasing(0xe7f0, 2)), false, { time: s.tod })],
       }),
     );
   }
@@ -1062,7 +1062,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
           plan,
           calc: s.p.difficulty >= 3 ? 'manual' : 'auto',
           requires: ['g-notes'],
-          reveals: [add('c-composite', compositeClue(C, compositeKeys(plan)))],
+          reveals: [add('c-composite', compositeClue(C, compositeKeys(plan), phrasing(0xc0b2, 2)))],
         }),
       );
     }
