@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "n1qif6": "Das Video vom Requisitenflur fing das Netzbrummen ein. Seine Frequenzkurve passt nur um 23:41 zum Protokoll des Netzbetreibers: die Aufnahme ist von dieser Zeit, ohne Schnitte oder Montage.",
   "jjbibm": "Die Glockenschläge",
   "129gvws": "Zwölf Trauben live im Fernsehen. Eine enthielt Zyankali.",
   "kqaezr": "Studios von TeleBarcelona (Barcelona)",

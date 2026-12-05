@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "n1qif6": "O vídeo do corredor de adereços apanhou o zumbido da rede. A sua curva de frequência só encaixa no registo da operadora às 23:41: a gravação é dessa hora, sem cortes nem montagens.",
   "jjbibm": "As badaladas",
   "129gvws": "Doze passas em direto. Uma tinha cianeto.",
   "kqaezr": "Estúdios da TeleBarcelona (Barcelona)",

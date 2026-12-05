@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "n1qif6": "The props-corridor video picked up the mains hum. Its frequency curve only fits the grid operator's log at 23:41: the recording is from that time, with no cuts or edits.",
   "jjbibm": "The Chimes",
   "129gvws": "Twelve grapes live on air. One had cyanide in it.",
   "kqaezr": "TeleBarcelona studios (Barcelona)",

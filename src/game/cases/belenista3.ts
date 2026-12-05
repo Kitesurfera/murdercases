@@ -1,5 +1,8 @@
 import type { Case } from '../types.js';
 import { caesar, plainLetters } from '../engine.js';
+import { enfSpecFor } from '../enf.js';
+import { enfTask } from '../enfText.js';
+import { rng } from '../rng.js';
 
 /**
  * Campaña especial de Navidad «El Belenista», capítulo 3: «Las campanadas» — Experto, 55 min.
@@ -12,6 +15,16 @@ export function belenista3(): Case {
   const at = (hh: number, mm: number) => (hh < 12 ? 24 * 60 : 0) + hh * 60 + mm;
   const SHIFT = 12;
   const note = plainLetters('A las 23:41 la sala de atrezo estará vacía. La copa azul es la suya. La última uva.');
+  // Zumbido de la red: el vídeo del pasillo de atrezo se data por la frecuencia de la red; encaja a las 23:41, la hora
+  // en que entró Marc. Las etiquetas de los momentos marcados son horas (no se traducen).
+  const enf = enfSpecFor(rng(3141), { seed: 3141, calc: 'manual', decoys: 3 });
+  const enfAt = (min: number) => {
+    const m = ((min % 1440) + 1440) % 1440;
+    return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  };
+  const enfStart = 23 * 60 + 41 - enf.truth;
+  const enfLabels: Record<string, string> = {};
+  for (const m of enf.marks) enfLabels[m.id] = enfAt(enfStart + m.off);
 
   return {
     id: 'belenista-3',
@@ -159,6 +172,10 @@ export function belenista3(): Case {
         id: 'c-corridor',
         time: at(23, 41),
         text: `23:41 · Cámara del pasillo de atrezo: alguien de entre ${h(180)} y ${h(190)} m entra en la sala de atrezo. Sale a las 23:43.`,
+      },
+      'c-enf': {
+        id: 'c-enf',
+        text: 'El vídeo del pasillo de atrezo coló el zumbido de la red. Su curva de frecuencia solo encaja con el registro de la operadora a las 23:41: la grabación es de esa hora, sin cortes ni montajes.',
       },
       'c-note': {
         id: 'c-note',
@@ -524,6 +541,13 @@ export function belenista3(): Case {
         hints: ['El desplazamiento es el número de campanadas de medianoche.', 'Desplaza 12 letras.'],
         reveals: ['c-note'],
       },
+      enfTask('es', {
+        id: 'b3-a4',
+        enf,
+        labels: enfLabels,
+        requires: ['b3-a2'],
+        reveals: ['c-enf'],
+      }),
       // ---------------- ARCHIVISTA ----------------
       {
         id: 'b3-r0',

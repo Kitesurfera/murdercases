@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "n1qif6": "Il video del corridoio dell’attrezzeria ha captato il ronzio della rete. La sua curva di frequenza combacia con il registro del gestore solo alle 23:41: la registrazione è di quell’ora, senza tagli né montaggi.",
   "jjbibm": "I rintocchi",
   "129gvws": "Dodici acini in diretta. Uno conteneva cianuro.",
   "kqaezr": "Studi di TeleBarcelona (Barcellona)",

@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "n1qif6": "La vidéo du couloir des accessoires a capté le ronflement du secteur. Sa courbe de fréquence ne colle au journal de l’opérateur qu’à 23:41 : l’enregistrement est de cette heure-là, sans coupure ni montage.",
   "jjbibm": "Les douze coups",
   "129gvws": "Douze grains de raisin en direct. L’un d’eux contenait du cyanure.",
   "kqaezr": "Studios de TeleBarcelona (Barcelone)",

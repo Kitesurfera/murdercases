@@ -56,23 +56,29 @@ describe('casos escritos a mano', () => {
 describe('generator', () => {
   const diffs: Difficulty[] = [1, 2, 3, 4];
   for (const d of diffs) {
-    it(`produces solvable, unique cases at difficulty ${d}`, () => {
-      for (let i = 0; i < 300; i++) {
-        const p = similarParams({ difficulty: d, minutes: [15, 40, 60, 90][d - 1] }, `test-${d}-${i}`);
-        const sk = buildSkeleton(p);
-        const cands = candidates(sk);
-        expect(cands.map((c) => c.id)).toEqual([sk.suspects[sk.culprit].id]);
-        for (const lang of LANGS) {
-          const c = generateCase(p, lang);
-          expect(validateCase(c)).toEqual([]);
-          expect(c.difficulty).toBe(d);
-          expect(c.timelineTask).toBe('g-timeline');
-          expect(c.tasks.filter((t) => t.role === 'inspector').length).toBeGreaterThanOrEqual(2);
-          expect(c.clues['c-tod'].tod).toBe(true);
-          expect(c.ambience).toBeTruthy();
+    it(
+      `produces solvable, unique cases at difficulty ${d}`,
+      () => {
+        for (let i = 0; i < 300; i++) {
+          const p = similarParams({ difficulty: d, minutes: [15, 40, 60, 90][d - 1] }, `test-${d}-${i}`);
+          const sk = buildSkeleton(p);
+          const cands = candidates(sk);
+          expect(cands.map((c) => c.id)).toEqual([sk.suspects[sk.culprit].id]);
+          for (const lang of LANGS) {
+            const c = generateCase(p, lang);
+            expect(validateCase(c)).toEqual([]);
+            expect(c.difficulty).toBe(d);
+            expect(c.timelineTask).toBe('g-timeline');
+            expect(c.tasks.filter((t) => t.role === 'inspector').length).toBeGreaterThanOrEqual(2);
+            expect(c.clues['c-tod'].tod).toBe(true);
+            expect(c.ambience).toBeTruthy();
+          }
         }
-      }
-    });
+      },
+      // 300 casos × 6 idiomas: en v8, con hasta dos técnicas nuevas por caso, d3/d4 rozan el límite de 5 s por defecto
+      // cuando el banco de pruebas corre en paralelo. Un margen holgado evita cortes por tiempo (no por fallo real).
+      20000,
+    );
   }
 
   it('is deterministic and language-independent in structure', () => {
