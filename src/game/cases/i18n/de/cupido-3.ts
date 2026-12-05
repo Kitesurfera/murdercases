@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "1jwmurf": "Toxikologisches Gutachten: In Elena Puigs Blut war eine K.-o.-Dosis GHB, mit dem Partywein getrunken etwa eine Stunde vor ihrem Tod. Es hat sie nicht getötet — das war der Pfeil —, aber es machte sie benommen und wehrlos.",
   "1g0l8o6": "Die Liebenden",
   "1t4v6c5": "Sie wollte Cupido beim Fest der Verliebten ausliefern. Cupido war schneller.",
   "1r0v2g0": "Kreuzgang von San Pedro, Teruel",

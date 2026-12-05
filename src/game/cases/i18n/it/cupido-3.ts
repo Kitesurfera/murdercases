@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "1jwmurf": "Analisi tossicologica: il sangue di Elena Puig conteneva una dose da sottomissione di GHB, bevuta con il vino della festa circa un’ora prima di morire. Non è stata questa a ucciderla — è stata la freccia —, ma l’ha lasciata intontita e incapace di difendersi.",
   "1g0l8o6": "Gli Amanti",
   "1t4v6c5": "Stava per consegnare Cupido alla festa degli innamorati. Cupido è arrivato prima.",
   "1r0v2g0": "Chiostro di San Pedro, Teruel",

@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "1jwmurf": "Toxicology report: Elena Puig's blood contained a date-rape dose of GHB, drunk with the party wine about an hour before she died. It didn't kill her — the arrow did — but it left her dazed and unable to defend herself.",
   "1g0l8o6": "The Lovers",
   "1t4v6c5": "She was going to hand Cupid over at the lovers’ festival. Cupid got there first.",
   "1r0v2g0": "Cloister of San Pedro, Teruel",

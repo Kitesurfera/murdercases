@@ -49,6 +49,7 @@ const RUNS = [
   ['europa-5', ['e5-a0'], 'en', { width: 390, height: 844 }],
   ['viento-levante', ['vl-a4', 'vl-c4'], 'de', { width: 390, height: 844 }],
   ['belenista-3', ['b3-a4'], 'it', { width: 390, height: 844 }],
+  ['cupido-3', ['v3-f5'], 'fr', { width: 390, height: 844 }],
 ];
 
 /** Respuesta por la API de las tareas previas (lecturas, códigos, el cuerpo). */

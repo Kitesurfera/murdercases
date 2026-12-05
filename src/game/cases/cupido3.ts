@@ -1,5 +1,8 @@
 import type { Case } from '../types.js';
 import { caesar, plainLetters } from '../engine.js';
+import { toxSpecFor } from '../tox.js';
+import { toxTask } from '../toxText.js';
+import { rng } from '../rng.js';
 
 /**
  * Campaña especial de San Valentín «Las flechas de Cupido», capítulo 3 (final): «Los Amantes» — Experto, 55 min.
@@ -11,6 +14,9 @@ export function cupido3(): Case {
   const at = (hh: number, mm: number) => hh * 60 + mm;
   const SHIFT = 14;
   const ledger = plainLetters('Triana, dos mil. Barcelona, cinco mil. Teruel: esta flecha la pongo yo.');
+  // Toxicología: a Elena le echaron GHB en el vino de la fiesta (dosis de sumisión, nivel tóxico) una hora antes de
+  // morir. No la mató —fue la flecha—, pero la dejó sin poder defenderse. GHB, media vida 0,5 h, dos semividas = 60 min.
+  const tox = toxSpecFor(rng(1402 ^ 0x70c), { target: 'ghb', level: 'toxic', k: 2, usual: ['caffeine', 'ibuprofen', 'omeprazole'], calc: 'manual', seed: 1402 });
 
   return {
     id: 'cupido-3',
@@ -133,6 +139,10 @@ export function cupido3(): Case {
       'c-back': { id: 'c-back', text: 'Una flecha de plumas doradas clavada por la espalda, bajo el omóplato izquierdo. Entró solo ocho centímetros.' },
       'c-arm': { id: 'c-arm', text: 'En el brazo derecho de Elena, un hematoma con un dibujo en relieve, como de un sello: la agarraron con fuerza.' },
       'c-cause': { id: 'c-cause', text: 'Causa de la muerte: una flecha clavada a mano por la espalda. Una flecha disparada con arco la habría atravesado.' },
+      'c-tox': {
+        id: 'c-tox',
+        text: 'Análisis toxicológico: la sangre de Elena Puig llevaba GHB en dosis de sumisión, bebido con el vino de la fiesta alrededor de una hora antes de morir. No la mató —fue la flecha—, pero la dejó aturdida y sin fuerzas para defenderse.',
+      },
       'c-window': { id: 'c-window', text: 'Por la temperatura del cuerpo, Elena murió entre las 20:25 y las 20:45. Su reloj inteligente detectó una caída brusca a las 20:33.' },
       'c-tod': { id: 'c-tod', time: at(20, 33), tod: true, text: 'Hora de la muerte: las 20:33, cuando su reloj detectó la caída.' },
       'c-ring-mark': { id: 'c-ring-mark', text: 'El dibujo del hematoma es un corazón con dos alas: la marca de un anillo-sello en la mano que la agarró.' },
@@ -390,6 +400,12 @@ export function cupido3(): Case {
         hints: ['Una forma redondeada con una punta hacia abajo, y plumas a los lados.', 'Un corazón con dos alas: la marca de un anillo-sello.'],
         reveals: ['c-ring-mark'],
       },
+      toxTask('es', {
+        id: 'v3-f5',
+        tox,
+        requires: ['v3-f0'],
+        reveals: ['c-tox'],
+      }),
       // ---------------- CRIMINALISTA ----------------
       {
         id: 'v3-c0',

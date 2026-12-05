@@ -2,6 +2,7 @@
 import type { Dict } from '../../../i18n.js';
 
 const dict: Dict = {
+  "1jwmurf": "Análise toxicológica: o sangue de Elena Puig tinha uma dose de submissão de GHB, bebida com o vinho da festa cerca de uma hora antes de morrer. Não foi isso que a matou — foi a flecha —, mas deixou-a atordoada e sem forças para se defender.",
   "1g0l8o6": "Os Amantes",
   "1t4v6c5": "Ia entregar o Cupido na festa dos namorados. O Cupido chegou primeiro.",
   "1r0v2g0": "Claustro de San Pedro, Teruel",

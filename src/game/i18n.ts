@@ -118,6 +118,13 @@ const SKIP = new Set([
   // Huella de calzado: catálogo de modelos (ids) y tipo de desgaste (enum)
   'catalog',
   'wear',
+  // Toxicología: la sustancia buscada, los picos del cromatograma, la tabla de referencia, la ficha médica y el nivel
+  // son ids/enums (la pantalla los nombra en el idioma de quien juega), no texto que se traduzca por caso.
+  'target',
+  'sub',
+  'library',
+  'usual',
+  'level',
 ]);
 
 /** Textos que no hace falta traducir: horas, cifras, estaturas, perfiles genéticos. */
