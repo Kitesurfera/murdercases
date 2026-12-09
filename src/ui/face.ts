@@ -1,8 +1,8 @@
 // Rasgos de cada personaje, deterministas a partir de su semilla. Los usan el retrato y el cadáver.
 // Nada de lo que es una pista sale aquí: el pelo siempre es oscuro (estética de foto en blanco y negro),
 // la cabeza está siempre a la misma altura y nadie sale fumando.
-import { rng } from '../game/rng';
-import type { Outfit, Person } from '../game/types';
+import { rng } from '../game/rng.js';
+import type { Outfit, Person } from '../game/types.js';
 
 export const SKINS: [base: string, shade: string, lip: string][] = [
   ['#ecd3be', '#c7a48b', '#b8827a'],
