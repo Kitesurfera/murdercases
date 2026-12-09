@@ -1,7 +1,7 @@
 // Partidas en un solo móvil: la misma lógica que el servidor (server/game.ts), pero la sala vive en este
 // teléfono. Funcionan sin conexión (con la app ya guardada por el service worker) y sin cuenta.
 // El jugador lleva los seis papeles; vale para jugar solo o pasándose el móvil.
-import { applyAction, GameError, newRoom } from '../../server/game';
+import { applyAction, freezeLevel, GameError, newRoom } from '../../server/game';
 import { ROLE_IDS, type Action, type ActionResponse, type CaseRef, type RoomState } from '../game/types';
 import { local } from './storage';
 
@@ -26,15 +26,19 @@ function save(s: RoomState) {
   }
 }
 
-/** Crea la sala en este móvil y la deja ya en juego, con todos los papeles para el jugador. */
-export function createLocalRoom(caseRef: CaseRef, name: string): string {
+/**
+ * Crea la sala en este móvil y la deja ya en juego, con todos los papeles para el jugador. Un capítulo de campaña
+ * se adapta a su rango (si juega con cuenta y no lo quiere «como está escrito»).
+ */
+export function createLocalRoom(caseRef: CaseRef, name: string, opts: { rank?: number; fixed?: boolean } = {}): string {
   let code = '';
   do code = String(1000 + Math.floor(Math.random() * 9000));
   while (loadLocalRoom(code));
   const now = Date.now();
   const playerId = local.get().profile.playerId;
-  const s = newRoom(code, playerId, { type: 'create', caseRef, name }, now);
+  const s = newRoom(code, playerId, { type: 'create', caseRef, name, ...opts }, now);
   s.players[0].roles = [...ROLE_IDS];
+  freezeLevel(s);
   s.phase = 'playing';
   s.startedAt = now;
   s.log.push({ at: now, kind: 'start', by: playerId });

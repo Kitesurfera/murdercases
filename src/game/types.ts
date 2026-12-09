@@ -959,6 +959,8 @@ export interface Player {
   roles: RoleId[];
   joinedAt: number;
   seenAt: number;
+  /** Rango del Expediente (0 Cadete … 8 Leyenda) de quien juega con cuenta; los invitados no lo mandan. */
+  rank?: number;
 }
 
 export type Mark = 'cleared' | 'suspect';
@@ -1045,6 +1047,8 @@ export interface RoomState {
   notes?: TeamNote[];
   /** Partida con tarjetas impresas: las pruebas de la escena se encuentran escaneando tarjetas escondidas. */
   cards?: boolean;
+  /** Capítulo de campaña «como está escrito»: no se adapta al nivel del equipo (lo elige quien crea la sala). */
+  fixedLevel?: true;
   /** Tablón con hilos: pista del tablón → sospechoso con el que el equipo la relaciona. */
   pins?: Record<string, string>;
   /** Última señal de una tele abierta en la sala (/tv/CODE). Hay tele si llegó hace menos de un minuto. */
@@ -1097,8 +1101,9 @@ export const NOTE_MAX_CHARS = 280;
 export const NOTES_MAX = 60;
 
 export type Action =
-  | { type: 'create'; caseRef: CaseRef; name?: string; tv?: boolean }
-  | { type: 'join'; name: string }
+  /** `rank`: rango de quien crea la sala (con cuenta); `fixed`: capítulo «como está escrito» (Ajustes). */
+  | { type: 'create'; caseRef: CaseRef; name?: string; tv?: boolean; rank?: number; fixed?: boolean }
+  | { type: 'join'; name: string; rank?: number }
   | { type: 'leave' }
   | { type: 'rename'; name: string }
   | { type: 'role'; role: RoleId; take: boolean }

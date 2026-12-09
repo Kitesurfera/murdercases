@@ -21,6 +21,8 @@ export interface Profile {
   sound: boolean;
   /** Votación antes de acusar que abre este jugador: secreta (sin valor) o en equipo. */
   voteMode?: 'secret' | 'team';
+  /** Nivel de los capítulos de campaña que abre este jugador: adaptado al equipo (sin valor) o como está escrito. */
+  campaignLevel?: 'adaptive' | 'written';
   /** Retrato del expediente (sin valor: uno que sale del playerId). */
   look?: Look;
 }
@@ -109,6 +111,7 @@ export function sanitizeData(x: unknown): SyncData | null {
     vibrate: p.vibrate !== false,
     sound: p.sound !== false,
     voteMode: p.voteMode === 'team' ? ('team' as const) : ('secret' as const),
+    campaignLevel: p.campaignLevel === 'written' ? ('written' as const) : ('adaptive' as const),
     ...(sanitizeLook(p.look) ? { look: sanitizeLook(p.look)! } : {}),
     at: typeof p.at === 'number' ? p.at : 0,
   };

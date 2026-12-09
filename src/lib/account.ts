@@ -1,7 +1,11 @@
 // Sesión de la cuenta de detective y sincronización automática del progreso con el servidor.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { AccountView } from '../game/account';
-import { local } from './storage';
+import { teamLevel } from '../game/adapt';
+import { CHAPTER_IDS } from '../game/campaign';
+import { buildDossier } from '../game/dossier';
+import type { Case, Difficulty } from '../game/types';
+import { local, useLocal } from './storage';
 import { migrateKey } from './keys';
 
 export interface Session {
@@ -99,6 +103,46 @@ export async function logout() {
   local.wipe();
   lastSent = '';
   if (t) await api({ op: 'logout' }, t);
+}
+
+/**
+ * Rango del Expediente que este móvil manda a la sala (campañas adaptativas). Solo con cuenta: los invitados no
+ * cuentan para el nivel del equipo.
+ */
+export function myRank(): number | undefined {
+  if (!session.token) return undefined;
+  const d = local.get();
+  return buildDossier(d.records, d.badges).rank.index;
+}
+
+/** El mismo rango, como hook (se recalcula al cambiar la sesión o el Expediente). */
+export function useMyRank(): number | undefined {
+  const s = useSession();
+  const { records, badges } = useLocal();
+  return useMemo(() => (s.token ? buildDossier(records, badges).rank.index : undefined), [s.token, records, badges]);
+}
+
+/**
+ * Nivel al que este jugador jugaría un caso si abriera la sala él solo: el adaptado a su rango en los capítulos de
+ * campaña (con cuenta y en modo adaptativo); el escrito en todo lo demás.
+ */
+export function useChapterLevel(c: Case | undefined): Difficulty | undefined {
+  const levelFor = useLevelFor();
+  return c ? levelFor(c) : undefined;
+}
+
+/** La misma cuenta para muchos casos a la vez (listas de capítulos). */
+export function useLevelFor(): (c: Case) => Difficulty {
+  const rank = useMyRank();
+  const { profile } = useLocal();
+  const fixed = profile.campaignLevel === 'written';
+  return (c: Case) => (rank === undefined || fixed || !CHAPTER_IDS.has(c.id) ? c.difficulty : teamLevel(c.difficulty, [rank]));
+}
+
+/** Lo que manda este móvil al crear una sala: su rango y si quiere los capítulos «como está escrito». */
+export function levelOpts(): { rank?: number; fixed?: boolean } {
+  const rank = myRank();
+  return { ...(rank !== undefined ? { rank } : {}), ...(local.get().profile.campaignLevel === 'written' ? { fixed: true } : {}) };
 }
 
 /** Sube lo que haya cambiado en este móvil y baja lo que venga de otros (se fusiona, no se pisa). */

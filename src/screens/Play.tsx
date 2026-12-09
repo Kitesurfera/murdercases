@@ -338,7 +338,7 @@ function TasksView({ c, state, role, onOpen, target }: { c: Case; state: RoomSta
 
 /** Informe inicial: el caso a máquina de escribir y la misión de cada rol del jugador. */
 function Briefing({ c, roles, onClose }: { c: Case; roles: RoleId[]; onClose: () => void }) {
-  const { s } = useT();
+  const { s, f } = useT();
   const full = c.intro.join('\n\n');
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -359,6 +359,11 @@ function Briefing({ c, roles, onClose }: { c: Case; roles: RoleId[]; onClose: ()
           <div>
             <div className="muted small">{s.play.briefingTitle}</div>
             <h2>{c.title}</h2>
+            {c.adapt && (
+              <div className="level-chip" data-level={c.adapt.level}>
+                ⇅ {f(s.level.adapted, { lvl: s.diff[c.adapt.level], w: s.diff[c.adapt.written] })}
+              </div>
+            )}
           </div>
         </div>
         <div className="briefing-listen">

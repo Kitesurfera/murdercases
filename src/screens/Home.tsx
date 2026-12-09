@@ -6,7 +6,8 @@ import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollRe
 import { useT, formatDuration, campaignText, formatDay } from '../i18n';
 import { today } from '../lib/today';
 import { LANG_NAMES } from '../i18n/strings';
-import { logout, showAuth, useServerHealth, useSession } from '../lib/account';
+import { levelOpts, logout, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
+import { scaleMinutes } from '../game/adapt';
 import { health, sendAction, useOnline } from '../lib/api';
 import { navigate, query, usePath } from '../lib/router';
 import { local, useLocal, type BadgeEntry } from '../lib/storage';
@@ -526,8 +527,15 @@ function CampaignCard({ def, chapters, onOpen }: { def: CampaignDef; chapters: L
   const season = def.season ? seasonInfo(def.season, today()) : null;
   const closed = !!season && !season.open;
   const next = chapters.find((c) => c.status === 'open');
+  // Campañas adaptativas: el nivel y el tiempo a los que lo jugarías tú (⇅ si no es el escrito).
+  const levelFor = useLevelFor();
+  const lvlText = (c: Case) => {
+    const l = levelFor(c);
+    return `${s.diff[l]}${l !== c.difficulty ? ' ⇅' : ''}`;
+  };
+  const meta = (c: Case) => `${lvlText(c)} · ⏱ ${f(s.cases.minutes, { n: scaleMinutes(c.minutes, levelFor(c) - c.difficulty) })}`;
   const label = (it: ListItem) =>
-    `${f(s.campaign.chapter, { n: it.chapter! })}: ${it.c.title} · ${it.solved ? s.cases.solved : it.status === 'locked' ? f(s.campaign.locked, { n: it.chapter! - 1 }) : s.diff[it.c.difficulty]}`;
+    `${f(s.campaign.chapter, { n: it.chapter! })}: ${it.c.title} · ${it.solved ? s.cases.solved : it.status === 'locked' ? f(s.campaign.locked, { n: it.chapter! - 1 }) : lvlText(it.c)}`;
   return (
     <section
       className={`campaign ${def.season ? 'special' : ''} ${closed ? 'closed' : ''}`}
@@ -575,8 +583,8 @@ function CampaignCard({ def, chapters, onOpen }: { def: CampaignDef; chapters: L
           <span className="cn-title">
             {next.c.emoji} {next.c.title}
           </span>
-          <span className="cn-meta">
-            {s.diff[next.c.difficulty]} · ⏱ {f(s.cases.minutes, { n: next.c.minutes })}
+          <span className="cn-meta" data-level={levelFor(next.c)}>
+            {meta(next.c)}
           </span>
         </button>
       )}
@@ -600,7 +608,7 @@ function CampaignCard({ def, chapters, onOpen }: { def: CampaignDef; chapters: L
                       <span className="chapter-main">
                         <b>{it.c.title}</b>
                         <span className="small">
-                          {locked ? f(s.campaign.locked, { n: it.chapter! - 1 }) : `${s.diff[it.c.difficulty]} · ⏱ ${f(s.cases.minutes, { n: it.c.minutes })}`}
+                          {locked ? f(s.campaign.locked, { n: it.chapter! - 1 }) : meta(it.c)}
                         </span>
                       </span>
                       {it.solved && <span className="tag tag-solved">✔</span>}
@@ -678,15 +686,18 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   const [askScreen, setAskScreen] = useState(false);
   useEffect(() => setName(local.get().profile.name), [item]);
   const online = useOnline();
+  const myLevel = useChapterLevel(item?.c);
   if (!item) return null;
   const c = item.c;
+  // Capítulo de campaña adaptado a tu rango (en la sala se ajusta a la media del equipo).
+  const lvl = myLevel ?? c.difficulty;
   const seasonClosed = !!item.campaign && !campaignOpen(item.campaign, today());
   const fromTitle = item.from ? buildCase(item.from, lang)?.title : undefined;
 
   const solo = () => {
     const n = name.trim();
     if (n) local.setProfile({ name: n });
-    const code = createLocalRoom(item.ref, n || s.offline.defaultName);
+    const code = createLocalRoom(item.ref, n || s.offline.defaultName, levelOpts());
     navigate(`/room/${code}`);
   };
   const discard = async () => {
@@ -703,7 +714,9 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
     }
     if (n) local.setProfile({ name: n });
     setBusy(true);
-    const r = await sendAction(undefined, { type: 'create', caseRef: item.ref, name: n, tv });
+    // La tele no juega: solo manda si el capítulo va «como está escrito».
+    const lv = levelOpts();
+    const r = await sendAction(undefined, { type: 'create', caseRef: item.ref, name: n, tv, ...(tv ? (lv.fixed ? { fixed: true } : {}) : lv) });
     setBusy(false);
     if (!r.ok || !r.state) return toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
     setScreenUse(r.state.code, tv ? 'board' : 'player');
@@ -713,11 +726,12 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   return (
     <Sheet open onClose={onClose} title={<>{c.emoji} {c.title}</>}>
       <div className="case-sheet">
-        <div className="folder-meta big">
-          <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
-          <span>⏱ {f(s.cases.minutes, { n: c.minutes })}</span>
+        <div className="folder-meta big" data-level={lvl}>
+          <DiffPips level={lvl} label={s.diff[lvl]} />
+          <span>⏱ {f(s.cases.minutes, { n: scaleMinutes(c.minutes, lvl - c.difficulty) })}</span>
           <span>👥 {s.cases.players}</span>
         </div>
+        {lvl !== c.difficulty && <p className="level-line moved">⇅ {f(s.level.forYou, { lvl: s.diff[c.difficulty] })}</p>}
         {item.campaign && (
           <p className="campaign-line">
             {item.campaign.emoji} {campaignText(s, item.campaign.id).name} · {f(s.campaign.chapterOf, { n: item.chapter!, m: item.campaign.chapters.length })}
@@ -1072,6 +1086,18 @@ function SettingsTab() {
           </button>
         </div>
         <p className="muted small">{s.settings.voteModeHint}</p>
+      </section>
+      <section data-setting="campaign-level">
+        <h3>{s.level.title}</h3>
+        <div className="seg">
+          <button className={profile.campaignLevel !== 'written' ? 'active' : ''} data-act="level-adaptive" aria-pressed={profile.campaignLevel !== 'written'} onClick={() => local.setProfile({ campaignLevel: 'adaptive' })}>
+            ⇅ {s.level.adaptive}
+          </button>
+          <button className={profile.campaignLevel === 'written' ? 'active' : ''} data-act="level-written" aria-pressed={profile.campaignLevel === 'written'} onClick={() => local.setProfile({ campaignLevel: 'written' })}>
+            📕 {s.level.written}
+          </button>
+        </div>
+        <p className="muted small">{s.level.hint}</p>
       </section>
       <section>
         <h3>{s.settings.server}</h3>

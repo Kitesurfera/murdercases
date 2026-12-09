@@ -17,7 +17,9 @@ import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
 import { musicHere, musicIntensity, useMusic } from '../lib/music';
 import { cardsUrl } from './CardSheet';
-import { campaignOf, nextChapter } from '../game/campaign';
+import { CHAPTER_IDS, campaignOf, nextChapter } from '../game/campaign';
+import { averageRank, scaleMinutes, teamLevel } from '../game/adapt';
+import { myRank } from '../lib/account';
 import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
 import { ListenButton } from '../ui/Listen';
@@ -134,7 +136,8 @@ function JoinGate({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
     if (!n) return;
     local.setProfile({ name: n });
     setBusy(true);
-    const r = await act({ type: 'join', name: n });
+    const rank = myRank();
+    const r = await act({ type: 'join', name: n, ...(rank !== undefined ? { rank } : {}) });
     setBusy(false);
     if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
   };
@@ -171,6 +174,41 @@ function JoinGate({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
   );
 }
 
+/**
+ * Campañas adaptativas: el nivel al que se jugará el capítulo. Cambia en directo según quién entra en la sala (rango
+ * medio de quien juega con cuenta) y queda fijado al empezar.
+ */
+function lobbyLevel(state: RoomState, c: Case) {
+  const written = c.adapt?.written ?? c.difficulty;
+  const ranks = state.players.map((p) => p.rank).filter((r): r is number => r !== undefined);
+  const lvl = CHAPTER_IDS.has(state.caseRef.id) && !state.fixedLevel ? teamLevel(written, ranks) : written;
+  return { written, ranks, lvl };
+}
+
+function LevelLine({ state, c }: { state: RoomState; c: Case }) {
+  const { s, f } = useT();
+  if (!CHAPTER_IDS.has(state.caseRef.id)) return null;
+  const { written, ranks, lvl } = lobbyLevel(state, c);
+  if (state.fixedLevel)
+    return (
+      <p className="level-line" data-level={written} data-level-mode="fixed">
+        📕 {f(s.level.fixed, { lvl: s.diff[written] })}
+      </p>
+    );
+  if (!ranks.length)
+    return (
+      <p className="level-line" data-level={written} data-level-mode="none">
+        ⇅ {f(s.level.noRanks, { lvl: s.diff[written] })}
+      </p>
+    );
+  return (
+    <p className={`level-line ${lvl !== written ? 'moved' : ''}`} data-level={lvl} data-level-mode="team">
+      ⇅ <b>{f(s.level.line, { lvl: s.diff[lvl] })}</b> · {f(s.level.avg, { rank: s.ach.ranks[averageRank(ranks)!] })}
+      {lvl !== written && <> · {f(s.level.wasWritten, { lvl: s.diff[written] })}</>}
+    </p>
+  );
+}
+
 function joinUrl(code: string) {
   return `${location.origin}/join/${code}`;
 }
@@ -191,6 +229,8 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
   const ownerOf = (r: string) => state.players.find((p) => p.roles.includes(r as any));
   // Al empezar, el servidor reparte solo los roles que nadie ha cogido.
   const freeRoles = ROLE_IDS.filter((r) => !ownerOf(r)).length;
+  // Nivel previsto del capítulo (cambia según quién entra) y sus minutos.
+  const { written, lvl } = lobbyLevel(state, c);
 
   const share = async () => {
     try {
@@ -217,12 +257,13 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
           <span className="big-emoji">{c.emoji}</span>
           <div>
             <div className="folder-title">{c.title}</div>
-            <div className="folder-meta">
-              <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
-              <span>⏱ {f(s.cases.minutes, { n: c.minutes })}</span>
+            <div className="folder-meta" data-level={lvl}>
+              <DiffPips level={lvl} label={s.diff[lvl]} />
+              <span>⏱ {f(s.cases.minutes, { n: scaleMinutes(c.minutes, lvl - written) })}</span>
             </div>
           </div>
         </div>
+        <LevelLine state={state} c={c} />
 
         {/* Invitación compacta: el QR sigue a la vista, y los tres botones van en una fila para que los roles suban. */}
         <div className="invite">

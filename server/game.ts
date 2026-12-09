@@ -1,6 +1,7 @@
 // Lógica pura de una sala: recibe el estado y una acción, devuelve el nuevo estado.
 import { buildCase } from '../src/game/catalog.js';
 import { CHAPTER_IDS } from '../src/game/campaign.js';
+import { teamLevel } from '../src/game/adapt.js';
 import {
   accusationsLeft,
   autoAssign,
@@ -69,6 +70,22 @@ export function validCaseRef(ref: unknown): CaseRef {
   return { id: r.id };
 }
 
+/** Rango del Expediente que manda un móvil (0–8), o undefined si no es válido o no juega con cuenta. */
+const cleanRank = (r: unknown) => (typeof r === 'number' && Number.isInteger(r) && r >= 0 && r <= 8 ? r : undefined);
+
+/**
+ * Campañas adaptativas: al empezar, un capítulo pasa al nivel del equipo (rango medio de quien juega con cuenta),
+ * salvo que quien creó la sala lo quiera «como está escrito». Queda fijado en `caseRef.lvl` para toda la partida.
+ */
+export function freezeLevel(s: RoomState) {
+  const id = s.caseRef.id;
+  if (s.caseRef.gen || !CHAPTER_IDS.has(id)) return;
+  const written = buildCase({ id }, 'es')?.difficulty;
+  if (!written) return;
+  const lvl = s.fixedLevel ? written : teamLevel(written, s.players.map((p) => p.rank).filter((r): r is number => r !== undefined));
+  s.caseRef = lvl === written ? { id } : { id, lvl };
+}
+
 function pushLog(s: RoomState, e: LogEntry) {
   s.log.push(e);
   if (s.log.length > 80) s.log.splice(0, s.log.length - 80);
@@ -96,8 +113,10 @@ export function newRoom(code: string, playerId: string, action: Extract<Action, 
     accusations: [],
     log: [],
   };
+  if (action.fixed === true) s.fixedLevel = true;
   if (!action.tv) {
-    s.players.push({ id: playerId, name: cleanName(action.name), color: 0, roles: [], joinedAt: now, seenAt: now });
+    const rank = cleanRank(action.rank);
+    s.players.push({ id: playerId, name: cleanName(action.name), color: 0, roles: [], joinedAt: now, seenAt: now, ...(rank !== undefined ? { rank } : {}) });
     pushLog(s, { at: now, kind: 'join', by: playerId });
   }
   return s;
@@ -125,9 +144,11 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       fail('bad-request');
       break;
     case 'join': {
+      const rank = cleanRank(action.rank);
       if (me) {
         me.name = cleanName(action.name);
         me.seenAt = now;
+        if (rank !== undefined) me.rank = rank;
         break;
       }
       if (s.players.length >= MAX_PLAYERS) fail('full');
@@ -138,6 +159,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
         roles: [],
         joinedAt: now,
         seenAt: now,
+        ...(rank !== undefined ? { rank } : {}),
       });
       pushLog(s, { at: now, kind: 'join', by: playerId });
       break;
@@ -180,6 +202,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       if (s.phase !== 'lobby') fail('wrong-phase');
       if (s.players.length < MIN_PLAYERS) fail('too-few-players');
       s.players = autoAssign(s.players);
+      freezeLevel(s);
       s.phase = 'playing';
       s.startedAt = now;
       pushLog(s, { at: now, kind: 'start', by: playerId });
