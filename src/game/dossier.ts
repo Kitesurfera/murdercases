@@ -145,13 +145,13 @@ export type SpecialtyId = 'autopsy' | 'clock' | 'digital' | 'interview' | 'print
 
 /** Cada especialidad suma las tareas de unos tipos. Las de lectura y las de elegir una opción no cuentan. */
 export const SPECIALTIES: { id: SpecialtyId; icon: string; kinds: TaskKind[] }[] = [
-  { id: 'autopsy', icon: '🩻', kinds: ['body', 'gunshot', 'tox'] },
+  { id: 'autopsy', icon: '🩻', kinds: ['body', 'gunshot', 'tox', 'dna'] },
   { id: 'clock', icon: '🌡️', kinds: ['deathtime', 'insects'] },
   { id: 'digital', icon: '💾', kinds: ['pattern', 'recover', 'exif', 'antenna', 'enf'] },
   { id: 'docs', icon: '🖋️', kinds: ['signature', 'uvdoc', 'printdots', 'typewriter'] },
   { id: 'interview', icon: '🎙️', kinds: ['interview', 'confront', 'composite'] },
   { id: 'prints', icon: '🖐️', kinds: ['prints'] },
-  { id: 'scene', icon: '🔦', kinds: ['search', 'diorama', 'shoe'] },
+  { id: 'scene', icon: '🔦', kinds: ['search', 'diorama', 'shoe', 'fibres'] },
   { id: 'blood', icon: '🩸', kinds: ['blood'] },
   { id: 'ballistics', icon: '🎯', kinds: ['trajectory'] },
   { id: 'cctv', icon: '📹', kinds: ['frames'] },
@@ -332,7 +332,7 @@ export function buildDossier(recordsIn: PlayRecord[], badges: BadgeEntry[]): Dos
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const num = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo);
-const TASK_KINDS = new Set<string>(['read', 'code', 'choice', 'search', 'confront', 'order', 'match', 'body', 'prints', 'cipher', 'frames', 'interview', 'diorama', 'blood', 'trajectory', 'gunshot', 'deathtime', 'insects', 'tox', 'shoe', 'antenna', 'enf', 'composite', 'pattern', 'recover', 'exif', 'signature', 'uvdoc', 'printdots', 'typewriter']);
+const TASK_KINDS = new Set<string>(['read', 'code', 'choice', 'search', 'confront', 'order', 'match', 'body', 'prints', 'cipher', 'frames', 'interview', 'diorama', 'blood', 'trajectory', 'gunshot', 'deathtime', 'insects', 'tox', 'shoe', 'dna', 'fibres', 'antenna', 'enf', 'composite', 'pattern', 'recover', 'exif', 'signature', 'uvdoc', 'printdots', 'typewriter']);
 
 /** Tipos de tarea que acepta el registro. Las fases nuevas añaden los suyos aquí. */
 export function addTaskKinds(...kinds: string[]) {

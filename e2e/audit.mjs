@@ -14,6 +14,8 @@ import { solveShoe } from './shoeSolver.mjs';
 import { solveAntenna } from './antennaSolver.mjs';
 import { solveEnf } from './enfSolver.mjs';
 import { solveComposite } from './compositeSolver.mjs';
+import { solveDna } from './dnaSolver.mjs';
+import { solveFibres } from './fibresSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -52,7 +54,9 @@ const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
 const SHOE = await vite.ssrLoadModule('/src/game/shoe.ts');
 const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
 const ENF = await vite.ssrLoadModule('/src/game/enf.ts');
-const { usesInsects, usesTox, usesShoe, usesAntenna, usesEnf, usesComposite } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
+const { usesInsects, usesTox, usesShoe, usesAntenna, usesEnf, usesComposite, buildSkeleton } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
+const DNA = await vite.ssrLoadModule('/src/game/dna.ts');
+const FIB = await vite.ssrLoadModule('/src/game/fibres.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const post = async (body) =>
@@ -265,6 +269,26 @@ try {
     }
     return code;
   };
+  // ADN y pelos y fibras (fase 33): un caso Leyenda v10 con cada técnica; a mano (mezcla con la víctima; trampa).
+  const techRoom = (kind, from) => {
+    let seed = from;
+    const has = (sk) => (kind === 'dna' ? sk.dna : sk.fibres);
+    while (!has(buildSkeleton({ seed, difficulty: 4, minutes: 90, v: 10 }))) seed++;
+    const ref = { id: `gen-${seed.toString(36)}`, gen: { seed, difficulty: 4, minutes: 90, v: 10 } };
+    const k = buildCase(ref, LANG);
+    const task = k.tasks.find((x) => x.kind === kind);
+    const open = async () => {
+      const code = await room(ref);
+      for (const id of task.requires ?? []) {
+        const rq = k.tasks.find((x) => x.id === id);
+        await post({ code, playerId: ME, action: { type: 'solve', taskId: id, answer: rq.kind === 'read' ? undefined : rq.answer } });
+      }
+      return code;
+    };
+    return { task, open };
+  };
+  const dnaT = techRoom('dna', 4500);
+  const fibT = techRoom('fibres', 4700);
   const tutorialCase = buildCase(tutorial, LANG);
   const legendCase = buildCase(legend, LANG);
 
@@ -555,6 +579,24 @@ try {
     await page.locator('.role-chips .chip').nth(ROLES.indexOf(cmpTask.role)).click();
     await page.locator(`.task-card.open[data-task="${cmpTask.id}"]`).click();
     await solveComposite(page, cmpTask, null, { label: '20g-retrato', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20g-retrato', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
+
+    // ADN (fase 33): el electroferograma con la mezcla y el carrusel de referencias, a mano
+    await page.goto(`${BASE}/room/${await dnaT.open()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(dnaT.task.role)).click();
+    await page.locator(`.task-card.open[data-task="${dnaT.task.id}"]`).click();
+    await solveDna(page, dnaT.task, DNA, { label: '20h-adn', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20h-adn', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
+
+    // Pelos y fibras (fase 33): la cinta sobre la manga y los restos al microscopio, a mano y con la trampa
+    await page.goto(`${BASE}/room/${await fibT.open()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(fibT.task.role)).click();
+    await page.locator(`.task-card.open[data-task="${fibT.task.id}"]`).click();
+    await solveFibres(page, fibT.task, FIB, { label: '20i-fibras', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20i-fibras', 'resolutor', m) });
     await page.locator('.sheet .icon-btn').click();
 
     await page.goto(`${BASE}/room/${ended}`);

@@ -40,7 +40,9 @@
     "e2e:antenna": "node e2e/antenna.mjs",
     "e2e:enf": "node e2e/enf.mjs",
     "e2e:composite": "node e2e/composite.mjs",
-    "e2e:remote": "node e2e/remote.mjs"
+    "e2e:remote": "node e2e/remote.mjs",
+    "e2e:dna": "node e2e/dna.mjs",
+    "e2e:fibres": "node e2e/fibres.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

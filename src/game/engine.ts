@@ -4,6 +4,8 @@ import { digitalErrors } from './digital.js';
 import { insectAnswer, insectErrors, insectOptionIds } from './insects.js';
 import { toxAnswer, toxErrors, toxOptionIds } from './tox.js';
 import { shoeAnswer, shoeErrors, shoeOptionIds } from './shoe.js';
+import { dnaAnswer, dnaErrors, dnaOptionIds } from './dna.js';
+import { fibreAnswer, fibreErrors, fibreOptionIds } from './fibres.js';
 import { antennaAnswer, antennaErrors, antennaOptionIds } from './antenna.js';
 import { enfAnswer, enfErrors, enfOptionIds } from './enf.js';
 import { compositeErrors } from './composite.js';
@@ -115,6 +117,8 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'insects':
     case 'tox':
     case 'shoe':
+    case 'dna':
+    case 'fibres':
     case 'antenna':
     case 'enf':
     case 'composite':
@@ -240,6 +244,8 @@ export function solutionText(c: Case, task: Task): string {
     case 'insects':
     case 'tox':
     case 'shoe':
+    case 'dna':
+    case 'fibres':
     case 'antenna':
     case 'enf':
       return task.options.find((o) => o.id === task.answer)?.label ?? '';
@@ -397,6 +403,17 @@ export function validateCase(c: Case): string[] {
       if (t.answer !== shoeAnswer(t.shoe)) errors.push(`${t.id} shoe answer mismatch`);
       if (t.options.map((o) => o.id).join() !== shoeOptionIds(t.shoe).join()) errors.push(`${t.id} shoe options mismatch`);
       for (const e of shoeErrors(t.shoe)) errors.push(`${t.id} shoe: ${e}`);
+    }
+    if (t.kind === 'dna') {
+      if (t.answer !== dnaAnswer(t.dna)) errors.push(`${t.id} dna answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== dnaOptionIds(t.dna).join()) errors.push(`${t.id} dna options mismatch`);
+      for (const e of dnaErrors(t.dna)) errors.push(`${t.id} dna: ${e}`);
+      for (const o of t.options) if (!c.suspects.some((x) => x.id === o.id)) errors.push(`${t.id} dna: la referencia ${o.id} no es un sospechoso`);
+    }
+    if (t.kind === 'fibres') {
+      if (t.answer !== fibreAnswer(t.fibres)) errors.push(`${t.id} fibres answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== fibreOptionIds().join()) errors.push(`${t.id} fibres options mismatch`);
+      for (const e of fibreErrors(t.fibres)) errors.push(`${t.id} fibres: ${e}`);
     }
     if (t.kind === 'antenna') {
       if (t.answer !== antennaAnswer(t.antenna)) errors.push(`${t.id} antenna answer mismatch`);

@@ -1,5 +1,7 @@
 import type { ToxText } from '../../toxText.js';
 import type { ShoeText } from '../../shoeText.js';
+import type { DnaText } from '../../dnaText.js';
+import type { FibreText } from '../../fibresText.js';
 import type { AntennaText } from '../../antennaText.js';
 import type { EnfText } from '../../enfText.js';
 import type { CompositeText } from '../../compositeText.js';
@@ -62,6 +64,10 @@ export interface GenText {
   hidden: HiddenText;
   tox: ToxText;
   shoe: ShoeText;
+  /** Versión 10: ADN de la piel de debajo de las uñas. */
+  dna: DnaText;
+  /** Versión 10: pelos y fibras de la ropa de la víctima. */
+  fibres: FibreText;
   antenna: AntennaText;
   enf: EnfText;
   composite: CompositeText;

@@ -30,6 +30,8 @@ import { insectWhen, insectsTask, weekday } from '../insectText.js';
 import { toxDelta } from '../tox.js';
 import { toxClue, toxTask } from '../toxText.js';
 import { shoeClue, shoeTask } from '../shoeText.js';
+import { dnaTask } from '../dnaText.js';
+import { fibreClue, fibreTask } from '../fibresText.js';
 import { antennaTask } from '../antennaText.js';
 import { enfTask } from '../enfText.js';
 import { compositePlan } from '../composite.js';
@@ -211,7 +213,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   // Disparo: en la cabeza o en el pecho, según el caso.
   const shotZone = (s.p.seed >> 5) & 1 ? 'chest' : 'head';
   const mainZone: BodyZone = ({ blunt: 'head', stab: 'chest', poison: 'abdomen', strangle: 'neck', fall: 'legs', shot: shotZone } as const)[s.method];
-  const relevant: BodyZone[] = [mainZone, 'pocket', ...(s.dims.includes('blood') ? (['hands'] as BodyZone[]) : [])];
+  // Las uñas cuentan si hay muestra de sangre ajena o, en la versión 10, piel para el ADN (se defendió arañando).
+  const relevant: BodyZone[] = [mainZone, 'pocket', ...(s.dims.includes('blood') || s.dna ? (['hands'] as BodyZone[]) : [])];
   const zones: BodyZone[] = ['head', 'neck', 'chest', 'abdomen', 'arms', 'hands', 'legs', 'pocket'];
   const decoyZone = r2.pick(['abdomen', 'arms'] as const);
   tasks.push({
@@ -255,6 +258,21 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     hints: [T.cause.hint, T.hint2.cause(T.methods[s.method].findings(weaponName))],
     reveals: [add('c-cause', T.cause.clue(T.methods[s.method].label))],
   });
+
+  // Versión 10: ADN del forense. La piel de debajo de las uñas (las uñas salen en el examen del cuerpo) frente a las
+  // referencias de los sospechosos; la que cabe entera es la del culpable.
+  if (s.dna) {
+    const D = T.dna;
+    tasks.push(
+      dnaTask(D, {
+        id: 'g-dna',
+        dna: s.dna,
+        names: Object.fromEntries(sus.map((x) => [x.id, x.name])),
+        requires: ['g-body'],
+        reveals: [add('c-dna', D.clue(culprit.name, phrasing(0xd7a2, 2)))],
+      }),
+    );
+  }
 
   if (hid) {
     // El estómago da la hora (en Inspector y Leyenda, con media hora de margen) y los insectos, el día.
@@ -434,7 +452,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   add('c-weapon', T.methods[s.method].clue(weaponName));
   // La talla suele salir de un dato suelto en la escena; en la versión 8, de la tarea de huella de calzado (abajo).
   if (s.dims.includes('shoe') && !s.shoe) items.push({ id: 'shoe', emoji: '👞', label: T.items.shoe(s.killer.shoe), clue: add('c-shoe', T.clues.shoe(s.killer.shoe, phrasing(0x5401))) });
-  if (s.dims.includes('hair')) items.push({ id: 'hair', emoji: '🧵', label: T.items.hair(s.killer.hair), clue: add('c-hair', T.clues.hair(s.killer.hair, phrasing(0x8a12))) });
+  // En la versión 10, si hay pelos y fibras, el color del pelo sale de esa tarea (abajo), no de un dato suelto.
+  if (s.dims.includes('hair') && !s.fibres) items.push({ id: 'hair', emoji: '🧵', label: T.items.hair(s.killer.hair), clue: add('c-hair', T.clues.hair(s.killer.hair, phrasing(0x8a12))) });
   if (s.dims.includes('smoker')) items.push({ id: 'butt', emoji: '🚬', label: T.items.smoker, clue: add('c-smoker', T.clues.smoker(phrasing(0x5309))) });
   if (s.dims.includes('blood')) items.push({ id: 'sample', emoji: '🩸', label: T.items.sample, clue: add('c-sample', T.clues.sample(s.codes.sample, phrasing(0x5a3b)), true) });
   if (mods.has('cipher')) items.push({ id: 'note', emoji: '📝', label: T.cipher.item, clue: add('c-cipherkey', T.cipher.keyClue(shift), true) });
@@ -489,6 +508,13 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   if (s.shoe) {
     const SH = T.shoe;
     tasks.push(shoeTask(SH, { id: 'g-shoe', shoe: s.shoe, requires: ['g-locker'], reveals: [add('c-shoe', shoeClue(SH, s.shoe))] }));
+  }
+
+  // Versión 10: pelos y fibras del criminalista. La cinta por la manga de la víctima levanta el pelo arrancado en el
+  // forcejeo (el color, el mismo dato que el cabello suelto que sustituye). Requiere el maletín abierto.
+  if (s.fibres) {
+    const FB = T.fibres;
+    tasks.push(fibreTask(FB, { id: 'g-fibres', fibres: s.fibres, requires: ['g-locker'], reveals: [add('c-hair', fibreClue(FB, s.fibres, phrasing(0xf1b2, 2)))] }));
   }
 
   if (mods.has('prints')) {
@@ -1070,7 +1096,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
 
   // Versión 8: retrato robot. Un testigo describe cuatro rasgos de la cara del culpable; el montaje se arma con el mismo
   // motor que las fichas. Solo se pone si los rasgos distinguen al culpable de todos los demás (lo decide compositePlan).
-  if (usesComposite(s.p)) {
+  if (s.techs ? s.techs.includes('composite') : usesComposite(s.p)) {
     const C = T.composite;
     const faces = sus.map((x) => ({ id: x.id, gender: x.g, avatar: x.avatar, age: x.age, outfit: SETTING_OUTFITS[s.setting].rels[x.rel] }));
     const plan = compositePlan(rng(s.p.seed ^ 0xc0e5a), faces, culprit.id);
@@ -1243,6 +1269,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         T.motives[culprit.motive].story(culprit.name, v.name, culprit.g),
         ...(s.tox ? [T.tox.story(culprit.first, v.first, T.tox.names[s.tox.target], time(s.tod - toxDelta(s.tox)))] : []),
         T.methods[s.method].story({ culprit: culprit.first, victim: v.first, weapon: weaponName, spot: st.spot, time: time(s.tod) }),
+        ...(s.dna ? [T.dna.story(culprit.first, v.first)] : []),
         T.story.evidence(evidence),
       ],
     },

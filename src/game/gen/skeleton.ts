@@ -1,4 +1,6 @@
-import type { AntennaSpec, CaseDate, DeathTimeSpec, EnfSpec, FlySpecies, GenParams, InsectSpec, ShoeSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
+import type { AntennaSpec, CaseDate, DeathTimeSpec, DnaSpec, EnfSpec, FibreSpec, FlySpecies, GenParams, HairColour, InsectSpec, ShoeSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
+import { dnaSpecFor } from '../dna.js';
+import { fibreSpecFor } from '../fibres.js';
 import { shoeSpecFor } from '../shoe.js';
 import { antennaSpecFor } from '../antenna.js';
 import { enfSpecFor } from '../enf.js';
@@ -87,6 +89,12 @@ export interface Skeleton {
   antenna?: AntennaSpec;
   /** Versión 8: el zumbido de la red data la grabación del culpable (hora de verdad por la frecuencia de la red). */
   enf?: EnfSpec;
+  /** Versión 10: la piel de debajo de las uñas de la víctima (se defendió arañando) y las referencias de ADN. */
+  dna?: DnaSpec;
+  /** Versión 10: la cinta adhesiva por la ropa de la víctima levanta el pelo arrancado en el forcejeo. */
+  fibres?: FibreSpec;
+  /** Versión 10: las técnicas que eligió el caso (desde la 10 dependen de la historia; antes, solo de la semilla). */
+  techs?: Tech[];
   wound?: { side: Hand; front: boolean };
   heightRange: [number, number];
   codes: { caseNo: string; keyTag: string; sample: string };
@@ -158,9 +166,32 @@ export const usesDocuments = (p: GenParams) => (p.v ?? 1) >= 7 && p.difficulty >
 /** Las seis técnicas forenses nuevas de la versión 8. */
 export const NEW_TECHS = ['insects', 'tox', 'shoe', 'antenna', 'enf', 'composite'] as const;
 export type NewTech = (typeof NEW_TECHS)[number];
+/** Las técnicas de la versión 10: ADN y pelos y fibras. Solo entran en el sorteo si la historia las admite. */
+export const V10_TECHS = ['dna', 'fibres'] as const;
+export type V10Tech = (typeof V10_TECHS)[number];
+export type Tech = NewTech | V10Tech;
+/** Todas las técnicas que reparte `techSet` en la versión actual. */
+export const ALL_TECHS: readonly Tech[] = [...NEW_TECHS, ...V10_TECHS];
 
 /** Cuántas técnicas nuevas, como mucho, lleva un caso según el nivel: así ninguno se amontona de minijuegos. */
 const TECH_CAP: Record<number, number> = { 1: 1, 2: 2, 3: 2, 4: 2 };
+
+/** Métodos con forcejeo cuerpo a cuerpo: la víctima pudo arañar y arrancar pelo. Ni el veneno, ni la caída, ni el disparo. */
+export const STRUGGLE: readonly MethodId[] = ['blunt', 'stab', 'strangle'];
+
+/** Lo que la historia del caso decide antes de repartir las técnicas (versión 10). */
+export interface TechStory {
+  method: MethodId;
+  dims: Dim[];
+}
+
+/** Si una técnica de la versión 10 cabe en la historia: ADN y fibras, solo con forcejeo; las fibras, además, solo si
+ *  el color del pelo es prueba (si no, el pelo arrancado no diría nada útil). */
+export function techFits(t: V10Tech, st: TechStory): boolean {
+  const struggle = STRUGGLE.includes(st.method);
+  if (t === 'dna') return struggle;
+  return struggle && st.dims.includes('hair');
+}
 
 /**
  * Reparte las técnicas nuevas (versión 8) para que el juego varíe de un caso a otro sin amontonarlas. Cada caso elige
@@ -168,13 +199,20 @@ const TECH_CAP: Record<number, number> = { 1: 1, 2: 2, 3: 2, 4: 2 };
  * igual a lo largo de muchos casos. Luego cada técnica solo aparece de verdad si el caso la admite: la huella necesita
  * que la talla sea prueba, el retrato que los rasgos distingan al culpable, la toxicología que no sea un envenenamiento
  * y los insectos ocupan el sitio del nomograma. Así el número real baja un poco y cambia de caso a caso.
+ * Versión 10: al sorteo se suman el ADN y los pelos y fibras, pero solo si la historia los admite (forcejeo y, para
+ * las fibras, el pelo como prueba); el tope por nivel no cambia. Por eso, desde la 10, hace falta la historia: el
+ * esqueleto la pasa; sin ella, se construye el esqueleto para sacarla.
  * En las versiones 1 a 7 el conjunto va vacío: esos casos salen byte a byte igual que antes.
  */
-export function techSet(p: GenParams): Set<NewTech> {
-  if ((p.v ?? 1) < 8) return new Set();
+export function techSet(p: GenParams, story?: TechStory): Set<Tech> {
+  const v = p.v ?? 1;
+  if (v < 8) return new Set();
   // Versión 9: Leyenda admite hasta tres técnicas (antes dos); el resto de niveles no cambia.
-  const n = (p.v ?? 1) >= 9 && p.difficulty === 4 ? 3 : TECH_CAP[p.difficulty] ?? 2;
-  return new Set(rng(p.seed ^ 0x7ec8).shuffle([...NEW_TECHS]).slice(0, n));
+  const n = v >= 9 && p.difficulty === 4 ? 3 : TECH_CAP[p.difficulty] ?? 2;
+  if (v < 10) return new Set(rng(p.seed ^ 0x7ec8).shuffle([...NEW_TECHS]).slice(0, n));
+  const st = story ?? buildSkeleton(p);
+  const pool: Tech[] = [...NEW_TECHS, ...V10_TECHS.filter((t) => techFits(t, st))];
+  return new Set(rng(p.seed ^ 0x7ec8).shuffle(pool).slice(0, n));
 }
 
 /** Versión 8: cuerpo escondido con insectos (la app hace las cuentas en Novato y Detective). Ocupa el sitio del nomograma. */
@@ -190,6 +228,12 @@ export const usesEnf = (p: GenParams) => techSet(p).has('enf');
 /** Versión 8: retrato robot del interrogador. El testigo describe la cara del culpable; solo se usa si sus rasgos lo
  *  distinguen (lo decide `compositePlan` al renderizar). La app apunta los rasgos en Novato y Detective. */
 export const usesComposite = (p: GenParams) => techSet(p).has('composite');
+/** Versión 10: ADN de la piel de debajo de las uñas (forense). Solo con forcejeo. La app resta a la víctima y marca los
+ *  marcadores en Novato y Detective. */
+export const usesDna = (p: GenParams) => techSet(p).has('dna');
+/** Versión 10: pelos y fibras (criminalista). Solo con forcejeo y si el pelo es prueba. La app etiqueta los restos en
+ *  Novato y Detective. */
+export const usesFibres = (p: GenParams) => techSet(p).has('fibres');
 
 /** Sustancia y semividas antes de la muerte: en los fáciles, entre hora y media y dos horas y media; en los difíciles, más. */
 const TOX_PLANS: Record<'easy' | 'hard', [ToxSubstance, number][]> = {
@@ -337,6 +381,8 @@ export function buildSkeleton(p: GenParams): Skeleton {
         : [spec.dims[0], spec.dims[1]];
   const nd = r.range(dimRange[0], dimRange[1]);
   const dims = r.shuffle(pool).slice(0, nd) as Dim[];
+  // Las técnicas del caso (hasta la versión 9, solo dependen de la semilla; desde la 10, también de la historia).
+  const techs = techSet(p, { method, dims });
 
   const killerS = suspects[culprit];
   if (dims.includes('smoker')) killerS.attrs.smoker = true;
@@ -380,7 +426,7 @@ export function buildSkeleton(p: GenParams): Skeleton {
   let hours = r.pick([1.5, 2, 2.5, 3, 3.5]);
   // Versión 4, Inspector y Leyenda: el cuerpo lleva más tiempo muerto y la hora sale del método compuesto
   // (nomograma de Henssge y signos). Secuencia aleatoria propia: no cambia lo que generaban las versiones anteriores.
-  const insects = usesInsects(p);
+  const insects = techs.has('insects');
   const r4 = usesDeathTime(p) && !insects ? rng(p.seed ^ 0x7d0d) : null;
   if (r4) hours = round5(r4.range(180, 450)) / 60;
   const tod = exam - hours * 60;
@@ -465,23 +511,45 @@ export function buildSkeleton(p: GenParams): Skeleton {
   }
 
   // ---- Sedada (versión 8) ----
-  const tox = usesTox(p) && method !== 'poison' ? toxFor(p) : undefined;
+  const tox = techs.has('tox') && method !== 'poison' ? toxFor(p) : undefined;
 
   // ---- Huella de calzado (versión 8): solo si la talla es prueba (si no, la huella no diría nada útil) ----
   const shoe =
-    usesShoe(p) && dims.includes('shoe')
+    techs.has('shoe') && dims.includes('shoe')
       ? shoeSpecFor(rng(p.seed ^ 0x5f0ea), { size: killer.shoe, height: killer.height, calc: p.difficulty >= 3 ? 'manual' : 'auto', seed: p.seed ^ 0x5f0 })
       : undefined;
 
   // ---- Antenas de telefonía (versión 8): el móvil del culpable, situado en la escena por las antenas ----
-  const antenna = usesAntenna(p)
+  const antenna = techs.has('antenna')
     ? antennaSpecFor(rng(p.seed ^ 0xa17ea), { seed: p.seed ^ 0xa17, calc: p.difficulty >= 3 ? 'manual' : 'auto', decoys: p.difficulty <= 2 ? 2 : 3 })
     : undefined;
 
   // ---- Zumbido de la red (versión 8): la grabación del culpable, datada por la frecuencia de la red ----
-  const enf = usesEnf(p)
+  const enf = techs.has('enf')
     ? enfSpecFor(rng(p.seed ^ 0x3e7fa), { seed: p.seed ^ 0x3e7, calc: p.difficulty >= 3 ? 'manual' : 'auto', decoys: p.difficulty <= 2 ? 2 : 3 })
     : undefined;
+
+  // ---- ADN (versión 10): la piel de debajo de las uñas. Inspector y Leyenda leen una mezcla con la víctima y más
+  // marcadores, y cada inocente queda fuera por un solo marcador (casi encaja). ----
+  const dna = techs.has('dna')
+    ? dnaSpecFor(rng(p.seed ^ 0xd7a5e), {
+        ids: suspects.map((x) => x.id),
+        match: suspects[culprit].id,
+        loci: p.difficulty <= 2 ? 4 : p.difficulty === 3 ? 5 : 6,
+        mixed: p.difficulty >= 3,
+        near: p.difficulty >= 3,
+        calc: p.difficulty >= 3 ? 'manual' : 'auto',
+        seed: p.seed ^ 0xd7a,
+      })
+    : undefined;
+
+  // ---- Pelos y fibras (versión 10): el pelo arrancado en el forcejeo; en Leyenda, con un pelo ajeno caído de trampa ----
+  let fibres: FibreSpec | undefined;
+  if (techs.has('fibres')) {
+    const rf = rng(p.seed ^ 0xf1b7e);
+    const victimHair: HairColour = victim.age >= 62 ? 'grey' : rf.pick(['brown', 'blond', 'red', 'black'] as HairColour[]);
+    fibres = fibreSpecFor(rf, { hair: killer.hair, victimHair, calc: p.difficulty >= 3 ? 'manual' : 'auto', trap: p.difficulty >= 4, seed: p.seed ^ 0xf1b });
+  }
 
   // ---- Informática forense (versión 5), con su propia secuencia aleatoria ----
   let digital: Skeleton['digital'];
@@ -522,6 +590,9 @@ export function buildSkeleton(p: GenParams): Skeleton {
     ...(shoe ? { shoe } : {}),
     ...(antenna ? { antenna } : {}),
     ...(enf ? { enf } : {}),
+    ...(dna ? { dna } : {}),
+    ...(fibres ? { fibres } : {}),
+    ...((p.v ?? 1) >= 10 ? { techs: [...techs] } : {}),
     wound,
     heightRange,
     codes: uniqueCodes(r),

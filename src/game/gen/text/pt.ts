@@ -4,6 +4,8 @@ import { DIGITAL_TEXT } from '../../digitalText.js';
 import { INSECT_TEXT } from '../../insectText.js';
 import { TOX_TEXT } from '../../toxText.js';
 import { SHOE_TEXT } from '../../shoeText.js';
+import { DNA_TEXT } from '../../dnaText.js';
+import { FIBRE_TEXT } from '../../fibresText.js';
 import { ANTENNA_TEXT } from '../../antennaText.js';
 import { ENF_TEXT } from '../../enfText.js';
 import { COMPOSITE_TEXT } from '../../compositeText.js';
@@ -43,6 +45,8 @@ export const pt: GenText = {
   hidden: HIDDEN_TEXT.pt,
   tox: TOX_TEXT.pt,
   shoe: SHOE_TEXT.pt,
+  dna: DNA_TEXT.pt,
+  fibres: FIBRE_TEXT.pt,
   antenna: ANTENNA_TEXT.pt,
   enf: ENF_TEXT.pt,
   composite: COMPOSITE_TEXT.pt,

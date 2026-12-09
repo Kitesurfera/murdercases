@@ -534,6 +534,93 @@ export interface ShoeTask extends TaskBase {
   answer: string;
 }
 
+// ---------------------------------------------------------------- ADN (fase 33)
+
+/** Un perfil de referencia (frotis bucal): de quién es y sus dos alelos en cada marcador, en el orden de `loci`. */
+export interface DnaRef {
+  id: string;
+  alleles: [number, number][];
+}
+
+/** Perfil genético: la piel de debajo de las uñas de la víctima (se defendió) comparada con las referencias. Cada
+ *  marcador STR da dos alelos por persona (uno de cada progenitor; si coinciden, un solo pico). */
+export interface DnaSpec {
+  seed: number;
+  /** Marcadores que se leen (ids del catálogo `LOCI`), en orden. */
+  loci: string[];
+  /** Perfil de la víctima: en la mezcla salen también sus alelos. */
+  victim: [number, number][];
+  /** Referencias de los sospechosos. */
+  refs: DnaRef[];
+  /** Id de la referencia que cabe entera en la muestra (el culpable). */
+  match: string;
+  /** La muestra es una mezcla con la víctima (manual) o la app ya ha restado su perfil (auto). */
+  mixed: boolean;
+  /** 'auto': la app resta a la víctima y marca qué marcadores coinciden; 'manual': lo compara el jugador. */
+  calc: 'auto' | 'manual';
+}
+
+/** ADN (forense): superponer las referencias sobre el perfil de la muestra hasta dar con la que cabe entera. */
+export interface DnaTask extends TaskBase {
+  kind: 'dna';
+  prompt: string;
+  dna: DnaSpec;
+  question: string;
+  /** Las referencias (id de la referencia, nombre); la buena es dnaAnswer. */
+  options: Option[];
+  answer: string;
+}
+
+// ---------------------------------------------------------------- Pelos y fibras (fase 33)
+
+export type HairColour = 'brown' | 'blond' | 'red' | 'black' | 'grey';
+/** Tejido de la ropa de la víctima: sus propias fibras salen siempre en la cinta. */
+export type FabricId = 'wool' | 'cotton' | 'silk' | 'poly';
+/** Lo que levanta la cinta: pelo humano, pelo de animal o fibra textil. */
+export type TraceKind = 'human' | 'animal' | 'fibre';
+
+/** Un resto pegado en la cinta. `root`: un pelo arrancado trae la raíz estirada con tejido; uno caído, el bulbo seco. */
+export interface FibreTrace {
+  id: string;
+  kind: TraceKind;
+  /** Color del pelo (humano o animal). Las fibras llevan el color de su tejido (`fabric`). */
+  colour?: HairColour;
+  root?: 'pulled' | 'shed';
+  /** Animal: gato o perro. */
+  animal?: 'cat' | 'dog';
+  /** Fibra: de qué tejido. */
+  fabric?: FabricId;
+  /** Quién lo dejó (solo para pruebas y textos): la víctima, el culpable, otra persona o un animal. */
+  from: 'victim' | 'culprit' | 'other' | 'pet';
+  /** Posición en la cinta (0–100) y giro (grados). */
+  x: number;
+  y: number;
+  angle: number;
+}
+
+/** Pelos y fibras: la cinta adhesiva pasada por la ropa de la víctima y lo que se ve al microscopio. */
+export interface FibreSpec {
+  seed: number;
+  traces: FibreTrace[];
+  /** Color del pelo arrancado en el forcejeo (el del culpable). */
+  hair: HairColour;
+  victimHair: HairColour;
+  fabric: FabricId;
+  /** 'auto': la app etiqueta cada resto (humano, animal, fibra, de la víctima); 'manual': lo distingue el jugador. */
+  calc: 'auto' | 'manual';
+}
+
+/** Pelos y fibras (criminalista): levantar restos con cinta y dar con el pelo arrancado en el forcejeo. */
+export interface FibreTask extends TaskBase {
+  kind: 'fibres';
+  prompt: string;
+  fibres: FibreSpec;
+  question: string;
+  /** Los cinco colores de pelo (ver fibreOptionIds); el bueno es fibreAnswer. */
+  options: Option[];
+  answer: string;
+}
+
 // ---------------------------------------------------------------- Antenas de telefonía (fase 26)
 
 /** Una antena (estación base) en el mapa: posición, hacia dónde apunta su sector (0=N, 1=NE, … 7=NO) y el avance de
@@ -828,6 +915,8 @@ export interface TypewriterTask extends TaskBase {
 
 export type Task =
   | ShoeTask
+  | DnaTask
+  | FibreTask
   | AntennaTask
   | EnfTask
   | CompositeTask

@@ -21,6 +21,8 @@ const TASK_POINTS: Record<Task['kind'], number> = {
   insects: 170,
   tox: 160,
   shoe: 140,
+  dna: 140,
+  fibres: 130,
   antenna: 160,
   enf: 160,
   composite: 150,

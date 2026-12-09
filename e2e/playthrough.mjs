@@ -14,6 +14,8 @@ import { solveShoe } from './shoeSolver.mjs';
 import { solveAntenna } from './antennaSolver.mjs';
 import { solveEnf } from './enfSolver.mjs';
 import { solveComposite } from './compositeSolver.mjs';
+import { solveDna } from './dnaSolver.mjs';
+import { solveFibres } from './fibresSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
 
@@ -138,6 +140,8 @@ const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
 const SHOE = await vite.ssrLoadModule('/src/game/shoe.ts');
 const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
 const ENF = await vite.ssrLoadModule('/src/game/enf.ts');
+const DNA = await vite.ssrLoadModule('/src/game/dna.ts');
+const FIB = await vite.ssrLoadModule('/src/game/fibres.ts');
 const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
 const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
@@ -406,6 +410,14 @@ async function solveTask(page, task, label) {
     case 'composite':
       // Retrato robot (fase 28): el testigo describe la cara → armar el montaje con sus rasgos.
       await solveComposite(page, task, null, { label, shot, assert });
+      break;
+    case 'dna':
+      // ADN (fase 33): deslizar las referencias sobre el electroferograma y acusar a la que cabe entera.
+      await solveDna(page, task, DNA, { label, shot, assert });
+      break;
+    case 'fibres':
+      // Pelos y fibras (fase 33): frotar la cinta, levantarla y mirar los restos al microscopio.
+      await solveFibres(page, task, FIB, { label, shot, assert });
       break;
     case 'pattern':
       // Informática forense (fase 20): luz rasante, manchas del patrón, un fallo y el dibujo arrastrando el dedo.

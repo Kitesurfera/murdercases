@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 32 terminadas**, con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, música y efectos grabados con instrumentos de verdad, el expediente de cada detective y una pasada de realismo visual por todas las tareas. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 33 terminadas**, con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, música y efectos grabados con instrumentos de verdad, el expediente de cada detective y una pasada de realismo visual por todas las tareas. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -561,6 +561,36 @@ npm run e2e:composite
 
 Esta prueba arma el retrato en la interfaz en un caso Detective (automático), uno Leyenda (a mano, en el móvil) y uno Inspector en inglés a lo ancho. Comprueba que el culpable es el único que encaja en el montaje, que en manual un rasgo equivocado no cuadra, y que la pista describe a quien huía.
 
+### ADN (forense)
+
+Desde la fase 33, cuando hubo **forcejeo** (golpe, arma blanca o estrangulamiento), la víctima pudo arañar a quien la atacó: bajo sus uñas queda piel. El forense tiene el **electroferograma** de esa muestra y las **referencias** (frotis bucal) de los sospechosos (`src/screens/DnaTask.tsx`):
+
+1. **El perfil.** Cada marcador (D3S1358, vWA, FGA, TH01…) es un panel de su color con los picos de la muestra y el número de cada alelo.
+2. **Las referencias.** Un carrusel de fichas, una por sospechoso. La del centro se **superpone** al perfil: un triángulo sobre cada alelo suyo, en verde si tiene pico y en rojo si no.
+3. **La coincidencia.** Una referencia cabe si **todos** sus alelos tienen pico en **todos** los marcadores; basta uno sin pico para descartarla. Solo cabe una.
+
+En **Novato** y **Detective** la app ya ha restado a la víctima y marca cada marcador con ✓ o ✗ (4 marcadores). En **Inspector** y **Leyenda** la muestra es una **mezcla**: salen también los picos de la víctima (los más altos), su ficha va la primera para compararla y los inocentes **casi encajan** (fallan en un solo marcador de 5 o 6). El modelo es puro (`src/game/dna.ts`): diez marcadores con sus rangos, alturas de pico por copias y `dnaErrors` exige que quepa una sola referencia. Los textos están en los seis idiomas (`src/game/dnaText.ts`) y la tarea sirve también para los casos escritos.
+
+```bash
+npm run e2e:dna
+```
+
+### Pelos y fibras (criminalista)
+
+También con forcejeo, y cuando el color de pelo es prueba en el caso, el criminalista pasa **cinta adhesiva** por la manga de la víctima y mira al **microscopio** lo que se ha quedado pegado (`src/screens/FibresTask.tsx`):
+
+1. **La cinta.** Hay que frotarla con el dedo de lado a lado hasta apretarla bien contra la tela y levantarla.
+2. **El microscopio.** Cada resto se toca para verlo a 100 aumentos. Un **pelo humano** tiene la médula fina o partida; uno de **animal**, ancha como una escalera; una **fibra** de la ropa, grosor igual y sin raíz.
+3. **La raíz.** El pelo **arrancado** en el forcejeo trae la raíz estirada, con tejido: es el de quien atacó. Los que se caen solos tienen el bulbo seco y redondo. La pregunta es su color.
+
+En **Novato** y **Detective** la app etiqueta cada resto (4 restos). En **Inspector** y **Leyenda** hay que distinguirlos con la chuleta y las muestras de referencia de la víctima (su pelo y la tela de su ropa), entre 6 restos; en Leyenda, además, hay un pelo humano ajeno caído de otra persona, de trampa. Al usar esta tarea, la escena deja de traer el pelo suelto: la pista del color sale de aquí. El modelo es puro (`src/game/fibres.ts`) y los textos están en los seis idiomas (`src/game/fibresText.ts`).
+
+```bash
+npm run e2e:fibres
+```
+
+Las dos técnicas van en la **versión 10 del generador**: `techSet` las mete en el mismo reparto que las seis de la fase 29 (con el mismo tope por nivel: una en Novato, dos en Detective e Inspector, tres en Leyenda), pero solo cuando la historia las admite (`techFits`). Los casos de las versiones 1 a 9 salen igual que antes, byte a byte. `tests/dna.test.ts` y `tests/fibres.test.ts` comprueban el modelo, los textos, que solo salen con forcejeo y que los casos con ellas se validan y tienen solución única en los seis idiomas.
+
 ### Las técnicas nuevas en los casos escritos
 
 Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
@@ -698,6 +728,10 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:composite` arma el retrato robot en tres casos generados v8 con testigo: Detective (automático), Leyenda (a mano) e Inspector en inglés (a mano) (véase [Retrato robot](#retrato-robot-interrogador)).
 
+`npm run e2e:dna` prueba la tarea de ADN en cuatro casos generados v10 con arañazo: Novato y Detective (la app resta a la víctima y marca los marcadores), Leyenda (mezcla, a mano) e Inspector en inglés a lo ancho. Desliza el carrusel de referencias de verdad, comprueba que la superpuesta cambia, que la víctima no se puede acusar y que una que casi encaja resta (véase [ADN](#adn-forense)).
+
+`npm run e2e:fibres` prueba la tarea de pelos y fibras en cuatro casos generados v10: frota la cinta con el ratón hasta apretarla, mira cada resto al microscopio (tipo y raíz), y en Leyenda falla con el color de la trampa antes de acertar (véase [Pelos y fibras](#pelos-y-fibras-criminalista)).
+
 `npm run e2e:levels` prueba el nivel adaptado con una cuenta de rango Leyenda: la tarjeta de la campaña y la ficha del capítulo con el nivel que le toca, la sala de espera cambiando en directo cuando entra una Cadete, el nivel fijado al empezar en el parte y «Como está escrito» en Ajustes.
 
 `npm run e2e:live` prueba el ajuste en directo: «Que la app haga las cuentas» en la hora de la muerte de «Relojero 5» (tras dos errores, pasa a automático y se resuelve así) y un equipo atascado en «Relojero 4» (aviso en el móvil y en la tele; la balística bloqueada pasa a automático).
@@ -823,6 +857,12 @@ src/game/enfText.ts       Textos de la tarea del zumbido de la red en seis idiom
 src/game/composite.ts     Retrato robot: cuatro rasgos toscos de la cara, montaje de ida y vuelta, plan único y errores
 src/game/compositeText.ts Textos de la tarea del retrato robot en seis idiomas y la función que la monta
 src/screens/CompositeTask.tsx  Retrato robot: declaración del testigo, montaje de la cara en vivo y las cuatro ranuras
+src/game/dna.ts           ADN: diez marcadores STR, muestra (con o sin la víctima), alturas de pico, encaje por marcador y errores
+src/game/dnaText.ts       Textos de la tarea de ADN en seis idiomas y la función que la monta
+src/screens/DnaTask.tsx   ADN: electroferograma por marcadores y carrusel de referencias que se superpone
+src/game/fibres.ts        Pelos y fibras: restos de la cinta (humano, animal, fibra; raíz arrancada o caída), trampa y errores
+src/game/fibresText.ts    Textos de la tarea de pelos y fibras en seis idiomas y la función que la monta
+src/screens/FibresTask.tsx Pelos y fibras: cinta que se frota y se levanta, portaobjetos, microscopio y chuleta
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -925,3 +965,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 31 | Campañas adaptativas: el capítulo se juega al nivel del equipo (rango medio del Expediente) y se ajusta en directo si el equipo se atasca o va sobrado; «Que la app haga las cuentas»; interruptor en Ajustes | ✅ |
 | — | Realismo visual en todas las tareas: instrumentos (A), escena y pruebas físicas (B), documentos e informática forense (C). Solo presentación | ✅ |
 | 32 | Jugar a distancia: invitación por enlace y llamada, pasar pistas 🔒 y pedir datos, radio del equipo con menciones y mensajes privados, walkie-talkie, «Mirad esto», interrogatorio seguido desde casa, tele en cada casa, reconexión y cambio de modo a mitad de partida | ✅ |
+| 33 | ADN (forense: electroferograma y carrusel de referencias; mezcla con la víctima en los difíciles) y pelos y fibras (criminalista: cinta adhesiva, microscopio y la raíz arrancada). Generador v10: solo con forcejeo, dentro del mismo tope de técnicas por nivel | ✅ |

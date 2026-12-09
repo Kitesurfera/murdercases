@@ -120,8 +120,10 @@ export const DIFF_SPEC = {
  *      repartidas por `techSet` para que el juego varíe de un caso a otro sin amontonarlas (como mucho, dos por caso).
  *  v9: curva por nivel más marcada y más señuelos arriba. Detective cruza siempre 4 dimensiones y lleva un móvil-señuelo
  *      extra; Leyenda cruza siempre las 5, mete hasta tres técnicas y suma un segundo señuelo de cámaras y una segunda
- *      nota-señuelo en la escena. Todo es aditivo y no toca la unicidad (solo coartada y pruebas físicas deciden). */
-export const GEN_VERSION = 9;
+ *      nota-señuelo en la escena. Todo es aditivo y no toca la unicidad (solo coartada y pruebas físicas deciden).
+ *  v10: ADN (forense) y pelos y fibras (criminalista). Entran en el reparto de técnicas solo si la historia los admite
+ *      (forcejeo; las fibras, además, con el pelo como prueba). El tope por nivel no cambia. */
+export const GEN_VERSION = 10;
 
 /** Duraciones que ofrece el generador en cada nivel: corta, normal y larga. */
 export function lengthOptions(d: keyof typeof DIFF_SPEC): [number, number, number] {

@@ -11420,3 +11420,491 @@ span.tw[role='button'] {
     max-height: 60dvh;
   }
 }
+
+/* ================================================================ Fase 33: ADN y pelos y fibras */
+
+/* ---------- ADN: electroferograma y fichas de referencia ---------- */
+.dna-view {
+  padding: 10px 10px 12px;
+}
+.dna-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: .78rem;
+  color: #bfe9cf;
+}
+.dna-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #9fbfae;
+  font-size: .7rem;
+}
+.dna-lg-peak {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border-radius: 8px 8px 0 0;
+  border: 1px solid #4f8dff;
+  background: #4f8dff66;
+}
+.dna-lg-ref {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-left: 4px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid #ffd76a;
+}
+.dna-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.dna-locus {
+  margin: 0;
+  padding: 4px 4px 2px;
+  border: 1px solid #4ad08a22;
+  border-radius: 8px;
+  background: #0a100e;
+  transition: border-color .2s;
+}
+.dna-locus figcaption {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .68rem;
+  color: #cfe8da;
+}
+.dna-dye {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.dna-mark {
+  margin-left: auto;
+  font-weight: 700;
+}
+.dna-locus.fit .dna-mark {
+  color: var(--green);
+}
+.dna-locus.nofit {
+  border-color: #ff5a5a66;
+}
+.dna-locus.nofit .dna-mark {
+  color: #ff6b6b;
+}
+.dna-locus svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dna-grid-line {
+  stroke: #4ad08a14;
+  stroke-width: 1;
+}
+.dna-base {
+  stroke: #4ad08a55;
+  stroke-width: 1;
+}
+.dna-call rect {
+  fill: #f6f0d8;
+  stroke: #0006;
+  stroke-width: .6;
+}
+.dna-call text {
+  font: 700 8.5px var(--font-mono);
+  fill: #1b1a15;
+}
+.dna-ref line {
+  stroke: #ffd76a;
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+.dna-ref path {
+  fill: #ffd76a;
+}
+.dna-ref text {
+  font: 700 8.5px var(--font-mono);
+  fill: #ffd76a;
+}
+.dna-ref.hit line {
+  stroke: #4ad08a;
+}
+.dna-ref.hit path,
+.dna-ref.hit text {
+  fill: #4ad08a;
+}
+.dna-ref.miss line {
+  stroke: #ff6b6b;
+}
+.dna-ref.miss path,
+.dna-ref.miss text {
+  fill: #ff6b6b;
+}
+.dna-refs-title {
+  margin: 8px 0 0;
+  font-family: var(--font-head);
+  font-size: 1rem;
+  letter-spacing: .04em;
+  color: var(--ink-dim);
+}
+.dna-rail-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.dna-arrow {
+  flex: 0 0 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.4rem;
+}
+.dna-rail {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 6px 0;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  --card-w: clamp(170px, 56vw, 236px);
+}
+/* Huecos a los lados para que la primera y la última ficha también puedan quedar en el centro. */
+.dna-rail::before,
+.dna-rail::after {
+  content: "";
+  flex: 0 0 max(0px, calc(50% - var(--card-w) / 2 - 10px));
+}
+.dna-rail::-webkit-scrollbar {
+  display: none;
+}
+.dna-card {
+  flex: 0 0 auto;
+  width: var(--card-w);
+  scroll-snap-align: center;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid #0003;
+  border-radius: 10px;
+  background: var(--paper) var(--paper-tex);
+  color: var(--paper-ink);
+  font-family: var(--font-mono);
+  opacity: .55;
+  transform: scale(.93);
+  transition: transform .2s, opacity .2s, box-shadow .2s;
+  cursor: pointer;
+}
+.dna-card.on {
+  opacity: 1;
+  transform: none;
+  box-shadow: 0 0 0 2px var(--tape), 0 6px 14px -6px #000c;
+}
+.dna-card.victim {
+  background-color: #efd8d1;
+}
+.dna-card-name {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 700;
+  font-size: .9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dna-card-rows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px 10px;
+}
+.dna-card-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: .72rem;
+  white-space: nowrap;
+}
+.dna-card-locus {
+  color: #5b5340;
+}
+.dna-card-locus::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--dye);
+  vertical-align: middle;
+}
+.dna-card-al {
+  font-weight: 700;
+}
+.dna-card-fit {
+  display: block;
+  margin-top: 6px;
+  font-size: .72rem;
+  font-weight: 700;
+  color: #8a2a2a;
+}
+.dna-card-fit.all {
+  color: #1d7a46;
+}
+.dna-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+.dna-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.dna-dots i.on {
+  background: var(--tape);
+}
+
+/* ---------- Pelos y fibras: la cinta, el portaobjetos y el microscopio ---------- */
+.fib-sleeve {
+  position: relative;
+  max-width: 460px;
+  margin: 6px auto;
+  border-radius: 12px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  box-shadow: 0 6px 16px -8px #000c;
+}
+.fib-sleeve:focus-visible {
+  outline: 2px solid var(--tape);
+  outline-offset: 2px;
+}
+.fib-sleeve svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fib-tape {
+  fill: #f4efe0;
+  opacity: .45;
+  transition: opacity .5s;
+}
+.fib-cell {
+  fill: #fbf7ec;
+  opacity: .4;
+  transition: opacity .25s;
+}
+.fib-cell.on {
+  opacity: .03;
+}
+.fib-tape-edge {
+  fill: none;
+  stroke: #fff9;
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
+  transition: opacity .5s;
+}
+.fib-sleeve.lifted .fib-tape,
+.fib-sleeve.lifted .fib-cell,
+.fib-sleeve.lifted .fib-tape-edge {
+  opacity: 0;
+}
+.fib-meter {
+  max-width: 460px;
+  height: 6px;
+  margin: 4px auto;
+  border-radius: 6px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+.fib-meter span {
+  display: block;
+  height: 100%;
+  background: var(--tape);
+  transition: width .2s;
+}
+.fib-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fib-actions .btn {
+  flex: 1 1 140px;
+  min-height: 44px;
+}
+.fib-slide {
+  position: relative;
+  max-width: 460px;
+  margin: 6px auto;
+}
+.fib-slide svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fib-glass {
+  fill: #dfe8e6;
+  stroke: #9fb2ae;
+}
+.fib-glass-tape {
+  fill: #fffef4;
+  opacity: .78;
+  stroke: #d8d2bd;
+}
+.fib-hit {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 1px 3px;
+  border: 2px dashed transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: #1d1a14;
+  font: 700 .72rem var(--font-mono);
+  cursor: pointer;
+}
+.fib-hit:hover,
+.fib-hit:focus-visible {
+  border-color: #0006;
+}
+.fib-hit.on {
+  border: 2px solid var(--red);
+  background: #e0303f14;
+}
+.fib-scope-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 8px;
+}
+.fib-scope {
+  flex: 1 1 200px;
+  text-align: center;
+}
+.fib-zoom {
+  display: block;
+  width: min(240px, 70vw);
+  height: auto;
+  margin: 0 auto;
+  filter: drop-shadow(0 6px 10px #000a);
+}
+.fib-zoom.small {
+  width: 84px;
+  margin: 0;
+}
+.fib-scope-cap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0 0;
+  font-size: .8rem;
+}
+.fib-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  font-size: .75rem;
+}
+.fib-tag.hot {
+  border-color: var(--red);
+  background: #e0303f22;
+  color: #ffd0d4;
+}
+.fib-scope-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(220px, 64vw);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  padding: 24px;
+  border: 1px dashed var(--line);
+  border-radius: 50%;
+}
+.fib-refs {
+  flex: 1 1 180px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: .8rem;
+}
+.fib-refs h5 {
+  margin: 2px 0 6px;
+  font-family: var(--font-head);
+  font-size: .95rem;
+  font-weight: 400;
+  letter-spacing: .04em;
+}
+.fib-ref {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+.fib-ref figcaption {
+  font-size: .78rem;
+}
+.fib-cloth {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+.fib-cloth i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #0006;
+  border-radius: 3px;
+}
+.fib-key {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding-left: 16px;
+}
+.fib-list {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.fib-list button {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: .85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.fib-list li.on button {
+  background: var(--panel-2);
+}

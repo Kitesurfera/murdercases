@@ -4,11 +4,11 @@
 import { describe, expect, it } from 'vitest';
 import { generateCase, similarParams } from '../src/game/gen';
 import { GEN_VERSION } from '../src/game/gen/data';
-import { NEW_TECHS, buildSkeleton, candidates, techSet, type NewTech } from '../src/game/gen/skeleton';
+import { ALL_TECHS, NEW_TECHS, STRUGGLE, V10_TECHS, buildSkeleton, candidates, techFits, techSet, type NewTech, type Tech } from '../src/game/gen/skeleton';
 import { es } from '../src/game/gen/text/es';
 import { type Difficulty, type GenParams } from '../src/game/types';
 
-// El tope por nivel en la versión actual (9): Novato una, Leyenda tres, el resto dos. (Hasta v8 Leyenda eran dos.)
+// El tope por nivel desde la versión 9: Novato una, Leyenda tres, el resto dos. (Hasta v8 Leyenda eran dos.)
 const cap = (d: Difficulty) => (d === 1 ? 1 : d === 4 ? 3 : 2);
 const MINUTES: Record<Difficulty, number> = { 1: 15, 2: 40, 3: 60, 4: 90 };
 const DIFFS: Difficulty[] = [1, 2, 3, 4];
@@ -30,7 +30,7 @@ describe('reparto de técnicas nuevas en los generados (fase 29)', () => {
         expect(p.v).toBe(GEN_VERSION);
         const set = techSet(p);
         expect(set.size, `d${d} · ${i}`).toBeLessThanOrEqual(cap(d));
-        for (const t of set) expect(NEW_TECHS).toContain(t);
+        for (const t of set) expect(ALL_TECHS).toContain(t);
       }
     }
   });
@@ -40,7 +40,7 @@ describe('reparto de técnicas nuevas en los generados (fase 29)', () => {
       for (let i = 0; i < 150; i++) {
         const p = similarParams({ difficulty: d, minutes: MINUTES[d] }, `render-${d}-${i}`);
         const c = generateCase(p, 'es');
-        const used = c.tasks.filter((t) => (NEW_TECHS as readonly string[]).includes(t.kind)).map((t) => t.kind);
+        const used = c.tasks.filter((t) => (ALL_TECHS as readonly string[]).includes(t.kind)).map((t) => t.kind);
         // Como mucho una tarea por técnica, y nunca más técnicas que el tope (la admisibilidad solo puede quitar, no añadir).
         expect(new Set(used).size, `d${d} · ${i}`).toBe(used.length);
         expect(used.length, `d${d} · ${i}`).toBeLessThanOrEqual(cap(d));
@@ -48,14 +48,14 @@ describe('reparto de técnicas nuevas en los generados (fase 29)', () => {
     }
   });
 
-  it('las seis técnicas salen por igual en la selección, y todas aparecen de verdad en el corpus', () => {
+  it('las seis técnicas salen por igual en la selección de v9, y todas aparecen de verdad en el corpus', () => {
     const picked: Record<NewTech, number> = { insects: 0, tox: 0, shoe: 0, antenna: 0, enf: 0, composite: 0 };
     const rendered = new Set<string>();
     const N = 300; // por nivel
     for (const d of DIFFS) {
       for (let i = 0; i < N; i++) {
-        const p = similarParams({ difficulty: d, minutes: MINUTES[d] }, `dist-${d}-${i}`);
-        for (const t of techSet(p)) picked[t]++;
+        const p = { ...similarParams({ difficulty: d, minutes: MINUTES[d] }, `dist-${d}-${i}`), v: 9 };
+        for (const t of techSet(p)) picked[t as NewTech]++;
         for (const t of generateCase(p, 'es').tasks) if ((NEW_TECHS as readonly string[]).includes(t.kind)) rendered.add(t.kind);
       }
     }
@@ -74,9 +74,9 @@ describe('reparto de técnicas nuevas en los generados (fase 29)', () => {
 describe('curva por nivel y más señuelos arriba (frente D · versión 9)', () => {
   const herrings = (sk: ReturnType<typeof buildSkeleton>) => sk.suspects.filter((s) => s.seen?.kind === 'herring').length;
 
-  it('en v9 la versión por defecto es la 9', () => {
-    expect(GEN_VERSION).toBe(9);
-    expect(similarParams({ difficulty: 4, minutes: MINUTES[4] }, 'v9-def').v).toBe(9);
+  it('la versión por defecto es la 10 (la 9 sigue disponible para los casos guardados)', () => {
+    expect(GEN_VERSION).toBe(10);
+    expect(similarParams({ difficulty: 4, minutes: MINUTES[4] }, 'v9-def').v).toBe(10);
   });
 
   it('Leyenda admite tres técnicas en v9 (dos hasta v8); el resto de niveles no cambia', () => {
@@ -286,5 +286,67 @@ describe('señuelo independiente en el tablón (B3b)', () => {
       expect(candidates(sk).map((x) => x.id)).toEqual([sk.suspects[sk.culprit].id]);
     }
     expect(checked, 'se comprobó algún caso con nota-señuelo').toBeGreaterThan(0);
+  });
+});
+
+describe('ADN y pelos y fibras en el reparto (fase 33 · versión 10)', () => {
+  it('las ocho técnicas comparten tope: Novato una, Leyenda tres, el resto dos', () => {
+    for (const d of DIFFS) {
+      for (let i = 0; i < 120; i++) {
+        const p = { ...similarParams({ difficulty: d, minutes: MINUTES[d] }, `v10-cap-${d}-${i}`), v: 10 };
+        const set = techSet(p);
+        // Hay al menos seis técnicas siempre admisibles, así que el tope se llena siempre.
+        expect(set.size, `d${d} · ${i}`).toBe(cap(d));
+      }
+    }
+  });
+
+  it('ADN y fibras solo entran cuando la historia lo permite (forcejeo; las fibras, además, con el pelo como prueba)', () => {
+    const seen: Record<Tech, number> = { insects: 0, tox: 0, shoe: 0, antenna: 0, enf: 0, composite: 0, dna: 0, fibres: 0 };
+    for (const d of DIFFS) {
+      for (let i = 0; i < 300; i++) {
+        const p = { ...similarParams({ difficulty: d, minutes: MINUTES[d] }, `v10-fit-${d}-${i}`), v: 10 };
+        const sk = buildSkeleton(p);
+        const set = techSet(p);
+        expect([...set].sort(), `d${d} · ${i}`).toEqual([...(sk.techs ?? [])].sort());
+        for (const t of set) seen[t]++;
+        for (const t of V10_TECHS) if (set.has(t)) expect(techFits(t, { method: sk.method, dims: sk.dims }), `${t} · d${d} · ${i}`).toBe(true);
+        if (set.has('dna') || set.has('fibres')) expect(STRUGGLE).toContain(sk.method);
+        if (set.has('fibres')) expect(sk.dims).toContain('hair');
+        // Lo que se elige es lo que se monta.
+        expect(Boolean(sk.dna)).toBe(set.has('dna'));
+        expect(Boolean(sk.fibres)).toBe(set.has('fibres'));
+      }
+    }
+    for (const t of ALL_TECHS) expect(seen[t], `${t} sale en v10`).toBeGreaterThan(20);
+    // Las seis de siempre siguen saliendo parecido entre sí.
+    const old = NEW_TECHS.map((t) => seen[t]);
+    expect(Math.max(...old) / Math.min(...old)).toBeLessThan(1.6);
+  });
+
+  it('los casos guardados de v9 no cambian: nunca ADN ni fibras, y la misma selección de antes', () => {
+    for (const d of DIFFS) {
+      for (let i = 0; i < 120; i++) {
+        const p = { ...similarParams({ difficulty: d, minutes: MINUTES[d] }, `v10-old-${d}-${i}`), v: 9 };
+        const sk = buildSkeleton(p);
+        expect(sk.techs, `d${d} · ${i}`).toBeUndefined();
+        expect(sk.dna).toBeUndefined();
+        expect(sk.fibres).toBeUndefined();
+        for (const t of techSet(p)) expect(NEW_TECHS).toContain(t);
+      }
+    }
+  });
+
+  it('en el corpus de v10 sale algún caso con ADN y fibras a la vez, y la solución sigue siendo única', () => {
+    let both = 0;
+    for (const d of [3, 4] as const) {
+      for (let i = 0; i < 200; i++) {
+        const p = { ...similarParams({ difficulty: d, minutes: MINUTES[d] }, `v10-both-${d}-${i}`), v: 10 };
+        const sk = buildSkeleton(p);
+        if (sk.dna && sk.fibres) both++;
+        expect(candidates(sk).map((x) => x.id), `d${d} · ${i}`).toEqual([sk.suspects[sk.culprit].id]);
+      }
+    }
+    expect(both).toBeGreaterThan(0);
   });
 });
