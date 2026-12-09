@@ -544,7 +544,9 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
     const r = simulateInterview(task, next);
     const reply = task.questions.find((q) => q.id === id)?.reply ?? '';
     if (cast.live) cast.push({ asked: next });
-    else spoke.current = speak(r.failed ? [reply, task.lawyer] : reply, lang, who, { interrupt: true }) || spoke.current;
+    // Con tele, la respuesta suena allí; emitido al equipo sin tele, suena en este móvil.
+    if (!cast.live || !cast.screen)
+      spoke.current = speak(r.failed ? [reply, task.lawyer] : reply, lang, who, { interrupt: true }) || spoke.current;
     if (r.ok || r.failed) {
       if (r.ok) feedback('success', [30, 40, 60]);
       else feedback('error', [200, 80, 200]);

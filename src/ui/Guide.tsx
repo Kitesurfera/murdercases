@@ -5,6 +5,10 @@ import { guideProgress, type GuideStep } from '../game/tutorial';
 import type { Case, Player, RoomState, Task } from '../game/types';
 import { useT } from '../i18n';
 import { RoleIcon } from './Art';
+import { feedback, toast } from './Kit';
+import type { useRoom } from '../lib/api';
+
+type Act = ReturnType<typeof useRoom>['act'];
 
 const read = (k: string) => {
   try {
@@ -46,6 +50,7 @@ export function GuideCard({
   onTask,
   onTab,
   paused,
+  act,
 }: {
   c: Case;
   state: RoomState;
@@ -56,6 +61,8 @@ export function GuideCard({
   onTab: (tab: 'board' | 'accuse') => void;
   /** Hay una tarea abierta: el nuevo paso se enseña al cerrarla. */
   paused?: boolean;
+  /** A distancia: las pistas se pasan y los datos se piden por la app. */
+  act?: Act;
 }) {
   const { s, f } = useT();
   const ref = useRef<HTMLElement>(null);
@@ -66,9 +73,40 @@ export function GuideCard({
       {t.icon} {f(s.tut.open, { task: t.title })}
     </button>
   );
+  const remote = !!state.remote && !!act;
+  const send = async (a: Parameters<Act>[0], ok: string) => {
+    const r = await act!(a);
+    if (!r.ok) return toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad'), false;
+    feedback('stamp', [20, 30]);
+    toast(ok, 'good');
+    return true;
+  };
   let body: ReactNode;
   switch (step.kind) {
     case 'share':
+      if (remote) {
+        const to = step.to && step.to.id !== me ? step.to : undefined;
+        const name = to ? to.name : s.remote.everyone;
+        body = (
+          <>
+            <p>{f(s.remote.tutShare, { name, task: step.task.title })}</p>
+            <div className="clue-card private guide-clue">
+              <span className="clue-ico">🔒</span>
+              <span>{step.text}</span>
+            </div>
+            <button
+              className="btn btn-primary btn-block"
+              data-act="guide-pass"
+              onClick={async () => {
+                if (await send({ type: 'pass', clueId: step.clueId, to: to?.id ?? '*' }, `📨 ${f(s.remote.passedToast, { name })}`)) onShared(step.clueId);
+              }}
+            >
+              📨 {f(s.remote.tutShareBtn, { name })}
+            </button>
+          </>
+        );
+        break;
+      }
       body = (
         <>
           <p>{f(s.tut.share, { name: who(step.to), task: step.task.title })}</p>
@@ -83,6 +121,31 @@ export function GuideCard({
       );
       break;
     case 'ask':
+      if (remote) {
+        const from = step.from && step.from.id !== me ? step.from : undefined;
+        const name = from ? from.name : s.remote.everyone;
+        const asked = (state.mail ?? []).some((m) => m.kind === 'ask' && m.task === step.task.id && m.from === me);
+        body = (
+          <>
+            <p>{f(s.remote.tutAsk, { task: step.task.title, name })}</p>
+            {asked ? (
+              <p className="muted small" data-guide-asked>
+                ⏳ {s.remote.waitingFor}
+              </p>
+            ) : (
+              <button
+                className="btn btn-block"
+                data-act="guide-ask"
+                onClick={() => send({ type: 'ask', taskId: step.task.id, to: from?.id ?? '*' }, `🙋 ${s.remote.askedToast}`)}
+              >
+                🙋 {f(s.remote.tutAskBtn, { name })}
+              </button>
+            )}
+            {open(step.task)}
+          </>
+        );
+        break;
+      }
       body = (
         <>
           <p>{f(s.tut.ask, { task: step.task.title, name: who(step.from) })}</p>

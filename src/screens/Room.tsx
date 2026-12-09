@@ -24,6 +24,8 @@ import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
 import { ListenButton } from '../ui/Listen';
 import { PosterButton } from '../ui/PosterButton';
+import { CallSheet, ModeSwitch, RemoteInvite } from '../ui/Remote';
+import { isLocalCode } from '../lib/localRoom';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -223,6 +225,7 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
   const { profile } = useLocal();
   const [storage, setStorage] = useState<string | null>(null);
   const [tvHelp, setTvHelp] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
   // En un iPad que eligió ser jugador, todavía puede pasar a ser el tablón antes de empezar.
   const tablet = isTablet();
   const device = useDeviceName();
@@ -269,20 +272,32 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
           </div>
         </div>
         <LevelLine state={state} c={c} />
+        {/* Una sala sin conexión (un solo móvil) no se puede jugar a distancia. */}
+        {!isLocalCode(state.code) && <ModeSwitch state={state} act={act} />}
 
-        {/* Invitación compacta: el QR sigue a la vista, y los tres botones van en una fila para que los roles suban. */}
-        <div className="invite">
-          <Qr value={url} size={124} />
+        {/* Invitación compacta: el QR sigue a la vista, y los tres botones van en una fila para que los roles suban.
+            A distancia, un mensaje con el enlace para mandar por WhatsApp o Telegram (y el código bien grande). */}
+        <div className={`invite ${state.remote ? 'away' : ''}`} data-invite={state.remote ? 'away' : 'here'}>
+          {!state.remote && <Qr value={url} size={124} />}
           <div className="invite-side">
             <div className="muted small">{s.lobby.code}</div>
             <div className="code-big">{state.code}</div>
-            <div className="muted small">{s.lobby.scan}</div>
+            {!state.remote && <div className="muted small">{s.lobby.scan}</div>}
           </div>
+          {state.remote && <RemoteInvite state={state} c={c} url={url} />}
           <div className="invite-actions">
-            <button className="btn btn-ghost" data-act="share" title={s.lobby.share} onClick={share}>
-              <span aria-hidden>🔗</span>
-              {s.lobby.shareShort}
-            </button>
+            {!state.remote && (
+              <button className="btn btn-ghost" data-act="share" title={s.lobby.share} onClick={share}>
+                <span aria-hidden>🔗</span>
+                {s.lobby.shareShort}
+              </button>
+            )}
+            {state.remote && (
+              <button className={`btn btn-ghost ${state.call ? 'on' : ''}`} data-act="call" title={s.remote.callSet} onClick={() => setCallOpen(true)}>
+                <span aria-hidden>📞</span>
+                {s.remote.call}
+              </button>
+            )}
             <a className="btn btn-ghost" data-act="open-tv" title={s.lobby.tv} href={`/tv/${state.code}`} target="_blank" rel="noreferrer">
               <span aria-hidden>📺</span>
               {s.lobby.tvShort}
@@ -293,6 +308,7 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
             </button>
           </div>
         </div>
+        {state.remote && <CallSheet open={callOpen} onClose={() => setCallOpen(false)} state={state} act={act} />}
         <Sheet open={tvHelp} onClose={() => setTvHelp(false)} title={`📺 ${s.tvHelp.title}`}>
           <TvHelp code={state.code} />
         </Sheet>

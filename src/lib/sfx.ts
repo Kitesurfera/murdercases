@@ -112,7 +112,23 @@ export function audioState(): string {
 
 // iOS: sesión «playback» para saltarse el interruptor de silencio (o el <audio> silencioso en iOS antiguos).
 let silentEl: HTMLAudioElement | null = null;
+/** Mientras el walkie-talkie graba, la sesión de audio es «play-and-record»; al acabar se vuelve a la de siempre. */
+let recording = false;
+export function setRecordingSession(on: boolean) {
+  recording = on;
+  const session = (navigator as any).audioSession as { type: string } | undefined;
+  if (session && on) {
+    try {
+      session.type = 'play-and-record';
+    } catch {
+      /* nada */
+    }
+    return;
+  }
+  applySession();
+}
 function applySession() {
+  if (recording) return;
   const want = prefs.ignoreMute && (local.get().profile.sound || prefs.ambient);
   const session = (navigator as any).audioSession as { type: string } | undefined;
   if (session) {

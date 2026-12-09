@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { sfx, type Sfx, isIOS } from '../lib/sfx';
 import { local } from '../lib/storage';
 
+/** Algo que va en la cabecera de todas las hojas (a distancia: el walkie-talkie, para hablar desde cualquier tarea). */
+export const SheetExtra = createContext<ReactNode>(null);
+
 export function Sheet({ open, onClose, children, title, wide }: { open: boolean; onClose: () => void; children: ReactNode; title?: ReactNode; wide?: boolean }) {
+  const extra = useContext(SheetExtra);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -21,6 +25,7 @@ export function Sheet({ open, onClose, children, title, wide }: { open: boolean;
       <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
           <div className="sheet-title">{title}</div>
+          {extra}
           <CloseButton onClick={onClose} />
         </div>
         <div className="sheet-body" tabIndex={0}>

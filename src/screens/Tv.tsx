@@ -325,7 +325,7 @@ export function Tv({ code }: { code: string }) {
         {playing && !vote && !cast && !paged && (
           <div className="tv-play">
             <section className="tv-board" aria-label={s.play.board}>
-              <TvCork c={c} state={state} stage={stage} />
+              <TvCork c={c} state={state} stage={stage} now={now} />
             </section>
             <aside className="tv-aside">
               <TvTeam c={c} state={state} mode={teamMode} title={!timelineOpen} now={now} />

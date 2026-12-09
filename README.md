@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 31 terminadas**, con la tele como tablón (T1–T3), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, música y efectos grabados con instrumentos de verdad, el expediente de cada detective y una pasada de realismo visual por todas las tareas. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 32 terminadas**, con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, música y efectos grabados con instrumentos de verdad, el expediente de cada detective y una pasada de realismo visual por todas las tareas. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -72,6 +72,24 @@ La tele es opcional, pero no es un espejo del móvil: es el tablón de la comisa
 - **Mando a distancia**: las flechas pasan de un botón a otro, OK pulsa y Atrás cierra. Los controles se esconden solos si nadie toca nada.
 - **Pantalla completa** y la pantalla no se apaga mientras está abierta (si el navegador lo permite).
 - **Modo ligero**: sin animaciones ni sombras, para Smart TV lentas. Se activa solo en los navegadores de tele y se puede cambiar.
+
+### Jugar a distancia
+
+En la sala de espera, **Dónde jugáis**: **🛋️ En la misma habitación** (como siempre: las pistas se dicen en voz alta) o **🌍 A distancia** (cada uno en su casa). A distancia, lo que en el salón se hace hablando pasa por la app:
+
+- **Invitación por enlace**: en vez del QR, **📨 Enviar invitación** abre el menú de compartir del móvil (WhatsApp, Telegram, correo…) con un mensaje listo y el enlace; **📋 Copiar enlace** lo copia. Cada casa puede poner su propia tele con el código de la sala.
+- **📞 Llamada**: se pega el enlace de la videollamada que ya uséis (WhatsApp, FaceTime, Meet, Zoom…; vale sin «https://») y todos lo tienen a un toque en la sala de espera y en la cabecera de la partida. Solo enlaces `https://` de verdad.
+- **📨 Pasar una pista 🔒**: cada pista privada lleva **Pasar**. La hoja dice a quién le hace falta (**⭐ La necesita para «…»**, calculado mirando qué candado abre el dato de la pista, también fechas como «14 de marzo» → 1403), quién la tiene ya y quién está conectado (punto verde). Se puede pasar a una persona o a todo el equipo. A quien la recibe le sale arriba **«Ana te ha pasado una pista»** con el botón para abrir el candado donde sirve, y queda en **📨 Te han pasado** (desde donde se puede reenviar).
+- **🙋 Pedir el dato**: dentro de un candado (o de la cámara o el cifrado) cuyo dato encuentra otro rol, el panel **Pedir el dato** lo pide a alguien o a todos. A quien se lo piden le sale **«Bea te pide el dato de «Móvil de la víctima»»** con sus pistas que lo contestan, para pasarlas con un toque, o **No lo tengo** (que se lo dice por la radio). Cuando llega, sale dentro del candado: **Te lo han pasado**.
+- **📻 Radio del equipo**: la pestaña Radio pasa a ser una conversación con lo que ocurre en el caso, los mensajes del equipo y las pistas que se pasan. **Para:** todos o una persona (🔒 solo la ve ella). Con **@nombre** se menciona a alguien y le avisa. La pestaña cuenta lo que no se ha leído.
+- **🎙️ Walkie-talkie**: con el cuadro de texto vacío, **Hablar** se mantiene pulsado para hablar (también en la cabecera y en cada hoja), con contador y nivel del micro; arrastrar fuera cancela. Se graba a 8 kHz en ADPCM (4 KB/s, 20 s como mucho), el servidor lo guarda aparte 8 h y la sala solo lleva su id. En los demás móviles suena solo, uno detrás de otro, con efecto de radio (filtro de banda, un poco de saturación, ruido al abrir y el «pip» al soltar). En el iPhone, la sesión de audio pasa a grabar y reproducir mientras se habla.
+- **👀 Mirad esto**: en el tablón, cada pista y cada sospechoso tienen 👀. Los demás ven arriba **«Ana: Mirad esto»** con **Ver**, que lleva al tablón con la nota resaltada. También en la tele de cada casa. Dura 25 s.
+- **Interrogatorio en directo sin tele**: el interrogatorio se emite al equipo (**📡 Emitir al equipo**); los demás lo siguen en su móvil con **👁 Seguir el interrogatorio** (nervios, todo lo preguntado y contestado, con la voz del sospechoso) y sugieren preguntas desde ahí. Las respuestas suenan en el móvil de quien interroga.
+- **Avisos que no se pierden**: lo que te piden, lo que te pasan y «Mirad esto» van pegados bajo la cabecera aunque se baje por la lista o la radio. Lo ya visto no vuelve tras recargar, y lo que ya no sirve (una petición de una tarea resuelta) desaparece solo.
+- **Si alguien se desconecta**: tras dos minutos sin señal sale **«Bea lleva un rato sin conexión»** con **Llevar sus roles**; cuando vuelve, avisa. En **👥 Equipo**, cada uno con su punto de conexión.
+- **Cambiar a mitad de partida**: en **👥 Equipo**, **🌍 Jugar a distancia** cambia de modo sin perder nada (si alguien se va a casa, se sigue jugando).
+- **Tutorial**: la guía dice **«Pásaselo a Bea»** y **«Pídeselo a Ana»** con su botón, y la tele da el consejo de pasar las pistas por la app.
+- **Música**: a distancia suena en todos los móviles (cada uno la calla con 🎷).
 
 ### Notas
 
@@ -676,6 +694,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:enf` prueba la tarea del zumbido de la red en tres casos generados v8 con la grabación del culpable: Detective (enganche automático), Leyenda (enganche manual) e Inspector en inglés (enganche manual) (véase [Zumbido de la red](#zumbido-de-la-red-analista)).
 
+`npm run e2e:remote` juega a distancia con tres móviles: sala con invitación y enlace de llamada, la guía que pasa una pista 🔒 y la bandeja que abre el candado con ella, pedir un dato y pasarlo desde la petición, mención y mensaje privado en la radio, walkie-talkie con el micrófono falso de Chromium (y cancelar arrastrando), el mensaje de voz que se escucha en otro móvil, interrogatorio seguido desde casa con sugerencias, «Mirad esto» en el móvil y en la tele, cambiar de modo a mitad de partida, recargar y la pantalla estrecha.
+
 `npm run e2e:composite` arma el retrato robot en tres casos generados v8 con testigo: Detective (automático), Leyenda (a mano) e Inspector en inglés (a mano) (véase [Retrato robot](#retrato-robot-interrogador)).
 
 `npm run e2e:levels` prueba el nivel adaptado con una cuenta de rango Leyenda: la tarjeta de la campaña y la ficha del capítulo con el nivel que le toca, la sala de espera cambiando en directo cuando entra una Cadete, el nivel fijado al empezar en el parte y «Como está escrito» en Ajustes.
@@ -757,6 +777,9 @@ src/screens/TvSpotlight.tsx  La pista nueva en grande y los avisos
 src/screens/TvCast.tsx   Lo que un móvil envía a la tele: pruebas en grande, cámara, careo e interrogatorio en directo
 src/game/cast.ts         Qué se puede enviar a la tele, si hay tele y qué se está viendo
 src/ui/Cast.tsx          «Enviar a la tele» en el móvil y el aviso «En directo» con las sugerencias
+src/game/remote.ts       A distancia (puro): qué pista 🔒 abre qué candado, quién tiene qué, peticiones y enlaces de llamada
+src/ui/Remote.tsx        A distancia: sala, invitación, llamada, pasar y pedir, bandeja, radio del equipo, walkie, «Mirad esto»
+src/lib/walkie.ts        Walkie-talkie: grabar, ADPCM a 8 kHz, y reproducir con efecto de radio y en cola
 src/game/vote.ts         Votación (secreta o en equipo): quién vota, recuento y lo que cada móvil ve antes de abrir los sobres
 src/ui/Vote.tsx          Votación en el móvil: aviso, votar, recuento (en directo si es en equipo) y «Usar en la acusación»
 src/screens/TvVote.tsx   Votación en la tele: sobres sellados y votos que caen al abrirlos, o votos en directo si es en equipo
@@ -901,3 +924,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 30 | Reparto variado en los casos escritos: cinco de las técnicas nuevas, una por caso y en los seis idiomas — huella en «Viento de levante», zumbido de la red en «Las campanadas», antenas en «Código Medianoche», toxicología en «Los Amantes» y retrato robot en «Fin de fiesta». Los insectos se quedan en los generados (no encajan en intrigas cerradas de una noche) | ✅ |
 | 31 | Campañas adaptativas: el capítulo se juega al nivel del equipo (rango medio del Expediente) y se ajusta en directo si el equipo se atasca o va sobrado; «Que la app haga las cuentas»; interruptor en Ajustes | ✅ |
 | — | Realismo visual en todas las tareas: instrumentos (A), escena y pruebas físicas (B), documentos e informática forense (C). Solo presentación | ✅ |
+| 32 | Jugar a distancia: invitación por enlace y llamada, pasar pistas 🔒 y pedir datos, radio del equipo con menciones y mensajes privados, walkie-talkie, «Mirad esto», interrogatorio seguido desde casa, tele en cada casa, reconexión y cambio de modo a mitad de partida | ✅ |

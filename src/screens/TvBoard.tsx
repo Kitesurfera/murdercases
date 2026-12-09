@@ -12,6 +12,7 @@ import { radioLine } from './Play';
 import { fitText, onFontsReady, type Stage } from '../lib/tvDevice';
 import { boardLayout, noteSize, roundedPath, stringRoute, type Pt } from '../lib/tvLayout';
 import { sagPath } from '../lib/tvPages';
+import { useLook } from '../ui/Remote';
 
 /** Páginas que pasan solas cada `ms`; vuelve a la primera cuando cambia `reset`. */
 export function useAutoPage(total: number, ms: number, reset: unknown): [number, number] {
@@ -52,7 +53,10 @@ interface Line {
  * páginas (iPad, ordenador), solo las pistas de su página (`page`: desde y hasta, contando desde la más nueva),
  * más grandes, y los hilos tendidos por encima de todo, de la chincheta a la ficha (`straight`).
  */
-export function TvCork({ c, state, stage, page, straight }: { c: Case; state: RoomState; stage: Stage; page?: { from: number; to: number }; straight?: boolean }) {
+export function TvCork({ c, state, stage, page, straight, now }: { c: Case; state: RoomState; stage: Stage; page?: { from: number; to: number }; straight?: boolean; now?: () => number }) {
+  // A distancia, «Mirad esto» también se ve en la tele de cada casa.
+  const look = useLook(state, now);
+  const lookBy = look ? state.players.find((p) => p.id === look.by)?.name : undefined;
   const { s } = useT();
   const scale = stage.k;
   // Las pistas, de la más nueva a la más vieja.
@@ -190,7 +194,8 @@ export function TvCork({ c, state, stage, page, straight }: { c: Case; state: Ro
         {c.suspects.map((x) => {
           const m = state.marks[x.id];
           return (
-            <div key={x.id} className={`tv-suspect mark-${m ?? 'none'}`} data-suspect={x.id}>
+            <div key={x.id} className={`tv-suspect mark-${m ?? 'none'}${look?.suspect === x.id ? ' looked' : ''}`} data-suspect={x.id}>
+              {look?.suspect === x.id && <span className="tv-look">👀 {lookBy}</span>}
               <Mugshot person={x} label={x.name} size={dense ? 72 : 104} marked={m} />
               <b>{x.name}</b>
               <span className={`tv-sus-tag mark mark-${m ?? 'none'}`}>{m === 'cleared' ? s.play.cleared : m === 'suspect' ? s.play.suspect : s.play.unmarked}</span>
@@ -220,11 +225,12 @@ export function TvCork({ c, state, stage, page, straight }: { c: Case; state: Ro
             return (
               <div
                 key={clue.id}
-                className={`tv-note size-${size}${big ? ' featured' : ''}${lay.compact && !big ? ' compact' : ''}${sid ? ' strung' : ''}`}
+                className={`tv-note size-${size}${big ? ' featured' : ''}${lay.compact && !big ? ' compact' : ''}${sid ? ' strung' : ''}${look?.clue === clue.id ? ' looked' : ''}`}
                 data-note={clue.id}
                 style={{ ['--rot' as string]: `${((i * 37) % 5) - 2}deg`, ['--pc' as string]: p ? PLAYER_COLORS[p.color] : '#999' }}
               >
                 <i className="pin" />
+                {look?.clue === clue.id && <span className="tv-look">👀 {lookBy}</span>}
                 {big && <span className="tv-note-latest">★ {s.tv.latest}</span>}
                 <p>{clue.text}</p>
                 <span className="tv-note-by" title={s.roles[task.role]}>
@@ -421,7 +427,7 @@ export function TvTicker({ c, state, lite }: { c: Case; state: RoomState; lite: 
         <span className="tv-ticker-label">🎓 {s.tut.tvLabel}</span>
         <div className="tv-ticker-track">
           <span key={tip} className="tv-ticker-tip">
-            {s.tut.tv[tip]}
+            {tip === 'private' && state.remote ? s.remote.tvPrivate : s.tut.tv[tip]}
           </span>
         </div>
       </div>

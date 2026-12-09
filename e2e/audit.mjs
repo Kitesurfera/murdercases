@@ -134,6 +134,28 @@ try {
   const cardsPlay = await room(tutorial, { cards: true, untilSearch: true });
   const ended = await room(tutorial, { solveUntil: 99, accuse: true });
   const leg = await room(legend);
+  // A distancia (fase 32): sala con invitación y llamada, y una partida con petición, pistas pasadas y radio.
+  const BEA = 'audit-player-b';
+  const remoteLobby = await room(tutorial, { start: false });
+  await post({ code: remoteLobby, playerId: ME, action: { type: 'options', remote: true } });
+  await post({ code: remoteLobby, playerId: ME, action: { type: 'call', url: 'https://meet.example.com/abc-defg-hij' } });
+  const remotePlay = (await post({ playerId: ME, action: { type: 'create', caseRef: tutorial, name: 'Ana' } })).state.code;
+  await post({ code: remotePlay, playerId: BEA, action: { type: 'join', name: 'Bea' } });
+  await post({ code: remotePlay, playerId: ME, action: { type: 'options', remote: true } });
+  for (const r of ['inspector', 'forensic', 'interrogator', 'archivist']) await post({ code: remotePlay, playerId: ME, action: { type: 'role', role: r, take: true } });
+  for (const r of ['csi', 'analyst']) await post({ code: remotePlay, playerId: BEA, action: { type: 'role', role: r, take: true } });
+  await post({ code: remotePlay, playerId: ME, action: { type: 'start' } });
+  {
+    const k = buildCase(tutorial, 'es');
+    const by = (id) => k.tasks.find((t) => t.id === id);
+    await post({ code: remotePlay, playerId: ME, action: { type: 'solve', taskId: 't-i0', answer: by('t-i0').answer } });
+    await post({ code: remotePlay, playerId: ME, action: { type: 'solve', taskId: 't-r1' } });
+    await post({ code: remotePlay, playerId: BEA, action: { type: 'ask', taskId: 't-a1', to: ME } });
+    await post({ code: remotePlay, playerId: BEA, action: { type: 'say', text: '@Ana ¿tienes la fecha de nacimiento de Víctor?' } });
+    await post({ code: remotePlay, playerId: ME, action: { type: 'say', text: 'Ahora te la paso', to: BEA } });
+    // Un mensaje de voz (medio segundo de silencio en ADPCM: lo que cuenta aquí es cómo se ve).
+    await post({ code: remotePlay, playerId: BEA, action: { type: 'voice', ms: 2300, data: Buffer.alloc(9200, 0x88).toString('base64') } });
+  }
   // Caso con disparo (fase 16): se resuelven las tareas previas para abrir trayectorias y distancia de disparo.
   const gunP = { ...similarParams({ difficulty: 4, minutes: 90 }, 'audit-leyenda-9'), minutes: 90 };
   const gunCase = buildCase({ id: `gen-${gunP.seed.toString(36)}`, gen: gunP }, LANG);
@@ -377,6 +399,32 @@ try {
     await page.locator('.play-head .icon-btn:not(.music-btn)').click();
     await check(page, vp, '15-equipo');
     await page.locator('.sheet .icon-btn').click();
+
+    // A distancia (fase 32)
+    await page.goto(`${BASE}/room/${remoteLobby}`);
+    await page.locator('[data-remote-invite]').waitFor();
+    await check(page, vp, '19-sala-distancia');
+    await page.locator('.invite [data-act="call"]').click();
+    await page.locator('[data-act="call-join"]').waitFor();
+    await check(page, vp, '19b-llamada');
+    await page.locator('.sheet .icon-btn').click();
+    await page.goto(`${BASE}/room/${remotePlay}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('[data-inbox="ask"]').waitFor();
+    await check(page, vp, '19c-distancia-peticion');
+    await page.locator('[data-act="inbox-no"]').click();
+    await page.locator('[data-private] [data-act="pass"]').first().click();
+    await page.locator('.sheet .recipients').waitFor();
+    await check(page, vp, '19d-pasar-pista');
+    await page.locator('.sheet .icon-btn').click();
+    await page.getByRole('button', { name: S.play.radio }).click();
+    await page.locator('[data-team-radio] [data-voice]').waitFor();
+    await check(page, vp, '19e-radio-equipo');
+    await post({ code: remotePlay, playerId: BEA, action: { type: 'look', suspectId: tutorialCase.suspects[0].id } });
+    await page.getByRole('button', { name: S.play.board }).click();
+    await page.locator('[data-look]').waitFor();
+    await check(page, vp, '19f-mirad-esto');
 
     // Minijuegos del caso Leyenda (sin resolver)
     await page.goto(`${BASE}/room/${leg}`);

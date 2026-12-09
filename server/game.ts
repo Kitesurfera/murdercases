@@ -16,6 +16,12 @@ import {
   taskStatus,
 } from '../src/game/engine.js';
 import {
+  CALL_MAX_CHARS,
+  CHAT_MAX,
+  CHAT_MAX_CHARS,
+  MAIL_MAX,
+  VOICE_MAX_MS,
+  VOICE_MIN_MS,
   MAX_PLAYERS,
   NOTES_MAX,
   NOTE_MAX_CHARS,
@@ -31,6 +37,7 @@ import {
 } from '../src/game/types.js';
 import { TIPS_MAX, TV_BEAT_MS, castable, openQuestions } from '../src/game/cast.js';
 import { allVoted } from '../src/game/vote.js';
+import { answers, cleanCallUrl, clueNeeds, holds } from '../src/game/remote.js';
 
 export class GameError extends Error {}
 
@@ -90,6 +97,25 @@ function pushLog(s: RoomState, e: LogEntry) {
   s.log.push(e);
   if (s.log.length > 80) s.log.splice(0, s.log.length - 80);
 }
+
+/** Id corto para notas, correo y mensajes de la radio. */
+const newId = (now: number) => `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** Destino de un mensaje a distancia: '*' (todo el equipo) u otro jugador de la sala. */
+function cleanTo(s: RoomState, playerId: string, to: unknown): string {
+  if (to === undefined || to === '*') return '*';
+  if (typeof to !== 'string' || to === playerId || !s.players.some((p) => p.id === to)) fail('bad-request');
+  return to as string;
+}
+
+/** Texto de la radio: sin caracteres de control y con un largo máximo. */
+const cleanText = (t: unknown, max: number) =>
+  typeof t === 'string'
+    ? t
+        .replace(/[\u0000-\u0008\u000b-\u001f]/g, '')
+        .trim()
+        .slice(0, max)
+    : '';
 
 function nextColor(players: Player[]) {
   for (let c = 0; c < MAX_PLAYERS; c++) if (!players.some((p) => p.color === c)) return c;
@@ -193,12 +219,23 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       if (s.phase !== 'lobby') fail('wrong-phase');
       s.players = autoAssign(s.players);
       break;
-    case 'options':
-      if (s.phase !== 'lobby') fail('wrong-phase');
-      if (typeof action.cards !== 'boolean') fail('bad-request');
-      if (action.cards) s.cards = true;
-      else delete s.cards;
+    case 'options': {
+      const { cards, remote } = action;
+      if (cards === undefined && remote === undefined) fail('bad-request');
+      if ((cards !== undefined && typeof cards !== 'boolean') || (remote !== undefined && typeof remote !== 'boolean')) fail('bad-request');
+      if (s.phase === 'ended') fail('wrong-phase');
+      // Las tarjetas impresas se eligen antes de empezar; jugar a distancia se puede cambiar también durante la partida.
+      if (cards !== undefined) {
+        if (s.phase !== 'lobby') fail('wrong-phase');
+        if (cards) s.cards = true;
+        else delete s.cards;
+      }
+      if (remote !== undefined) {
+        if (remote) s.remote = true;
+        else delete s.remote;
+      }
       break;
+    }
     case 'start':
       if (s.phase !== 'lobby') fail('wrong-phase');
       if (s.players.length < MIN_PLAYERS) fail('too-few-players');
@@ -273,7 +310,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       // Cualquier jugador puede dejar una nota para el equipo, en cualquier fase.
       const text = typeof action.text === 'string' ? action.text.replace(/\s+$/g, '').trim().slice(0, NOTE_MAX_CHARS) : '';
       if (!text) fail('bad-request');
-      const notes = [...(s.notes ?? []), { id: `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`, by: playerId, text, at: now }];
+      const notes = [...(s.notes ?? []), { id: newId(now), by: playerId, text, at: now }];
       s.notes = notes.slice(-NOTES_MAX);
       break;
     }
@@ -393,6 +430,85 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       }
       break;
     }
+    case 'pass': {
+      // A distancia: pasar una pista 🔒 que tengo (la encontré o me la pasaron) a otro jugador o a todo el equipo.
+      if (!s.remote) fail('bad-request');
+      if (s.phase !== 'playing') fail('wrong-phase');
+      const c = caseData();
+      const clue = c.clues[action.clueId];
+      if (!clue?.private || !holds(c, s, playerId, action.clueId)) fail('bad-request');
+      const to = cleanTo(s, playerId, action.to);
+      const mail = s.mail ?? [];
+      // Ya la tiene: la encontró él (o su rol), se la pasaron a él o al equipo.
+      const target = to === '*' ? null : to;
+      if (target && holds(c, s, target, action.clueId)) return { state: prev, dirty: false };
+      if (mail.some((m) => m.kind === 'clue' && m.clue === action.clueId && m.from === playerId && m.to === to)) return { state: prev, dirty: false };
+      const needs = clueNeeds(c);
+      for (const m of mail) if (answers(needs, m, action.clueId, playerId, to)) m.done = now;
+      s.mail = [...mail, { id: newId(now), at: now, from: playerId, to, kind: 'clue' as const, clue: action.clueId }].slice(-MAIL_MAX);
+      break;
+    }
+    case 'ask': {
+      // A distancia: pedir el dato que le falta a una tarea mía (a un jugador o a todo el equipo).
+      if (!s.remote) fail('bad-request');
+      if (s.phase !== 'playing') fail('wrong-phase');
+      const c = caseData();
+      const task = findTask(c, action.taskId) ?? fail('bad-request');
+      if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
+      if (s.solved[task.id]) fail('wrong-phase');
+      const to = cleanTo(s, playerId, action.to);
+      const mail = s.mail ?? [];
+      if (mail.some((m) => m.kind === 'ask' && !m.done && m.task === task.id && m.from === playerId && m.to === to)) return { state: prev, dirty: false };
+      s.mail = [...mail, { id: newId(now), at: now, from: playerId, to, kind: 'ask' as const, task: task.id }].slice(-MAIL_MAX);
+      break;
+    }
+    case 'say': {
+      // A distancia: un mensaje escrito en la radio del equipo (también en la sala de espera).
+      if (!s.remote) fail('bad-request');
+      const text = cleanText(action.text, CHAT_MAX_CHARS);
+      if (!text) fail('bad-request');
+      const to = cleanTo(s, playerId, action.to);
+      s.chat = [...(s.chat ?? []), { id: newId(now), at: now, by: playerId, to, text }].slice(-CHAT_MAX);
+      break;
+    }
+    case 'voice': {
+      // Walkie-talkie: el audio ya está guardado aparte (lo hace handler.ts); aquí queda su id y su duración.
+      if (!s.remote) fail('bad-request');
+      const ms = Math.round(Number(action.ms));
+      if (!Number.isFinite(ms) || ms < VOICE_MIN_MS || ms > VOICE_MAX_MS + 1_000) fail('bad-request');
+      if (typeof action.clip !== 'string' || !/^[a-z0-9]{6,24}$/.test(action.clip)) fail('bad-request');
+      const to = cleanTo(s, playerId, action.to);
+      s.chat = [...(s.chat ?? []), { id: action.clip!, at: now, by: playerId, to, voice: Math.min(ms, VOICE_MAX_MS) }].slice(-CHAT_MAX);
+      break;
+    }
+    case 'look': {
+      // «Mirad esto»: una pista del tablón o un sospechoso, para todo el equipo. Sin nada, se quita.
+      if (!s.remote) fail('bad-request');
+      if (s.phase !== 'playing') fail('wrong-phase');
+      if (!action.clueId && !action.suspectId) {
+        if (!s.look) return { state: prev, dirty: false };
+        delete s.look;
+        break;
+      }
+      const c = caseData();
+      if (action.clueId && !boardClues(c, s).some((b) => b.clue.id === action.clueId)) fail('bad-request');
+      if (action.suspectId && !c.suspects.some((x) => x.id === action.suspectId)) fail('bad-request');
+      s.look = { by: playerId, at: now, ...(action.clueId ? { clue: action.clueId } : { suspect: action.suspectId }) };
+      break;
+    }
+    case 'call': {
+      // El enlace de la videollamada del equipo (lo pone cualquiera; null lo quita).
+      if (!s.remote) fail('bad-request');
+      if (action.url === null) {
+        if (!s.call) return { state: prev, dirty: false };
+        delete s.call;
+        break;
+      }
+      const url = cleanCallUrl(action.url, CALL_MAX_CHARS) ?? fail('bad-url');
+      if (s.call === url) return { state: prev, dirty: false };
+      s.call = url;
+      break;
+    }
     case 'accuse': {
       if (s.phase !== 'playing') fail('wrong-phase');
       if (!rolesOf(s, playerId).includes('inspector')) fail('not-inspector');
@@ -430,6 +546,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
   if (s.phase === 'ended') {
     delete s.cast;
     delete s.vote;
+    delete s.look;
   }
   // Campañas adaptativas: tras resolver, fallar, pedir ayuda o la señal periódica, ¿se atascan o van sobrados?
   if (s.phase === 'playing' && liveOn(s) && (action.type === 'solve' || action.type === 'hint' || action.type === 'ping')) {

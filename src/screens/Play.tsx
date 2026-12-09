@@ -8,7 +8,7 @@ import type { Strings } from '../i18n/strings';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
-import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
+import { Sheet, SheetExtra, askConfirm, feedback, toast } from '../ui/Kit';
 import { setAudioPrefs, sfx, useAudioPrefs } from '../lib/sfx';
 import { musicHere } from '../lib/music';
 import { TaskSheet } from './TaskView';
@@ -18,6 +18,24 @@ import { ListenButton } from '../ui/Listen';
 import { NARRATOR, briefingSpeech } from '../lib/narration';
 import { guideStep } from '../game/tutorial';
 import { GuideCard, TutTip, guideTarget, useSharedClues } from '../ui/Guide';
+import {
+  CallButton,
+  InboxBanner,
+  LookBanner,
+  LookButton,
+  PassButton,
+  PresenceNotice,
+  ReceivedClues,
+  TeamRadio,
+  WalkieButton,
+  useLook,
+  radioSeen,
+  radioUnread,
+  useMentionAlerts,
+  useVoiceAutoplay,
+} from '../ui/Remote';
+import { isOnline } from '../game/remote';
+import { isLocalCode } from '../lib/localRoom';
 
 type Act = ReturnType<typeof useRoom>['act'];
 type Tab = 'tasks' | 'board' | 'radio' | 'accuse';
@@ -52,6 +70,25 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
   const [openTask, setOpenTask] = useDraft<string | null>('open', null);
   const [team, setTeam] = useState(false);
   const isInspector = myRoles.includes('inspector');
+  const remote = !!state.remote;
+  const me = profile.playerId;
+
+  // A distancia: los mensajes de voz suenan solos y las menciones avisan.
+  useVoiceAutoplay(state, me, remote && profile.sound);
+  useMentionAlerts(state, me);
+  // Radio sin leer: lo que ha llegado desde la última vez que se abrió.
+  const [radioSince, setRadioSince] = useState(() => radioSeen(state.code));
+  useEffect(() => {
+    if (tab === 'radio') setRadioSince(Number.MAX_SAFE_INTEGER);
+    else setRadioSince(radioSeen(state.code));
+  }, [tab]);
+  const unread = remote && tab !== 'radio' ? radioUnread(state, me, radioSince) : 0;
+  // Al cambiar de casa a mitad de partida, todos se enteran.
+  const wasRemote = useRef(remote);
+  useEffect(() => {
+    if (wasRemote.current !== remote) toast(remote ? `🌍 ${s.remote.switchedOn}` : `🛋️ ${s.remote.switchedOff}`, 'info');
+    wasRemote.current = remote;
+  }, [remote]);
 
   useEffect(() => {
     if (!role || !myRoles.includes(role)) setRole(myRoles[0] ?? null);
@@ -138,18 +175,26 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
 
   // Tutorial guiado: qué le toca ahora a este jugador.
   const [shared, markShared] = useSharedClues(state.code);
-  const step = c.tutorial && myRoles.length ? guideStep(c, state, profile.playerId, shared) : null;
+  // A distancia, una pista ya pasada por la app cuenta como dicha.
+  const passed = (state.mail ?? []).filter((m) => m.kind === 'clue' && m.from === profile.playerId && m.clue).map((m) => m.clue!);
+  const sharedAll = passed.length ? new Set([...shared, ...passed]) : shared;
+  const step = c.tutorial && myRoles.length ? guideStep(c, state, profile.playerId, sharedAll) : null;
+
+  const walkie = remote ? <WalkieButton act={act} toName={s.remote.toAll} /> : null;
 
   return (
-    <div className="app play">
+    <SheetExtra.Provider value={walkie}>
+    <div className={`app play ${remote ? 'remote' : ''}`}>
       <header className="play-head">
         <div className="play-title">
           <span>{c.emoji}</span>
           <b>{c.title}</b>
         </div>
         <Timer start={state.startedAt!} minutes={c.minutes} now={now} />
+        {remote && <CallButton state={state} act={act} />}
+        {walkie}
         <MusicToggle state={state} now={now} />
-        <button className="icon-btn" onClick={() => setTeam(true)} aria-label={s.play.team}>
+        <button className="icon-btn" data-act="team" onClick={() => setTeam(true)} aria-label={s.play.team}>
           👥
         </button>
       </header>
@@ -170,6 +215,23 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
         )}
       </div>
 
+      {/* Avisos a distancia: pegados bajo la cabecera, se ven aunque se haya bajado por la lista o la radio. */}
+      {remote && (
+        <div className="remote-banners">
+          <PresenceNotice state={state} act={act} now={now} />
+          <LookBanner c={c} state={state} act={act} now={now} onSee={() => setTab('board')} />
+          <InboxBanner
+            c={c}
+            state={state}
+            act={act}
+            onOpenTask={(t) => {
+              setRole(t.role);
+              setOpenTask(t.id);
+              setTab('tasks');
+            }}
+          />
+        </div>
+      )}
       <LiveBanner c={c} state={state} act={act} now={now} />
       <VoteBanner c={c} state={state} act={act} now={now} />
       <main className="page play-page">
@@ -186,16 +248,17 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
             }}
             onTab={setTab}
             paused={!!openTask}
+            act={remote ? act : undefined}
           />
         )}
-        {tab === 'tasks' && (role ? <TasksView c={c} state={state} role={role} onOpen={setOpenTask} target={guideTarget(step)} /> : <p className="notice">{s.play.noRoles}</p>)}
+        {tab === 'tasks' && (role ? <TasksView c={c} state={state} act={act} role={role} onOpen={setOpenTask} target={guideTarget(step)} /> : <p className="notice">{s.play.noRoles}</p>)}
         {tab === 'board' && c.tutorial && (
           <TutTip code={state.code} id="board">
             {s.tut.tipBoard}
           </TutTip>
         )}
-        {tab === 'board' && <BoardView c={c} state={state} act={act} />}
-        {tab === 'radio' && <RadioView c={c} state={state} s={s} />}
+        {tab === 'board' && <BoardView c={c} state={state} act={act} now={now} />}
+        {tab === 'radio' && (remote ? <TeamRadio c={c} state={state} act={act} logLine={(e) => radioLine(e, c, state, s)} /> : <RadioView c={c} state={state} s={s} />)}
         {tab === 'accuse' && c.tutorial && (
           <TutTip code={state.code} id="accuse">
             {s.tut.tipAccuse}
@@ -210,6 +273,11 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
             <span className="tab-ico">{t === 'tasks' ? '🗒️' : t === 'board' ? '📌' : t === 'radio' ? '📻' : '⚖️'}</span>
             <span>{s.play[t]}</span>
             {t === 'board' && unseenBoard > 0 && <i className="dot-badge">{unseenBoard}</i>}
+            {t === 'radio' && unread > 0 && (
+              <i className="dot-badge" data-unread={unread}>
+                {unread}
+              </i>
+            )}
             {t === 'tasks' && openMine.length > 0 && <i className="dot-badge calm">{openMine.length}</i>}
           </button>
         ))}
@@ -217,8 +285,9 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
 
       <TaskSheet task={task} c={c} state={state} act={act} now={now} onClose={() => setOpenTask(null)} />
       {briefing && <Briefing c={c} roles={myRoles} onClose={closeBriefing} />}
-      <TeamSheet open={team} onClose={() => setTeam(false)} state={state} act={act} />
+      <TeamSheet open={team} onClose={() => setTeam(false)} state={state} act={act} now={now} />
     </div>
+    </SheetExtra.Provider>
   );
 }
 
@@ -247,7 +316,7 @@ function Timer({ start, minutes, now }: { start: number; minutes: number; now: (
   return <div className={`timer ${over ? 'over' : ''}`}>⏱ {formatDuration(elapsed)}</div>;
 }
 
-function TasksView({ c, state, role, onOpen, target }: { c: Case; state: RoomState; role: RoleId; onOpen: (id: string) => void; target?: string | null }) {
+function TasksView({ c, state, act, role, onOpen, target }: { c: Case; state: RoomState; act: Act; role: RoleId; onOpen: (id: string) => void; target?: string | null }) {
   const { s, f } = useT();
   const tasks = c.tasks.filter((t) => t.role === role);
   const priv = privateCluesFor(c, state, [role]);
@@ -333,16 +402,18 @@ function TasksView({ c, state, role, onOpen, target }: { c: Case; state: RoomSta
           <p className="muted small">{s.play.noPrivate}</p>
         ) : (
           <>
-            <p className="muted small">{s.play.privateHint}</p>
+            <p className="muted small">{state.remote ? s.remote.privateHint : s.play.privateHint}</p>
             {priv.map(({ clue }) => (
-              <div key={clue.id} className="clue-card private">
+              <div key={clue.id} className="clue-card private" data-private={clue.id}>
                 <span className="clue-ico">🔒</span>
-                <span>{clue.text}</span>
+                <span className="clue-main">{clue.text}</span>
+                {state.remote && state.phase === 'playing' && <PassButton c={c} state={state} act={act} clueId={clue.id} />}
               </div>
             ))}
           </>
         )}
       </section>
+      {state.remote && <ReceivedClues c={c} state={state} act={act} />}
     </div>
   );
 }
@@ -416,8 +487,10 @@ function Briefing({ c, roles, onClose }: { c: Case; roles: RoleId[]; onClose: ()
   );
 }
 
-export function SuspectRow({ c, state, act, big }: { c: Case; state: RoomState; act?: Act; big?: boolean }) {
+export function SuspectRow({ c, state, act, big, now }: { c: Case; state: RoomState; act?: Act; big?: boolean; now?: () => number }) {
   const { s } = useT();
+  const look = useLook(state, now);
+  const lookable = !!act && !!state.remote && state.phase === 'playing';
   const cycle = (id: string) => {
     if (!act) return;
     const cur = state.marks[id];
@@ -433,21 +506,32 @@ export function SuspectRow({ c, state, act, big }: { c: Case; state: RoomState; 
       </div>
       {c.suspects.map((x) => {
         const m = state.marks[x.id];
-        return (
-          <button key={x.id} className="suspect" onClick={() => cycle(x.id)} disabled={!act}>
+        const card = (
+          <button key={x.id} className={`suspect ${look?.suspect === x.id ? 'looked' : ''}`} data-suspect={x.id} onClick={() => cycle(x.id)} disabled={!act}>
             <Mugshot person={x} label={x.name} size={big ? 110 : 76} marked={m} />
             <b>{x.name}</b>
             <span className="muted small">{x.role}</span>
             <span className={`mark mark-${m ?? 'none'}`}>{m === 'cleared' ? s.play.cleared : m === 'suspect' ? s.play.suspect : s.play.unmarked}</span>
           </button>
         );
+        // «Mirad esto» va al lado de la tarjeta (un botón no puede ir dentro de otro).
+        return lookable ? (
+          <div key={x.id} className="suspect-wrap">
+            {card}
+            <LookButton act={act!} suspectId={x.id} />
+          </div>
+        ) : (
+          card
+        );
       })}
     </div>
   );
 }
 
-export function ClueBoard({ c, state, big, act }: { c: Case; state: RoomState; big?: boolean; act?: Act }) {
+export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomState; big?: boolean; act?: Act; now?: () => number }) {
   const { s, f } = useT();
+  const look = useLook(state, now);
+  const lookable = !!act && !!state.remote && state.phase === 'playing';
   const clues = boardClues(c, state).slice().reverse();
   const player = (id: string) => state.players.find((p) => p.id === id);
   const [picking, setPicking] = useState<string | null>(null);
@@ -460,8 +544,14 @@ export function ClueBoard({ c, state, big, act }: { c: Case; state: RoomState; b
           const p = player(by);
           const pinned = pins[clue.id] ? c.suspects.find((x) => x.id === pins[clue.id]) : undefined;
           return (
-            <div key={clue.id} className="note" data-clue={clue.id} style={{ ['--rot' as any]: `${((i * 37) % 7) - 3}deg`, ['--pc' as any]: p ? PLAYER_COLORS[p.color] : '#999' }}>
+            <div
+              key={clue.id}
+              className={`note ${look?.clue === clue.id ? 'looked' : ''}`}
+              data-clue={clue.id}
+              style={{ ['--rot' as any]: `${((i * 37) % 7) - 3}deg`, ['--pc' as any]: p ? PLAYER_COLORS[p.color] : '#999' }}
+            >
               <i className="pin" />
+              {lookable && <LookButton act={act!} clueId={clue.id} />}
               <p>{clue.text}</p>
               <span className="note-by">
                 <RoleIcon role={task.role} /> {f(s.play.foundBy, { name: p?.name ?? '?', role: s.roles[task.role] })}
@@ -550,14 +640,14 @@ export function Timeline({ c, state, big }: { c: Case; state: RoomState; big?: b
   );
 }
 
-function BoardView({ c, state, act }: { c: Case; state: RoomState; act: Act }) {
+function BoardView({ c, state, act, now }: { c: Case; state: RoomState; act: Act; now: () => number }) {
   const { s } = useT();
   const [view, setView] = useDraft<'notes' | 'timeline'>('board', 'notes');
   const unlocked = timelineUnlocked(c, state);
   return (
     <div className="board-view">
       <h2 className="section">{s.play.suspects}</h2>
-      <SuspectRow c={c} state={state} act={act} />
+      <SuspectRow c={c} state={state} act={act} now={now} />
       <div className="seg board-seg">
         <button className={view === 'notes' ? 'active' : ''} onClick={() => setView('notes')}>
           🧷 {s.play.notesTab}
@@ -566,7 +656,7 @@ function BoardView({ c, state, act }: { c: Case; state: RoomState; act: Act }) {
           {unlocked ? '🕰️' : '🔒'} {s.play.timelineTab}
         </button>
       </div>
-      {view === 'notes' ? <ClueBoard c={c} state={state} act={act} /> : <Timeline c={c} state={state} />}
+      {view === 'notes' ? <ClueBoard c={c} state={state} act={act} now={now} /> : <Timeline c={c} state={state} />}
     </div>
   );
 }
@@ -599,6 +689,8 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
       return suspect ? fmt(s.radio.pin, { name, suspect }) : fmt(s.radio.unpin, { name });
     }
     case 'cast':
+      // A distancia, un interrogatorio se emite al equipo (no a la tele).
+      if (state.remote && task?.kind === 'interview') return fmt(s.remote.liveOn, { name, suspect: c.suspects.find((x) => x.id === task.suspectId)?.name ?? '' });
       return fmt(s.radio.cast, { name, task: task?.title ?? '' });
     case 'vote':
       return fmt(e.team ? s.radio.voteTeam : s.radio.vote, { name });
@@ -687,17 +779,21 @@ function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState;
   );
 }
 
-function TeamSheet({ open, onClose, state, act }: { open: boolean; onClose: () => void; state: RoomState; act: Act }) {
+function TeamSheet({ open, onClose, state, act, now }: { open: boolean; onClose: () => void; state: RoomState; act: Act; now: () => number }) {
   const { s, f } = useT();
   const { profile } = useLocal();
+  const t = now();
   const owner = useMemo(() => (r: RoleId) => state.players.find((p) => p.roles.includes(r)), [state.players]);
   return (
     <Sheet open={open} onClose={onClose} title={`👥 ${s.play.team}`}>
       <ul className="players">
         {state.players.map((p) => (
-          <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
+          <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }} data-player={p.id}>
             <span className="dot" />
             <b>{p.name}</b>
+            {state.remote && p.id !== profile.playerId && (
+              <span className={`rc-dot ${isOnline(p, t) ? 'on' : ''}`} title={isOnline(p, t) ? s.remote.online : s.remote.offline} aria-label={isOnline(p, t) ? s.remote.online : s.remote.offline} />
+            )}
             {p.id === profile.playerId && <em> ({s.lobby.you})</em>}
             <span className="muted small">· {f(s.play.tasksDone, { n: Object.values(state.solved).filter((x) => x.by === p.id).length })}</span>
             <span className="player-roles">
@@ -726,6 +822,29 @@ function TeamSheet({ open, onClose, state, act }: { open: boolean; onClose: () =
           );
         })}
       </div>
+      {/* Si alguien se va a su casa a mitad de partida, se pasa a «a distancia» y se sigue jugando. */}
+      {!isLocalCode(state.code) && (
+      <section className={`lobby-option remote-toggle ${state.remote ? 'on' : ''}`}>
+        <button
+          role="switch"
+          aria-checked={!!state.remote}
+          className="option-switch"
+          data-act="remote-toggle"
+          onClick={async () => {
+            const r = await act({ type: 'options', remote: !state.remote });
+            if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
+          }}
+        >
+          <span className="sw" aria-hidden>
+            <i />
+          </span>
+          <span className="option-text">
+            <b>🌍 {s.remote.switchOn}</b>
+            <span className="muted small">{s.remote.switchOnHint}</span>
+          </span>
+        </button>
+      </section>
+      )}
     </Sheet>
   );
 }

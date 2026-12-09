@@ -27,6 +27,7 @@ import { speak, stopSpeaking } from '../lib/voice';
 import { ArLens } from '../ar/ArLens';
 import { Loading } from '../ui/Kit';
 import { TutTip } from '../ui/Guide';
+import { LockHelp } from '../ui/Remote';
 const DioramaView = lazy(() => import('../ar/DioramaView'));
 const CardScanner = lazy(() => import('../ar/CardScanner'));
 import { cardTag, caseCards, cardsOfTask, type CaseCard } from '../game/cards';
@@ -83,11 +84,13 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
       <CastScope task={task} state={state} act={act} now={now}>
       {/* Si el modo de cálculo cambia en directo («Que la app haga las cuentas»), la prueba empieza de nuevo en ese modo. */}
       <div className={`task task-${task.kind}`} data-task={task.id} key={draftScope}>
-        {c.tutorial && !solved && s.tut.kinds[task.kind] && (
+        {/* A distancia, el consejo de los candados («te lo dirá en voz alta») lo da LockHelp, adaptado. */}
+        {c.tutorial && !solved && s.tut.kinds[task.kind] && !(state.remote && task.kind === 'code') && (
           <p className="tut-how" data-tip-kind={task.kind}>
             🎓 {s.tut.kinds[task.kind]}
           </p>
         )}
+        <LockHelp c={c} state={state} act={act} task={task} solved={solved} />
         {task.kind === 'read' && <DocView doc={task.doc} />}
         {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'diorama' && <DioramaTaskView task={task} solved={solved} onSubmit={solve} />}

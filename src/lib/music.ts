@@ -405,8 +405,12 @@ export function musicHost(state: RoomState, now: number) {
   return state.players.find((p) => now - p.seenAt < HOST_STALE_MS)?.id ?? state.players[0]?.id;
 }
 
-/** ¿Suena la música en este móvil? Con tele, nunca (suena allí); sin tele, solo en el del anfitrión. */
+/**
+ * ¿Suena la música en este móvil? Con tele, nunca (suena allí); sin tele, solo en el del anfitrión.
+ * A distancia cada uno está en su casa: suena en todos los móviles (y cada uno la calla con 🎷).
+ */
 export function musicHere(state: RoomState, playerId: string, now: number) {
+  if (state.remote) return state.players.some((p) => p.id === playerId);
   return !tvPresent(state, now) && musicHost(state, now) === playerId;
 }
 

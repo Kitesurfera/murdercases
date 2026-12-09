@@ -1073,7 +1073,69 @@ export interface RoomState {
   cast?: Cast;
   /** Votación secreta antes de acusar (Tele 3). */
   vote?: Vote;
+  /** Partida a distancia: cada jugador en su casa (se elige en la sala de espera). Las pistas 🔒 se pasan por la app. */
+  remote?: true;
+  /** A distancia: pistas 🔒 que se pasan los jugadores y peticiones de un dato. */
+  mail?: Mail[];
+  /** A distancia: la radio del equipo (mensajes escritos y de voz del walkie-talkie). */
+  chat?: ChatMsg[];
+  /** A distancia: «Mirad esto», lo que alguien señala ahora a todo el equipo. */
+  look?: Look;
+  /** A distancia: enlace a la videollamada del equipo (WhatsApp, FaceTime, Meet…). */
+  call?: string;
 }
+
+/**
+ * A distancia: una pista 🔒 que un jugador pasa a otro (o a todo el equipo), o una petición de un dato que hace
+ * falta para una tarea. Lo que en la misma habitación se dice en voz alta.
+ */
+export interface Mail {
+  id: string;
+  at: number;
+  from: string;
+  /** Un jugador, o '*' para todo el equipo. */
+  to: string;
+  kind: 'clue' | 'ask';
+  /** 'clue': la pista que se pasa. */
+  clue?: string;
+  /** 'ask': la tarea que necesita el dato. */
+  task?: string;
+  /** 'ask': cuándo llegó lo que se pedía. */
+  done?: number;
+}
+
+/** La radio del equipo a distancia: un mensaje escrito o de voz (el audio se guarda aparte, ver `clip`). */
+export interface ChatMsg {
+  id: string;
+  at: number;
+  by: string;
+  /** Un jugador (mensaje solo para él) o '*' (todo el equipo). */
+  to: string;
+  text?: string;
+  /** Mensaje de voz del walkie-talkie: su duración en milisegundos. El audio está en el almacén con este mismo id. */
+  voice?: number;
+}
+
+/** «Mirad esto»: una pista del tablón o un sospechoso que alguien señala a todo el equipo. */
+export interface Look {
+  by: string;
+  at: number;
+  clue?: string;
+  suspect?: string;
+}
+
+/** Límites de la partida a distancia. */
+export const MAIL_MAX = 120;
+export const CHAT_MAX = 150;
+export const CHAT_MAX_CHARS = 280;
+/** Un mensaje de voz dura como mucho 20 s (y al menos medio segundo). */
+export const VOICE_MAX_MS = 20_000;
+export const VOICE_MIN_MS = 400;
+/** Tamaño máximo del audio de un mensaje de voz, en base64 (ADPCM a 8 kHz: 4 KB por segundo). */
+export const VOICE_MAX_B64 = 120_000;
+/** «Mirad esto» se ve durante 25 s. */
+export const LOOK_MS = 25_000;
+export const CALL_MAX_CHARS = 300;
 
 /**
  * Votación antes de acusar: cada jugador vota quién cree que fue. En secreto (lo normal), hasta revelarla el
@@ -1124,7 +1186,8 @@ export type Action =
   | { type: 'rename'; name: string }
   | { type: 'role'; role: RoleId; take: boolean }
   | { type: 'autoAssign' }
-  | { type: 'options'; cards: boolean }
+  /** Opciones de la sala: tarjetas impresas (solo en la espera) y partida a distancia. */
+  | { type: 'options'; cards?: boolean; remote?: boolean }
   | { type: 'start' }
   | { type: 'ping' }
   | { type: 'solve'; taskId: string; answer?: string | string[] | Record<string, string> }
@@ -1144,7 +1207,22 @@ export type Action =
   /** Votación secreta: abrirla, votar (o cambiar el voto), revelarla ya o cerrarla. */
   | { type: 'vote'; op: 'open'; mode?: 'team' }
   | { type: 'vote'; op: 'reveal' | 'close' }
-  | { type: 'vote'; op: 'cast'; suspectId: string };
+  | { type: 'vote'; op: 'cast'; suspectId: string }
+  /** A distancia: pasar una pista 🔒 a un jugador o a todo el equipo ('*'). */
+  | { type: 'pass'; clueId: string; to: string }
+  /** A distancia: pedir el dato que le falta a una tarea mía, a un jugador o a todo el equipo ('*'). */
+  | { type: 'ask'; taskId: string; to: string }
+  /** A distancia: un mensaje escrito en la radio del equipo (a todos, o solo a un jugador). */
+  | { type: 'say'; text: string; to?: string }
+  /**
+   * A distancia: un mensaje de voz del walkie-talkie. El móvil manda el audio en `data` (base64); el servidor lo
+   * guarda aparte y deja en la radio solo su id (`clip`) y la duración.
+   */
+  | { type: 'voice'; ms: number; to?: string; data?: string; clip?: string }
+  /** A distancia: «Mirad esto» sobre una pista del tablón o un sospechoso (sin nada, se quita). */
+  | { type: 'look'; clueId?: string; suspectId?: string }
+  /** A distancia: el enlace de la videollamada del equipo (null lo quita). */
+  | { type: 'call'; url: string | null };
 
 export interface ActionRequest {
   code?: string;
