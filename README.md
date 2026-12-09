@@ -144,6 +144,20 @@ Las campañas son casos que se juegan en orden, con un villano que se repite. Ca
 - Al terminar un capítulo, la pantalla de resultado enseña la pista nueva y el botón **Siguiente capítulo**. **Logros** tiene una medalla por campaña.
 - Todas están en los seis idiomas.
 
+### El nivel se adapta al equipo
+
+Cada capítulo está escrito para un nivel, pero se juega al del equipo. Se puede cambiar en **Ajustes → Nivel de las campañas**: **Adaptativo** (por defecto) o **Como está escrito**. Vale para las salas que abre ese móvil.
+
+- **Al abrir la sala.** Cada móvil con cuenta manda el rango de su [Expediente](#expediente-del-detective); los invitados no cuentan. Con el rango medio, el capítulo baja un nivel (Cadete o Agente), se queda (Detective, Subinspector/a o Inspector/a), sube uno (Inspector/a jefe o Comisario/a) o sube dos (Comisario/a principal o Leyenda). En la sala de espera el nivel previsto **cambia en directo** según quién entra, y la línea de debajo del título lo explica: «Nivel del capítulo: Inspector · rango medio del equipo: Leyenda · escrito: Novato». Al empezar queda fijado y el parte lo dice.
+- **Qué cambia con el nivel.** Cálculos: las técnicas forenses pasan a cálculo a mano en Inspector y Leyenda, y la app hace las cuentas en Novato y Detective. Opciones señuelo: por debajo del nivel escrito se quitan respuestas falsas en preguntas, cámaras y huellas. Ayudas: por debajo, la primera pista de cada tarea es gratis; por encima cuestan la mitad más y no hay último nivel con la solución. Tiempo y experiencia: el tiempo objetivo se escala (un 15 % por nivel) y la experiencia, los puntos y la chapa son los del nivel jugado. La tarjeta de la campaña y la ficha del capítulo enseñan el nivel que te tocaría a ti (⇅).
+- **Durante la partida** (como mucho un ajuste por partida, con aviso en los móviles, la radio y la tele):
+  - *Os atascáis* (tres errores y más errores que tareas resueltas, o el 60 % del tiempo con menos del 40 % hecho): las técnicas que aún están bloqueadas pasan a que la app haga las cuentas, las preguntas bloqueadas pierden respuestas falsas y la primera pista de cada tarea pasa a ser gratis.
+  - *Vais sobrados* (sin errores ni pistas, al menos un tercio hecho en menos de la mitad del tiempo que os tocaría): **modo experto**, las técnicas bloqueadas pasan a cálculo a mano y las pistas cuestan la mitad más.
+  - En una técnica abierta con cálculo a mano, tras dos errores o una pista aparece **🧮 Que la app haga las cuentas**: la prueba vuelve a empezar en automático sin cerrar la ficha. Cuesta como una pista y cuenta como ayuda.
+  - Nunca cambia una tarea que alguien tenga abierta ni la respuesta buena; el servidor comprueba las respuestas contra el caso tal y como se juega.
+
+Por dentro (`src/game/adapt.ts`): el nivel se guarda en la referencia del caso (`CaseRef.lvl`), así que todos los móviles, la tele, el servidor y la puntuación construyen el mismo caso; con el nivel escrito el caso es idéntico al original. Los ajustes en directo van en `RoomState.live` (modo de cálculo y señuelos por tarea, el ajuste del equipo y las veces que la app hizo las cuentas).
+
 ### «La firma del Relojero»
 
 En cada escena del crimen aparece un engranaje de latón numerado: alguien vende asesinatos cronometrados al minuto y los firma.
@@ -656,6 +670,12 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:composite` arma el retrato robot en tres casos generados v8 con testigo: Detective (automático), Leyenda (a mano) e Inspector en inglés (a mano) (véase [Retrato robot](#retrato-robot-interrogador)).
 
+`npm run e2e:levels` prueba el nivel adaptado con una cuenta de rango Leyenda: la tarjeta de la campaña y la ficha del capítulo con el nivel que le toca, la sala de espera cambiando en directo cuando entra una Cadete, el nivel fijado al empezar en el parte y «Como está escrito» en Ajustes.
+
+`npm run e2e:live` prueba el ajuste en directo: «Que la app haga las cuentas» en la hora de la muerte de «Relojero 5» (tras dos errores, pasa a automático y se resuelve así) y un equipo atascado en «Relojero 4» (aviso en el móvil y en la tele; la balística bloqueada pasa a automático).
+
+`npm run e2e:adapted` resuelve en el navegador cada técnica con cálculo de los capítulos en sus dos modos: como está escrita y en el otro modo por el camino de una partida de verdad (Cadetes que bajan el capítulo, Leyendas que lo suben o un equipo atascado en los capítulos de Leyenda).
+
 `npm run e2e:dossier` prueba el expediente: dos partidas de verdad (una resuelta y otra perdida) entran en el expediente con su experiencia y su rango, el retrato elegido sobrevive a una recarga, la hoja enseña récords, especialidades, roles y el caso pendiente, la ficha para compartir mide 1080 × 1350 y «Reintentar» abre el caso perdido.
 
 `npm run e2e:tutorial` juega el tutorial con dos móviles y una tele siguiendo la tarjeta: la tarea señalada y el cambio de rol al abrirla, decir en voz alta el precinto y la fecha de nacimiento (con el nombre de quien los necesita), pedir el código, esperar lo bloqueado, al tablón y a acusar; que la tarjeta vuelva a la vista al cambiar el paso, que los consejos salgan una vez y no vuelvan al recargar, los consejos de la tele (y que quepan en la cinta), sin desbordes a 320 px, y que un caso normal no lleve guía. Con `SHOTS=1` guarda capturas en `e2e/shots/`.
@@ -713,6 +733,7 @@ src/game/engine.ts       Estado de tareas, pistas, ayudas, cronología, validaci
 src/game/score.ts        Puntuación por rol y distinciones
 src/game/cases/          Casos escritos a mano (tutorial, fases 5 y 6, campañas: relojero, europa y barcelona 1…5, belenista1…4, cupido1…3)
 src/game/campaign.ts     Campañas y temporadas: capítulos abiertos, siguiente capítulo, cuenta atrás y medallas
+src/game/adapt.ts        Campañas adaptativas: nivel del equipo, cálculos, señuelos, ayudas, tiempo y ajuste en directo
 src/lib/today.ts         La fecha de hoy (en desarrollo se puede fingir otra)
   i18n/<idioma>/         Diccionarios de traducción de cada caso
 src/game/i18n.ts         Traducción de casos: huellas de texto y localizeCase
@@ -870,3 +891,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 28 | Retrato robot: el testigo describe cuatro rasgos y el interrogador arma el montaje con la cara del culpable, único que encaja (generador v8) | ✅ |
 | 29 | Reparto variado: la versión 8 del generador se estrena y `techSet` reparte las seis técnicas nuevas (como mucho dos por caso) para variar el juego sin amontonar minijuegos | ✅ |
 | 30 | Reparto variado en los casos escritos: cinco de las técnicas nuevas, una por caso y en los seis idiomas — huella en «Viento de levante», zumbido de la red en «Las campanadas», antenas en «Código Medianoche», toxicología en «Los Amantes» y retrato robot en «Fin de fiesta». Los insectos se quedan en los generados (no encajan en intrigas cerradas de una noche) | ✅ |
+| 31 | Campañas adaptativas: el capítulo se juega al nivel del equipo (rango medio del Expediente) y se ajusta en directo si el equipo se atasca o va sobrado; «Que la app haga las cuentas»; interruptor en Ajustes | ✅ |
