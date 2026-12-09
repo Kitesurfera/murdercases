@@ -63,7 +63,7 @@ export function AntennaMap({ task, solved, onSubmit }: { task: AntennaTask; solv
       <Steps labels={T.steps} step={step} unlocked={unlocked} onGo={setStep} />
 
       <div className="tech-view">
-        <CellMap d={d} scene={scene} rings={rings} wedges={wedges} zone={zone} pins={showPins ? task.options : []} label={T.map} />
+        <CellMap d={d} scene={scene} serving={serving.id} rings={rings} wedges={wedges} zone={zone} pins={showPins ? task.options : []} label={T.map} />
       </div>
 
       {step === 0 && (
@@ -155,6 +155,7 @@ const dirOf = (deg: number) => ({ x: Math.sin(rad(deg)), y: -Math.cos(rad(deg)) 
 function CellMap({
   d,
   scene,
+  serving,
   rings,
   wedges,
   zone,
@@ -163,6 +164,7 @@ function CellMap({
 }: {
   d: AntennaSpec;
   scene: { x: number; y: number };
+  serving: string;
   rings: Set<string>;
   wedges: string[];
   zone: boolean;
@@ -170,8 +172,18 @@ function CellMap({
   label: string;
 }) {
   const L = 150;
+  const srv = d.towers.find((t) => t.id === serving) ?? d.towers[0];
   return (
     <svg className="ant-map" viewBox="0 0 100 100" role="img" aria-label={label}>
+      <defs>
+        {d.towers.map((t) => (
+          <radialGradient key={`g${t.id}`} id={`ant-cov-${t.id}`} gradientUnits="userSpaceOnUse" cx={t.x} cy={t.y} r={78}>
+            <stop offset="0%" stopColor="var(--tape)" stopOpacity="0.4" />
+            <stop offset="42%" stopColor="var(--tape)" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="var(--tape)" stopOpacity="0" />
+          </radialGradient>
+        ))}
+      </defs>
       <rect x={0} y={0} width={100} height={100} className="ant-bg" />
       {Array.from({ length: 4 }, (_, i) => (i + 1) * 20).map((g) => (
         <g key={g} className="ant-grid">
@@ -179,13 +191,19 @@ function CellMap({
           <line x1={0} y1={g} x2={100} y2={g} />
         </g>
       ))}
-      {/* Gajos de los sectores */}
+      {/* Graticula de alcance alrededor de la antena servidora (escala del visor) */}
+      <g className="ant-scale" aria-hidden="true">
+        {[16, 32, 48, 64].map((r) => (
+          <circle key={r} cx={srv.x} cy={srv.y} r={r} />
+        ))}
+      </g>
+      {/* Gajos de los sectores (lóbulo de señal que se desvanece con la distancia) */}
       {d.towers.filter((t) => wedges.includes(t.id)).map((t) => {
         const a = t.sector * 45;
         const e1 = dirOf(a - 22.5);
         const e2 = dirOf(a + 22.5);
         return (
-          <path key={`w${t.id}`} className="ant-wedge" d={`M ${t.x} ${t.y} L ${t.x + L * e1.x} ${t.y + L * e1.y} L ${t.x + L * e2.x} ${t.y + L * e2.y} Z`} />
+          <path key={`w${t.id}`} className="ant-wedge" fill={`url(#ant-cov-${t.id})`} d={`M ${t.x} ${t.y} L ${t.x + L * e1.x} ${t.y + L * e1.y} L ${t.x + L * e2.x} ${t.y + L * e2.y} Z`} />
         );
       })}
       {/* Anillos de distancia */}

@@ -384,7 +384,15 @@ function WallFace({
   return (
     <figure className="gun-wall-fig">
       <svg className="gun-wall" viewBox={`${X0} ${-H - 0.04} ${2 * inner + 0.34} ${H + 0.1}`} role="group" aria-label={labels.wall} data-wall={wall}>
+        <defs>
+          {/* Yeso: moteado y grano finos (unidades del muro en metros) */}
+          <filter id={`plaster-${wall}`} x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="9" numOctaves="4" seed={7} result="n" />
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.3 0 0 0 -0.09" />
+          </filter>
+        </defs>
         <rect x={-inner} y={-H} width={2 * inner} height={H} fill={color} />
+        <rect x={-inner} y={-H} width={2 * inner} height={H} filter={`url(#plaster-${wall})`} pointerEvents="none" />
         <rect x={-inner} y={-H} width={2 * inner} height={H} className="wall-shade" />
         {[0.5, 1, 1.5, 2].map((y) => (
           <g key={y} className="wall-scale">
@@ -421,6 +429,13 @@ function WallFace({
             // Sin perspectiva, una varilla casi perpendicular a la pared se vería como un punto: se le da un poco.
             const px = dx + R * 0.18 * Math.sin(h.horiz * DEG);
             const py = dy + R * 0.18 * Math.sin(h.horiz * DEG);
+            // Grietas radiales del impacto, deterministas por orificio (el yeso se astilla al entrar la bala).
+            const cseed = Math.abs(Math.round(h.u * 97) + h.n * 13);
+            const cracks = Array.from({ length: 7 }, (_, i) => {
+              const a = (i / 7) * Math.PI * 2 + (((cseed * (i + 1)) % 20) / 20) * 0.7;
+              const len = 0.1 + (((cseed * (i + 3)) % 10) / 10) * 0.13;
+              return { x2: x + Math.cos(a) * len, y2: y + Math.sin(a) * len };
+            });
             return (
               <g
                 key={h.n}
@@ -434,6 +449,12 @@ function WallFace({
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onHole(h.n)}
               >
                 <circle cx={x} cy={y} r={0.23} className="hit" />
+                <g className="crack" aria-hidden="true">
+                  {cracks.map((c, i) => (
+                    <line key={i} x1={x} y1={y} x2={c.x2} y2={c.y2} />
+                  ))}
+                </g>
+                <circle cx={x} cy={y} r={0.07} className="pit" />
                 <circle cx={x} cy={y} r={0.045} className="halo" />
                 <circle cx={x} cy={y} r={0.022} className="bore" />
                 {on && (

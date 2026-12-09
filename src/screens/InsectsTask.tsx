@@ -387,9 +387,18 @@ function Fly({ species, label }: { species: FlySpecies; label: string }) {
           )),
         )}
       </g>
-      {/* Alas */}
-      <ellipse cx={82} cy={88} rx={18} ry={52} transform="rotate(32 82 88)" className="ins-wing" />
-      <ellipse cx={138} cy={88} rx={18} ry={52} transform="rotate(-32 138 88)" className="ins-wing" />
+      {/* Alas con venación longitudinal */}
+      {[{ cx: 82, cy: 88, rot: 32 }, { cx: 138, cy: 88, rot: -32 }].map((w, wi) => (
+        <g key={wi} transform={`rotate(${w.rot} ${w.cx} ${w.cy})`}>
+          <ellipse cx={w.cx} cy={w.cy} rx={18} ry={52} className="ins-wing" />
+          <g className="ins-vein" aria-hidden="true">
+            {[-9, -4, 1, 6, 11].map((dx, i) => (
+              <path key={i} d={`M${w.cx + dx * 0.5},${w.cy - 46} Q${w.cx + dx * 1.4},${w.cy - 4} ${w.cx + dx},${w.cy + 46}`} fill="none" />
+            ))}
+            <path d={`M${w.cx - 10},${w.cy - 6} Q${w.cx},${w.cy - 2} ${w.cx + 12},${w.cy + 4}`} fill="none" />
+          </g>
+        </g>
+      ))}
       {/* Abdomen */}
       <ellipse cx={110} cy={112} rx={24} ry={30} fill={`url(#${id}-g)`} className="ins-body" />
       {look.bands && [100, 113, 126].map((y) => <path key={y} d={`M${88},${y} Q110,${y + 7} ${132},${y}`} className="ins-band" />)}
@@ -405,6 +414,13 @@ function Fly({ species, label }: { species: FlySpecies; label: string }) {
       <ellipse cx={100} cy={42} rx={8} ry={9} className="ins-eye" />
       <ellipse cx={120} cy={42} rx={8} ry={9} className="ins-eye" />
       {!look.metallic && <ellipse cx={110} cy={139} rx={7} ry={4} className="ins-tip" />}
+      {/* Brillo quitinoso */}
+      <g className="ins-sheen" aria-hidden="true">
+        <ellipse cx={101} cy={64} rx={5} ry={7} transform="rotate(-20 101 64)" />
+        <ellipse cx={101} cy={103} rx={6} ry={12} transform="rotate(-18 101 103)" />
+        <circle cx={97} cy={39} r={2.4} className="ins-eye-spec" />
+        <circle cx={117} cy={39} r={2.4} className="ins-eye-spec" />
+      </g>
     </svg>
   );
 }

@@ -5562,6 +5562,18 @@ body.with-notes-fab::after {
   stroke: #6d6656;
   stroke-width: 1;
 }
+.ins-fly .ins-vein path {
+  stroke: #6d665780;
+  stroke-width: 0.5;
+}
+.ins-fly .ins-sheen ellipse {
+  fill: #ffffff;
+  opacity: 0.22;
+}
+.ins-fly .ins-sheen .ins-eye-spec {
+  fill: #ffffff;
+  opacity: 0.6;
+}
 .ins-fly .ins-body {
   stroke: #1d1a1499;
   stroke-width: 1;
@@ -5999,9 +6011,14 @@ body.with-notes-fab::after {
   stroke-opacity: 0.12;
   stroke-width: 0.4;
 }
+.ant-scale circle {
+  fill: none;
+  stroke: var(--paper-ink);
+  stroke-opacity: 0.1;
+  stroke-width: 0.3;
+  stroke-dasharray: 0.6 1.6;
+}
 .ant-wedge {
-  fill: var(--tape);
-  fill-opacity: 0.16;
   stroke: var(--tape);
   stroke-opacity: 0.5;
   stroke-width: 0.4;
@@ -6303,6 +6320,15 @@ body.with-notes-fab::after {
   fill: #3a74ff1f;
   stroke: var(--blue);
   stroke-width: 0.012;
+}
+.gun-hole .crack line {
+  stroke: color-mix(in srgb, #000 50%, transparent);
+  stroke-width: 0.007;
+  stroke-linecap: round;
+}
+.gun-hole .pit {
+  fill: #0c0a08;
+  opacity: 0.85;
 }
 .gun-hole .halo {
   fill: #3a2a1a99;
