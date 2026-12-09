@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 22 terminadas**, con la tele como tablón (T1–T3), cinco campañas, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, música y efectos grabados con instrumentos de verdad, y el expediente de cada detective. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 31 terminadas**, con la tele como tablón (T1–T3), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, música y efectos grabados con instrumentos de verdad, el expediente de cada detective y una pasada de realismo visual por todas las tareas. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -562,6 +562,14 @@ npm run e2e:written
 
 Esta prueba resuelve las tareas nuevas de los seis casos en la interfaz, con los mismos solucionadores que los casos generados. Las tareas previas se resuelven por la API. «Última parada» se juega en inglés y «Viento de levante», en alemán, para ver que los textos traducidos llegan a la tarea y a sus pistas.
 
+### Realismo visual
+
+Las pantallas de las tareas imitan el instrumento o el papel de verdad: la carcasa de los aparatos, el papel milimetrado del cromatógrafo y del zumbido de la red, la pared de yeso con los orificios, la huella latente levantada con polvo y cinta, las fichas decadactilares entintadas, la cámara de seguridad con su ruido y su viñeta, la mesa de autopsias de acero, la tira del polígrafo en los interrogatorios, el papel con grano de los documentos, la tinta de bolígrafo y la de la cinta de la máquina de escribir, la pantalla del móvil con grasa y rayas, el visor forense de la base de datos, las fotos del móvil con grano y la regla de cartulina del cifrado.
+
+Es solo presentación: los casos, las pistas y las respuestas no cambian. La regla es que el realismo nunca esconde ni se inventa una pista. La regla de alturas de la cámara y los defectos de la máquina de escribir siguen nítidos, y la piel del cadáver lleva una textura neutra para que no se confunda con un hematoma.
+
+Para comparar antes y después, `node e2e/shots-tasks.mjs` hace capturas de cada tipo de tarea (`SET`, `LABEL`, `OUT`, `MAXSEED`; con `LIT=1`, la escena se ve con la luz UV y las pruebas encontradas) y `SHOTS=fig` en las pruebas e2e guarda solo la figura clave de cada paso.
+
 ## Tarjetas impresas
 
 Es opcional: al abrir la sala, cualquiera puede activar **«Partida con tarjetas impresas»**. Entonces las pruebas de la escena no se buscan en la pantalla, sino en papel:
@@ -892,3 +900,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 29 | Reparto variado: la versión 8 del generador se estrena y `techSet` reparte las seis técnicas nuevas (como mucho dos por caso) para variar el juego sin amontonar minijuegos | ✅ |
 | 30 | Reparto variado en los casos escritos: cinco de las técnicas nuevas, una por caso y en los seis idiomas — huella en «Viento de levante», zumbido de la red en «Las campanadas», antenas en «Código Medianoche», toxicología en «Los Amantes» y retrato robot en «Fin de fiesta». Los insectos se quedan en los generados (no encajan en intrigas cerradas de una noche) | ✅ |
 | 31 | Campañas adaptativas: el capítulo se juega al nivel del equipo (rango medio del Expediente) y se ajusta en directo si el equipo se atasca o va sobrado; «Que la app haga las cuentas»; interruptor en Ajustes | ✅ |
+| — | Realismo visual en todas las tareas: instrumentos (A), escena y pruebas físicas (B), documentos e informática forense (C). Solo presentación | ✅ |
