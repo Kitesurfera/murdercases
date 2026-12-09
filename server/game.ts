@@ -1,5 +1,6 @@
 // Lógica pura de una sala: recibe el estado y una acción, devuelve el nuevo estado.
 import { buildCase } from '../src/game/catalog.js';
+import { CHAPTER_IDS } from '../src/game/campaign.js';
 import {
   accusationsLeft,
   autoAssign,
@@ -60,6 +61,11 @@ export function validCaseRef(ref: unknown): CaseRef {
     return clean;
   }
   if (!buildCase({ id: r.id }, 'es')) fail('unknown-case');
+  // Nivel adaptado: solo en capítulos de campaña (ver adapt.ts).
+  if (r.lvl !== undefined) {
+    if (![1, 2, 3, 4].includes(r.lvl) || !CHAPTER_IDS.has(r.id)) fail('unknown-case');
+    return { id: r.id, lvl: r.lvl };
+  }
   return { id: r.id };
 }
 
@@ -207,11 +213,12 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
     }
     case 'hint': {
       if (s.phase !== 'playing') fail('wrong-phase');
-      const task = findTask(caseData(), action.taskId) ?? fail('bad-request');
+      const c = caseData();
+      const task = findTask(c, action.taskId) ?? fail('bad-request');
       if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
       if (s.solved[task.id]) fail('wrong-phase');
       // Un nivel más de ayuda (las escritas y, al final, la solución).
-      if (hintLevel(s, task.id) >= hintSteps(task)) fail('no-more-hints');
+      if (hintLevel(s, task.id) >= hintSteps(task, c.adapt)) fail('no-more-hints');
       s.hints.push(task.id);
       pushLog(s, { at: now, kind: 'hint', by: playerId, task: task.id });
       break;

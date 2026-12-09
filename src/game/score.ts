@@ -37,11 +37,23 @@ export const HINT_COST = 30;
 export const SOLUTION_COST = 80;
 const MULTIPLIER = { 1: 1, 2: 1.25, 3: 1.5, 4: 2 } as const;
 
-/** Coste de los niveles de ayuda pedidos en una tarea. */
-export function hintCost(task: Task, levels: number): number {
+/**
+ * Precio del nivel de ayuda `l` (1 = la primera) de una tarea. En un capítulo adaptado por debajo de su nivel
+ * escrito la primera ayuda escrita es gratis; por encima, todas cuestan la mitad más (ver adapt.ts).
+ */
+export function hintPrice(task: Task, l: number, adapt?: Case['adapt']): number {
   const written = task.hints?.length ?? 0;
+  const base = l > written ? SOLUTION_COST : HINT_COST;
+  const delta = adapt ? adapt.level - adapt.written : 0;
+  if (delta < 0 && l === 1 && written > 0) return 0;
+  if (delta > 0) return Math.round(base * 1.5);
+  return base;
+}
+
+/** Coste de los niveles de ayuda pedidos en una tarea. */
+export function hintCost(task: Task, levels: number, adapt?: Case['adapt']): number {
   let cost = 0;
-  for (let l = 1; l <= levels; l++) cost += l > written ? SOLUTION_COST : HINT_COST;
+  for (let l = 1; l <= levels; l++) cost += hintPrice(task, l, adapt);
   return cost;
 }
 
@@ -65,7 +77,7 @@ export function computeScore(
       const errs = room.errs?.[t.id] ?? 0;
       mistakes += errs;
       hints += levels;
-      points -= errs * MISTAKE_COST + hintCost(t, levels);
+      points -= errs * MISTAKE_COST + hintCost(t, levels, c.adapt);
       const s = room.solved[t.id];
       if (s) {
         done++;

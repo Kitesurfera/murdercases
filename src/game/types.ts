@@ -915,6 +915,8 @@ export interface GenParams {
 export interface CaseRef {
   id: string;
   gen?: GenParams;
+  /** Capítulo de campaña adaptado al equipo: nivel al que se juega (se fija al empezar; ver adapt.ts). */
+  lvl?: Difficulty;
 }
 
 export interface Case {
@@ -933,6 +935,8 @@ export interface Case {
   ambience?: Ambience;
   /** Capítulo de una campaña: se desbloquea al resolver el anterior y añade una pista al expediente del villano. */
   campaign?: { id: string; chapter: number; dossier: string };
+  /** Capítulo jugado a otro nivel que el escrito (campañas adaptativas): `difficulty` ya es `level`. */
+  adapt?: { written: Difficulty; level: Difficulty };
   intro: string[];
   roleBriefs: Record<RoleId, string>;
   victim: Person;

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
-import { HINT_COST, SOLUTION_COST } from '../game/score';
+import { hintPrice } from '../game/score';
 import type { Case, ChoiceTask, CodeTask, ConfrontTask, DioramaTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
 import { DraftScope, useDraft } from '../lib/draft';
 import { useT } from '../i18n';
@@ -39,7 +39,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
   const status = taskStatus(c, state, task);
   const solved = status === 'solved';
   const level = hintLevel(state, task.id);
-  const steps = hintSteps(task);
+  const steps = hintSteps(task, c.adapt);
   const written = task.hints ?? [];
   const showSolution = level > written.length;
   // Sin hook: este componente tiene un return anticipado más arriba. caseCards guarda el resultado por caso.
@@ -60,8 +60,9 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
   };
   const askHint = async () => {
     const isSolution = level + 1 > written.length;
-    const pts = isSolution ? SOLUTION_COST : HINT_COST;
-    if (!(await askConfirm(f(isSolution ? s.play.solutionConfirm : s.play.hintCostConfirm, { pts })))) return;
+    const pts = hintPrice(task, level + 1, c.adapt);
+    // Gratis (capítulo adaptado por debajo de su nivel): sin confirmación.
+    if (pts > 0 && !(await askConfirm(f(isSolution ? s.play.solutionConfirm : s.play.hintCostConfirm, { pts })))) return;
     const r = await act({ type: 'hint', taskId: task.id });
     if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
   };

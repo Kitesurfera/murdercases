@@ -1,5 +1,6 @@
 import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
 import { CHAPTER_IDS } from './campaign.js';
+import { adaptCase } from './adapt.js';
 import { ascensor7 } from './cases/ascensor7.js';
 import { carnaval } from './cases/carnaval.js';
 import { chefCocina } from './cases/chefCocina.js';
@@ -131,12 +132,16 @@ export function caseHasLang(id: string, lang: Lang): boolean {
 }
 
 export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
-  const key = `${ref.id}|${ref.gen ? JSON.stringify(ref.gen) : ''}|${lang}`;
+  const key = `${ref.id}|${ref.gen ? JSON.stringify(ref.gen) : ''}|${lang}|${ref.lvl ?? ''}`;
   const hit = cache.get(key);
   if (hit) return hit;
   let c: Case | undefined;
   if (ref.gen) c = generateCase(ref.gen, lang);
-  else if (BUILTIN[ref.id]) c = builtin(ref.id, lang);
+  else if (BUILTIN[ref.id]) {
+    c = builtin(ref.id, lang);
+    // Capítulo adaptado al nivel del equipo (campañas adaptativas).
+    if (ref.lvl) c = adaptCase(c, ref.lvl);
+  }
   if (c) {
     if (cache.size > 64) cache.clear();
     cache.set(key, c);

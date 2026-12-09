@@ -177,9 +177,15 @@ export function plainLetters(text: string): string {
 // ---------- Ayudas progresivas ----------
 
 /** Niveles de ayuda de una tarea: las pistas escritas y, al final, la solución. */
-export function hintSteps(task: Task): number {
+/**
+ * Niveles de ayuda de una tarea: las escritas y, al final, la solución. En un capítulo adaptado por encima de su
+ * nivel escrito no hay nivel de solución (salvo que la tarea no tenga ayudas escritas).
+ */
+export function hintSteps(task: Task, adapt?: Case['adapt']): number {
   if (task.kind === 'read') return 0;
-  return (task.hints?.length ?? 0) + 1;
+  const written = task.hints?.length ?? 0;
+  if (adapt && adapt.level > adapt.written) return Math.max(1, written);
+  return written + 1;
 }
 
 export function hintLevel(room: Pick<RoomState, 'hints'>, taskId: string): number {

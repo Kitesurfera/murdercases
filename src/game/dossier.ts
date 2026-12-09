@@ -355,7 +355,7 @@ export function sanitizeRecord(x: unknown): PlayRecord | null {
   const gen = isObj(ref.gen) ? ref.gen : undefined;
   const caseRef: CaseRef = gen
     ? { id: ref.id as string, gen: { seed: num(gen.seed, 0, 2 ** 32), difficulty: num(gen.difficulty, 1, 4) as Difficulty, minutes: num(gen.minutes, 5, 200), v: num(gen.v, 1, 99) } }
-    : { id: ref.id as string };
+    : { id: ref.id as string, ...([1, 2, 3, 4].includes(ref.lvl as number) ? { lvl: ref.lvl as Difficulty } : {}) };
   return {
     room: x.room,
     caseRef,
