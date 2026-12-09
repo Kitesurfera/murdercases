@@ -4,7 +4,7 @@
 //  3. Planta: tender los hilos hacia atrás y fijar la zona de convergencia.
 //  4. Alzado: método de las tangentes (altura = distancia × tan α) → zona de origen → postura.
 //  5. Pared: rastros proyectados por el arma → golpes mínimos.
-import { Suspense, lazy, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactElement } from 'react';
+import { Suspense, lazy, useId, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactElement } from 'react';
 import { bloodLayout, convergence, impactAngle, TOL, type BloodLayout, type Stain } from '../game/blood';
 import type { BloodTask, Posture } from '../game/types';
 import { useT } from '../i18n';
@@ -541,6 +541,7 @@ function MeasureStep({
   const st = lay.stains.find((x) => x.n === cur)!;
   const { W, H, cx, cy } = photoGeom(st);
   const shape = useMemo(() => stainShape(st, cx, cy), [st, cx, cy]);
+  const fid = `bp${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
   const init = (m: 'l' | 'w') => (m === 'l' ? [r1(cx - st.l / 2 - 1.6), r1(cx + st.l / 2 + st.tail * 0.7 + 1)] : [r1(cy - st.w / 2 - 1.3), r1(cy + st.w / 2 + 1.3)]);
   const [jaws, setJaws] = useState<number[]>(() => init(mode));
   const [sel, setSel] = useState(0);
@@ -673,32 +674,56 @@ function MeasureStep({
         aria-label={f(B.stain, { n: cur })}
       >
         <defs>
-          <radialGradient id={`sg${cur}`} cx="45%" cy="50%" r="60%">
-            <stop offset="0%" stopColor="#8e1520" />
-            <stop offset="70%" stopColor="#6c0c14" />
-            <stop offset="100%" stopColor="#40060b" />
+          {/* Sangre seca: centro algo más claro y brillante, y un anillo de secado oscuro en el borde. */}
+          <radialGradient id={`${fid}-sg`} cx="42%" cy="46%" r="62%">
+            <stop offset="0%" stopColor="#8c1621" />
+            <stop offset="55%" stopColor="#690c15" />
+            <stop offset="86%" stopColor="#4a070d" />
+            <stop offset="100%" stopColor="#2c0307" />
           </radialGradient>
-          <pattern id="grain" width="3" height="3" patternUnits="userSpaceOnUse">
-            <rect width="3" height="3" fill={floor} opacity="0.08" />
-            <circle cx="0.7" cy="1.1" r="0.18" fill="#000" opacity="0.06" />
-            <circle cx="2.2" cy="2.4" r="0.12" fill="#fff" opacity="0.2" />
-          </pattern>
+          <radialGradient id={`${fid}-gloss`}>
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+          </radialGradient>
+          <clipPath id={`${fid}-clip`}>
+            <path d={shape.body} />
+            <path d={shape.tail} />
+          </clipPath>
+          {/* Superficie: grano fino y poros (unidades en mm) */}
+          <filter id={`${fid}-surf`} x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="3" seed={st.seed % 97} result="n" />
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0 0.14  0.42 0 0 0 -0.14" />
+          </filter>
+          {/* Luz rasante del flash de mano: más clara arriba a la izquierda, viñeta en las esquinas */}
+          <radialGradient id={`${fid}-lit`} cx="28%" cy="22%" r="95%">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.22" />
+            <stop offset="45%" stopColor="#fff" stopOpacity="0" />
+            <stop offset="100%" stopColor="#3a2a18" stopOpacity="0.3" />
+          </radialGradient>
         </defs>
         <rect width={W} height={H} fill="#e3dccd" />
-        <rect width={W} height={H} fill="url(#grain)" />
-        <g className="stain" fill={`url(#sg${cur})`} stroke="#3a050a" strokeWidth={0.08}>
+        <rect width={W} height={H} fill={floor} opacity={0.08} />
+        <rect width={W} height={H} filter={`url(#${fid}-surf)`} pointerEvents="none" />
+        <g className="stain" fill={`url(#${fid}-sg)`} stroke="#2c0307" strokeWidth={0.08}>
           <path d={shape.tail} />
           <path d={shape.body} />
           {shape.sats.map((p, i) => (
             <circle key={i} cx={p.x} cy={p.y} r={p.r} />
           ))}
         </g>
+        <g clipPath={`url(#${fid}-clip)`} pointerEvents="none">
+          <path d={shape.body} fill="none" stroke="#1e0204" strokeWidth={0.55} opacity={0.55} />
+          <ellipse cx={cx - st.l * 0.1} cy={cy - st.w * 0.14} rx={st.l * 0.26} ry={st.w * 0.16} fill={`url(#${fid}-gloss)`} />
+        </g>
+        <rect width={W} height={H} fill={`url(#${fid}-lit)`} pointerEvents="none" />
         <text x={W - 0.8} y={1.9} className="evid-tag">
           #{cur}
         </text>
         <g className="ruler">
           <rect x={0.6} y={H - 2.8} width={W - 1.2} height={2.4} rx={0.2} />
           <rect x={0.6} y={0.6} width={X0 - 0.6} height={H - 3.4} rx={0.2} />
+          {/* Brazo vertical de la regla en L: bloques blancos y negros de 5 mm, como las escalas fotográficas */}
+          {Array.from({ length: Math.floor((H - 3.4) / 5) }, (_, i) => (i % 2 === 0 ? <rect key={`b${i}`} className="blk" x={0.75} y={H - 2.8 - (i + 1) * 5} width={X0 - 0.9} height={5} /> : null))}
           <g className="ruler-ticks">{ticks}</g>
           <text x={W - 1} y={H - 0.75} className="ruler-num unit">
             mm
@@ -783,6 +808,7 @@ function PlanView({
   const feet = L.feet;
   const ang = Math.atan2(feet.z - head.z, feet.x - head.x);
   const len = Math.hypot(feet.x - head.x, feet.z - head.z);
+  const fid = `pv${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
   return (
     <>
       <svg
@@ -802,7 +828,21 @@ function PlanView({
         onPointerUp={() => (dragging.current = false)}
         onPointerCancel={() => (dragging.current = false)}
       >
+        <defs>
+          {/* Croquis de la escena: muebles rayados con sombra, suelo con grano de papel */}
+          <pattern id={`${fid}-hatch`} width={0.07} height={0.07} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1={0} y1={0} x2={0} y2={0.07} stroke="#4a3d2c" strokeWidth={0.008} opacity={0.45} />
+          </pattern>
+          <filter id={`${fid}-shadow`} x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx={0.03} dy={0.04} stdDeviation={0.025} floodColor="#000" floodOpacity={0.35} />
+          </filter>
+          <filter id={`${fid}-paper`} x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="22" numOctaves="3" seed={5} result="n" />
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.16  0 0 0 0 0.1  0.22 0 0 0 -0.08" />
+          </filter>
+        </defs>
         <rect x={-h} y={-h} width={2 * h} height={2 * h} className="plan-floor" />
+        <rect x={-h} y={-h} width={2 * h} height={2 * h} filter={`url(#${fid}-paper)`} pointerEvents="none" />
         {/* Rejilla de 50 cm */}
         {Array.from({ length: Math.floor((2 * h) / 0.5) + 1 }, (_, i) => -h + i * 0.5).map((v) => (
           <g key={v} className="plan-grid">
@@ -813,7 +853,10 @@ function PlanView({
         <rect x={-h} y={-h} width={2 * h} height={0.1} className="plan-wall" />
         <rect x={-h} y={-h} width={0.1} height={2 * h} className="plan-wall" />
         {L.props.map((p, i) => (
-          <rect key={i} x={p.rect[0]} y={p.rect[2]} width={p.rect[1] - p.rect[0]} height={p.rect[3] - p.rect[2]} className="plan-prop" rx={0.04} />
+          <g key={i} pointerEvents="none">
+            <rect x={p.rect[0]} y={p.rect[2]} width={p.rect[1] - p.rect[0]} height={p.rect[3] - p.rect[2]} className="plan-prop" rx={0.04} filter={`url(#${fid}-shadow)`} />
+            <rect x={p.rect[0]} y={p.rect[2]} width={p.rect[1] - p.rect[0]} height={p.rect[3] - p.rect[2]} fill={`url(#${fid}-hatch)`} rx={0.04} />
+          </g>
         ))}
         {/* Silueta de tiza */}
         <g className="plan-body" transform={`translate(${head.x} ${head.z}) rotate(${(ang * 180) / Math.PI})`}>
@@ -830,6 +873,7 @@ function PlanView({
             return (
               <g key={`s${st.n}`}>
                 <line className="plan-string" x1={st.x} y1={st.z} x2={st.x + bx * far} y2={st.z + bz * far} />
+                {convOk && <circle className="plan-pin" cx={st.x + bx * far} cy={st.z + bz * far} r={0.018} />}
                 {convOk && (
                   <text className="plan-dist" x={st.x + bx * far * 0.5} y={st.z + bz * far * 0.5 - 0.05}>
                     {fmt(far)}
@@ -860,6 +904,14 @@ function PlanView({
             </text>
           </g>
         ))}
+        {/* Barra de escala del croquis: 1 m en dos tramos */}
+        <g className="plan-scale" pointerEvents="none">
+          <rect x={-h + 0.12} y={h - 0.16} width={0.5} height={0.035} className="k" />
+          <rect x={-h + 0.62} y={h - 0.16} width={0.5} height={0.035} className="w" />
+          <text x={-h + 0.62} y={h - 0.19}>
+            1 m
+          </text>
+        </g>
         {(allStrung || convOk) && (
           <g className={`plan-ring ${convOk ? 'ok' : ''}`}>
             <circle cx={at.x} cy={at.z} r={0.18} />
@@ -914,6 +966,13 @@ function SideView({
         </g>
       ))}
       <line x1={0} x2={0} y1={0} y2={-H} className="side-axis" />
+      {/* Cinta métrica amarilla en el eje de la zona de convergencia, con marca cada 10 cm */}
+      <g className="side-tape" aria-hidden="true">
+        <rect x={-0.035} y={-H} width={0.03} height={H} />
+        {Array.from({ length: Math.round(H * 10) }, (_, i) => (
+          <line key={i} x1={-0.035} x2={i % 5 === 0 ? -0.012 : -0.022} y1={-i * 0.1} y2={-i * 0.1} />
+        ))}
+      </g>
       <line x1={X0} x2={X0 + W} y1={0} y2={0} className="side-floor" />
       {lay.stains.map((st) => {
         const d = dist(st);
@@ -922,6 +981,7 @@ function SideView({
           <g key={st.n}>
             {hh !== undefined && <line className="side-string" x1={d} y1={0} x2={0} y2={-d * Math.tan(alpha(st.n) * (Math.PI / 180))} />}
             <circle cx={d} cy={0} r={0.035} className="side-stain" />
+            {hh !== undefined && <circle cx={d} cy={0} r={0.014} className="side-pin" />}
             <text x={d} y={0.17} className="side-num">
               {st.n}
             </text>
@@ -954,19 +1014,47 @@ function CastoffWall({ lay, color, label }: { lay: BloodLayout; color: string; l
     return Array.from({ length: 14 }, () => ({ u: u0 + 0.1 + rnd() * (u1 - u0 - 0.2), v: v0 + 0.05 + rnd() * 0.35, r: 0.005 + rnd() * 0.006 }));
   }, [lay, u0, u1]);
   const K = 0.0055; // las gotas se dibujan unas 5 veces más grandes para que se vean en la foto
+  const fid = `cw${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
+  // Escala fotográfica de 50 cm en bloques de 10 (negro y blanco alternos), apoyada abajo a la derecha.
+  const sx = u1 - 0.62;
+  const sy = -v0 - 0.12;
   return (
     <svg className="bpa-wall" viewBox={`${u0} ${-v1} ${u1 - u0} ${v1 - v0}`} role="img" aria-label={label} data-trails={lay.castoff.trails.length}>
+      <defs>
+        {/* Yeso pintado: moteado y grano finos (unidades en metros) */}
+        <filter id={`${fid}-plaster`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="60" numOctaves="3" seed={11} result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.26 0 0 0 -0.08" />
+        </filter>
+        <radialGradient id={`${fid}-drop`} cx="40%" cy="40%" r="65%">
+          <stop offset="0%" stopColor="#8a1420" />
+          <stop offset="70%" stopColor="#5e0a12" />
+          <stop offset="100%" stopColor="#300307" />
+        </radialGradient>
+        <radialGradient id={`${fid}-lit`} cx="30%" cy="15%" r="100%">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.18" />
+          <stop offset="50%" stopColor="#fff" stopOpacity="0" />
+          <stop offset="100%" stopColor="#2a2016" stopOpacity="0.28" />
+        </radialGradient>
+      </defs>
       <rect x={u0} y={-v1} width={u1 - u0} height={v1 - v0} fill={color} />
+      <rect x={u0} y={-v1} width={u1 - u0} height={v1 - v0} filter={`url(#${fid}-plaster)`} pointerEvents="none" />
       <rect x={u0} y={-v1} width={u1 - u0} height={v1 - v0} className="wall-shade" />
-      {loose.map((p, i) => (
-        <circle key={`l${i}`} cx={p.u} cy={-p.v} r={p.r} className="cast-drop" />
-      ))}
-      {drops.map((d, i) => (
-        <ellipse key={i} cx={d.u} cy={-d.v} rx={(d.l * K) / 2} ry={(d.w * K) / 2} transform={`rotate(${(-d.a * 180) / Math.PI} ${d.u} ${-d.v})`} className="cast-drop" />
-      ))}
+      <g fill={`url(#${fid}-drop)`} stroke="#2a0306" strokeWidth={0.0012}>
+        {loose.map((p, i) => (
+          <circle key={`l${i}`} cx={p.u} cy={-p.v} r={p.r} className="cast-drop" />
+        ))}
+        {drops.map((d, i) => (
+          <ellipse key={i} cx={d.u} cy={-d.v} rx={(d.l * K) / 2} ry={(d.w * K) / 2} transform={`rotate(${(-d.a * 180) / Math.PI} ${d.u} ${-d.v})`} className="cast-drop" />
+        ))}
+      </g>
+      <rect x={u0} y={-v1} width={u1 - u0} height={v1 - v0} fill={`url(#${fid}-lit)`} pointerEvents="none" />
       <g className="wall-scale">
-        <rect x={u1 - 0.62} y={-v0 - 0.12} width={0.5} height={0.035} />
-        <text x={u1 - 0.37} y={-v0 - 0.15}>
+        <rect className="frame" x={sx - 0.012} y={sy - 0.012} width={0.524} height={0.059} />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <rect key={i} className={i % 2 ? 'w' : 'k'} x={sx + i * 0.1} y={sy} width={0.1} height={0.035} />
+        ))}
+        <text x={sx + 0.25} y={sy - 0.03}>
           50 cm
         </text>
       </g>

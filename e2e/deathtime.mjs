@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
+import { shooter } from './shotFig.mjs';
 import { solveDeathTime } from './deathSolver.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -52,7 +53,7 @@ try {
       localStorage.setItem('murdercase:session', '{"guest":true}');
       localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false }, badges: [], assigned: [] }));
     }, A);
-    const shot = process.env.SHOTS ? (p, name) => p.screenshot({ path: `${SHOTS}${name}.png` }) : async () => {};
+    const shot = shooter(SHOTS);
     await page.goto(`${BASE}/room/${code}`);
     await page.locator('.play-head').waitFor();
     await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});

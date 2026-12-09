@@ -5,7 +5,7 @@
 //     En modo automático (Inspector) la app traza las líneas; en manual (Leyenda) las pone el jugador.
 //  3. Signos del cadáver: cada uno, su fila de la tabla y su intervalo.
 //  4. Cruce: todos los intervalos pasados a la hora del reloj; la muerte está donde se solapan.
-import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useId, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import {
   ARC_WEIGHTS,
   BODY_T0,
@@ -470,6 +470,7 @@ function Nomogram({
     return `M${p0.x.toFixed(1)},${p0.y.toFixed(1)} A${r},${r} 0 0 0 ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`;
   };
   const cross = tr !== null && ta !== null ? crossX(tr, ta) : null;
+  const fid = `nm${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
 
   const handle = (e: RPointerEvent<SVGSVGElement>, start: boolean) => {
     if (!manual || !ref.current) return;
@@ -505,7 +506,20 @@ function Nomogram({
       onPointerCancel={() => (drag.current = false)}
       data-ruler={ang === null ? '' : ang.toFixed(4)}
     >
+      <defs>
+        {/* Lámina impresa: grano de papel y bordes algo amarillentos por el uso */}
+        <filter id={`${fid}-grain`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed={4} result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.3  0 0 0 0 0.24  0 0 0 0 0.14  0.34 0 0 0 -0.12" />
+        </filter>
+        <radialGradient id={`${fid}-age`} cx="50%" cy="45%" r="75%">
+          <stop offset="60%" stopColor="#b89a5a" stopOpacity="0" />
+          <stop offset="100%" stopColor="#9a7a3a" stopOpacity="0.28" />
+        </radialGradient>
+      </defs>
       <rect x={0} y={N.top} width={N.w} height={N.bottom - N.top} className="nomo-paper" />
+      <rect x={0} y={N.top} width={N.w} height={N.bottom - N.top} filter={`url(#${fid}-grain)`} pointerEvents="none" />
+      <rect x={0} y={N.top} width={N.w} height={N.bottom - N.top} fill={`url(#${fid}-age)`} pointerEvents="none" />
       {/* Anillo de márgenes */}
       {LIMIT_BANDS.map((b, i) => {
         const a0 = angleOfQ(b.from === 1 ? qTop : b.from);
@@ -598,8 +612,21 @@ function Nomogram({
         <g className={`nomo-ruler ${Math.abs(ang - target) < 1e-6 ? 'ok' : ''}`}>
           {(() => {
             const end = arcPoint(0, ang, N.ring + 6);
+            // Regla de metacrilato: una tira transparente a un lado del filo, con marcas, y el filo como línea fina.
+            const L = N.ring + 26;
+            const d = { x: Math.cos(ang), y: -Math.sin(ang) };
+            const n = { x: Math.sin(ang), y: Math.cos(ang) };
+            const at = (t: number, k: number) => `${(N.px + d.x * t + n.x * k).toFixed(1)},${(N.py + d.y * t + n.y * k).toFixed(1)}`;
+            const marks = Array.from({ length: Math.floor(L / 10) }, (_, i) => (i + 1) * 10);
             return (
               <>
+                <polygon points={`${at(-14, 0)} ${at(L, 0)} ${at(L, 16)} ${at(-14, 16)}`} className="acrylic" />
+                <line x1={N.px + n.x * 12 - d.x * 12} y1={N.py + n.y * 12 - d.y * 12} x2={N.px + n.x * 12 + d.x * (L - 2)} y2={N.py + n.y * 12 + d.y * (L - 2)} className="gloss" />
+                {marks.map((t) => {
+                  const [x1, y1] = at(t, 0).split(',').map(Number);
+                  const [x2, y2] = at(t, t % 50 ? 3 : 6).split(',').map(Number);
+                  return <line key={t} x1={x1} y1={y1} x2={x2} y2={y2} className="mm" />;
+                })}
                 <line x1={N.px} y1={N.py} x2={end.x} y2={end.y} className="band" />
                 <line x1={N.px} y1={N.py} x2={end.x} y2={end.y} />
                 <circle cx={end.x} cy={end.y} r={7} className="knob" />
@@ -629,10 +656,22 @@ function Loupe({ w, ang, title, nf }: { w: number; ang: number; title: string; n
     const x = W / 2 + (tickAngle(w, t) - ang) * r * Z;
     if (x >= 4 && x <= W - 4) ticks.push({ t, x });
   }
+  const fid = `lp${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
   return (
     <figure className="dtod-loupe">
       <figcaption className="muted small">🔍 {title}</figcaption>
       <svg viewBox={`0 0 ${W} 64`} role="img" aria-label={title}>
+        <defs>
+          {/* Lente: el centro nítido y claro, los bordes con caída de luz y un reflejo arriba */}
+          <radialGradient id={`${fid}-lens`} cx="50%" cy="50%" r="62%">
+            <stop offset="70%" stopColor="#000" stopOpacity="0" />
+            <stop offset="100%" stopColor="#3a2a10" stopOpacity="0.35" />
+          </radialGradient>
+          <linearGradient id={`${fid}-glare`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fff" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+        </defs>
         <rect x={0} y={0} width={W} height={64} rx={8} className="loupe-bg" />
         <line x1={4} y1={30} x2={W - 4} y2={30} className="loupe-arc" />
         {ticks.map(({ t, x }) => {
@@ -651,6 +690,9 @@ function Loupe({ w, ang, title, nf }: { w: number; ang: number; title: string; n
           );
         })}
         <line x1={W / 2} y1={4} x2={W / 2} y2={60} className="loupe-ruler" />
+        <rect x={0} y={0} width={W} height={64} rx={8} fill={`url(#${fid}-lens)`} pointerEvents="none" />
+        <rect x={10} y={3} width={W - 20} height={12} rx={6} fill={`url(#${fid}-glare)`} opacity={0.45} pointerEvents="none" />
+        <rect x={1} y={1} width={W - 2} height={62} rx={8} className="loupe-rim" />
       </svg>
     </figure>
   );
@@ -689,6 +731,10 @@ function CrossChart({
   for (let m = firstHour * 60; m <= at; m += 60) hoursTicks.push(m);
   return (
     <svg className="dtod-cross" viewBox={`0 0 ${W} ${axisY + 24}`} role="img" aria-label={overlap} data-lo={lo} data-hi={hi}>
+      {/* Papel milimetrado: una línea por hora */}
+      {hoursTicks.map((m) => (
+        <line key={`g${m}`} x1={x((at - m) / 60)} y1={top - 2} x2={x((at - m) / 60)} y2={axisY} className="cross-grid" />
+      ))}
       {hi > lo && <rect x={x(hi)} y={top - 2} width={x(lo) - x(hi)} height={axisY - top + 2} className="cross-band" />}
       {rows.map((r, i) => {
         const y = top + i * rowH;

@@ -7,7 +7,7 @@
 // Forense — distancia de disparo:
 //  1. Lo que hay alrededor de la herida (anillo de contusión, hollín, tatuaje de pólvora, marca del cañón).
 //  2. Calibre sobre el tatuaje. 3. Disparos de prueba e interpolación. 4. Informe.
-import { Suspense, lazy, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactElement } from 'react';
+import { Suspense, lazy, useId, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactElement } from 'react';
 import {
   GUN_TOL,
   MUZZLE_BANDS,
@@ -970,12 +970,14 @@ function photoBox(lay: RangeLayout) {
   return { W, H };
 }
 
-/** Lo que se ve en la foto: piel, hollín (si no se ha limpiado), tatuaje, anillo de contusión, marca del cañón. */
+/** Lo que se ve en la foto: piel, hollín (si no se ha limpiado), tatuaje, anillo de contusión, marca del cañón.
+ *  Solo presentación: los puntos del tatuaje se dibujan donde dice el modelo (los extremos marcan el diámetro). */
 function WoundArt({ lay, spec, cleaned }: { lay: RangeLayout; spec: RangeSpec; cleaned: boolean }) {
   const { W, H } = photoBox(lay);
   const k = Math.max(1, W / 110);
   const rnd = seeded(spec.seed * 7 + 3);
-  const gid = `soot${spec.seed}`;
+  const fid = `wa${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
+  const gid = `${fid}-soot`;
   const tears =
     lay.stellate &&
     Array.from({ length: 6 }, (_, i) => {
@@ -985,6 +987,8 @@ function WoundArt({ lay, spec, cleaned }: { lay: RangeLayout; spec: RangeSpec; c
       const p = (r: number, da: number) => `${(Math.cos(a + da) * r).toFixed(2)},${(Math.sin(a + da) * r).toFixed(2)}`;
       return `M${p(2.4, -w)} L${p(L, 0)} L${p(2.4, w)} Z`;
     });
+  // Cada punto del tatuaje: una pequeña erosión con halo rojizo, algo irregular (gira y se estira un poco).
+  const dots = lay.dots.map((d) => ({ ...d, rot: Math.round(rnd() * 180), sq: 0.7 + rnd() * 0.3 }));
   return (
     <>
       <defs>
@@ -993,17 +997,64 @@ function WoundArt({ lay, spec, cleaned }: { lay: RangeLayout; spec: RangeSpec; c
           <stop offset="55%" stopColor="#24201c" stopOpacity={lay.sootK * 0.7} />
           <stop offset="100%" stopColor="#2a2622" stopOpacity={0} />
         </radialGradient>
-        <pattern id="pores" width="4" height="4" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1.3" r="0.22" fill="#7a4a3a" opacity="0.25" />
-          <circle cx="3.1" cy="3" r="0.16" fill="#fff" opacity="0.18" />
-        </pattern>
+        {/* Hollín con borde deshilachado: el gas lo deja a manchones, no en un círculo perfecto */}
+        <filter id={`${fid}-ragged`} x="-30%" y="-30%" width="160%" height="160%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.18" numOctaves="2" seed={spec.seed % 89} result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale={4} xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        {/* Piel: moteado rosado y poros (unidades en mm) */}
+        <filter id={`${fid}-mottle`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed={spec.seed % 83} result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.72  0 0 0 0 0.34  0 0 0 0 0.28  1.3 0 0 0 -0.52" />
+        </filter>
+        {/* Surcos de la piel: ruido estirado en horizontal, como las líneas finas de la epidermis */}
+        <filter id={`${fid}-furrows`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="turbulence" baseFrequency="0.07 0.5" numOctaves="1" seed={spec.seed % 61} result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.24  0 0 0 0 0.18  -0.7 0 0 0 0.2" />
+        </filter>
+        <filter id={`${fid}-pores`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed={spec.seed % 71} result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.18  0 0 0 0 0.13  0.6 0 0 0 -0.32" />
+        </filter>
+        {/* Luz del flash anular: centro claro, bordes que caen con la curva del cuerpo */}
+        <radialGradient id={`${fid}-lit`} cx="46%" cy="44%" r="72%">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.16" />
+          <stop offset="55%" stopColor="#fff" stopOpacity="0" />
+          <stop offset="100%" stopColor="#4a2418" stopOpacity="0.32" />
+        </radialGradient>
+        {/* Anillo de contusión: oscuro junto al orificio, se aclara hacia fuera */}
+        <radialGradient id={`${fid}-collar`}>
+          <stop offset="0%" stopColor="#3a0d08" />
+          <stop offset="58%" stopColor="#6e2416" />
+          <stop offset="84%" stopColor="#9a4532" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#b8664e" stopOpacity="0" />
+        </radialGradient>
+        {/* Enrojecimiento alrededor de la entrada */}
+        <radialGradient id={`${fid}-bruise`}>
+          <stop offset="0%" stopColor="#8a2a2a" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#8a2a2a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${fid}-hole`}>
+          <stop offset="0%" stopColor="#000" />
+          <stop offset="70%" stopColor="#130303" />
+          <stop offset="100%" stopColor="#3a0c08" />
+        </radialGradient>
       </defs>
       <rect x={-W / 2} y={-H / 2} width={W} height={H} fill={SKIN} />
-      <rect x={-W / 2} y={-H / 2} width={W} height={H} fill="url(#pores)" />
-      {lay.dots.map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={d.r * k} className="stipple" />
+      <rect x={-W / 2} y={-H / 2} width={W} height={H} filter={`url(#${fid}-mottle)`} />
+      <rect x={-W / 2} y={-H / 2} width={W} height={H} filter={`url(#${fid}-pores)`} />
+      {/* Las líneas de la piel se cruzan en rombos: dos capas finas giradas */}
+      {[28, -34].map((a) => (
+        <rect key={a} x={-W} y={-H} width={2 * W} height={2 * H} filter={`url(#${fid}-furrows)`} transform={`rotate(${a})`} opacity={0.75} />
       ))}
-      {!cleaned && lay.soot > 0 && <circle cx={0.6} cy={-0.4} r={lay.soot} fill={`url(#${gid})`} className="soot" />}
+      <ellipse rx={10} ry={9} fill={`url(#${fid}-bruise)`} />
+      {dots.map((d, i) => (
+        <g key={i} transform={`translate(${d.x} ${d.y}) rotate(${d.rot})`}>
+          <circle r={d.r * k * 1.9} className="stipple-halo" />
+          <ellipse rx={d.r * k} ry={d.r * k * d.sq} className="stipple" />
+        </g>
+      ))}
+      {!cleaned && lay.soot > 0 && <circle cx={0.6} cy={-0.4} r={lay.soot} fill={`url(#${gid})`} className="soot" filter={`url(#${fid}-ragged)`} />}
       {lay.imprint &&
         (spec.weapon === 'revolver' ? (
           <g className="imprint">
@@ -1022,9 +1073,12 @@ function WoundArt({ lay, spec, cleaned }: { lay: RangeLayout; spec: RangeSpec; c
           </g>
         ))}
       {tears && tears.map((d, i) => <path key={i} d={d} className="tear" />)}
-      <ellipse cx={0.25} cy={0} rx={4.1} ry={3.8} className="collar" />
+      <ellipse cx={0.25} cy={0} rx={4.1} ry={3.8} fill={`url(#${fid}-collar)`} className="collar" />
       {lay.kind === 'contact' && <circle r={3.3} className="seared" />}
-      <circle r={2.5} className="wound" />
+      <circle r={2.5} fill={`url(#${fid}-hole)`} className="wound" />
+      {/* Borde invertido del orificio, con un brillo húmedo del lado de la luz */}
+      <path d="M-2.2 -1.1 A2.5 2.5 0 0 1 1.3 -2.15" className="wound-lip" />
+      <rect x={-W / 2} y={-H / 2} width={W} height={H} fill={`url(#${fid}-lit)`} pointerEvents="none" />
     </>
   );
 }
@@ -1047,6 +1101,10 @@ function Ruler({ W, H }: { W: number; H: number }) {
   return (
     <g className="ruler">
       <rect x={-W / 2 + 2} y={H / 2 - 9} width={W - 4} height={7.5} rx={0.6} />
+      {/* Banda de centímetros en blanco y negro, como en las escalas de fotografía forense */}
+      {Array.from({ length: Math.floor((W - 8) / 10) }, (_, i) =>
+        i % 2 === 0 ? <rect key={`b${i}`} className="blk" x={x0 + i * 10} y={H / 2 - 2.6} width={10} height={1} /> : null,
+      )}
       <g className="ruler-ticks">{ticks}</g>
       <text x={W / 2 - 4} y={H / 2 - 3} className="ruler-num unit">
         mm

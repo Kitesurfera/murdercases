@@ -1,9 +1,10 @@
 // Prueba de la tarea de manchas de sangre (fase 15) en dos casos generados: uno fácil (la app hace las
 // cuentas) y uno difícil (ángulos y alturas a mano, con la calculadora). Uso: `npm run dev` y luego
-// `npm run e2e:blood`.
+// `npm run e2e:blood` (SHOTS=1 para fotos; SHOTS=fig, solo la figura de cada paso).
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
+import { shooter } from './shotFig.mjs';
 import { solveBlood } from './bloodSolver.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -64,7 +65,7 @@ try {
       label,
       check3d: difficulty === 1,
       assert,
-      shot: (p, name) => p.screenshot({ path: `${SHOTS}${name}.png` }),
+      shot: shooter(SHOTS),
     });
     const state = await (await fetch(`${BASE}/api/game?code=${code}`)).json();
     assert(state.state.solved[task.id], 'la tarea queda resuelta');
