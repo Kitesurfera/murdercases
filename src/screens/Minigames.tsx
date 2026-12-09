@@ -1,5 +1,5 @@
 // Minijuegos de la fase 3: autopsia, huellas, cifrado, cámara fotograma a fotograma e interrogatorio.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { caesar, simulateInterview } from '../game/engine';
 import type { BodyTask, BodyZone, Case, CipherTask, FramesTask, InterviewTask, Person, PrintsTask } from '../game/types';
 import { useT } from '../i18n';
@@ -224,22 +224,111 @@ function fmtHeight(cm: number, lang: string) {
 /** Un fotograma de la cámara (o de la película de época). Lo usan el móvil y la tele. */
 export function CctvFrame({ task, i }: { task: FramesTask; i: number }) {
   const { lang } = useT();
+  const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
+  const u = (k: string) => `${uid}-${k}`;
   const fr = task.frames[i];
+  const film = !!task.film;
   const marks = [];
   for (let cm = 150; cm <= 200; cm += 5) marks.push(cm);
   const fig = fr.fig;
   const fx = fig ? 8 + fig.x : 0;
   const fh = fig ? fig.h * PX_PER_CM : 0;
+  const DOOR_TOP = FLOOR - 200 * PX_PER_CM;
+  // Motas del celuloide: cambian de un fotograma a otro.
+  const specks = film ? Array.from({ length: 6 }, (_, k) => ({ x: ((i + 3) * 53 + k * 71) % 150 + 5, y: ((i + 5) * 29 + k * 37) % 90 + 5, r: 0.3 + ((i + k) % 3) * 0.25 })) : [];
   return (
     <svg viewBox="0 0 160 100" aria-hidden>
-      <rect width="160" height="100" fill={task.film ? '#2a2118' : '#1b2026'} />
-      <polygon points="0,100 160,100 140,92 20,92" fill={task.film ? '#3a2e22' : '#262c33'} />
-      <line x1="0" y1={FLOOR} x2="160" y2={FLOOR} stroke={task.film ? '#54442f' : '#3a424c'} strokeWidth="0.6" />
-      {[30, 60, 90].map((x) => (
-        <rect key={x} x={x - 10} y="14" width="18" height="10" fill={task.film ? '#43362a' : '#2f3741'} />
-      ))}
-      <rect x="112" y={FLOOR - 200 * PX_PER_CM} width="30" height={200 * PX_PER_CM} fill={fr.door ? '#0c0e11' : '#4a3a2c'} stroke="#6a5a48" strokeWidth="0.8" />
-      {!fr.door && <circle cx="137" cy={FLOOR - 100 * PX_PER_CM} r="1.1" fill="#c9b37a" />}
+      <defs>
+        <linearGradient id={u('wall')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={film ? '#211a12' : '#12161b'} />
+          <stop offset="1" stopColor={film ? '#33291d' : '#222930'} />
+        </linearGradient>
+        <radialGradient id={u('lamp')} cx="0.38" cy="0" r="0.75">
+          <stop offset="0" stopColor={film ? '#f3dcae' : '#b9cfdc'} stopOpacity="0.16" />
+          <stop offset="1" stopColor={film ? '#f3dcae' : '#b9cfdc'} stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={u('floor')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={film ? '#3a2e22' : '#262c33'} />
+          <stop offset="1" stopColor={film ? '#4a3b2b' : '#323a43'} />
+        </linearGradient>
+        <linearGradient id={u('void')} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#020304" />
+          <stop offset="1" stopColor="#11151a" />
+        </linearGradient>
+        <radialGradient id={u('vig')} cx="0.5" cy="0.5" r="0.72">
+          <stop offset="0.62" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity={film ? 0.75 : 0.55} />
+        </radialGradient>
+        {/* Cámara de baja resolución: imagen algo blanda y ruido de vídeo (o grano de película). */}
+        <filter id={u('soft')} x="0" y="0" width="100%" height="100%">
+          <feGaussianBlur stdDeviation={film ? 0.32 : 0.22} />
+        </filter>
+        <filter id={u('noise')} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency={film ? '0.55' : '1.1 0.7'} numOctaves="2" seed={i * 7 + 1} />
+          <feColorMatrix
+            type="matrix"
+            values={film ? '1.1 0 0 0 0  1 0 0 0 0  0.8 0 0 0 0  0 0 0 0 0.13' : '1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 0.07'}
+          />
+        </filter>
+        <pattern id={u('scan')} width="2" height="2" patternUnits="userSpaceOnUse">
+          <rect width="2" height="1" fill="#000" />
+        </pattern>
+      </defs>
+      <g filter={`url(#${u('soft')})`}>
+        <rect width="160" height="100" fill={`url(#${u('wall')})`} />
+        <rect width="160" height="100" fill={`url(#${u('lamp')})`} />
+        {/* Zócalo y suelo con baldosas en perspectiva */}
+        <rect x="0" y={FLOOR - 2.4} width="160" height="2.4" fill={film ? '#2a2016' : '#191d22'} />
+        <polygon points="0,100 160,100 140,92 20,92" fill={`url(#${u('floor')})`} />
+        {[-60, -30, 0, 30, 60, 90, 120, 150, 180, 210].map((x) => (
+          <line key={x} x1={20 + ((x + 20) * 120) / 160} y1="92" x2={x} y2="100" stroke="#000" strokeWidth="0.25" opacity="0.35" />
+        ))}
+        <line x1="12" y1="96" x2="148" y2="96" stroke="#000" strokeWidth="0.25" opacity="0.3" />
+        <line x1="0" y1={FLOOR} x2="160" y2={FLOOR} stroke={film ? '#54442f' : '#3a424c'} strokeWidth="0.6" />
+        {/* Ventanas altas con lamas */}
+        {[30, 60, 90].map((x) => (
+          <g key={x}>
+            <rect x={x - 10} y="14" width="18" height="10" fill={film ? '#43362a' : '#2f3741'} />
+            <rect x={x - 10} y="14" width="18" height="10" fill={film ? '#f3dcae' : '#9cb6c8'} opacity="0.12" />
+            {[16, 18, 20, 22].map((y) => (
+              <line key={y} x1={x - 10} x2={x + 8} y1={y} y2={y} stroke="#000" strokeWidth="0.35" opacity="0.45" />
+            ))}
+            <rect x={x - 10.6} y="13.4" width="19.2" height="11.2" fill="none" stroke="#000" strokeWidth="0.6" opacity="0.5" />
+          </g>
+        ))}
+        {/* Puerta con marco, cuarterones y su sombra */}
+        <rect x="109.5" y={DOOR_TOP - 2.5} width="35" height={FLOOR - DOOR_TOP + 2.5} fill={film ? '#3d3022' : '#2b3138'} />
+        <rect
+          x="112"
+          y={DOOR_TOP}
+          width="30"
+          height={200 * PX_PER_CM}
+          fill={fr.door ? `url(#${u('void')})` : '#4a3a2c'}
+          stroke="#6a5a48"
+          strokeWidth="0.8"
+        />
+        {!fr.door && (
+          <g fill="none" stroke="#000" strokeWidth="0.45" opacity="0.4">
+            <rect x="115.5" y={DOOR_TOP + 4} width="23" height="28" rx="0.6" />
+            <rect x="115.5" y={DOOR_TOP + 38} width="23" height="30" rx="0.6" />
+          </g>
+        )}
+        {!fr.door && <circle cx="137" cy={FLOOR - 100 * PX_PER_CM} r="1.1" fill="#c9b37a" />}
+        {fr.door && <polygon points={`112,${DOOR_TOP} 118,${DOOR_TOP + 3} 118,${FLOOR - 1} 112,${FLOOR}`} fill="#4a3a2c" stroke="#6a5a48" strokeWidth="0.5" />}
+        <rect x="146" y={FLOOR - 42} width="2.4" height="3.6" rx="0.3" fill={film ? '#6b5a44' : '#59626c'} />
+        {fig && (
+          <>
+            <ellipse cx={fx} cy={FLOOR + 0.6} rx={fh * 0.16} ry="1.1" fill="#000" opacity="0.5" />
+            <g fill="#050607">
+              <circle cx={fx} cy={FLOOR - fh + fh * 0.065} r={fh * 0.065} />
+              <path
+                d={`M${fx - fh * 0.11} ${FLOOR - fh * 0.82} Q${fx} ${FLOOR - fh * 0.88} ${fx + fh * 0.11} ${FLOOR - fh * 0.82} L${fx + fh * 0.09} ${FLOOR - fh * 0.45} L${fx + fh * 0.06} ${FLOOR} L${fx + fh * 0.01} ${FLOOR} L${fx} ${FLOOR - fh * 0.42} L${fx - fh * 0.01} ${FLOOR} L${fx - fh * 0.06} ${FLOOR} L${fx - fh * 0.09} ${FLOOR - fh * 0.45} Z`}
+              />
+            </g>
+          </>
+        )}
+      </g>
+      {/* La regla de alturas se mantiene nítida: es la que se lee. */}
       {task.marks &&
         marks.map((cm) => (
           <g key={cm}>
@@ -251,17 +340,11 @@ export function CctvFrame({ task, i }: { task: FramesTask; i: number }) {
             )}
           </g>
         ))}
-      {fig && (
-        <g fill="#050607" opacity="0.92">
-          <circle cx={fx} cy={FLOOR - fh + fh * 0.065} r={fh * 0.065} />
-          <path
-            d={`M${fx - fh * 0.11} ${FLOOR - fh * 0.82} Q${fx} ${FLOOR - fh * 0.88} ${fx + fh * 0.11} ${FLOOR - fh * 0.82} L${fx + fh * 0.09} ${FLOOR - fh * 0.45} L${fx + fh * 0.06} ${FLOOR} L${fx + fh * 0.01} ${FLOOR} L${fx} ${FLOOR - fh * 0.42} L${fx - fh * 0.01} ${FLOOR} L${fx - fh * 0.06} ${FLOOR} L${fx - fh * 0.09} ${FLOOR - fh * 0.45} Z`}
-          />
-        </g>
-      )}
-      {task.film ? (
+      <rect width="160" height="100" filter={`url(#${u('noise')})`} />
+      <rect width="160" height="100" fill={`url(#${u('vig')})`} />
+      {film ? (
         <>
-          {/* Perforaciones de la película y rayas del celuloide */}
+          {/* Perforaciones de la película, rayas y motas del celuloide */}
           {Array.from({ length: 10 }, (_, k) => (
             <g key={k} fill="#0d0a07">
               <rect x="1" y={3 + k * 10} width="3" height="5" rx="0.8" />
@@ -269,24 +352,26 @@ export function CctvFrame({ task, i }: { task: FramesTask; i: number }) {
             </g>
           ))}
           <line x1={20 + ((i * 37) % 110)} y1="0" x2={22 + ((i * 37) % 110)} y2="100" stroke="#f3e6c4" strokeWidth="0.25" opacity="0.5" />
+          <line x1={70 + ((i * 53) % 80)} y1="0" x2={69 + ((i * 53) % 80)} y2="100" stroke="#000" strokeWidth="0.2" opacity="0.4" />
+          {specks.map((p, k) => (
+            <circle key={k} cx={p.x} cy={p.y} r={p.r} fill={k % 2 ? '#f3e6c4' : '#000'} opacity="0.55" />
+          ))}
           <text x="8" y="7" fontSize="4.2" fill="#f3e6c4" fontFamily="Special Elite, Courier Prime, monospace">
             {task.cam} · {fr.t}
           </text>
         </>
       ) : (
         <>
-          <rect width="160" height="100" fill="url(#scan)" opacity="0.25" />
-          <text x="4" y="7" fontSize="4.2" fill="#7dffa8" fontFamily="Courier Prime, monospace">
+          <rect width="160" height="100" fill={`url(#${u('scan')})`} opacity="0.22" />
+          <text x="4" y="7" fontSize="4.2" fill="#7dffa8" fontFamily="Courier Prime, monospace" className="osd">
             {task.cam} · {fr.t}
           </text>
-          <circle cx="152" cy="5" r="1.8" fill="#e0303f" className="rec" />
+          <circle cx="146.5" cy="5" r="1.8" fill="#e0303f" className="rec" />
+          <text x="150" y="6.5" fontSize="3.6" fill="#e8e2d0" fontFamily="Courier Prime, monospace">
+            REC
+          </text>
         </>
       )}
-      <defs>
-        <pattern id="scan" width="2" height="2" patternUnits="userSpaceOnUse">
-          <rect width="2" height="1" fill="#000" />
-        </pattern>
-      </defs>
     </svg>
   );
 }
@@ -365,6 +450,68 @@ export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; sol
 
 // ---------------------------------------------------------------- Interrogatorio
 
+/**
+ * Tira de polígrafo: respiración, sudor (respuesta galvánica) y pulso. Solo ilustra los nervios
+ * de cada pregunta (no añade información): sube la línea del sudor y se aceleran pulso y respiración.
+ */
+function Polygraph({ levels }: { levels: number[] }) {
+  const W = 240;
+  const n = Math.max(6, levels.length + 1);
+  const seg = W / n;
+  const x0 = W - levels.length * seg;
+  const at = (x: number) => {
+    // Nervios en x, con una transición suave entre una pregunta y la siguiente.
+    const k = (x - x0) / seg;
+    const i = Math.max(0, Math.min(levels.length - 1, Math.floor(k)));
+    const prev = levels[Math.max(0, i - 1)];
+    const t = Math.min(1, Math.max(0, (k - i) * 3));
+    return k < 0 ? levels[0] : prev + (levels[i] - prev) * (t * t * (3 - 2 * t));
+  };
+  const wob = (x: number, k: number) => Math.sin(x * 0.37 + k) * 0.5 + Math.sin(x * 0.11 + k * 2) * 0.7;
+  let resp = '';
+  let gsr = '';
+  let card = '';
+  let ph = 0;
+  let pc = 0;
+  for (let x = 0; x <= W; x += 0.5) {
+    const v = at(x) / 100;
+    ph += (Math.PI * 2) / (2 * (30 - v * 14));
+    pc += 1 / (2 * (12 - v * 5));
+    const yr = 12 + Math.sin(ph) * (2.6 + v * 3) + wob(x, 1) * 0.4;
+    const yg = 41 - v * 21 + wob(x, 2) * 0.5;
+    const f = pc % 1;
+    const qrs = f < 0.07 ? -f * 110 : f < 0.14 ? -7.7 + (f - 0.07) * 150 : f < 0.21 ? 2.8 - (f - 0.14) * 40 : 0;
+    const tw = f > 0.4 && f < 0.6 ? -Math.sin(((f - 0.4) / 0.2) * Math.PI) * 1.3 : 0;
+    const yc = 53 + qrs + tw + wob(x, 3) * 0.15;
+    const c = x ? 'L' : 'M';
+    resp += `${c}${x} ${yr.toFixed(1)}`;
+    gsr += `${c}${x} ${yg.toFixed(1)}`;
+    card += `${c}${x} ${yc.toFixed(1)}`;
+  }
+  return (
+    <svg className="polygraph" viewBox={`0 0 ${W} 62`} aria-hidden>
+      <rect width={W} height="62" className="pg-paper" />
+      {Array.from({ length: W / 5 + 1 }, (_, k) => (
+        <line key={k} x1={k * 5} x2={k * 5} y1="0" y2="62" className={k % 5 ? 'pg-grid' : 'pg-grid major'} />
+      ))}
+      {[6, 26, 44].map((y) => (
+        <line key={y} x1="0" x2={W} y1={y} y2={y} className="pg-grid major" />
+      ))}
+      {levels.slice(1).map((_, k) => (
+        <g key={k} className="pg-mark">
+          <line x1={x0 + (k + 1) * seg} x2={x0 + (k + 1) * seg} y1="0" y2="5" />
+          <text x={x0 + (k + 1) * seg + 1.5} y="4.6">
+            {k + 1}
+          </text>
+        </g>
+      ))}
+      <path d={resp} className="pg-trace resp" />
+      <path d={gsr} className="pg-trace gsr" />
+      <path d={card} className="pg-trace card" />
+    </svg>
+  );
+}
+
 export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; c: Case; solved: boolean; onSubmit: Submit<string[]> }) {
   const { s, f, lang } = useT();
   const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
@@ -421,6 +568,7 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
           <p className="muted small">{task.intro}</p>
         </div>
       </div>
+      <Polygraph levels={run.nerves} />
       <div className="transcript">
         {run.asked.map((id) => {
           const q = task.questions.find((x) => x.id === id)!;

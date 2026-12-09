@@ -3,10 +3,9 @@
 // encima, para comparar antes/después en las pasadas de realismo. SHOTS_DIR cambia la carpeta (por defecto e2e/shots).
 import { mkdirSync } from 'node:fs';
 
-export function shooter(defaultDir) {
-  const mode = process.env.SHOTS;
+export function shooter(defaultDir, mode = process.env.SHOTS) {
   if (!mode) return async () => {};
-  const dir = process.env.SHOTS_DIR ? `${process.env.SHOTS_DIR.replace(/\/$/, '')}/` : defaultDir;
+  const dir = process.env.SHOTS_DIR && mode === process.env.SHOTS ? `${process.env.SHOTS_DIR.replace(/\/$/, '')}/` : defaultDir;
   mkdirSync(dir, { recursive: true });
   if (mode !== 'fig') return (page, name) => page.screenshot({ path: `${dir}${name}.png` });
   return async (page, name) => {

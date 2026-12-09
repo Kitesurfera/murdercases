@@ -1580,6 +1580,38 @@ summary.mission-head::-webkit-details-marker {
   opacity: 0.4;
   text-decoration: line-through;
 }
+/* Careo: cada prueba es una ficha de cartulina clavada en el tablón. */
+.confront .clue-card.selectable {
+  background:
+    linear-gradient(90deg, #0000 0 34px, #c0392b66 34px 35px, #0000 35px),
+    repeating-linear-gradient(#0000 0 calc(1.425rem - 1px), #3a6ea526 calc(1.425rem - 1px) 1.425rem) 0 7px,
+    var(--paper);
+  line-height: 1.5;
+  color: var(--paper-ink);
+  border: 0;
+  border-radius: 2px;
+  padding: 10px 12px 10px 10px;
+  box-shadow: 0 2px 0 #0002, 0 6px 14px #0007;
+  rotate: -0.5deg;
+  transition: rotate 0.15s, translate 0.15s, box-shadow 0.15s;
+}
+.confront .clue-card.selectable:nth-child(even) {
+  rotate: 0.6deg;
+}
+.confront .clue-card.selectable.picked {
+  background:
+    linear-gradient(90deg, #0000 0 34px, #c0392b66 34px 35px, #0000 35px),
+    repeating-linear-gradient(#0000 0 calc(1.425rem - 1px), #3a6ea526 calc(1.425rem - 1px) 1.425rem) 0 7px,
+    #fff3b8;
+  rotate: 0deg;
+  translate: 0 -2px;
+  box-shadow: 0 0 0 3px var(--tape), 0 10px 18px #0009;
+}
+.confront .clue-card.selectable.wrong {
+  opacity: 0.55;
+  text-decoration-color: #c0392b;
+  text-decoration-thickness: 2px;
+}
 
 /* Tablón de corcho */
 .suspects {
@@ -2147,6 +2179,24 @@ summary.mission-head::-webkit-details-marker {
   pointer-events: none;
   background: radial-gradient(circle at var(--lx) var(--ly), #fff8d900 0, #fff8d90d 54px, #000000f5 96px, #000 160px);
 }
+/* Haz de la linterna: centro cálido y algo más brillante, con el borde del reflector. */
+.darkness::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--lx) var(--ly),
+    #ffe7b04d 0,
+    #ffe7b033 26px,
+    #ffe7b01f 44px,
+    #ffe7b02e 52px,
+    #ffe7b000 66px
+  );
+  mix-blend-mode: screen;
+}
+.scene.uv .darkness::before {
+  display: none;
+}
 .evidence {
   position: absolute;
   translate: -50% -50%;
@@ -2158,14 +2208,15 @@ summary.mission-head::-webkit-details-marker {
   place-items: center;
   padding: 0;
 }
+/* Las pruebas descansan en la escena: sombra de contacto, color algo apagado y un brillo que va y viene. */
 .ev-emoji {
   font-size: 1.9rem;
-  filter: drop-shadow(0 0 6px #fff7);
+  filter: saturate(0.8) drop-shadow(0 3px 1.5px #000b) drop-shadow(0 0 5px #fff5);
   animation: glim 2.2s infinite;
 }
 @keyframes glim {
   50% {
-    filter: drop-shadow(0 0 2px #fff3) brightness(0.85);
+    filter: saturate(0.8) drop-shadow(0 3px 1.5px #000b) drop-shadow(0 0 2px #fff2) brightness(0.85);
   }
 }
 .evidence.found .ev-emoji {
@@ -2186,6 +2237,8 @@ summary.mission-head::-webkit-details-marker {
   display: grid;
   place-items: end center;
   padding-bottom: 1px;
+  /* Cartel de prueba de plástico: cara iluminada arriba, borde en sombra abajo. */
+  background: linear-gradient(180deg, #ffe066, var(--tape) 55%, #b8900f);
 }
 .evidence.found {
   z-index: 3;
@@ -2738,13 +2791,42 @@ summary.mission-head::-webkit-details-marker {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.print-frame {
+  fill: none;
+  stroke: #7a6a52;
+  stroke-width: 0.5;
+  opacity: 0.6;
+}
+.print:not(.latent) .ridge {
+  stroke: #1d1a24;
+  stroke-width: 1.7;
+}
+/* Levantamiento con polvo negro sobre tarjeta blanca, bajo la cinta. */
 .print.latent .print-bg {
-  fill: #1c1f24;
+  fill: #eeece6;
 }
 .print.latent .ridge {
-  stroke: #d9d2c0;
-  stroke-width: 1.4;
-  opacity: 0.85;
+  stroke: #17171a;
+  stroke-width: 1.6;
+}
+.lift-rule {
+  fill: #fbfaf6;
+  stroke: #0003;
+  stroke-width: 0.3;
+}
+.lift-scale line {
+  stroke: #222;
+  stroke-width: 0.35;
+}
+.lift-scale text {
+  font: 4px var(--font-mono);
+  fill: #333;
+}
+.lift-tape {
+  fill: #fff;
+  fill-opacity: 0.05;
+  stroke: #0002;
+  stroke-width: 0.5;
 }
 .print figcaption {
   font-family: var(--font-type);
@@ -3068,6 +3150,51 @@ summary.mission-head::-webkit-details-marker {
   display: block;
   height: 100%;
   transition: width 0.4s, background 0.4s;
+}
+/* Tira de papel del polígrafo con tres plumillas */
+.polygraph {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 10px 0 4px;
+  border-radius: 4px;
+  box-shadow: 0 3px 10px #0008, inset 0 0 0 1px #0002;
+}
+.pg-paper {
+  fill: #efe9da;
+}
+.pg-grid {
+  stroke: #c9786a;
+  stroke-width: 0.2;
+  opacity: 0.45;
+}
+.pg-grid.major {
+  stroke-width: 0.4;
+  opacity: 0.6;
+}
+.pg-mark line {
+  stroke: #333;
+  stroke-width: 0.5;
+}
+.pg-mark text {
+  font: 4px var(--font-mono);
+  fill: #333;
+}
+.pg-trace {
+  fill: none;
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+.pg-trace.resp {
+  stroke: #24427a;
+}
+.pg-trace.gsr {
+  stroke: #a3202a;
+  stroke-width: 0.9;
+}
+.pg-trace.card {
+  stroke: #1b1b1b;
 }
 .transcript {
   display: flex;
@@ -10494,4 +10621,7 @@ span.tw[role='button'] {
 }
 .docu-samples .docu-typed {
   font-size: 15px;
+}
+.cctv .osd {
+  filter: drop-shadow(0 0 1.2px #7dffa8aa);
 }

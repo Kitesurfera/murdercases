@@ -55,6 +55,7 @@ function Tray({ mark, uid }: { mark?: BodyMark; uid: string }) {
   return (
     <g>
       <rect x={66} y={74} width={21} height={24} rx={1.6} fill={`url(#${uid}-steel)`} stroke="#c9d0d6" strokeWidth={0.4} />
+      <rect x={66} y={74} width={21} height={24} filter={`url(#${uid}-brush)`} clipPath={`url(#${uid}-tray)`} />
       <rect x={67.3} y={75.3} width={18.4} height={21.4} rx={1.1} fill="none" stroke="#0005" strokeWidth={0.5} />
       {mark?.kind === 'keys' && (
         <g>
@@ -172,6 +173,31 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
           <stop offset="0.6" stopColor="#000" stopOpacity="0" />
           <stop offset="1" stopColor="#000" stopOpacity="0.6" />
         </radialGradient>
+        {/* Acero cepillado (vetas a lo largo de la mesa), piel con moteado y baldosas con suciedad. */}
+        <filter id={`${uid}-brush`} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="1.6 0.025" numOctaves="2" seed="7" />
+          <feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 0.16" />
+        </filter>
+        {/* Textura fina y neutra (sin manchas: no debe parecer un hallazgo). */}
+        <filter id={`${uid}-mottle`} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="1.8" numOctaves="1" seed="12" />
+          <feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 0.05" />
+        </filter>
+        <filter id={`${uid}-grime`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.12" numOctaves="3" seed="3" />
+          <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 -0.42" />
+        </filter>
+        <clipPath id={`${uid}-body`}>
+          {parts.map((p, i) => (
+            <path key={i} d={p} />
+          ))}
+        </clipPath>
+        <clipPath id={`${uid}-table`}>
+          <rect x={15} y={1.5} width={50} height={107} rx={4} />
+        </clipPath>
+        <clipPath id={`${uid}-tray`}>
+          <rect x={66} y={74} width={21} height={24} rx={1.6} />
+        </clipPath>
         <radialGradient id={`${uid}-bruise`}>
           <stop offset="0" stopColor="#4a1f3c" stopOpacity="0.85" />
           <stop offset="0.55" stopColor="#5e3256" stopOpacity="0.45" />
@@ -180,6 +206,7 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
       </defs>
 
       <rect width={CORPSE_W} height={CORPSE_H} fill={`url(#${uid}-tiles)`} />
+      <rect width={CORPSE_W} height={CORPSE_H} filter={`url(#${uid}-grime)`} />
       <Instruments />
       {/* mesa de acero con canal de desagüe */}
       <rect x={15} y={1.5} width={50} height={107} rx={4} fill={`url(#${uid}-steel)`} stroke="#c9d0d6" strokeWidth={0.5} />
@@ -187,6 +214,7 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
       <path d="M22 10 L30 2 M50 108 L60 98 M54 108 L62 100" stroke="#ffffff14" strokeWidth={0.8} />
       <circle cx={CX} cy={104.6} r={1.4} fill="#22272c" stroke="#0006" strokeWidth={0.3} />
       <path d={d`M${CX - 1} 104.6 H${CX + 1} M${CX} 103.6 V105.6`} stroke="#555" strokeWidth={0.25} />
+      <rect x={15} y={1.5} width={50} height={107} filter={`url(#${uid}-brush)`} clipPath={`url(#${uid}-table)`} />
       {/* reposacabezas */}
       <rect x={CX - 7.5} y={7} width={15} height={10} rx={2.6} fill="#2b2f35" />
       {contusion?.back && <ellipse cx={CX + sx(contusion.side) * 6} cy={14} rx={3} ry={4.2} fill="#4a0d10" opacity={0.8} />}
@@ -201,6 +229,7 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
       {parts.map((p, i) => (
         <path key={`v${i}`} d={p} fill={`url(#${uid}-vol)`} />
       ))}
+      <rect x={15} y={15} width={50} height={95} filter={`url(#${uid}-mottle)`} clipPath={`url(#${uid}-body)`} />
       {/* anatomía */}
       <g {...line} strokeWidth={0.35} opacity={0.45}>
         <path d={d`M${CX - 1.2} 21.8 Q${CX - 6} 21.2 ${CX - sh + 2} 23.4`} />

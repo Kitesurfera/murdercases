@@ -3,11 +3,13 @@
 // Uso:  arranca `npm run dev`  y luego
 //   SET=tox,enf,antenna,insects,shoe,blood,trajectory,gunshot,deathtime,composite \
 //   LABEL=before  OUT=/ruta/salida  node e2e/shots-tasks.mjs
+// También guarda kind-fig.png con solo la figura principal (calibre, foto, documento…).
 // Variables: SET (kinds separados por coma), LABEL (subcarpeta, p.ej. before/after), DIFF (1..4, def 4),
 //   OUT (carpeta base), MINUTES (def 90), MAXSEED (def 40000).
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
+import { shooter } from './shotFig.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -60,6 +62,30 @@ await ctx.addInitScript(() => {
     localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: 'shots-player-a', name: 'Ana', lang: 'es', vibrate: true }, badges: [], assigned: [], records: [] }));
 });
 const page = await ctx.newPage();
+// Además de la pantalla entera, la figura principal de la tarea encuadrada (kind-fig.png).
+const figShot = shooter(OUT, 'fig');
+// Ajustes previos por tipo para que la foto enseñe lo interesante (p.ej. un fotograma con alguien).
+const PREP = {
+  frames: async (task) => {
+    const i = task.frames.findIndex((f) => f.fig);
+    if (i > 0) await page.locator('[data-act="scrub"]').fill(String(i));
+  },
+  // Dos preguntas hechas, para que se vea la tira del polígrafo reaccionar.
+  interview: async () => {
+    for (let k = 0; k < 2; k++) await page.locator('.questions [data-q]').last().click().catch(() => {});
+    await page.waitForTimeout(400);
+    await page.locator('.polygraph').scrollIntoViewIfNeeded().catch(() => {});
+  },
+  // LIT=1: encuentra todo para ver la escena iluminada.
+  search: async () => {
+    if (!process.env.LIT) return;
+    await page.locator('[data-act="uv"]').click().catch(() => {});
+    for (const b of await page.locator('.scene .evidence').all()) await b.click({ force: true }).catch(() => {});
+    await page.locator('[data-act="uv"]').click().catch(() => {});
+    for (const b of await page.locator('.scene .evidence:not(.found)').all()) await b.click({ force: true }).catch(() => {});
+    await page.waitForTimeout(600);
+  },
+};
 
 for (const kind of SET) {
   const found = findCase(kind);
@@ -74,7 +100,8 @@ for (const kind of SET) {
       if (solved.has(dep)) continue;
       await solvePrereqs(dep);
       const rq = k.tasks.find((x) => x.id === dep);
-      await post({ code, playerId: ME, action: { type: 'solve', taskId: dep, answer: rq.kind === 'read' ? undefined : rq.answer } });
+      const answer = rq.kind === 'read' ? undefined : rq.kind === 'search' ? rq.scene.items.map((i) => i.id) : rq.answer;
+      await post({ code, playerId: ME, action: { type: 'solve', taskId: dep, answer } });
       solved.add(dep);
     }
   };
@@ -98,7 +125,9 @@ for (const kind of SET) {
     await page.locator(`.task-card.open[data-task="${task.id}"]`).click();
     await page.locator('.sheet').waitFor();
     await page.waitForTimeout(800);
+    await PREP[kind]?.(task);
     await page.screenshot({ path: `${OUT}${kind}.png` });
+    await figShot(page, `${kind}-fig`);
     console.log(`✓ ${kind}  (${task.role} · ${task.id} · ${ref.id})`);
     await clearModals();
   } catch (e) {

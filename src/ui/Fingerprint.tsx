@@ -68,21 +68,25 @@ function ridges(spec: PrintSpec): string[] {
 }
 
 export function Fingerprint({ spec, size = 120, label }: { spec: PrintSpec; size?: number; label?: string }) {
-  const id = useId().replace(/:/g, '');
+  const id = useId().replace(/[^a-zA-Z0-9-]/g, '');
   const paths = useMemo(() => ridges(spec), [spec]);
   const r = rng(spec.seed ^ 0x51);
   const rot = spec.latent ? r.range(-28, 28) : r.range(-5, 5);
   const blobs = spec.latent
     ? Array.from({ length: 5 }, () => ({ x: r.range(20, 80), y: r.range(25, 105), rx: r.range(16, 30), ry: r.range(18, 34) }))
     : [];
+  const seed = spec.seed % 997;
+  const lift = spec.latent;
+  // Levantamiento con polvo: tarjeta blanca con regla bajo la cinta. Ficha: tinta sobre cartulina.
+  const H = lift ? 142 : 130;
   return (
-    <figure className={`print ${spec.latent ? 'latent' : ''}`} style={{ width: size }}>
-      <svg viewBox="0 0 100 130" width={size} height={size * 1.3} role="img" aria-label={label ?? 'fingerprint'}>
+    <figure className={`print ${lift ? 'latent' : ''}`} style={{ width: size }}>
+      <svg viewBox={`0 0 100 ${H}`} width={size} height={(size * H) / 100} role="img" aria-label={label ?? 'fingerprint'}>
         <defs>
           <clipPath id={`${id}-tip`}>
             <ellipse cx={CX} cy={CY} rx="42" ry="58" />
           </clipPath>
-          {spec.latent && (
+          {lift && (
             <mask id={`${id}-part`}>
               <rect width="100" height="130" fill="black" />
               {blobs.map((b, i) => (
@@ -90,15 +94,88 @@ export function Fingerprint({ spec, size = 120, label }: { spec: PrintSpec; size
               ))}
             </mask>
           )}
+          {/* Trazo de tinta o de polvo: borde tembloroso, poros y presión desigual. */}
+          <filter id={`${id}-ink`} x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed={seed} result="w" />
+            <feDisplacementMap in="SourceGraphic" in2="w" scale={lift ? 2.2 : 1.4} xChannelSelector="R" yChannelSelector="G" result="d" />
+            <feTurbulence type="fractalNoise" baseFrequency={lift ? 0.95 : 0.7} numOctaves="1" seed={seed + 7} result="p" />
+            <feColorMatrix
+              in="p"
+              type="matrix"
+              values={lift ? '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -6 4.2' : '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 5.6'}
+              result="pores"
+            />
+            <feComposite in="d" in2="pores" operator="in" result="g" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed={seed + 3} result="pr" />
+            <feColorMatrix in="pr" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.6 0.15" result="press" />
+            <feComposite in="g" in2="press" operator="in" />
+          </filter>
+          <radialGradient id={`${id}-roll`} cx="50%" cy="48%" r="55%">
+            <stop offset="0.55" stopColor="white" />
+            <stop offset="1" stopColor="#555" />
+          </radialGradient>
+          <mask id={`${id}-fade`}>
+            <ellipse cx={CX} cy={CY} rx="42" ry="58" fill={`url(#${id}-roll)`} />
+          </mask>
+          <filter id={`${id}-paper`} x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed={seed + 11} />
+            <feColorMatrix type="matrix" values={lift ? '0 0 0 0 0.3  0 0 0 0 0.3  0 0 0 0 0.3  0 0 0 0.22 -0.06' : '0 0 0 0 0.35  0 0 0 0 0.28  0 0 0 0 0.18  0 0 0 0.3 -0.08'} />
+          </filter>
+          {lift && (
+            <>
+              <filter id={`${id}-dust`} x="0" y="0" width="100%" height="100%">
+                <feTurbulence type="turbulence" baseFrequency="2.2" numOctaves="1" seed={seed + 5} result="g" />
+                <feColorMatrix in="g" type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.12  0 0 0 0 0.12  0 0 0 2.4 -0.2" result="grain" />
+                <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed={seed + 9} result="c" />
+                <feColorMatrix in="c" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.1 -0.42" result="cloud" />
+                <feComposite in="grain" in2="cloud" operator="in" />
+              </filter>
+              <radialGradient id={`${id}-halo`} cx="50%" cy="46%" r="52%">
+                <stop offset="0.35" stopColor="white" />
+                <stop offset="1" stopColor="black" />
+              </radialGradient>
+              <mask id={`${id}-dustm`}>
+                <rect width="100" height="130" fill={`url(#${id}-halo)`} />
+              </mask>
+              <linearGradient id={`${id}-glare`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0.3" stopColor="#fff" stopOpacity="0" />
+                <stop offset="0.42" stopColor="#fff" stopOpacity="0.35" />
+                <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+                <stop offset="0.7" stopColor="#fff" stopOpacity="0" />
+                <stop offset="0.74" stopColor="#fff" stopOpacity="0.18" />
+                <stop offset="0.8" stopColor="#fff" stopOpacity="0" />
+              </linearGradient>
+            </>
+          )}
         </defs>
-        <rect width="100" height="130" rx="6" className="print-bg" />
-        <g clipPath={`url(#${id}-tip)`} mask={spec.latent ? `url(#${id}-part)` : undefined}>
-          <g transform={`rotate(${rot} ${CX} ${CY})`}>
-            {paths.map((d, i) => (
-              <path key={i} d={d} className="ridge" strokeDasharray={spec.latent ? `${6 + (i % 5) * 3} ${1 + (i % 3)}` : undefined} />
-            ))}
+        <rect width="100" height={H} rx={lift ? 2 : 6} className="print-bg" />
+        <rect width="100" height={H} filter={`url(#${id}-paper)`} />
+        {!lift && <rect x="3" y="3" width="94" height="124" rx="3" className="print-frame" />}
+        {lift && <rect width="100" height="130" filter={`url(#${id}-dust)`} mask={`url(#${id}-dustm)`} />}
+        <g clipPath={`url(#${id}-tip)`} mask={lift ? `url(#${id}-part)` : `url(#${id}-fade)`}>
+          <g filter={`url(#${id}-ink)`}>
+            <g transform={`rotate(${rot} ${CX} ${CY})`}>
+              {paths.map((d, i) => (
+                <path key={i} d={d} className="ridge" strokeDasharray={lift ? `${6 + (i % 5) * 3} ${1 + (i % 3)}` : undefined} />
+              ))}
+            </g>
           </g>
         </g>
+        {lift && (
+          <g className="lift-scale">
+            <rect x="6" y="131" width="88" height="8" className="lift-rule" />
+            {Array.from({ length: 18 }, (_, k) => (
+              <line key={k} x1={8 + k * 5} x2={8 + k * 5} y1="131" y2={k % 5 === 0 ? 136 : 133.5} />
+            ))}
+            <text x="91" y="138" textAnchor="end">mm</text>
+          </g>
+        )}
+        {lift && (
+          <>
+            <rect x="2.5" y="4" width="95" height="134" className="lift-tape" />
+            <rect x="2.5" y="4" width="95" height="134" fill={`url(#${id}-glare)`} />
+          </>
+        )}
       </svg>
       {label && <figcaption>{label}</figcaption>}
     </figure>

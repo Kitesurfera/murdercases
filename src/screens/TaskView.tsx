@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
 import { ASSIST_COST, hintPrice } from '../game/score';
 import { canAssist } from '../game/adapt';
@@ -691,9 +691,44 @@ function Match({ task, solved, onSubmit }: { task: MatchTask; solved: boolean; o
 }
 
 function SceneProps({ props }: { props: string[] }) {
+  const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
   return (
     <svg className="scene-props" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-      <rect x="0" y="78" width="100" height="22" fill="#00000055" />
+      <defs>
+        {/* Yeso de la pared y polvo del suelo: textura fina para que no parezca un fondo plano. */}
+        <filter id={`${uid}-grain`} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="1.4 1.05" numOctaves="2" seed="4" />
+          <feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 0.07" />
+        </filter>
+        <filter id={`${uid}-stain`} x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.06 0.09" numOctaves="3" seed="9" />
+          <feColorMatrix type="matrix" values="0 0 0 0 0.05  0 0 0 0 0.04  0 0 0 0 0.03  0 0 0 1.2 -0.55" />
+        </filter>
+        <linearGradient id={`${uid}-wall`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000" stopOpacity="0.45" />
+          <stop offset="0.3" stopColor="#000" stopOpacity="0" />
+          <stop offset="0.9" stopColor="#000" stopOpacity="0.1" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.3" />
+        </linearGradient>
+        <linearGradient id={`${uid}-floor`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000" stopOpacity="0.55" />
+          <stop offset="0.25" stopColor="#000" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.45" />
+        </linearGradient>
+      </defs>
+      <rect width="100" height="78" fill={`url(#${uid}-wall)`} />
+      <rect width="100" height="100" filter={`url(#${uid}-stain)`} />
+      <rect x="0" y="78" width="100" height="22" fill={`url(#${uid}-floor)`} />
+      {/* Tablas del suelo en perspectiva y zócalo */}
+      <g stroke="#000" strokeOpacity="0.35" strokeWidth="0.25">
+        {[-70, -40, -12, 14, 38, 62, 86, 112, 140, 170].map((x) => (
+          <line key={x} x1={50 + (x - 50) * 0.55} y1="78" x2={x} y2="100" />
+        ))}
+        <line x1="0" y1="85" x2="100" y2="85" strokeOpacity="0.18" />
+        <line x1="0" y1="93" x2="100" y2="93" strokeOpacity="0.18" />
+      </g>
+      <rect x="0" y="76.6" width="100" height="1.6" fill="#000" opacity="0.35" />
+      <line x1="0" y1="76.6" x2="100" y2="76.6" stroke="#fff" strokeOpacity="0.08" strokeWidth="0.3" />
       {props.includes('elevator') && (
         <g>
           <rect x="6" y="6" width="88" height="72" fill="#5b6470" opacity="0.35" />
@@ -735,6 +770,7 @@ function SceneProps({ props }: { props: string[] }) {
           <rect x="30" y="40" width="40" height="30" fill="#334" />
         </g>
       )}
+      <rect width="100" height="100" filter={`url(#${uid}-grain)`} />
     </svg>
   );
 }
