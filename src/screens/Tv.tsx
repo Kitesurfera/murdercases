@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildCase } from '../game/catalog';
+import { liveCase } from '../game/adapt';
 import { boardClues, timelineUnlocked } from '../game/engine';
 import { voteOnTv } from '../game/vote';
 import { formatDuration, useT } from '../i18n';
@@ -53,7 +54,12 @@ import { setScreenUse } from '../ui/ScreenChoice';
 export function Tv({ code }: { code: string }) {
   const { s, f, lang } = useT();
   const { state, error, now } = useRoom(code);
-  const c = useMemo(() => (state ? buildCase(state.caseRef, lang) : undefined), [state?.caseRef, lang]);
+  // El caso tal y como se juega: con los ajustes en directo de las campañas adaptativas (ver adapt.ts).
+  const liveKey = state?.live ? JSON.stringify([state.live.calc, state.live.trim]) : '';
+  const c = useMemo(() => {
+    const base = state ? buildCase(state.caseRef, lang) : undefined;
+    return base && state ? liveCase(base, state) : base;
+  }, [state?.caseRef, lang, liveKey]);
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 1000);

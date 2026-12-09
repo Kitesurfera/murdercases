@@ -56,7 +56,7 @@ export function recordFrom(state: RoomState, c: Case, playerId: string): PlayRec
     perRole[role] = {
       t: mine.filter((t) => state.solved[t.id]).length,
       e: mine.reduce((a, t) => a + (state.errs?.[t.id] ?? 0), 0),
-      h: state.hints.filter((h) => mine.some((t) => t.id === h)).length,
+      h: [...state.hints, ...(state.live?.assist ?? [])].filter((h) => mine.some((t) => t.id === h)).length,
     };
   }
   const awards = (r.score?.awards ?? []).filter((a) => !a.role || me.roles.includes(a.role)).map((a) => a.id);

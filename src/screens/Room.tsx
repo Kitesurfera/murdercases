@@ -18,7 +18,7 @@ import { useAmbience } from '../lib/ambient';
 import { musicHere, musicIntensity, useMusic } from '../lib/music';
 import { cardsUrl } from './CardSheet';
 import { CHAPTER_IDS, campaignOf, nextChapter } from '../game/campaign';
-import { averageRank, scaleMinutes, teamLevel } from '../game/adapt';
+import { averageRank, liveCase, scaleMinutes, teamLevel } from '../game/adapt';
 import { myRank } from '../lib/account';
 import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
@@ -30,7 +30,12 @@ export function Room({ code }: { code: string }) {
   const { profile } = useLocal();
   const room = useRoom(code);
   const { state, error } = room;
-  const c = useMemo(() => (state ? buildCase(state.caseRef, lang) : undefined), [state?.caseRef, lang]);
+  // El caso tal y como se juega: con los ajustes en directo de las campañas adaptativas (ver adapt.ts).
+  const liveKey = state?.live ? JSON.stringify([state.live.calc, state.live.trim]) : '';
+  const c = useMemo(() => {
+    const base = state ? buildCase(state.caseRef, lang) : undefined;
+    return base && state ? liveCase(base, state) : base;
+  }, [state?.caseRef, lang, liveKey]);
 
   const me = state?.players.find((p) => p.id === profile.playerId);
 

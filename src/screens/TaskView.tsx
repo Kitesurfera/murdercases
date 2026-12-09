@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
-import { hintPrice } from '../game/score';
+import { ASSIST_COST, hintPrice } from '../game/score';
+import { canAssist } from '../game/adapt';
 import type { Case, ChoiceTask, CodeTask, ConfrontTask, DioramaTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
 import { DraftScope, useDraft } from '../lib/draft';
 import { useT } from '../i18n';
@@ -60,18 +61,28 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
   };
   const askHint = async () => {
     const isSolution = level + 1 > written.length;
-    const pts = hintPrice(task, level + 1, c.adapt);
-    // Gratis (capítulo adaptado por debajo de su nivel): sin confirmación.
+    const pts = hintPrice(task, level + 1, c.adapt, state.live?.shift?.dir);
+    // Gratis (capítulo adaptado por debajo de su nivel, o suavizado en directo): sin confirmación.
     if (pts > 0 && !(await askConfirm(f(isSolution ? s.play.solutionConfirm : s.play.hintCostConfirm, { pts })))) return;
     const r = await act({ type: 'hint', taskId: task.id });
     if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
   };
+  // Campañas adaptativas: en una técnica con cálculo a mano, tras dos errores o una ayuda, la app puede hacer las cuentas.
+  const assistable = canAssist(c, state, task);
+  const liveMode = state.live?.calc?.[task.id];
+  const draftScope = liveMode ? `${state.code}:${task.id}:${liveMode}` : `${state.code}:${task.id}`;
+  const askAssist = async () => {
+    if (!(await askConfirm(f(s.level.assistConfirm, { pts: ASSIST_COST })))) return;
+    const r = await act({ type: 'assist', taskId: task.id });
+    if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
+  };
 
   return (
-    <DraftScope.Provider value={`${state.code}:${task.id}`} key={task.id}>
+    <DraftScope.Provider value={draftScope} key={task.id}>
     <Sheet open onClose={onClose} title={<>{task.icon} {task.title}</>}>
       <CastScope task={task} state={state} act={act} now={now}>
-      <div className={`task task-${task.kind}`} data-task={task.id}>
+      {/* Si el modo de cálculo cambia en directo («Que la app haga las cuentas»), la prueba empieza de nuevo en ese modo. */}
+      <div className={`task task-${task.kind}`} data-task={task.id} key={draftScope}>
         {c.tutorial && !solved && s.tut.kinds[task.kind] && (
           <p className="tut-how" data-tip-kind={task.kind}>
             🎓 {s.tut.kinds[task.kind]}
@@ -146,6 +157,15 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
                 {level < written.length ? `💡 ${f(s.play.hintNext, { n: level + 1, m: written.length })}` : `🔑 ${s.play.hintSolution}`}
               </button>
             )}
+          </div>
+        )}
+
+        {assistable && (
+          <div className="assist-box" data-assist={task.id}>
+            <p className="muted small">🧮 {s.level.assistNote}</p>
+            <button className="btn btn-ghost btn-block" data-act="assist" onClick={askAssist}>
+              🧮 {s.level.assist}
+            </button>
           </div>
         )}
 

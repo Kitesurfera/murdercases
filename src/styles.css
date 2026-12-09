@@ -1800,6 +1800,15 @@ summary.mission-head::-webkit-details-marker {
 .hint-box p {
   margin: 0;
 }
+/* Campañas adaptativas: «Que la app haga las cuentas» */
+.assist-box {
+  margin-top: 12px;
+  display: grid;
+  gap: 6px;
+}
+.assist-box p {
+  margin: 0;
+}
 .revealed {
   margin-top: 18px;
   animation: rise 0.3s;

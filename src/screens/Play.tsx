@@ -89,6 +89,17 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
     }
   }, [state.accusations.length]);
 
+  // Campañas adaptativas: aviso cuando el capítulo se ajusta en directo (se atascan o van sobrados).
+  const shiftAt = useRef(state.live?.shift?.at);
+  useEffect(() => {
+    const sh = state.live?.shift;
+    if (sh && sh.at !== shiftAt.current) {
+      toast(`⇅ ${sh.dir === 1 ? s.level.tightToast : s.level.easeToast}`, sh.dir === 1 ? 'good' : 'info');
+      feedback('clue', [20, 40, 20]);
+    }
+    shiftAt.current = sh?.at;
+  }, [state.live?.shift?.at]);
+
   // Tareas pendientes de mis roles (para contadores y avisos de desbloqueo).
   const openMine = c.tasks.filter((t) => myRoles.includes(t.role) && taskStatus(c, state, t) === 'open');
   const openIds = openMine.map((t) => t.id).join(',');
@@ -593,6 +604,10 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
       return fmt(e.team ? s.radio.voteTeam : s.radio.vote, { name });
     case 'reveal':
       return e.team ? s.radio.revealTeam : s.radio.reveal;
+    case 'level':
+      return `⇅ ${e.dir === 1 ? s.level.tightRadio : s.level.easeRadio}`;
+    case 'assist':
+      return `🧮 ${fmt(s.level.assistRadio, { name, task: task?.title ?? '' })}`;
   }
 }
 

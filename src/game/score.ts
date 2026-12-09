@@ -39,23 +39,27 @@ const MULTIPLIER = { 1: 1, 2: 1.25, 3: 1.5, 4: 2 } as const;
 
 /**
  * Precio del nivel de ayuda `l` (1 = la primera) de una tarea. En un capítulo adaptado por debajo de su nivel
- * escrito la primera ayuda escrita es gratis; por encima, todas cuestan la mitad más (ver adapt.ts).
+ * escrito (o suavizado en directo porque el equipo se atascó) la primera ayuda escrita es gratis; por encima (o en
+ * modo experto) todas cuestan la mitad más (ver adapt.ts).
  */
-export function hintPrice(task: Task, l: number, adapt?: Case['adapt']): number {
+export function hintPrice(task: Task, l: number, adapt?: Case['adapt'], live?: -1 | 1): number {
   const written = task.hints?.length ?? 0;
   const base = l > written ? SOLUTION_COST : HINT_COST;
   const delta = adapt ? adapt.level - adapt.written : 0;
-  if (delta < 0 && l === 1 && written > 0) return 0;
-  if (delta > 0) return Math.round(base * 1.5);
+  if ((delta < 0 || live === -1) && l === 1 && written > 0) return 0;
+  if (delta > 0 || live === 1) return Math.round(base * 1.5);
   return base;
 }
 
 /** Coste de los niveles de ayuda pedidos en una tarea. */
-export function hintCost(task: Task, levels: number, adapt?: Case['adapt']): number {
+export function hintCost(task: Task, levels: number, adapt?: Case['adapt'], live?: -1 | 1): number {
   let cost = 0;
-  for (let l = 1; l <= levels; l++) cost += hintPrice(task, l, adapt);
+  for (let l = 1; l <= levels; l++) cost += hintPrice(task, l, adapt, live);
   return cost;
 }
+
+/** «Que la app haga las cuentas» cuesta como una ayuda escrita. */
+export const ASSIST_COST = HINT_COST;
 
 /** Puntuación del equipo y desglose por rol. Neutra respecto al idioma (las distinciones son ids). */
 export function computeScore(
@@ -74,10 +78,11 @@ export function computeScore(
     const solvers: string[] = [];
     for (const t of tasks) {
       const levels = room.hints.filter((h) => h === t.id).length;
+      const assisted = room.live?.assist?.includes(t.id) ? 1 : 0;
       const errs = room.errs?.[t.id] ?? 0;
       mistakes += errs;
-      hints += levels;
-      points -= errs * MISTAKE_COST + hintCost(t, levels, c.adapt);
+      hints += levels + assisted;
+      points -= errs * MISTAKE_COST + hintCost(t, levels, c.adapt, room.live?.shift?.dir) + assisted * ASSIST_COST;
       const s = room.solved[t.id];
       if (s) {
         done++;

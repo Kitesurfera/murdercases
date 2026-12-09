@@ -305,7 +305,7 @@ export function computeResult(c: Case, room: RoomState, endedAt: number): GameRe
     stars = 1;
     if (ev.methodOk && ev.motiveOk) stars++;
     const fast = timeMs <= c.minutes * 60_000;
-    if (fast && room.accusations.length === 1 && room.hints.length <= 2) stars++;
+    if (fast && room.accusations.length === 1 && room.hints.length + (room.live?.assist?.length ?? 0) <= 2) stars++;
   }
   return {
     score,
@@ -314,7 +314,7 @@ export function computeResult(c: Case, room: RoomState, endedAt: number): GameRe
     timeMs,
     ...ev,
     attempts: room.accusations.length,
-    hints: room.hints.length,
+    hints: room.hints.length + (room.live?.assist?.length ?? 0),
     mistakes: room.mistakes,
   };
 }

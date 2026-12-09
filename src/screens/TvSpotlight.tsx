@@ -73,6 +73,8 @@ export function TvSpotlight({ c, state, lite }: { c: Case; state: RoomState; lit
         const clue = c.clues[e.clue];
         if (sus && clue) newBanners.push({ id: `pin-${e.at}-${e.clue}`, icon: '🧵', color: colorOf(e.by), text: f(s.tv.pinned, { name: player(e.by)?.name ?? '?', clue: clip(clue.text, 60), suspect: sus.name }) });
       }
+      // Campañas adaptativas: el capítulo se ajusta en directo.
+      if (e.kind === 'level') newBanners.push({ id: `level-${e.at}`, icon: '⇅', text: e.dir === 1 ? s.level.tightToast : s.level.easeToast });
     }
     logAt.current = Math.max(logAt.current!, lastAt);
     for (const n of state.notes ?? []) {

@@ -1,7 +1,7 @@
 // Lógica pura de una sala: recibe el estado y una acción, devuelve el nuevo estado.
 import { buildCase } from '../src/game/catalog.js';
 import { CHAPTER_IDS } from '../src/game/campaign.js';
-import { teamLevel } from '../src/game/adapt.js';
+import { applyShift, canAssist, liveCase, liveOn, paceCheck, teamLevel } from '../src/game/adapt.js';
 import {
   accusationsLeft,
   autoAssign,
@@ -132,7 +132,8 @@ export interface ApplyResult {
 export function applyAction(prev: RoomState, playerId: string, action: Action, now: number): ApplyResult {
   const s: RoomState = structuredClone(prev);
   const me = s.players.find((p) => p.id === playerId);
-  const caseData = () => buildCase(s.caseRef, 'es') ?? fail('unknown-case');
+  // El caso tal y como se juega (con los ajustes en directo de las campañas adaptativas).
+  const caseData = () => liveCase(buildCase(s.caseRef, 'es') ?? fail('unknown-case'), s);
   let correct: boolean | undefined;
 
   // La tele no es un jugador: solo avisa de que está abierta.
@@ -244,6 +245,20 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       if (hintLevel(s, task.id) >= hintSteps(task, c.adapt)) fail('no-more-hints');
       s.hints.push(task.id);
       pushLog(s, { at: now, kind: 'hint', by: playerId, task: task.id });
+      break;
+    }
+    case 'assist': {
+      // «Que la app haga las cuentas»: una técnica con cálculo a mano pasa a automático (cuesta como una ayuda).
+      if (s.phase !== 'playing') fail('wrong-phase');
+      const c = caseData();
+      const task = findTask(c, action.taskId) ?? fail('bad-request');
+      if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
+      if (!canAssist(c, s, task)) fail('bad-request');
+      const live = { ...(s.live ?? {}) };
+      live.calc = { ...(live.calc ?? {}), [task.id]: 'auto' };
+      live.assist = [...(live.assist ?? []), task.id];
+      s.live = live;
+      pushLog(s, { at: now, kind: 'assist', by: playerId, task: task.id });
       break;
     }
     case 'mark': {
@@ -415,6 +430,15 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
   if (s.phase === 'ended') {
     delete s.cast;
     delete s.vote;
+  }
+  // Campañas adaptativas: tras resolver, fallar, pedir ayuda o la señal periódica, ¿se atascan o van sobrados?
+  if (s.phase === 'playing' && liveOn(s) && (action.type === 'solve' || action.type === 'hint' || action.type === 'ping')) {
+    const c = caseData();
+    const dir = paceCheck(c, s, now);
+    if (dir) {
+      s.live = applyShift(c, s, dir, now).live;
+      pushLog(s, { at: now, kind: 'level', dir });
+    }
   }
   s.rev = prev.rev + 1;
   s.updatedAt = now;

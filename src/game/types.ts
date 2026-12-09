@@ -974,9 +974,23 @@ export interface Accusation {
   correct: boolean;
 }
 
+/** Ajuste en directo de un capítulo de campaña adaptativo. */
+export interface LiveState {
+  /** El ajuste del equipo (como mucho uno por partida): −1 se suaviza, +1 modo experto. */
+  shift?: { dir: -1 | 1; at: number };
+  /** Tareas con otro modo de cálculo que el del caso (por el ajuste o por «Que la app haga las cuentas»). */
+  calc?: Record<string, 'auto' | 'manual'>;
+  /** Tareas a las que el ajuste quitó respuestas falsas. */
+  trim?: string[];
+  /** Tareas en las que alguien pidió «Que la app haga las cuentas» (cuesta como una ayuda). */
+  assist?: string[];
+}
+
 export interface LogEntry {
   at: number;
-  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal';
+  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal' | 'level' | 'assist';
+  /** 'level': hacia dónde se ajustó el capítulo (−1 más fácil, +1 modo experto). */
+  dir?: -1 | 1;
   by?: string;
   task?: string;
   role?: RoleId;
@@ -1049,6 +1063,8 @@ export interface RoomState {
   cards?: boolean;
   /** Capítulo de campaña «como está escrito»: no se adapta al nivel del equipo (lo elige quien crea la sala). */
   fixedLevel?: true;
+  /** Ajuste en directo del capítulo (ver adapt.ts): se atascan → se suaviza; van sobrados → modo experto. */
+  live?: LiveState;
   /** Tablón con hilos: pista del tablón → sospechoso con el que el equipo la relaciona. */
   pins?: Record<string, string>;
   /** Última señal de una tele abierta en la sala (/tv/CODE). Hay tele si llegó hace menos de un minuto. */
@@ -1113,6 +1129,7 @@ export type Action =
   | { type: 'ping' }
   | { type: 'solve'; taskId: string; answer?: string | string[] | Record<string, string> }
   | { type: 'hint'; taskId: string }
+  | { type: 'assist'; taskId: string }
   | { type: 'mark'; suspectId: string; mark: Mark | null }
   | { type: 'accuse'; suspectId: string; methodId: string; motiveId: string }
   | { type: 'note'; text: string }
