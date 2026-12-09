@@ -5,7 +5,7 @@
 //    de lo que ponía antes.
 //  · Puntos amarillos: con luz azul se ve la rejilla de la impresora y se leen la hora y el número de serie.
 //  · Máquina de escribir: las letras que salen raras en la carta y las muestras de cada máquina.
-import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useId, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import {
   MIC_COLS,
   MIC_FIELD_COL,
@@ -45,7 +45,9 @@ const good = () => feedback('success', 15);
 
 /** Una firma en tinta. La mano suelta afila los comienzos y los finales; el calco los deja romos, con una gota de
  *  tinta, y se corta donde el falsificador levantó la pluma para mirar la plantilla. */
-function Ink({ strokes, blunt, lifts = [], color, width = 2.4 }: { strokes: Stroke[]; blunt: boolean; lifts?: number[]; color: string; width?: number }) {
+function Ink({ strokes, blunt, lifts = [], color, width = 2.4, film = false }: { strokes: Stroke[]; blunt: boolean; lifts?: number[]; color: string; width?: number; film?: boolean }) {
+  // Bolígrafo: el trazo tiembla un pelo y la bola deja huecos finos de tinta (el acetato no).
+  const fid = `${useId().replace(/[^a-zA-Z0-9-]/g, '')}-bic`;
   const parts: Stroke[] = [];
   strokes.forEach((st, i) => {
     if (i !== 0 || !lifts.length) return parts.push(st);
@@ -57,7 +59,18 @@ function Ink({ strokes, blunt, lifts = [], color, width = 2.4 }: { strokes: Stro
     parts.push(st.slice(from));
   });
   return (
-    <g fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round">
+    <g fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" filter={film ? undefined : `url(#${fid})`}>
+      {!film && (
+        <defs>
+          <filter id={fid} x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="5" result="w" />
+            <feDisplacementMap in="SourceGraphic" in2="w" scale="0.8" xChannelSelector="R" yChannelSelector="G" result="d" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="8" result="n" />
+            <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.75" result="skip" />
+            <feComposite in="d" in2="skip" operator="in" />
+          </filter>
+        </defs>
+      )}
       {parts.map((p, i) =>
         blunt ? (
           <g key={i}>
@@ -197,7 +210,7 @@ export function SignatureExam({ task, solved, onSubmit }: { task: SignatureTask;
               <Ink strokes={set.questioned} blunt={forged} lifts={set.lifts} color={pen} />
               {shown && (
                 <g className="docu-overlay" data-overlay={shown}>
-                  <Ink strokes={shift(set.exemplars[shown], off)} blunt={false} color="var(--doc-film)" width={2} />
+                  <Ink strokes={shift(set.exemplars[shown], off)} blunt={false} color="var(--doc-film)" width={2} film />
                 </g>
               )}
             </svg>

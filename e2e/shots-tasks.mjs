@@ -76,6 +76,11 @@ const PREP = {
     await page.waitForTimeout(400);
     await page.locator('.polygraph').scrollIntoViewIfNeeded().catch(() => {});
   },
+  // Lámpara casi rasante: se ven las manchas de grasa del patrón.
+  pattern: async () => {
+    await page.locator('.dig-lamp input[type="range"]').fill('75').catch(() => {});
+    await page.waitForTimeout(300);
+  },
   // LIT=1: encuentra todo para ver la escena iluminada.
   search: async () => {
     if (!process.env.LIT) return;

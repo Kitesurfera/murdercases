@@ -3,7 +3,7 @@
 //  · Mensajes borrados: huecos en la numeración de la base de datos, registros del diario (WAL) que los llenan y
 //    la hora Unix pasada a la hora del móvil (con el horario de verano).
 //  · Metadatos de foto: la hora de cada foto (EXIF, GPS y miniatura) contra la hora a la que se mandó.
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import {
   BEST_LIGHT,
   SCREEN,
@@ -151,11 +151,41 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
               <stop offset={light / 100} stopColor="#fff" stopOpacity={0.05 + (light / 90) * 0.12} />
               <stop offset={Math.min(1, light / 100 + 0.25)} stopColor="#fff" stopOpacity="0" />
             </linearGradient>
+            {/* Grasa del dedo: difusa y a vetas, no un trazo liso. */}
             <filter id="dig-blur" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="3" />
+              <feTurbulence type="fractalNoise" baseFrequency="0.06 0.22" numOctaves="2" seed="4" result="n" />
+              <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.5 0.15" result="streak" />
+              <feComposite in="SourceGraphic" in2="streak" operator="in" />
+              <feGaussianBlur stdDeviation="2.6" />
             </filter>
+            <radialGradient id="dig-wall" cx="50%" cy="18%" r="85%">
+              <stop offset="0" stopColor="#1b2230" />
+              <stop offset="1" stopColor="#07090d" />
+            </radialGradient>
           </defs>
           <rect x={2} y={2} width={SCREEN.w - 4} height={SCREEN.h - 4} rx={34} className="dig-glass" />
+          <rect x={6} y={6} width={SCREEN.w - 12} height={SCREEN.h - 12} rx={30} fill="url(#dig-wall)" opacity={0.8} />
+          {/* Barra de estado y cámara frontal */}
+          <circle cx={SCREEN.w / 2} cy={22} r={6} className="dig-cam" />
+          <circle cx={SCREEN.w / 2 + 1.5} cy={20.5} r={1.6} fill="#3a4a6a" />
+          <g className="dig-status">
+            {[0, 1, 2, 3].map((k) => (
+              <rect key={k} x={30 + k * 5} y={26 - k * 2.5} width={3} height={4 + k * 2.5} rx={0.6} opacity={k < 3 ? 1 : 0.35} />
+            ))}
+            <rect x={SCREEN.w - 52} y={17} width={22} height={11} rx={3} fill="none" stroke="currentColor" strokeWidth={1.2} />
+            <rect x={SCREEN.w - 50} y={19} width={9} height={7} rx={1.5} />
+            <rect x={SCREEN.w - 29} y={20.5} width={2} height={4} rx={0.8} />
+          </g>
+          {/* Polvo y rayas finas del cristal: como la grasa, solo se ven con la luz tumbada. */}
+          <g className="dig-scratches" opacity={vis * 0.35}>
+            {Array.from({ length: 9 }, (_, k) => {
+              const x = 30 + ((k * 97 + task.lock.time.length * 13) % 240);
+              const y = 60 + ((k * 151) % 440);
+              const a = ((k * 47) % 180) * (Math.PI / 180);
+              const l = 5 + ((k * 29) % 14);
+              return <line key={k} x1={x} y1={y} x2={x + Math.cos(a) * l} y2={y + Math.sin(a) * l} />;
+            })}
+          </g>
           <text x={SCREEN.w / 2} y={118} textAnchor="middle" className="dig-clock">
             {task.lock.time}
           </text>
@@ -589,12 +619,53 @@ function PhotoArt({ sign, seed, clock, crop, small, night }: { sign: string; see
     const a = ((deg - 90) * Math.PI) / 180;
     return { x2: 268 + Math.cos(a) * len, y2: 46 + Math.sin(a) * len };
   };
+  const u = useId().replace(/[^a-zA-Z0-9-]/g, '');
+  const id = (k: string) => `${u}-${k}`;
+  // Foto de móvil: luz que entra por la ventana (o de una lámpara de noche), sombras, ruido del sensor y viñeta.
   return (
     <svg className={`dig-art ${small ? 'small' : ''}`} viewBox={vb} role="img" aria-label={sign} data-clock={clock ?? ''}>
+      <defs>
+        <radialGradient id={id('light')} cx={night ? '0.25' : '0.55'} cy={night ? '0.1' : '0.35'} r="0.8">
+          <stop offset="0" stopColor={night ? '#ffd9a0' : '#fff6e0'} stopOpacity={night ? 0.12 : 0.18} />
+          <stop offset="1" stopColor="#000" stopOpacity={night ? 0.45 : 0.25} />
+        </radialGradient>
+        <linearGradient id={id('sky')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={night ? '#0b1426' : '#7fb3e0'} />
+          <stop offset="1" stopColor={night ? '#1d2d4a' : '#d7e9f5'} />
+        </linearGradient>
+        <linearGradient id={id('floor')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#000" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id={id('vig')} cx="0.5" cy="0.5" r="0.75">
+          <stop offset="0.6" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.5" />
+        </radialGradient>
+        <filter id={id('soft')} x="0" y="0" width="100%" height="100%">
+          <feGaussianBlur stdDeviation="0.45" />
+        </filter>
+        <filter id={id('iso')} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed={seed % 97} />
+          <feColorMatrix type="matrix" values={`1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 ${night ? 0.26 : 0.16}`} />
+        </filter>
+        <filter id={id('shadow')} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3" />
+        </filter>
+      </defs>
+      <g filter={`url(#${id('soft')})`}>
       <rect x={0} y={0} width={W} height={200} fill={`hsl(${h} 25% 30%)`} />
       <rect x={0} y={140} width={W} height={60} fill={`hsl(${h} 18% 18%)`} />
-      <rect x={140} y={40} width={70} height={70} rx={4} fill={night ? '#16233b' : '#9cc6e6'} stroke="#2a2018" strokeWidth={4} />
+      <rect x={0} y={140} width={W} height={60} fill={`url(#${id('floor')})`} />
+      <rect x={0} y={137} width={W} height={4} fill="#000" opacity="0.25" />
+      {/* Ventana: cielo y montañas (de noche, unas luces a lo lejos) */}
+      <rect x={140} y={40} width={70} height={70} rx={4} fill={`url(#${id('sky')})`} stroke="#2a2018" strokeWidth={4} />
+      <path d={`M142 ${night ? 96 : 92} L156 80 L166 88 L182 70 L196 84 L208 78 L208 108 L142 108 Z`} fill={night ? '#070b14' : '#6d8aa3'} opacity={night ? 1 : 0.8} />
+      {night && [150, 163, 188, 199].map((x, k) => <circle key={x} cx={x} cy={100 + (k % 2) * 3} r={0.9} fill="#ffd27a" />)}
+      <rect x={143} y={43} width={64} height={64} fill="#fff" opacity="0.06" />
       <line x1={175} y1={40} x2={175} y2={110} stroke="#2a2018" strokeWidth={3} />
+      {!night && <polygon points="140,110 210,110 236,150 150,150" fill="#fff6e0" opacity="0.08" />}
+      <ellipse cx={90} cy={157} rx={62} ry={4} fill="#000" opacity="0.4" filter={`url(#${id('shadow')})`} />
+      <ellipse cx={230} cy={158} rx={18} ry={3} fill="#000" opacity="0.45" filter={`url(#${id('shadow')})`} />
       <rect x={16} y={44} width={108} height={26} rx={4} fill="#f1e8d0" />
       <text x={70} y={62} textAnchor="middle" className="dig-sign">
         {sign.length > 16 ? `${sign.slice(0, 15)}…` : sign}
@@ -616,6 +687,10 @@ function PhotoArt({ sign, seed, clock, crop, small, night }: { sign: string; see
           <line x1={268} y1={46} {...hand(mm, 17)} stroke="#111" strokeWidth={2} strokeLinecap="round" />
         </g>
       )}
+      <rect x={0} y={0} width={W} height={200} fill={`url(#${id('light')})`} />
+      </g>
+      <rect x={0} y={0} width={W} height={200} filter={`url(#${id('iso')})`} style={{ mixBlendMode: 'overlay' }} />
+      <rect x={0} y={0} width={W} height={200} fill={`url(#${id('vig')})`} />
     </svg>
   );
 }

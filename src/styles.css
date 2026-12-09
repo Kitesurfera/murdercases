@@ -14,6 +14,9 @@
   --paper: #efe6cf;
   --paper-2: #e4d8b9;
   --paper-ink: #221c12;
+  /* Papel: grano fino y fibras (textura en SVG, sin imágenes). */
+  --paper-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 -0.9 0.5'/%3E%3C/filter%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.18' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.33 0 0 0 0 0.22 0 0 0 1.3 -0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.25'/%3E%3C/svg%3E");
+  --paper-age: radial-gradient(ellipse at 50% 40%, #0000 55%, #6b4f2014 100%);
   --manila: #d6b475;
   --manila-2: #bf9a55;
   --cork: #8f5e36;
@@ -3014,7 +3017,7 @@ summary.mission-head::-webkit-details-marker {
   line-height: 1.6;
 }
 .cipher-text.preview {
-  background: var(--paper);
+  background: var(--paper-tex), var(--paper);
   color: var(--paper-ink);
   border-color: var(--paper-2);
 }
@@ -3057,14 +3060,25 @@ summary.mission-head::-webkit-details-marker {
   width: 100%;
   accent-color: var(--tape);
 }
+/* Regla de cifrado de cartulina: la tira de abajo se desliza bajo la de arriba. */
 .alphabet {
   overflow-x: auto;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   margin: 8px 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 6px;
+  border: 1px solid #0006;
+  border-radius: 4px;
+  padding: 6px 6px 0;
+  color: #2a2116;
+  background: var(--paper-tex), #d8c7a0;
+  box-shadow: 0 4px 12px #0007;
+}
+.alphabet .plain {
+  margin: 4px -6px 0;
+  padding: 5px 6px 6px;
+  background: var(--paper-tex), var(--paper);
+  border-top: 1px dashed #0004;
+  box-shadow: 0 -2px 4px #0002 inset;
 }
 .alphabet div {
   display: flex;
@@ -3077,7 +3091,8 @@ summary.mission-head::-webkit-details-marker {
   flex: none;
 }
 .alphabet .plain {
-  color: var(--tape);
+  color: #8a1c1c;
+  font-weight: 700;
 }
 
 /* Cámara */
@@ -10027,6 +10042,20 @@ ol.tv-cast-rows {
   stroke: #2b2f36;
   stroke-width: 4;
 }
+.dig-cam {
+  fill: #020305;
+  stroke: #1d222b;
+  stroke-width: 1.5;
+}
+.dig-status {
+  color: #c9d0da;
+  fill: #c9d0da;
+}
+.dig-scratches line {
+  stroke: #e6ebf3;
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
 .dig-clock {
   fill: #e9edf3;
   font-family: var(--font-head);
@@ -10124,6 +10153,46 @@ ol.tv-cast-rows {
 }
 .dig-db td {
   vertical-align: middle;
+}
+/* Visor de bases de datos del laboratorio: ventana con su barra, filas alternas y letra de terminal. */
+.dig-scroll:has(> .dig-db) {
+  background: #0c110e;
+  border-color: #26332b;
+  box-shadow: 0 8px 20px #0009, inset 0 0 30px #0006;
+}
+.dig-db {
+  color: #cfe3d4;
+}
+.dig-db caption {
+  padding: 7px 10px 7px 58px;
+  background:
+    radial-gradient(circle at 14px 50%, #e0533d 4.5px, #0000 5px),
+    radial-gradient(circle at 29px 50%, #e2b13c 4.5px, #0000 5px),
+    radial-gradient(circle at 44px 50%, #4bbf6b 4.5px, #0000 5px),
+    linear-gradient(#26302a, #1b221e);
+  color: #aebfb3;
+  border-bottom: 1px solid #000;
+  font-size: 0.78rem;
+}
+.dig-db thead th {
+  background: #141b17;
+  color: #8fb39a;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  border-bottom: 1px solid #2f4236;
+}
+.dig-db tbody tr:nth-child(even) td {
+  background: #ffffff06;
+}
+.dig-db td {
+  border-bottom-color: #1c2620;
+}
+.dig-db .dig-row {
+  background: #0f1813;
+  color: #9dffbf;
+  border-color: #c9a52a99;
+  font-family: var(--font-mono);
 }
 .dig-db .dig-text {
   text-align: left;
@@ -10298,7 +10367,7 @@ ol.tv-cast-rows {
   position: relative;
   padding: 14px 16px;
   color: var(--paper-ink);
-  background: var(--paper);
+  background: var(--paper-age), var(--paper-tex), var(--paper);
   border: 2px solid var(--paper-2);
   border-radius: 6px;
   box-shadow: 0 6px 18px #0006;
@@ -10406,7 +10475,7 @@ ol.tv-cast-rows {
 .docu-register {
   padding: 12px;
   color: var(--paper-ink);
-  background: var(--paper);
+  background: var(--paper-age), var(--paper-tex), var(--paper);
   border-radius: 6px;
   transition: background 0.3s, color 0.3s;
 }
@@ -10471,7 +10540,7 @@ ol.tv-cast-rows {
   font-family: 'Segoe Script', 'Bradley Hand', 'Comic Sans MS', cursive;
   font-size: 46px;
   color: #23305e;
-  background: linear-gradient(90deg, #d9cfb4, var(--paper) 30%);
+  background: var(--paper-tex), linear-gradient(90deg, #d9cfb4, var(--paper) 30%);
   border-radius: 6px;
 }
 .docu-rake span {
@@ -10569,6 +10638,9 @@ ol.tv-cast-rows {
   font-family: 'Courier New', Courier, monospace;
   font-size: 16px;
   line-height: 1.7;
+  /* Cinta de máquina: tinta negra algo corrida, igual en todas las letras (los defectos siguen a la vista). */
+  color: #24201c;
+  text-shadow: 0 0 0.6px #24201ccc;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -10616,7 +10688,7 @@ span.tw[role='button'] {
 .docu-samples li {
   padding: 10px 12px;
   color: var(--paper-ink);
-  background: var(--paper);
+  background: var(--paper-tex), var(--paper);
   border-radius: 6px;
 }
 .docu-samples .docu-typed {
