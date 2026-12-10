@@ -1113,7 +1113,7 @@ function Ruler({ W, H }: { W: number; H: number }) {
   );
 }
 
-function WoundPhoto({ lay, spec, cleaned, label }: { lay: RangeLayout; spec: RangeSpec; cleaned: boolean; label: string }) {
+export function WoundPhoto({ lay, spec, cleaned, label }: { lay: RangeLayout; spec: RangeSpec; cleaned: boolean; label: string }) {
   const { W, H } = photoBox(lay);
   return (
     <svg className="wound-photo" viewBox={`${-W / 2} ${-H / 2} ${W} ${H}`} role="img" aria-label={label} data-photo={cleaned ? 'clean' : 'raw'} style={{ ['--k' as any]: W / 100 }}>
@@ -1275,7 +1275,7 @@ function ChartTable({
 }
 
 /** Gráfica de los disparos de prueba: tu diámetro, en horizontal; dónde corta, la distancia. */
-function ChartPlot({ lay, diam, est, label }: { lay: RangeLayout; diam: number; est: number | null; label: string }) {
+export function ChartPlot({ lay, diam, est, label }: { lay: RangeLayout; diam: number; est: number | null; label: string }) {
   const maxCm = lay.chart[lay.chart.length - 1].cm;
   const maxD = Math.max(lay.chart[lay.chart.length - 1].d, diam) * 1.08;
   const X = (cm: number) => 12 + (cm / maxCm) * 84;

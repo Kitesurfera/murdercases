@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AssignedCase, BadgeEntry, LastRoom, Profile, SyncData } from '../game/account';
 import { mergeRecords, recordKey, type PlayRecord } from '../game/dossier';
+import { mergeDiplomas, sanitizeDiplomas, type CourseId, type Diploma } from '../game/diplomas';
 import { LANGS, type Lang } from '../game/types';
 import { migrateKey } from './keys';
 
@@ -16,6 +17,8 @@ export interface LocalData {
   lastRoom?: LastRoom;
   /** Expediente: las partidas terminadas, resueltas o no. */
   records: PlayRecord[];
+  /** Academia: diplomas de las técnicas aprobadas. */
+  diplomas: Diploma[];
 }
 
 const KEY = 'murdercase:v1';
@@ -32,7 +35,7 @@ function detectLang(): Lang {
 }
 
 function fresh(): LocalData {
-  return { profile: { playerId: randomId(), name: '', lang: detectLang(), vibrate: true, sound: true }, profileAt: 0, badges: [], assigned: [], records: [] };
+  return { profile: { playerId: randomId(), name: '', lang: detectLang(), vibrate: true, sound: true }, profileAt: 0, badges: [], assigned: [], records: [], diplomas: [] };
 }
 
 function load(): LocalData {
@@ -49,6 +52,7 @@ function load(): LocalData {
       assigned: Array.isArray(d.assigned) ? d.assigned : [],
       lastRoom: d.lastRoom,
       records: Array.isArray(d.records) ? d.records : [],
+      diplomas: sanitizeDiplomas(d.diplomas),
     };
   } catch {
     return fresh();
@@ -93,6 +97,13 @@ export const local = {
     save();
     return true;
   },
+  /** Diploma de la Academia (uno por técnica: si ya lo tenía, se queda el primero). */
+  addDiploma(id: CourseId, at = Date.now()): boolean {
+    if (data.diplomas.some((d) => d.id === id)) return false;
+    data = { ...data, diplomas: mergeDiplomas(data.diplomas, [{ id, at }]) };
+    save();
+    return true;
+  },
   addAssigned(a: AssignedCase): boolean {
     if (data.assigned.some((x) => x.ref.id === a.ref.id)) return false;
     data = { ...data, assigned: [a, ...data.assigned] };
@@ -132,6 +143,7 @@ export const local = {
       assigned: data.assigned,
       ...(data.lastRoom ? { lastRoom: data.lastRoom } : {}),
       ...(data.records.length ? { records: data.records } : {}),
+      ...(data.diplomas.length ? { diplomas: data.diplomas } : {}),
     };
   },
   /** Aplica el progreso de la cuenta (ya fusionado) y el playerId de la cuenta. */
@@ -144,6 +156,7 @@ export const local = {
       assigned: d.assigned,
       ...(d.lastRoom ? { lastRoom: d.lastRoom } : {}),
       records: d.records ?? [],
+      diplomas: d.diplomas ?? [],
     };
     if (JSON.stringify(next) === JSON.stringify(data)) return;
     data = next;

@@ -366,7 +366,7 @@ function obsText(T: InsStrings, x: InsectSpecimen): string {
 // ================================================================ Dibujos
 
 /** La mosca adulta vista desde arriba: el color y el brillo salen de la especie. */
-function Fly({ species, label }: { species: FlySpecies; label: string }) {
+export function Fly({ species, label }: { species: FlySpecies; label: string }) {
   const look = SPECIES[species].look;
   const base = look.color === 'blue' ? ['#1d3778', '#4f7fe0', '#bcd3ff'] : look.color === 'green' ? ['#155a33', '#2fae63', '#c8f5d8'] : ['#55565a', '#8a8b90', '#8a8b90'];
   const id = `fly-${species}`;
@@ -426,7 +426,7 @@ function Fly({ species, label }: { species: FlySpecies; label: string }) {
 }
 
 /** La muestra sobre una regla en milímetros. */
-function Specimen({ x, ruler }: { x: InsectSpecimen; ruler: string }) {
+export function Specimen({ x, ruler }: { x: InsectSpecimen; ruler: string }) {
   const PX = 13;
   const L = 12;
   const mm = x.stage === 'egg' ? 1 : x.mm;
@@ -475,7 +475,7 @@ function Specimen({ x, ruler }: { x: InsectSpecimen; ruler: string }) {
 }
 
 /** Lo que se ve con la lupa: los espiráculos traseros (ranuras) o la cápsula. */
-function Lens({ x }: { x: InsectSpecimen }) {
+export function Lens({ x }: { x: InsectSpecimen }) {
   const n = slitsOf(x.stage);
   return (
     <svg className="ins-lens" viewBox="0 0 120 70" aria-hidden data-slits={n}>

@@ -316,7 +316,7 @@ const X0 = 2.5;
 const X1 = 9.2;
 
 /** El cromatograma: picos gaussianos sobre una línea base con algo de ruido (determinista). */
-function Chromatogram({ d, selected, label, isShort }: { d: ToxSpec; selected: number | null; label: string; isShort: string }) {
+export function Chromatogram({ d, selected, label, isShort }: { d: ToxSpec; selected: number | null; label: string; isShort: string }) {
   const W = 360;
   const H = 170;
   const L = 14;
@@ -371,7 +371,7 @@ function Chromatogram({ d, selected, label, isShort }: { d: ToxSpec; selected: n
 }
 
 /** La recta de calibrado con sus patrones y, cuando se sabe, el cociente de la muestra llevado a la recta. */
-function CalibPlot({ d, ratio, conc, label }: { d: ToxSpec; ratio?: number; conc?: number; label: string }) {
+export function CalibPlot({ d, ratio, conc, label }: { d: ToxSpec; ratio?: number; conc?: number; label: string }) {
   const W = 200;
   const H = 150;
   const L = 12;

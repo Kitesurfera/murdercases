@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CATALOG_REFS, UPCOMING, buildCase } from '../game/catalog';
 import { lengthOptions, pickParams, settingOf } from '../game/gen';
 import { CAMPAIGNS, CHAPTER_IDS, campaignOpen, chapterStatuses, seasonInfo, type CampaignDef, type ChapterStatus } from '../game/campaign';
@@ -14,7 +14,7 @@ import { local, useLocal, type BadgeEntry } from '../lib/storage';
 import { DossierSummary } from '../ui/Dossier';
 import { allRecords, caseBests } from '../game/dossier';
 import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
-import { Overlays, Sheet, askConfirm, feedback, toast } from '../ui/Kit';
+import { Loading, Overlays, Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { audioState, isIOS, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
 import { hasVoiceFor, speak, speechSupported } from '../lib/voice';
 import { NARRATOR } from '../lib/narration';
@@ -22,10 +22,11 @@ import { createLocalRoom, isLocalCode, loadLocalRoom } from '../lib/localRoom';
 import { ensureCaseLang } from '../lib/caseDicts';
 import { isPhone, isTablet, setTvDevice } from '../lib/tvDevice';
 import { ScreenChoice, setScreenUse } from '../ui/ScreenChoice';
+const AcademyTab = lazy(() => import('./Academy').then((m) => ({ default: m.AcademyTab })));
 
-type Tab = 'cases' | 'campaigns' | 'achievements' | 'settings';
-const TABS: Tab[] = ['cases', 'campaigns', 'achievements', 'settings'];
-const TAB_ICON: Record<Tab, string> = { cases: '📁', campaigns: '🗃️', achievements: '🎖️', settings: '⚙️' };
+type Tab = 'cases' | 'campaigns' | 'academy' | 'achievements' | 'settings';
+const TABS: Tab[] = ['cases', 'campaigns', 'academy', 'achievements', 'settings'];
+const TAB_ICON: Record<Tab, string> = { cases: '📁', campaigns: '🗃️', academy: '🎓', achievements: '🎖️', settings: '⚙️' };
 
 export function Home() {
   const path = usePath();
@@ -45,6 +46,11 @@ export function Home() {
         <NoDbWarning />
         {tab === 'cases' && <CasesTab />}
         {tab === 'campaigns' && <CampaignsTab />}
+        {tab === 'academy' && (
+          <Suspense fallback={<Loading />}>
+            <AcademyTab />
+          </Suspense>
+        )}
         {tab === 'achievements' && <AchievementsTab />}
         {tab === 'settings' && <SettingsTab />}
       </main>

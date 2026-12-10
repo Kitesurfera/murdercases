@@ -430,7 +430,7 @@ export function DeathTimeExam({ task, solved, onSubmit }: { task: DeathTimeTask;
 
 // ================================================================ Nomograma
 
-function Nomogram({
+export function Nomogram({
   tr,
   ta,
   ang,
@@ -646,7 +646,7 @@ function Nomogram({
 }
 
 /** Lupa: el arco elegido estirado como una regla, con la regla roja en el centro. */
-function Loupe({ w, ang, title, nf }: { w: number; ang: number; title: string; nf: (v: number, d?: number) => string }) {
+export function Loupe({ w, ang, title, nf }: { w: number; ang: number; title: string; nf: (v: number, d?: number) => string }) {
   const W = 320;
   const Z = 4.5;
   const r = arcR(w);
@@ -700,7 +700,7 @@ function Loupe({ w, ang, title, nf }: { w: number; ang: number; title: string; n
 
 // ================================================================ Cruce de intervalos
 
-function CrossChart({
+export function CrossChart({
   at,
   rows,
   lo,

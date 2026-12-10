@@ -3,7 +3,7 @@ import type { AwardId, Lang, RoleId } from '../game/types';
 const es = {
   brand: 'Murdercase',
   tagline: 'Casos de asesinato cooperativos. Cada móvil, un especialista.',
-  tabs: { cases: 'Casos', campaigns: 'Campañas', achievements: 'Logros', settings: 'Ajustes' },
+  tabs: { cases: 'Casos', campaigns: 'Campañas', academy: 'Academia', achievements: 'Logros', settings: 'Ajustes' },
   join: {
     title: 'Unirse a una sala',
     code: 'CÓDIGO',
@@ -819,6 +819,203 @@ const es = {
     uvTrace: 'Rastro limpiado: apaga la luz y enciende la UV para verlo brillar.',
     close: 'Cerrar',
   },
+  academy: {
+    title: 'Academia',
+    intro: 'Aprende las técnicas difíciles de cada rol: una lección corta, prácticas sin límite con datos nuevos cada vez y un examen de tres ejercicios que da el diploma.',
+    count: '{n} de {m} diplomas',
+    earned: 'Diploma',
+    earnedOn: 'Diploma del {d}',
+    open: 'Abrir el curso',
+    back: 'Academia',
+    tabs: { lesson: 'Lección', practice: 'Práctica', exam: 'Examen' },
+    step: 'Paso {n} de {m}',
+    prev: 'Anterior',
+    next: 'Siguiente',
+    example: 'Ejemplo resuelto',
+    exampleHelp: 'El mismo instrumento que en las partidas, con un ejercicio ya resuelto: recorre sus pasos para ver cada medida y cada cuenta.',
+    showExample: 'Ver el ejemplo resuelto',
+    toPractice: 'Ir a practicar',
+    mode: 'Cuentas',
+    modes: { auto: 'Las hace la app', manual: 'A mano' },
+    modeHelp: { auto: 'La app hace las cuentas: céntrate en el método.', manual: 'Como en el examen: cada cuenta la haces tú, con la calculadora.' },
+    another: 'Otro ejercicio',
+    loading: 'Preparando el ejercicio…',
+    hint: 'Pista',
+    hintN: 'Pista {n}',
+    solution: 'Ver la solución',
+    solutionIs: 'Solución: {a}',
+    solutionShown: 'Has visto la solución: pide otro ejercicio cuando quieras.',
+    correct: '¡Correcto!',
+    correctMsg: 'Bien resuelto. Pide otro: los datos cambian cada vez.',
+    examIntro: 'Tres ejercicios con las cuentas a mano, sin pistas y con una sola respuesta cada uno. Para el diploma hay que acertar los tres. Puedes repetirlo cuantas veces quieras, siempre con datos nuevos.',
+    examStart: 'Empezar el examen',
+    examRetry: 'Repetir el examen',
+    examOf: 'Ejercicio {n} de {m}',
+    examOk: 'Correcto.',
+    examBad: 'Incorrecto. La respuesta era: {a}',
+    examNext: 'Siguiente ejercicio',
+    examEnd: 'Ver el resultado',
+    examQuit: 'Abandonar el examen',
+    examQuitAsk: '¿Abandonar el examen? Tendrás que empezarlo de nuevo.',
+    passed: '¡Aprobado!',
+    failed: 'No aprobado: {n} de {m} correctos.',
+    failedHelp: 'Repasa la lección o practica un poco más y vuelve a intentarlo.',
+    already: 'Ya tienes este diploma. El examen sigue abierto para repasar.',
+    diploma: {
+      school: 'Academia de Policía Científica',
+      title: 'Diploma',
+      certifies: 'certifica que',
+      passed: 'ha superado el curso de',
+      role: 'Especialidad: {role}',
+      date: 'Expedido el {d}',
+      director: 'La dirección',
+      xp: '+{n} de experiencia en tu Expediente',
+      noName: 'Detective sin nombre',
+    },
+    axis: { hours: 'Horas desde la muerte', rectal: 'Temperatura rectal (°C)', blocks: 'Bloques de 6 h hacia atrás', temp: 'Temperatura del lugar (°C)', hoursIn: 'Horas antes de morir', conc: 'Concentración (mg/L)' },
+    figs: {
+      cooling: 'Curva de enfriamiento del cuerpo',
+      adh: 'Temperaturas del lugar y umbral de la especie',
+      adhSum: 'Grados-hora acumulados hacia atrás',
+      block: 'bloque {b}',
+      half: 'Eliminación: la mitad en cada semivida',
+      ref: 'Referencia de {name} sobre la muestra',
+    },
+    courses: {
+      blood: {
+        name: 'Manchas de sangre',
+        desc: 'Ángulo de impacto, convergencia, zona de origen y golpes.',
+        lesson: [
+          {
+            h: 'La forma de cada gota',
+            p: 'Una gota que cae en vertical deja un círculo; cuanto más rasante llega, más alargada es la mancha. El ángulo de impacto sale de su forma: α = arcsen(ancho ÷ largo), midiendo solo la elipse, sin la cola. La cola y las gotitas satélite apuntan hacia donde viajaba la gota.',
+          },
+          {
+            h: 'Hilos hacia atrás',
+            p: 'Desde cada mancha se tiende un hilo en sentido contrario a la cola, por su eje largo. Vistos desde arriba, los hilos se cruzan en la zona de convergencia: el punto del suelo sobre el que estaba la herida. Con más manchas, la zona es más fiable.',
+          },
+          {
+            h: 'La altura: método de las tangentes',
+            p: 'Cada hilo sube desde su mancha con su ángulo de impacto: altura = distancia a la convergencia × tan(α). La media de las alturas es la zona de origen, y dice si la víctima estaba de pie, de rodillas o en el suelo. Las gotas caen en parábola, así que el origen real suele quedar algo más abajo.',
+          },
+          {
+            h: 'Los golpes: salpicadura de proyección',
+            p: 'Al echar atrás un arma ensangrentada salen despedidas líneas de gotas alargadas hacia la pared o el techo: una línea por cada movimiento hacia atrás. El primer golpe casi no salpica, porque el arma aún no tiene sangre. Por eso, golpes como mínimo = líneas + 1.',
+          },
+        ],
+      },
+      gunshot: {
+        name: 'Distancia de disparo',
+        desc: 'Hollín, tatuaje de pólvora y disparos de prueba.',
+        lesson: [
+          {
+            h: 'Lo que sale por el cañón',
+            p: 'Con la bala salen gases calientes, hollín y granos de pólvora sin quemar. El hollín es ligero y solo llega a unos centímetros; los granos vuelan más lejos y se clavan en la piel: el tatuaje. Toda herida de entrada tiene además el anillo de contusión, el roce de la bala.',
+          },
+          {
+            h: 'Lo que se limpia y lo que no',
+            p: 'El hollín es una mancha negra que se va con una gasa; el tatuaje no, porque los granos están incrustados. Hollín y tatuaje: disparo de cerca. Solo tatuaje: a media distancia. Ni hollín ni tatuaje: más allá del alcance de la pólvora, y solo se puede decir «de lejos».',
+          },
+          {
+            h: 'Medir y comparar con disparos de prueba',
+            p: 'Se mide el diámetro del tatuaje entre los puntos más alejados. Después se dispara la misma arma, con la misma munición, a distancias conocidas: el patrón crece con la distancia. Tu medida cae entre dos disparos de prueba y se interpola: d₁ + (D − D₁) × (d₂ − d₁) ÷ (D₂ − D₁).',
+          },
+          {
+            h: 'Contacto y sorpresas',
+            p: 'Con el cañón apoyado, los gases entran en la herida: hollín dentro, bordes desgarrados y la marca de la boca del arma. La ropa, el pelo o un cristal frenan la pólvora y hacen que un disparo parezca más lejano; y cada arma y cartucho tienen su propio patrón, así que nunca se compara con disparos de otra arma.',
+          },
+        ],
+      },
+      deathtime: {
+        name: 'Hora de la muerte',
+        desc: 'Nomograma de Henssge, signos cadavéricos y su cruce.',
+        lesson: [
+          {
+            h: 'El cuerpo se enfría',
+            p: 'Tras la muerte, la temperatura rectal baja hacia la del ambiente con forma de S: al principio casi no baja (la meseta), luego cae deprisa y al final se acerca despacio a la del aire. Henssge describió esa curva con tres datos: temperatura rectal, temperatura ambiente y peso.',
+          },
+          {
+            h: 'Ropa y aire: el factor corrector',
+            p: 'La ropa aísla y la corriente de aire enfría. Por eso el peso se multiplica por el factor de la tabla: más de 1 con ropa de abrigo, menos de 1 desnudo y con corriente. Con el peso corregido, el cuerpo se enfría como uno desnudo en aire quieto.',
+          },
+          {
+            h: 'El nomograma',
+            p: 'Se une la temperatura rectal con la ambiente; la regla va del pivote, por ese cruce, hasta el arco del peso corregido: allí se leen las horas desde la muerte, y en el anillo exterior, el margen del 95 %. El resultado no es una hora, es una ventana.',
+          },
+          {
+            h: 'Los signos y el cruce',
+            p: 'Rigidez, livideces, reacción del músculo, del párpado o de la pupila: cada signo dice «entre tantas y tantas horas» según las tablas de Henssge y Madea. Pasadas a la hora del reloj, la muerte está donde se solapan todas las barras, la del nomograma incluida.',
+          },
+        ],
+      },
+      insects: {
+        name: 'Insectos',
+        desc: 'Especie, estadio de las larvas y grados-hora.',
+        lesson: [
+          {
+            h: 'Las primeras en llegar',
+            p: 'Las moscardas ponen sus huevos en un cadáver en pocas horas, si es de día y no hace frío. La edad de sus crías da el tiempo mínimo desde la muerte. Antes hay que saber la especie, porque cada una crece a su ritmo: se sigue una clave (¿brillo metálico? ¿azul o verde? ¿bandas en el abdomen?).',
+          },
+          {
+            h: 'La larva más vieja',
+            p: 'Las larvas pasan por tres estadios, que se distinguen con la lupa por las ranuras de los espiráculos traseros: una, dos o tres. Las del tercero crecen hasta que dejan de comer, vacían el buche y se alejan del cuerpo para hacerse pupa. La muestra más avanzada es la que fecha la puesta.',
+          },
+          {
+            h: 'Grados-hora',
+            p: 'Las larvas no cuentan horas, cuentan calor. Por debajo de un umbral no crecen; por encima, cada bloque de 6 horas suma (temperatura − umbral) × 6 grados-hora. La tabla de la especie dice cuántos hacen falta para cada fase y, en el tercer estadio, para cada longitud.',
+          },
+          {
+            h: 'De la estación al lugar',
+            p: 'Las temperaturas vienen de la estación meteorológica más cercana: si el cuerpo estaba en un sitio más caliente o más fresco, se corrige cada bloque. Luego se suma hacia atrás desde la recogida hasta llegar a lo que necesita la muestra más vieja: ese bloque es el de la puesta.',
+          },
+        ],
+      },
+      tox: {
+        name: 'Toxicología',
+        desc: 'Cromatograma, recta de calibrado, umbrales y semivida.',
+        lesson: [
+          {
+            h: 'El cromatograma',
+            p: 'El cromatógrafo separa lo que lleva la sangre: cada sustancia sale a su tiempo de retención y dibuja un pico. Se identifica comparando ese tiempo con la tabla de referencia, decimal a decimal. Lo que explica la ficha médica de la víctima no es sospechoso; lo que no cuadra, sí.',
+          },
+          {
+            h: 'Cuánta hay: el patrón interno',
+            p: 'El laboratorio añade a la muestra una cantidad conocida de patrón interno (PI). El área del pico entre la del PI no depende de cuánto se inyectó. Con patrones de concentración conocida se traza la recta de calibrado, y de ella sale la concentración: c = (cociente − b) ÷ m.',
+          },
+          {
+            h: 'Terapéutica, tóxica o letal',
+            p: 'Cada sustancia tiene sus umbrales en sangre: por debajo, una dosis de tratamiento; por encima, tóxica o letal. Un sedante en dosis tóxica que no está en la ficha médica apunta a que alguien se lo dio.',
+          },
+          {
+            h: 'Semivida: cuándo se la dieron',
+            p: 'El cuerpo elimina la sustancia y, cada semivida, la concentración se queda en la mitad. Tras la muerte deja de bajar: lo medido es lo que había al morir. Desde la concentración inicial se cuentan las mitades hasta llegar a lo medido; semividas × horas = cuánto antes de morir la tomó.',
+          },
+        ],
+      },
+      dna: {
+        name: 'ADN',
+        desc: 'Perfiles STR, mezclas y comparación con referencias.',
+        lesson: [
+          {
+            h: 'Un perfil genético',
+            p: 'Se leen varios marcadores STR: trozos de ADN que se repiten un número de veces distinto en cada persona. En cada marcador hay dos alelos, uno de cada progenitor (o el mismo dos veces). El electroferograma los dibuja como picos con su número.',
+          },
+          {
+            h: 'Una mezcla',
+            p: 'Bajo las uñas suele haber piel de la víctima y de quien la atacó. En la mezcla salen los picos de las dos personas, y los de la víctima suelen ser los más altos. Sus alelos se apartan primero: no la incriminan.',
+          },
+          {
+            h: 'Cabe o no cabe',
+            p: 'La referencia de cada sospechoso (un frotis bucal) cabe en la muestra si todos sus alelos tienen pico, en todos los marcadores. Basta un marcador en el que falte un alelo para descartarla.',
+          },
+          {
+            h: 'Lo que prueba y lo que no',
+            p: 'Que la piel sea de alguien prueba que hubo contacto, no cuándo ni por qué: un forcejeo deja piel bajo las uñas, pero también un contacto anterior e inocente. Por eso el ADN se cruza con el resto de pistas antes de acusar.',
+          },
+        ],
+      },
+    },
+  },
   docu: {
     sigSteps: ['Comparar', 'Lupa', 'Informe'],
     questioned: 'Documento dudoso',
@@ -1608,7 +1805,7 @@ export type Strings = typeof es;
 const en: Strings = {
   brand: 'Murdercase',
   tagline: 'Co-op murder cases. Every phone, a different specialist.',
-  tabs: { cases: 'Cases', campaigns: 'Campaigns', achievements: 'Badges', settings: 'Settings' },
+  tabs: { cases: 'Cases', campaigns: 'Campaigns', academy: 'Academy', achievements: 'Badges', settings: 'Settings' },
   join: {
     title: 'Join a room',
     code: 'CODE',
@@ -2424,6 +2621,203 @@ const en: Strings = {
     uvTrace: 'A cleaned-up trace: turn off the light and switch on the UV to see it glow.',
     close: 'Close',
   },
+  academy: {
+    title: 'Academy',
+    intro: 'Learn the hard techniques of each role: a short lesson, unlimited practice with new data every time and a three-exercise exam that earns the diploma.',
+    count: '{n} of {m} diplomas',
+    earned: 'Diploma',
+    earnedOn: 'Diploma of {d}',
+    open: 'Open the course',
+    back: 'Academy',
+    tabs: { lesson: 'Lesson', practice: 'Practice', exam: 'Exam' },
+    step: 'Step {n} of {m}',
+    prev: 'Previous',
+    next: 'Next',
+    example: 'Worked example',
+    exampleHelp: 'The same instrument as in the games, with an exercise already solved: go through its steps to see every measurement and every calculation.',
+    showExample: 'See the worked example',
+    toPractice: 'Go to practice',
+    mode: 'Maths',
+    modes: { auto: 'The app does it', manual: 'By hand' },
+    modeHelp: { auto: 'The app does the maths: focus on the method.', manual: 'As in the exam: you do every calculation, with the calculator.' },
+    another: 'Another exercise',
+    loading: 'Preparing the exercise…',
+    hint: 'Hint',
+    hintN: 'Hint {n}',
+    solution: 'Show the solution',
+    solutionIs: 'Solution: {a}',
+    solutionShown: 'You have seen the solution: ask for another exercise whenever you like.',
+    correct: 'Correct!',
+    correctMsg: 'Well done. Ask for another one: the data change every time.',
+    examIntro: 'Three exercises with the maths done by hand, no hints and a single answer each. You must get all three right for the diploma. You can retake it as often as you like, always with new data.',
+    examStart: 'Start the exam',
+    examRetry: 'Retake the exam',
+    examOf: 'Exercise {n} of {m}',
+    examOk: 'Correct.',
+    examBad: 'Wrong. The answer was: {a}',
+    examNext: 'Next exercise',
+    examEnd: 'See the result',
+    examQuit: 'Leave the exam',
+    examQuitAsk: 'Leave the exam? You will have to start it again.',
+    passed: 'Passed!',
+    failed: 'Not passed: {n} of {m} correct.',
+    failedHelp: 'Review the lesson or practise a little more and try again.',
+    already: 'You already have this diploma. The exam stays open for revision.',
+    diploma: {
+      school: 'Forensic Police Academy',
+      title: 'Diploma',
+      certifies: 'certifies that',
+      passed: 'has completed the course in',
+      role: 'Specialism: {role}',
+      date: 'Issued on {d}',
+      director: 'The Director',
+      xp: '+{n} experience in your detective file',
+      noName: 'Unnamed detective',
+    },
+    axis: { hours: 'Hours since death', rectal: 'Rectal temperature (°C)', blocks: '6-hour blocks, counting back', temp: 'Temperature at the scene (°C)', hoursIn: 'Hours before death', conc: 'Concentration (mg/L)' },
+    figs: {
+      cooling: 'Body cooling curve',
+      adh: 'Scene temperatures and the species threshold',
+      adhSum: 'Accumulated degree-hours, counting back',
+      block: 'block {b}',
+      half: 'Elimination: half gone every half-life',
+      ref: "{name}'s reference over the sample",
+    },
+    courses: {
+      blood: {
+        name: 'Bloodstains',
+        desc: 'Impact angle, convergence, area of origin and blows.',
+        lesson: [
+          {
+            h: 'The shape of each drop',
+            p: 'A drop falling straight down leaves a circle; the more glancing its arrival, the longer the stain. The impact angle comes from its shape: α = arcsin(width ÷ length), measuring only the ellipse, not the tail. The tail and the satellite droplets point the way the drop was travelling.',
+          },
+          {
+            h: 'Strings back',
+            p: 'From each stain a string runs back, opposite the tail, along its long axis. Seen from above, the strings cross in the area of convergence: the spot on the floor above which the wound was. The more stains, the more reliable the area.',
+          },
+          {
+            h: 'Height: the tangent method',
+            p: 'Each string rises from its stain at its impact angle: height = distance to convergence × tan(α). The average height is the area of origin, and it tells you whether the victim was standing, kneeling or on the floor. Drops fly in a parabola, so the real origin is usually a little lower.',
+          },
+          {
+            h: 'The blows: cast-off',
+            p: 'Swinging back a bloodied weapon flings lines of elongated drops onto the wall or ceiling: one line for every backswing. The first blow hardly spatters, because the weapon has no blood on it yet. So the minimum number of blows = lines + 1.',
+          },
+        ],
+      },
+      gunshot: {
+        name: 'Firing distance',
+        desc: 'Soot, powder tattooing and test shots.',
+        lesson: [
+          {
+            h: 'What leaves the barrel',
+            p: 'Along with the bullet come hot gases, soot and grains of unburnt powder. Soot is light and only reaches a few centimetres; the grains fly further and embed in the skin: the tattooing, or stippling. Every entry wound also has the abrasion ring, where the bullet scraped in.',
+          },
+          {
+            h: 'What wipes off and what does not',
+            p: 'Soot is a black smudge that comes off with gauze; tattooing does not, because the grains are embedded. Soot and tattooing: a close shot. Tattooing only: intermediate range. Neither: beyond the reach of the powder, and all you can say is «distant».',
+          },
+          {
+            h: 'Measure and compare with test shots',
+            p: 'The tattooing is measured across its outermost grains. Then the same weapon is fired, with the same ammunition, at known distances: the pattern grows with distance. Your measurement falls between two test shots and you interpolate: d₁ + (D − D₁) × (d₂ − d₁) ÷ (D₂ − D₁).',
+          },
+          {
+            h: 'Contact and surprises',
+            p: 'With the muzzle pressed on, the gases go into the wound: soot inside, torn edges and the imprint of the muzzle. Clothing, hair or glass hold back the powder and make a shot look more distant; and every weapon and cartridge has its own pattern, so you never compare with test shots from another gun.',
+          },
+        ],
+      },
+      deathtime: {
+        name: 'Time of death',
+        desc: "Henssge's nomogram, post-mortem signs and where they overlap.",
+        lesson: [
+          {
+            h: 'The body cools',
+            p: 'After death, rectal temperature falls towards the surroundings in an S shape: at first it barely drops (the plateau), then it falls quickly, and finally it creeps towards the air temperature. Henssge described this curve with three figures: rectal temperature, ambient temperature and body weight.',
+          },
+          {
+            h: 'Clothing and air: the correction factor',
+            p: 'Clothing insulates and a draught cools. So the weight is multiplied by the factor from the table: above 1 with warm clothing, below 1 naked and in a draught. With the corrected weight, the body cools like a naked one in still air.',
+          },
+          {
+            h: 'The nomogram',
+            p: 'Join the rectal temperature to the ambient one; the ruler runs from the pivot, through that crossing, to the arc of the corrected weight: there you read the hours since death, and on the outer ring, the 95 % margin. The result is not a time, it is a window.',
+          },
+          {
+            h: 'The signs and the overlap',
+            p: 'Rigor, lividity, the response of a muscle, an eyelid or a pupil: each sign says «between so many and so many hours» according to the Henssge and Madea tables. Converted to clock time, death lies where all the bars overlap, the nomogram one included.',
+          },
+        ],
+      },
+      insects: {
+        name: 'Insects',
+        desc: 'Species, larval stage and degree-hours.',
+        lesson: [
+          {
+            h: 'First to arrive',
+            p: 'Blowflies lay their eggs on a body within hours, in daylight and when it is not cold. The age of their young gives the minimum time since death. First you need the species, because each grows at its own pace: you follow a key (metallic sheen? blue or green? bands on the abdomen?).',
+          },
+          {
+            h: 'The oldest larva',
+            p: 'Larvae go through three instars, told apart under the lens by the slits in the rear spiracles: one, two or three. Third-instar larvae grow until they stop feeding, empty their crop and wander off the body to pupate. The most advanced sample is the one that dates the egg-laying.',
+          },
+          {
+            h: 'Degree-hours',
+            p: 'Larvae do not count hours, they count heat. Below a threshold they do not grow; above it, each 6-hour block adds (temperature − threshold) × 6 degree-hours. The species table says how many each stage needs and, in the third instar, each length.',
+          },
+          {
+            h: 'From the weather station to the scene',
+            p: 'Temperatures come from the nearest weather station: if the body lay somewhere warmer or cooler, each block is corrected. Then you add backwards from the collection until you reach what the oldest sample needs: that block is when the eggs were laid.',
+          },
+        ],
+      },
+      tox: {
+        name: 'Toxicology',
+        desc: 'Chromatogram, calibration line, thresholds and half-life.',
+        lesson: [
+          {
+            h: 'The chromatogram',
+            p: "The chromatograph separates what is in the blood: each substance comes out at its retention time and draws a peak. You identify it by comparing that time with the reference table, decimal by decimal. Whatever the victim's medical record explains is not suspicious; whatever does not fit, is.",
+          },
+          {
+            h: 'How much: the internal standard',
+            p: 'The lab adds a known amount of internal standard (IS) to the sample. The peak area divided by the IS area does not depend on how much was injected. Standards of known concentration give the calibration line, and from it the concentration: c = (ratio − b) ÷ m.',
+          },
+          {
+            h: 'Therapeutic, toxic or lethal',
+            p: 'Every substance has its blood thresholds: below them, a treatment dose; above, toxic or lethal. A toxic dose of a sedative that is not in the medical record suggests that somebody gave it.',
+          },
+          {
+            h: 'Half-life: when it was given',
+            p: 'The body eliminates the substance and, every half-life, the concentration halves. After death it stops falling: what is measured is what there was at death. From the initial concentration you count the halvings down to the measured value; half-lives × hours = how long before death it was taken.',
+          },
+        ],
+      },
+      dna: {
+        name: 'DNA',
+        desc: 'STR profiles, mixtures and comparing references.',
+        lesson: [
+          {
+            h: 'A genetic profile',
+            p: 'Several STR markers are read: stretches of DNA repeated a different number of times in each person. Each marker has two alleles, one from each parent (or the same one twice). The electropherogram draws them as numbered peaks.',
+          },
+          {
+            h: 'A mixture',
+            p: "Under the fingernails there is usually skin from the victim and from the attacker. The mixture shows both people's peaks, and the victim's are usually the tallest. Their alleles are set aside first: they do not incriminate anyone.",
+          },
+          {
+            h: 'Fits or does not fit',
+            p: "Each suspect's reference (a mouth swab) fits the sample if every one of its alleles has a peak, in every marker. A single marker with a missing allele is enough to rule it out.",
+          },
+          {
+            h: 'What it proves and what it does not',
+            p: 'Skin that belongs to someone proves there was contact, not when or why: a struggle leaves skin under the nails, but so can an earlier, innocent contact. That is why DNA is checked against the other clues before accusing anyone.',
+          },
+        ],
+      },
+    },
+  },
   docu: {
     sigSteps: ['Compare', 'Loupe', 'Report'],
     questioned: 'Questioned document',
@@ -3211,7 +3605,7 @@ const en: Strings = {
 const fr: Strings = {
   brand: 'Murdercase',
   tagline: 'Enquêtes criminelles coopératives. Chaque téléphone, un spécialiste.',
-  tabs: { cases: 'Affaires', campaigns: 'Campagnes', achievements: 'Insignes', settings: 'Réglages' },
+  tabs: { cases: 'Affaires', campaigns: 'Campagnes', academy: 'Académie', achievements: 'Insignes', settings: 'Réglages' },
   join: {
     title: 'Rejoindre une salle',
     code: 'CODE',
@@ -4027,6 +4421,203 @@ const fr: Strings = {
     uvTrace: 'Trace nettoyée : éteignez la lumière et allumez les UV pour la voir briller.',
     close: 'Fermer',
   },
+  academy: {
+    title: 'Académie',
+    intro: 'Apprenez les techniques difficiles de chaque rôle : une leçon courte, des exercices à volonté avec de nouvelles données à chaque fois et un examen de trois exercices qui donne le diplôme.',
+    count: '{n} diplômes sur {m}',
+    earned: 'Diplôme',
+    earnedOn: 'Diplôme du {d}',
+    open: 'Ouvrir le cours',
+    back: 'Académie',
+    tabs: { lesson: 'Leçon', practice: 'Exercices', exam: 'Examen' },
+    step: 'Étape {n} sur {m}',
+    prev: 'Précédent',
+    next: 'Suivant',
+    example: 'Exemple résolu',
+    exampleHelp: 'Le même instrument que dans les parties, avec un exercice déjà résolu : parcourez ses étapes pour voir chaque mesure et chaque calcul.',
+    showExample: "Voir l'exemple résolu",
+    toPractice: "S'exercer",
+    mode: 'Calculs',
+    modes: { auto: "Faits par l'appli", manual: 'À la main' },
+    modeHelp: { auto: "L'appli fait les calculs : concentrez-vous sur la méthode.", manual: "Comme à l'examen : vous faites chaque calcul, avec la calculatrice." },
+    another: 'Un autre exercice',
+    loading: "Préparation de l'exercice…",
+    hint: 'Indice',
+    hintN: 'Indice {n}',
+    solution: 'Voir la solution',
+    solutionIs: 'Solution : {a}',
+    solutionShown: "Vous avez vu la solution : demandez un autre exercice quand vous voulez.",
+    correct: 'Exact !',
+    correctMsg: 'Bien joué. Demandez-en un autre : les données changent à chaque fois.',
+    examIntro: "Trois exercices avec les calculs à la main, sans indices et une seule réponse par exercice. Pour le diplôme, il faut réussir les trois. Vous pouvez le repasser autant de fois que vous voulez, toujours avec de nouvelles données.",
+    examStart: "Commencer l'examen",
+    examRetry: "Repasser l'examen",
+    examOf: 'Exercice {n} sur {m}',
+    examOk: 'Exact.',
+    examBad: 'Faux. La réponse était : {a}',
+    examNext: 'Exercice suivant',
+    examEnd: 'Voir le résultat',
+    examQuit: "Abandonner l'examen",
+    examQuitAsk: "Abandonner l'examen ? Il faudra le recommencer.",
+    passed: 'Réussi !',
+    failed: 'Pas réussi : {n} sur {m} justes.',
+    failedHelp: 'Revoyez la leçon ou entraînez-vous encore un peu, puis réessayez.',
+    already: "Vous avez déjà ce diplôme. L'examen reste ouvert pour réviser.",
+    diploma: {
+      school: 'Académie de police scientifique',
+      title: 'Diplôme',
+      certifies: 'certifie que',
+      passed: 'a réussi le cours de',
+      role: 'Spécialité : {role}',
+      date: 'Délivré le {d}',
+      director: 'La direction',
+      xp: "+{n} d'expérience dans votre Dossier",
+      noName: 'Détective sans nom',
+    },
+    axis: { hours: 'Heures depuis la mort', rectal: 'Température rectale (°C)', blocks: 'Tranches de 6 h, en remontant', temp: 'Température du lieu (°C)', hoursIn: 'Heures avant la mort', conc: 'Concentration (mg/L)' },
+    figs: {
+      cooling: 'Courbe de refroidissement du corps',
+      adh: "Températures du lieu et seuil de l'espèce",
+      adhSum: 'Degrés-heures cumulés, en remontant',
+      block: 'tranche {b}',
+      half: 'Élimination : moitié à chaque demi-vie',
+      ref: 'Référence de {name} sur l’échantillon',
+    },
+    courses: {
+      blood: {
+        name: 'Traces de sang',
+        desc: "Angle d'impact, convergence, zone d'origine et coups.",
+        lesson: [
+          {
+            h: 'La forme de chaque goutte',
+            p: "Une goutte qui tombe à la verticale laisse un cercle ; plus elle arrive rasante, plus la tache est allongée. L'angle d'impact se déduit de sa forme : α = arcsin(largeur ÷ longueur), en mesurant seulement l'ellipse, sans la queue. La queue et les gouttelettes satellites pointent vers où allait la goutte.",
+          },
+          {
+            h: 'Des fils vers l’arrière',
+            p: "De chaque tache, on tend un fil à l'opposé de la queue, le long de son grand axe. Vus d'en haut, les fils se croisent dans la zone de convergence : le point du sol au-dessus duquel se trouvait la blessure. Plus il y a de taches, plus la zone est fiable.",
+          },
+          {
+            h: 'La hauteur : méthode des tangentes',
+            p: "Chaque fil monte depuis sa tache avec son angle d'impact : hauteur = distance à la convergence × tan(α). La moyenne des hauteurs donne la zone d'origine, et dit si la victime était debout, à genoux ou au sol. Les gouttes suivent une parabole : l'origine réelle est souvent un peu plus bas.",
+          },
+          {
+            h: 'Les coups : les projections',
+            p: "Quand on ramène en arrière une arme ensanglantée, elle projette des lignes de gouttes allongées sur le mur ou le plafond : une ligne par mouvement de recul. Le premier coup ne projette presque rien, car l'arme n'a pas encore de sang. Donc, coups au minimum = lignes + 1.",
+          },
+        ],
+      },
+      gunshot: {
+        name: 'Distance de tir',
+        desc: 'Suie, tatouage de poudre et tirs de comparaison.',
+        lesson: [
+          {
+            h: 'Ce qui sort du canon',
+            p: "Avec la balle sortent des gaz chauds, de la suie et des grains de poudre non brûlés. La suie est légère et ne va qu'à quelques centimètres ; les grains vont plus loin et s'incrustent dans la peau : le tatouage. Toute plaie d'entrée a aussi la collerette érosive, le frottement de la balle.",
+          },
+          {
+            h: 'Ce qui part au nettoyage et ce qui reste',
+            p: "La suie est une tache noire qui part avec une compresse ; le tatouage reste, car les grains sont incrustés. Suie et tatouage : tir à bout portant ou presque. Tatouage seul : distance moyenne. Ni l'un ni l'autre : au-delà de la portée de la poudre, et on peut seulement dire « de loin ».",
+          },
+          {
+            h: 'Mesurer et comparer aux tirs d’essai',
+            p: "On mesure le diamètre du tatouage entre les grains les plus éloignés. Puis on tire avec la même arme et les mêmes munitions à des distances connues : le motif grandit avec la distance. Votre mesure tombe entre deux tirs d'essai, et on interpole : d₁ + (D − D₁) × (d₂ − d₁) ÷ (D₂ − D₁).",
+          },
+          {
+            h: 'Le contact et les pièges',
+            p: "Canon appuyé, les gaz entrent dans la plaie : suie à l'intérieur, bords déchirés et empreinte de la bouche du canon. Les vêtements, les cheveux ou une vitre freinent la poudre et font paraître un tir plus lointain ; et chaque arme et chaque cartouche ont leur propre motif : on ne compare jamais avec les tirs d'une autre arme.",
+          },
+        ],
+      },
+      deathtime: {
+        name: 'Heure de la mort',
+        desc: 'Nomogramme de Henssge, signes cadavériques et leur recoupement.',
+        lesson: [
+          {
+            h: 'Le corps se refroidit',
+            p: "Après la mort, la température rectale baisse vers celle de la pièce en forme de S : d'abord elle baisse à peine (le plateau), puis vite, et enfin elle rejoint lentement celle de l'air. Henssge a décrit cette courbe avec trois données : température rectale, température ambiante et poids.",
+          },
+          {
+            h: 'Vêtements et air : le facteur correcteur',
+            p: "Les vêtements isolent et un courant d'air refroidit. On multiplie donc le poids par le facteur du tableau : plus de 1 avec des vêtements chauds, moins de 1 nu et dans un courant d'air. Avec le poids corrigé, le corps refroidit comme un corps nu à l'air calme.",
+          },
+          {
+            h: 'Le nomogramme',
+            p: "On relie la température rectale à l'ambiante ; la règle va du pivot, par ce croisement, jusqu'à l'arc du poids corrigé : on y lit les heures depuis la mort, et sur l'anneau extérieur, la marge à 95 %. Le résultat n'est pas une heure, c'est une fenêtre.",
+          },
+          {
+            h: 'Les signes et le recoupement',
+            p: "Rigidité, lividités, réaction d'un muscle, d'une paupière ou d'une pupille : chaque signe dit « entre tant et tant d'heures » d'après les tables de Henssge et Madea. Ramenée à l'heure de l'horloge, la mort se situe là où toutes les barres se recouvrent, celle du nomogramme comprise.",
+          },
+        ],
+      },
+      insects: {
+        name: 'Insectes',
+        desc: 'Espèce, stade des larves et degrés-heures.',
+        lesson: [
+          {
+            h: 'Les premières arrivées',
+            p: "Les mouches pondent sur un cadavre en quelques heures, de jour et s'il ne fait pas froid. L'âge de leurs petits donne le délai minimum depuis la mort. Il faut d'abord l'espèce, car chacune grandit à son rythme : on suit une clé (reflet métallique ? bleu ou vert ? bandes sur l'abdomen ?).",
+          },
+          {
+            h: 'La larve la plus âgée',
+            p: "Les larves passent par trois stades, qu'on distingue à la loupe aux fentes des stigmates postérieurs : une, deux ou trois. Celles du troisième grandissent jusqu'à cesser de manger, vident leur jabot et s'éloignent du corps pour se nymphoser. L'échantillon le plus avancé date la ponte.",
+          },
+          {
+            h: 'Les degrés-heures',
+            p: "Les larves ne comptent pas les heures, elles comptent la chaleur. Sous un seuil, elles ne grandissent pas ; au-dessus, chaque tranche de 6 heures ajoute (température − seuil) × 6 degrés-heures. Le tableau de l'espèce dit combien il en faut pour chaque stade et, au troisième, pour chaque longueur.",
+          },
+          {
+            h: 'De la station au lieu',
+            p: "Les températures viennent de la station météo la plus proche : si le corps était dans un endroit plus chaud ou plus frais, on corrige chaque tranche. Puis on additionne en remontant depuis le prélèvement jusqu'à ce qu'exige l'échantillon le plus âgé : cette tranche est celle de la ponte.",
+          },
+        ],
+      },
+      tox: {
+        name: 'Toxicologie',
+        desc: "Chromatogramme, droite d'étalonnage, seuils et demi-vie.",
+        lesson: [
+          {
+            h: 'Le chromatogramme',
+            p: "Le chromatographe sépare ce que contient le sang : chaque substance sort à son temps de rétention et dessine un pic. On l'identifie en comparant ce temps au tableau de référence, décimale par décimale. Ce que le dossier médical de la victime explique n'est pas suspect ; ce qui ne colle pas, si.",
+          },
+          {
+            h: 'Combien : l’étalon interne',
+            p: "Le labo ajoute à l'échantillon une quantité connue d'étalon interne (EI). L'aire du pic divisée par celle de l'EI ne dépend pas de la quantité injectée. Des étalons de concentration connue donnent la droite d'étalonnage, et de là la concentration : c = (rapport − b) ÷ m.",
+          },
+          {
+            h: 'Thérapeutique, toxique ou mortelle',
+            p: "Chaque substance a ses seuils sanguins : en dessous, une dose de traitement ; au-dessus, toxique ou mortelle. Une dose toxique d'un sédatif absent du dossier médical laisse penser que quelqu'un l'a donnée.",
+          },
+          {
+            h: 'La demi-vie : quand on l’a donnée',
+            p: "Le corps élimine la substance et, à chaque demi-vie, la concentration diminue de moitié. Après la mort, elle ne baisse plus : ce qu'on mesure est ce qu'il y avait au décès. Depuis la concentration initiale, on compte les moitiés jusqu'à la valeur mesurée ; demi-vies × heures = combien de temps avant la mort elle a été prise.",
+          },
+        ],
+      },
+      dna: {
+        name: 'ADN',
+        desc: 'Profils STR, mélanges et comparaison avec les références.',
+        lesson: [
+          {
+            h: 'Un profil génétique',
+            p: "On lit plusieurs marqueurs STR : des morceaux d'ADN répétés un nombre de fois différent chez chacun. Chaque marqueur a deux allèles, un de chaque parent (ou le même deux fois). L'électrophorégramme les dessine comme des pics numérotés.",
+          },
+          {
+            h: 'Un mélange',
+            p: "Sous les ongles, il y a souvent de la peau de la victime et de son agresseur. Le mélange montre les pics des deux personnes, et ceux de la victime sont souvent les plus hauts. On écarte d'abord ses allèles : ils n'accusent personne.",
+          },
+          {
+            h: 'Compatible ou non',
+            p: "La référence de chaque suspect (un frottis buccal) est compatible si tous ses allèles ont un pic, dans tous les marqueurs. Un seul marqueur avec un allèle manquant suffit à l'exclure.",
+          },
+          {
+            h: 'Ce que ça prouve, et ce que non',
+            p: "Une peau qui appartient à quelqu'un prouve un contact, pas quand ni pourquoi : une lutte laisse de la peau sous les ongles, mais un contact antérieur et innocent aussi. C'est pourquoi on recoupe l'ADN avec les autres indices avant d'accuser.",
+          },
+        ],
+      },
+    },
+  },
   docu: {
     sigSteps: ['Comparer', 'Loupe', 'Rapport'],
     questioned: 'Document douteux',
@@ -4814,7 +5405,7 @@ const fr: Strings = {
 const pt: Strings = {
   brand: 'Murdercase',
   tagline: 'Casos de homicídio cooperativos. Cada telemóvel, um especialista.',
-  tabs: { cases: 'Casos', campaigns: 'Campanhas', achievements: 'Insígnias', settings: 'Definições' },
+  tabs: { cases: 'Casos', campaigns: 'Campanhas', academy: 'Academia', achievements: 'Insígnias', settings: 'Definições' },
   join: {
     title: 'Entrar numa sala',
     code: 'CÓDIGO',
@@ -5630,6 +6221,203 @@ const pt: Strings = {
     uvTrace: 'Vestígio limpo: apaga a luz e acende a UV para o ver brilhar.',
     close: 'Fechar',
   },
+  academy: {
+    title: 'Academia',
+    intro: 'Aprende as técnicas difíceis de cada papel: uma lição curta, exercícios sem limite com dados novos de cada vez e um exame de três exercícios que dá o diploma.',
+    count: '{n} de {m} diplomas',
+    earned: 'Diploma',
+    earnedOn: 'Diploma de {d}',
+    open: 'Abrir o curso',
+    back: 'Academia',
+    tabs: { lesson: 'Lição', practice: 'Prática', exam: 'Exame' },
+    step: 'Passo {n} de {m}',
+    prev: 'Anterior',
+    next: 'Seguinte',
+    example: 'Exemplo resolvido',
+    exampleHelp: 'O mesmo instrumento das partidas, com um exercício já resolvido: percorre os passos para veres cada medida e cada conta.',
+    showExample: 'Ver o exemplo resolvido',
+    toPractice: 'Ir praticar',
+    mode: 'Contas',
+    modes: { auto: 'Faz a app', manual: 'À mão' },
+    modeHelp: { auto: 'A app faz as contas: concentra-te no método.', manual: 'Como no exame: cada conta fazes tu, com a calculadora.' },
+    another: 'Outro exercício',
+    loading: 'A preparar o exercício…',
+    hint: 'Pista',
+    hintN: 'Pista {n}',
+    solution: 'Ver a solução',
+    solutionIs: 'Solução: {a}',
+    solutionShown: 'Viste a solução: pede outro exercício quando quiseres.',
+    correct: 'Certo!',
+    correctMsg: 'Bem resolvido. Pede outro: os dados mudam de cada vez.',
+    examIntro: 'Três exercícios com as contas à mão, sem pistas e com uma só resposta cada um. Para o diploma é preciso acertar os três. Podes repeti-lo as vezes que quiseres, sempre com dados novos.',
+    examStart: 'Começar o exame',
+    examRetry: 'Repetir o exame',
+    examOf: 'Exercício {n} de {m}',
+    examOk: 'Certo.',
+    examBad: 'Errado. A resposta era: {a}',
+    examNext: 'Exercício seguinte',
+    examEnd: 'Ver o resultado',
+    examQuit: 'Abandonar o exame',
+    examQuitAsk: 'Abandonar o exame? Terás de o começar de novo.',
+    passed: 'Aprovado!',
+    failed: 'Não aprovado: {n} de {m} certos.',
+    failedHelp: 'Revê a lição ou pratica mais um pouco e tenta outra vez.',
+    already: 'Já tens este diploma. O exame continua aberto para revisões.',
+    diploma: {
+      school: 'Academia de Polícia Científica',
+      title: 'Diploma',
+      certifies: 'certifica que',
+      passed: 'concluiu o curso de',
+      role: 'Especialidade: {role}',
+      date: 'Emitido a {d}',
+      director: 'A direção',
+      xp: '+{n} de experiência no teu Processo',
+      noName: 'Detetive sem nome',
+    },
+    axis: { hours: 'Horas desde a morte', rectal: 'Temperatura retal (°C)', blocks: 'Blocos de 6 h para trás', temp: 'Temperatura do local (°C)', hoursIn: 'Horas antes de morrer', conc: 'Concentração (mg/L)' },
+    figs: {
+      cooling: 'Curva de arrefecimento do corpo',
+      adh: 'Temperaturas do local e limiar da espécie',
+      adhSum: 'Graus-hora acumulados para trás',
+      block: 'bloco {b}',
+      half: 'Eliminação: metade em cada semivida',
+      ref: 'Referência de {name} sobre a amostra',
+    },
+    courses: {
+      blood: {
+        name: 'Manchas de sangue',
+        desc: 'Ângulo de impacto, convergência, zona de origem e golpes.',
+        lesson: [
+          {
+            h: 'A forma de cada gota',
+            p: 'Uma gota que cai na vertical deixa um círculo; quanto mais rasante chega, mais alongada é a mancha. O ângulo de impacto tira-se da forma: α = arcsen(largura ÷ comprimento), medindo só a elipse, sem a cauda. A cauda e as gotículas satélite apontam para onde a gota ia.',
+          },
+          {
+            h: 'Fios para trás',
+            p: 'De cada mancha estende-se um fio no sentido contrário à cauda, pelo seu eixo maior. Vistos de cima, os fios cruzam-se na zona de convergência: o ponto do chão por cima do qual estava a ferida. Com mais manchas, a zona é mais fiável.',
+          },
+          {
+            h: 'A altura: método das tangentes',
+            p: 'Cada fio sobe da sua mancha com o seu ângulo de impacto: altura = distância à convergência × tan(α). A média das alturas é a zona de origem, e diz se a vítima estava de pé, de joelhos ou no chão. As gotas caem em parábola, por isso a origem real costuma ficar um pouco mais abaixo.',
+          },
+          {
+            h: 'Os golpes: salpicos projetados',
+            p: 'Ao puxar para trás uma arma ensanguentada, saem projetadas linhas de gotas alongadas para a parede ou o teto: uma linha por cada movimento para trás. O primeiro golpe quase não salpica, porque a arma ainda não tem sangue. Por isso, golpes no mínimo = linhas + 1.',
+          },
+        ],
+      },
+      gunshot: {
+        name: 'Distância de disparo',
+        desc: 'Fuligem, tatuagem de pólvora e disparos de teste.',
+        lesson: [
+          {
+            h: 'O que sai pelo cano',
+            p: 'Com a bala saem gases quentes, fuligem e grãos de pólvora por queimar. A fuligem é leve e só chega a uns centímetros; os grãos voam mais longe e cravam-se na pele: a tatuagem. Todo o orifício de entrada tem ainda a orla de contusão, o roçar da bala.',
+          },
+          {
+            h: 'O que sai com a limpeza e o que fica',
+            p: 'A fuligem é uma mancha negra que sai com uma compressa; a tatuagem não, porque os grãos estão incrustados. Fuligem e tatuagem: disparo à queima-roupa ou quase. Só tatuagem: a média distância. Nem uma nem outra: para lá do alcance da pólvora, e só se pode dizer «de longe».',
+          },
+          {
+            h: 'Medir e comparar com disparos de teste',
+            p: 'Mede-se o diâmetro da tatuagem entre os pontos mais afastados. Depois dispara-se a mesma arma, com as mesmas munições, a distâncias conhecidas: o padrão cresce com a distância. A tua medida cai entre dois disparos de teste e interpola-se: d₁ + (D − D₁) × (d₂ − d₁) ÷ (D₂ − D₁).',
+          },
+          {
+            h: 'Contacto e surpresas',
+            p: 'Com o cano encostado, os gases entram na ferida: fuligem lá dentro, bordos rasgados e a marca da boca da arma. A roupa, o cabelo ou um vidro travam a pólvora e fazem um disparo parecer mais distante; e cada arma e cartucho têm o seu padrão, por isso nunca se compara com disparos de outra arma.',
+          },
+        ],
+      },
+      deathtime: {
+        name: 'Hora da morte',
+        desc: 'Nomograma de Henssge, sinais cadavéricos e o seu cruzamento.',
+        lesson: [
+          {
+            h: 'O corpo arrefece',
+            p: 'Depois da morte, a temperatura retal desce para a do ambiente em forma de S: primeiro quase não desce (o patamar), depois cai depressa e no fim aproxima-se devagar da do ar. Henssge descreveu essa curva com três dados: temperatura retal, temperatura ambiente e peso.',
+          },
+          {
+            h: 'Roupa e ar: o fator corretor',
+            p: 'A roupa isola e a corrente de ar arrefece. Por isso o peso multiplica-se pelo fator da tabela: mais de 1 com roupa quente, menos de 1 despido e com corrente. Com o peso corrigido, o corpo arrefece como um corpo despido em ar parado.',
+          },
+          {
+            h: 'O nomograma',
+            p: 'Une-se a temperatura retal à ambiente; a régua vai do pivô, por esse cruzamento, até ao arco do peso corrigido: aí leem-se as horas desde a morte e, no anel exterior, a margem de 95 %. O resultado não é uma hora, é uma janela.',
+          },
+          {
+            h: 'Os sinais e o cruzamento',
+            p: 'Rigidez, livores, reação do músculo, da pálpebra ou da pupila: cada sinal diz «entre tantas e tantas horas» segundo as tabelas de Henssge e Madea. Passadas para a hora do relógio, a morte está onde todas as barras se sobrepõem, incluindo a do nomograma.',
+          },
+        ],
+      },
+      insects: {
+        name: 'Insetos',
+        desc: 'Espécie, estádio das larvas e graus-hora.',
+        lesson: [
+          {
+            h: 'As primeiras a chegar',
+            p: 'As moscas varejeiras põem os ovos num cadáver em poucas horas, se for de dia e não estiver frio. A idade das crias dá o tempo mínimo desde a morte. Primeiro é preciso saber a espécie, porque cada uma cresce ao seu ritmo: segue-se uma chave (brilho metálico? azul ou verde? bandas no abdómen?).',
+          },
+          {
+            h: 'A larva mais velha',
+            p: 'As larvas passam por três estádios, que se distinguem à lupa pelas fendas dos espiráculos posteriores: uma, duas ou três. As do terceiro crescem até deixarem de comer, esvaziam o papo e afastam-se do corpo para se transformarem em pupa. A amostra mais avançada é a que data a postura.',
+          },
+          {
+            h: 'Graus-hora',
+            p: 'As larvas não contam horas, contam calor. Abaixo de um limiar não crescem; acima dele, cada bloco de 6 horas soma (temperatura − limiar) × 6 graus-hora. A tabela da espécie diz quantos são precisos para cada fase e, no terceiro estádio, para cada comprimento.',
+          },
+          {
+            h: 'Da estação ao local',
+            p: 'As temperaturas vêm da estação meteorológica mais próxima: se o corpo estava num sítio mais quente ou mais fresco, corrige-se cada bloco. Depois soma-se para trás desde a recolha até chegar ao que a amostra mais velha precisa: esse bloco é o da postura.',
+          },
+        ],
+      },
+      tox: {
+        name: 'Toxicologia',
+        desc: 'Cromatograma, reta de calibração, limiares e semivida.',
+        lesson: [
+          {
+            h: 'O cromatograma',
+            p: 'O cromatógrafo separa o que o sangue leva: cada substância sai no seu tempo de retenção e desenha um pico. Identifica-se comparando esse tempo com a tabela de referência, casa decimal a casa decimal. O que a ficha médica da vítima explica não é suspeito; o que não bate certo, é.',
+          },
+          {
+            h: 'Quanto há: o padrão interno',
+            p: 'O laboratório junta à amostra uma quantidade conhecida de padrão interno (PI). A área do pico a dividir pela do PI não depende de quanto se injetou. Com padrões de concentração conhecida traça-se a reta de calibração, e dela sai a concentração: c = (quociente − b) ÷ m.',
+          },
+          {
+            h: 'Terapêutica, tóxica ou letal',
+            p: 'Cada substância tem os seus limiares no sangue: abaixo, uma dose de tratamento; acima, tóxica ou letal. Um sedativo em dose tóxica que não está na ficha médica indica que alguém o deu.',
+          },
+          {
+            h: 'Semivida: quando lha deram',
+            p: 'O corpo elimina a substância e, a cada semivida, a concentração fica em metade. Depois da morte deixa de descer: o que se mede é o que havia ao morrer. A partir da concentração inicial contam-se as metades até chegar ao medido; semividas × horas = quanto tempo antes de morrer foi tomada.',
+          },
+        ],
+      },
+      dna: {
+        name: 'ADN',
+        desc: 'Perfis STR, misturas e comparação com referências.',
+        lesson: [
+          {
+            h: 'Um perfil genético',
+            p: 'Leem-se vários marcadores STR: troços de ADN que se repetem um número de vezes diferente em cada pessoa. Em cada marcador há dois alelos, um de cada progenitor (ou o mesmo duas vezes). O eletroferograma desenha-os como picos numerados.',
+          },
+          {
+            h: 'Uma mistura',
+            p: 'Debaixo das unhas costuma haver pele da vítima e de quem a atacou. Na mistura aparecem os picos das duas pessoas, e os da vítima costumam ser os mais altos. Os alelos dela põem-se de lado primeiro: não incriminam ninguém.',
+          },
+          {
+            h: 'Cabe ou não cabe',
+            p: 'A referência de cada suspeito (uma zaragatoa bucal) cabe na amostra se todos os seus alelos tiverem pico, em todos os marcadores. Basta um marcador em que falte um alelo para a excluir.',
+          },
+          {
+            h: 'O que prova e o que não prova',
+            p: 'Que a pele seja de alguém prova que houve contacto, não quando nem porquê: uma luta deixa pele debaixo das unhas, mas um contacto anterior e inocente também. Por isso o ADN cruza-se com as outras pistas antes de acusar.',
+          },
+        ],
+      },
+    },
+  },
   docu: {
     sigSteps: ['Comparar', 'Lupa', 'Relatório'],
     questioned: 'Documento duvidoso',
@@ -6417,7 +7205,7 @@ const pt: Strings = {
 const it: Strings = {
   brand: 'Murdercase',
   tagline: 'Casi di omicidio cooperativi. Ogni telefono, uno specialista diverso.',
-  tabs: { cases: 'Casi', campaigns: 'Campagne', achievements: 'Distintivi', settings: 'Impostazioni' },
+  tabs: { cases: 'Casi', campaigns: 'Campagne', academy: 'Accademia', achievements: 'Distintivi', settings: 'Impostazioni' },
   join: {
     title: 'Entra in una stanza',
     code: 'CODICE',
@@ -7233,6 +8021,203 @@ const it: Strings = {
     uvTrace: 'Traccia ripulita: spegni la luce e accendi gli UV per vederla brillare.',
     close: 'Chiudi',
   },
+  academy: {
+    title: 'Accademia',
+    intro: 'Impara le tecniche difficili di ogni ruolo: una lezione breve, esercizi senza limiti con dati nuovi ogni volta e un esame di tre esercizi che dà il diploma.',
+    count: '{n} diplomi su {m}',
+    earned: 'Diploma',
+    earnedOn: 'Diploma del {d}',
+    open: 'Apri il corso',
+    back: 'Accademia',
+    tabs: { lesson: 'Lezione', practice: 'Esercizi', exam: 'Esame' },
+    step: 'Passo {n} di {m}',
+    prev: 'Indietro',
+    next: 'Avanti',
+    example: 'Esempio risolto',
+    exampleHelp: 'Lo stesso strumento delle partite, con un esercizio già risolto: scorri i passi per vedere ogni misura e ogni calcolo.',
+    showExample: "Vedi l'esempio risolto",
+    toPractice: 'Vai agli esercizi',
+    mode: 'Calcoli',
+    modes: { auto: "Li fa l'app", manual: 'A mano' },
+    modeHelp: { auto: "L'app fa i calcoli: concentrati sul metodo.", manual: "Come all'esame: ogni calcolo lo fai tu, con la calcolatrice." },
+    another: 'Un altro esercizio',
+    loading: "Preparo l'esercizio…",
+    hint: 'Indizio',
+    hintN: 'Indizio {n}',
+    solution: 'Vedi la soluzione',
+    solutionIs: 'Soluzione: {a}',
+    solutionShown: 'Hai visto la soluzione: chiedi un altro esercizio quando vuoi.',
+    correct: 'Esatto!',
+    correctMsg: 'Ben fatto. Chiedine un altro: i dati cambiano ogni volta.',
+    examIntro: "Tre esercizi con i calcoli a mano, senza indizi e con una sola risposta ciascuno. Per il diploma bisogna azzeccarli tutti e tre. Puoi ripeterlo quante volte vuoi, sempre con dati nuovi.",
+    examStart: "Inizia l'esame",
+    examRetry: "Ripeti l'esame",
+    examOf: 'Esercizio {n} di {m}',
+    examOk: 'Esatto.',
+    examBad: 'Sbagliato. La risposta era: {a}',
+    examNext: 'Esercizio successivo',
+    examEnd: 'Vedi il risultato',
+    examQuit: "Abbandona l'esame",
+    examQuitAsk: "Abbandonare l'esame? Dovrai ricominciarlo.",
+    passed: 'Promosso!',
+    failed: 'Non superato: {n} su {m} giusti.',
+    failedHelp: 'Ripassa la lezione o esercitati ancora un po’ e riprova.',
+    already: "Hai già questo diploma. L'esame resta aperto per ripassare.",
+    diploma: {
+      school: 'Accademia di Polizia Scientifica',
+      title: 'Diploma',
+      certifies: 'certifica che',
+      passed: 'ha superato il corso di',
+      role: 'Specialità: {role}',
+      date: 'Rilasciato il {d}',
+      director: 'La direzione',
+      xp: '+{n} di esperienza nel tuo Fascicolo',
+      noName: 'Detective senza nome',
+    },
+    axis: { hours: 'Ore dalla morte', rectal: 'Temperatura rettale (°C)', blocks: 'Blocchi di 6 h a ritroso', temp: 'Temperatura del luogo (°C)', hoursIn: 'Ore prima della morte', conc: 'Concentrazione (mg/L)' },
+    figs: {
+      cooling: 'Curva di raffreddamento del corpo',
+      adh: 'Temperature del luogo e soglia della specie',
+      adhSum: 'Gradi-ora accumulati a ritroso',
+      block: 'blocco {b}',
+      half: "Eliminazione: la metà a ogni emivita",
+      ref: 'Riferimento di {name} sul campione',
+    },
+    courses: {
+      blood: {
+        name: 'Tracce di sangue',
+        desc: "Angolo d'impatto, convergenza, area d'origine e colpi.",
+        lesson: [
+          {
+            h: 'La forma di ogni goccia',
+            p: "Una goccia che cade in verticale lascia un cerchio; più arriva radente, più la macchia è allungata. L'angolo d'impatto si ricava dalla forma: α = arcsen(larghezza ÷ lunghezza), misurando solo l'ellisse, senza la coda. La coda e le goccioline satellite puntano dove andava la goccia.",
+          },
+          {
+            h: 'Fili all’indietro',
+            p: "Da ogni macchia si tende un filo in senso opposto alla coda, lungo l'asse maggiore. Visti dall'alto, i fili si incrociano nell'area di convergenza: il punto del pavimento sopra cui si trovava la ferita. Più macchie ci sono, più l'area è affidabile.",
+          },
+          {
+            h: "L'altezza: metodo delle tangenti",
+            p: "Ogni filo sale dalla sua macchia con il suo angolo d'impatto: altezza = distanza dalla convergenza × tan(α). La media delle altezze è l'area d'origine, e dice se la vittima era in piedi, in ginocchio o a terra. Le gocce cadono a parabola, quindi l'origine reale di solito è un po' più in basso.",
+          },
+          {
+            h: 'I colpi: le proiezioni',
+            p: "Quando si tira indietro un'arma insanguinata, partono linee di gocce allungate verso la parete o il soffitto: una linea per ogni movimento all'indietro. Il primo colpo quasi non schizza, perché l'arma non ha ancora sangue. Quindi, colpi come minimo = linee + 1.",
+          },
+        ],
+      },
+      gunshot: {
+        name: 'Distanza di sparo',
+        desc: 'Fuliggine, tatuaggio di polvere e spari di prova.',
+        lesson: [
+          {
+            h: 'Cosa esce dalla canna',
+            p: "Con il proiettile escono gas caldi, fuliggine e granelli di polvere incombusta. La fuliggine è leggera e arriva solo a pochi centimetri; i granelli volano più lontano e si conficcano nella pelle: il tatuaggio. Ogni foro d'ingresso ha anche l'orletto escoriato, lo sfregamento del proiettile.",
+          },
+          {
+            h: 'Cosa va via pulendo e cosa no',
+            p: "La fuliggine è una macchia nera che va via con una garza; il tatuaggio no, perché i granelli sono incastrati. Fuliggine e tatuaggio: sparo ravvicinato. Solo tatuaggio: a media distanza. Né l'una né l'altro: oltre la portata della polvere, e si può dire solo «da lontano».",
+          },
+          {
+            h: 'Misurare e confrontare con gli spari di prova',
+            p: "Si misura il diametro del tatuaggio tra i granelli più lontani. Poi si spara con la stessa arma e le stesse munizioni a distanze note: lo schema cresce con la distanza. La tua misura cade tra due spari di prova e si interpola: d₁ + (D − D₁) × (d₂ − d₁) ÷ (D₂ − D₁).",
+          },
+          {
+            h: 'Contatto e sorprese',
+            p: "Con la canna appoggiata, i gas entrano nella ferita: fuliggine dentro, margini lacerati e l'impronta della bocca dell'arma. Vestiti, capelli o un vetro frenano la polvere e fanno sembrare uno sparo più lontano; e ogni arma e cartuccia ha il suo schema, quindi non si confronta mai con spari di un'altra arma.",
+          },
+        ],
+      },
+      deathtime: {
+        name: 'Ora della morte',
+        desc: 'Nomogramma di Henssge, segni cadaverici e il loro incrocio.',
+        lesson: [
+          {
+            h: 'Il corpo si raffredda',
+            p: "Dopo la morte, la temperatura rettale scende verso quella dell'ambiente con una curva a S: all'inizio quasi non scende (il plateau), poi cala in fretta e alla fine si avvicina piano a quella dell'aria. Henssge descrisse questa curva con tre dati: temperatura rettale, temperatura ambiente e peso.",
+          },
+          {
+            h: 'Vestiti e aria: il fattore correttivo',
+            p: "I vestiti isolano e la corrente d'aria raffredda. Per questo il peso si moltiplica per il fattore della tabella: più di 1 con abiti pesanti, meno di 1 nudo e con corrente. Con il peso corretto, il corpo si raffredda come uno nudo in aria ferma.",
+          },
+          {
+            h: 'Il nomogramma',
+            p: "Si unisce la temperatura rettale a quella ambiente; il righello va dal perno, attraverso quell'incrocio, fino all'arco del peso corretto: lì si leggono le ore dalla morte e, sull'anello esterno, il margine al 95 %. Il risultato non è un'ora, è una finestra.",
+          },
+          {
+            h: "I segni e l'incrocio",
+            p: "Rigidità, ipostasi, reazione del muscolo, della palpebra o della pupilla: ogni segno dice «tra tante e tante ore» secondo le tabelle di Henssge e Madea. Portate all'ora dell'orologio, la morte sta dove si sovrappongono tutte le barre, compresa quella del nomogramma.",
+          },
+        ],
+      },
+      insects: {
+        name: 'Insetti',
+        desc: 'Specie, stadio delle larve e gradi-ora.',
+        lesson: [
+          {
+            h: 'Le prime ad arrivare',
+            p: "I mosconi depongono le uova su un cadavere in poche ore, se è giorno e non fa freddo. L'età dei piccoli dà il tempo minimo dalla morte. Prima bisogna sapere la specie, perché ognuna cresce al suo ritmo: si segue una chiave (riflesso metallico? blu o verde? bande sull'addome?).",
+          },
+          {
+            h: 'La larva più vecchia',
+            p: "Le larve passano per tre stadi, che si distinguono alla lente dalle fessure degli spiracoli posteriori: una, due o tre. Quelle del terzo crescono finché smettono di mangiare, svuotano il gozzo e si allontanano dal corpo per impuparsi. Il campione più avanzato è quello che data la deposizione.",
+          },
+          {
+            h: 'Gradi-ora',
+            p: "Le larve non contano le ore, contano il calore. Sotto una soglia non crescono; sopra, ogni blocco di 6 ore somma (temperatura − soglia) × 6 gradi-ora. La tabella della specie dice quanti ne servono per ogni fase e, nel terzo stadio, per ogni lunghezza.",
+          },
+          {
+            h: 'Dalla stazione al luogo',
+            p: "Le temperature vengono dalla stazione meteo più vicina: se il corpo era in un posto più caldo o più fresco, si corregge ogni blocco. Poi si somma a ritroso dal prelievo fino ad arrivare a ciò che serve al campione più vecchio: quel blocco è quello della deposizione.",
+          },
+        ],
+      },
+      tox: {
+        name: 'Tossicologia',
+        desc: 'Cromatogramma, retta di taratura, soglie ed emivita.',
+        lesson: [
+          {
+            h: 'Il cromatogramma',
+            p: "Il cromatografo separa ciò che c'è nel sangue: ogni sostanza esce al suo tempo di ritenzione e disegna un picco. Si identifica confrontando quel tempo con la tabella di riferimento, decimale per decimale. Ciò che la cartella clinica della vittima spiega non è sospetto; ciò che non torna, sì.",
+          },
+          {
+            h: 'Quanta ce n’è: lo standard interno',
+            p: "Il laboratorio aggiunge al campione una quantità nota di standard interno (SI). L'area del picco divisa per quella dello SI non dipende da quanto se ne è iniettato. Con standard a concentrazione nota si traccia la retta di taratura, e da lì la concentrazione: c = (rapporto − b) ÷ m.",
+          },
+          {
+            h: 'Terapeutica, tossica o letale',
+            p: "Ogni sostanza ha le sue soglie nel sangue: sotto, una dose di cura; sopra, tossica o letale. Un sedativo a dose tossica che non è nella cartella clinica fa pensare che qualcuno l'abbia somministrato.",
+          },
+          {
+            h: 'Emivita: quando è stata data',
+            p: "Il corpo elimina la sostanza e, a ogni emivita, la concentrazione si dimezza. Dopo la morte smette di scendere: ciò che si misura è ciò che c'era al decesso. Dalla concentrazione iniziale si contano i dimezzamenti fino al valore misurato; emivite × ore = quanto prima della morte è stata presa.",
+          },
+        ],
+      },
+      dna: {
+        name: 'DNA',
+        desc: 'Profili STR, misture e confronto con i riferimenti.',
+        lesson: [
+          {
+            h: 'Un profilo genetico',
+            p: "Si leggono vari marcatori STR: tratti di DNA che si ripetono un numero di volte diverso in ogni persona. In ogni marcatore ci sono due alleli, uno per genitore (o lo stesso due volte). L'elettroferogramma li disegna come picchi numerati.",
+          },
+          {
+            h: 'Una mistura',
+            p: "Sotto le unghie di solito c'è pelle della vittima e di chi l'ha aggredita. Nella mistura compaiono i picchi delle due persone, e quelli della vittima sono di solito i più alti. I suoi alleli si mettono da parte per primi: non accusano nessuno.",
+          },
+          {
+            h: 'Compatibile o no',
+            p: "Il riferimento di ogni sospettato (un tampone buccale) è compatibile se tutti i suoi alleli hanno un picco, in tutti i marcatori. Basta un marcatore in cui manca un allele per escluderlo.",
+          },
+          {
+            h: 'Cosa prova e cosa no',
+            p: "Che la pelle sia di qualcuno prova un contatto, non quando né perché: una colluttazione lascia pelle sotto le unghie, ma anche un contatto precedente e innocente. Per questo il DNA si incrocia con gli altri indizi prima di accusare.",
+          },
+        ],
+      },
+    },
+  },
   docu: {
     sigSteps: ['Confronta', 'Lente', 'Rapporto'],
     questioned: 'Documento dubbio',
@@ -8020,7 +9005,7 @@ const it: Strings = {
 const de: Strings = {
   brand: 'Murdercase',
   tagline: 'Mordfälle im Team. Jedes Handy, ein anderer Spezialist.',
-  tabs: { cases: 'Fälle', campaigns: 'Kampagnen', achievements: 'Abzeichen', settings: 'Einstellungen' },
+  tabs: { cases: 'Fälle', campaigns: 'Kampagnen', academy: 'Akademie', achievements: 'Abzeichen', settings: 'Einstellungen' },
   join: {
     title: 'Einem Raum beitreten',
     code: 'CODE',
@@ -8835,6 +9820,203 @@ const de: Strings = {
     pending: 'Die Spurensicherung hat dieses Beweisstück noch nicht erfasst: Das zeigt sich nach ihrer Suche.',
     uvTrace: 'Weggewischte Spur: Mach das Licht aus und das UV-Licht an, dann leuchtet sie.',
     close: 'Schließen',
+  },
+  academy: {
+    title: 'Akademie',
+    intro: 'Lerne die schwierigen Techniken jeder Rolle: eine kurze Lektion, Übungen ohne Ende mit jedes Mal neuen Daten und eine Prüfung aus drei Aufgaben, die das Diplom bringt.',
+    count: '{n} von {m} Diplomen',
+    earned: 'Diplom',
+    earnedOn: 'Diplom vom {d}',
+    open: 'Kurs öffnen',
+    back: 'Akademie',
+    tabs: { lesson: 'Lektion', practice: 'Übung', exam: 'Prüfung' },
+    step: 'Schritt {n} von {m}',
+    prev: 'Zurück',
+    next: 'Weiter',
+    example: 'Gelöstes Beispiel',
+    exampleHelp: 'Dasselbe Instrument wie in den Partien, mit einer schon gelösten Aufgabe: Geh die Schritte durch und sieh dir jede Messung und jede Rechnung an.',
+    showExample: 'Gelöstes Beispiel ansehen',
+    toPractice: 'Zum Üben',
+    mode: 'Rechnen',
+    modes: { auto: 'Macht die App', manual: 'Von Hand' },
+    modeHelp: { auto: 'Die App rechnet: Konzentrier dich auf die Methode.', manual: 'Wie in der Prüfung: Jede Rechnung machst du selbst, mit dem Taschenrechner.' },
+    another: 'Neue Aufgabe',
+    loading: 'Aufgabe wird vorbereitet…',
+    hint: 'Hinweis',
+    hintN: 'Hinweis {n}',
+    solution: 'Lösung zeigen',
+    solutionIs: 'Lösung: {a}',
+    solutionShown: 'Du hast die Lösung gesehen: Hol dir eine neue Aufgabe, wann du willst.',
+    correct: 'Richtig!',
+    correctMsg: 'Gut gelöst. Hol dir noch eine: Die Daten ändern sich jedes Mal.',
+    examIntro: 'Drei Aufgaben, von Hand gerechnet, ohne Hinweise und mit nur einer Antwort pro Aufgabe. Für das Diplom müssen alle drei stimmen. Du kannst die Prüfung so oft wiederholen, wie du willst, immer mit neuen Daten.',
+    examStart: 'Prüfung beginnen',
+    examRetry: 'Prüfung wiederholen',
+    examOf: 'Aufgabe {n} von {m}',
+    examOk: 'Richtig.',
+    examBad: 'Falsch. Die Antwort war: {a}',
+    examNext: 'Nächste Aufgabe',
+    examEnd: 'Ergebnis ansehen',
+    examQuit: 'Prüfung abbrechen',
+    examQuitAsk: 'Prüfung abbrechen? Du musst sie dann neu beginnen.',
+    passed: 'Bestanden!',
+    failed: 'Nicht bestanden: {n} von {m} richtig.',
+    failedHelp: 'Sieh dir die Lektion noch einmal an oder übe etwas mehr und versuch es erneut.',
+    already: 'Dieses Diplom hast du schon. Die Prüfung bleibt zum Wiederholen offen.',
+    diploma: {
+      school: 'Akademie der Kriminaltechnik',
+      title: 'Diplom',
+      certifies: 'bescheinigt, dass',
+      passed: 'den Kurs erfolgreich abgeschlossen hat:',
+      role: 'Fachrichtung: {role}',
+      date: 'Ausgestellt am {d}',
+      director: 'Die Leitung',
+      xp: '+{n} Erfahrung in deiner Personalakte',
+      noName: 'Namenloser Detektiv',
+    },
+    axis: { hours: 'Stunden seit dem Tod', rectal: 'Rektaltemperatur (°C)', blocks: '6-Stunden-Blöcke, rückwärts', temp: 'Temperatur am Fundort (°C)', hoursIn: 'Stunden vor dem Tod', conc: 'Konzentration (mg/L)' },
+    figs: {
+      cooling: 'Abkühlungskurve des Körpers',
+      adh: 'Temperaturen am Fundort und Schwelle der Art',
+      adhSum: 'Aufsummierte Gradstunden, rückwärts',
+      block: 'Block {b}',
+      half: 'Abbau: die Hälfte pro Halbwertszeit',
+      ref: 'Referenz von {name} über der Probe',
+    },
+    courses: {
+      blood: {
+        name: 'Blutspuren',
+        desc: 'Auftreffwinkel, Konvergenz, Ursprungsbereich und Schläge.',
+        lesson: [
+          {
+            h: 'Die Form jedes Tropfens',
+            p: 'Ein senkrecht fallender Tropfen hinterlässt einen Kreis; je flacher er auftrifft, desto länglicher der Fleck. Der Auftreffwinkel ergibt sich aus der Form: α = arcsin(Breite ÷ Länge), gemessen nur an der Ellipse, ohne den Schweif. Schweif und Satellitentröpfchen zeigen, wohin der Tropfen flog.',
+          },
+          {
+            h: 'Fäden zurück',
+            p: 'Von jedem Fleck wird ein Faden entgegen dem Schweif gespannt, entlang der Längsachse. Von oben gesehen kreuzen sich die Fäden im Konvergenzbereich: der Stelle am Boden, über der die Wunde war. Je mehr Flecken, desto verlässlicher der Bereich.',
+          },
+          {
+            h: 'Die Höhe: Tangensmethode',
+            p: 'Jeder Faden steigt von seinem Fleck im Auftreffwinkel an: Höhe = Abstand zur Konvergenz × tan(α). Der Mittelwert der Höhen ist der Ursprungsbereich und zeigt, ob das Opfer stand, kniete oder am Boden lag. Tropfen fliegen in einer Parabel, deshalb liegt der echte Ursprung meist etwas tiefer.',
+          },
+          {
+            h: 'Die Schläge: Schleuderspuren',
+            p: 'Holt jemand mit einer blutigen Waffe aus, schleudert sie Linien länglicher Tropfen an Wand oder Decke: eine Linie pro Ausholbewegung. Der erste Schlag spritzt kaum, weil noch kein Blut an der Waffe ist. Deshalb: Schläge mindestens = Linien + 1.',
+          },
+        ],
+      },
+      gunshot: {
+        name: 'Schussentfernung',
+        desc: 'Schmauch, Pulvereinsprengungen und Vergleichsschüsse.',
+        lesson: [
+          {
+            h: 'Was aus dem Lauf kommt',
+            p: 'Mit dem Geschoss kommen heiße Gase, Schmauch und unverbrannte Pulverkörner. Schmauch ist leicht und reicht nur ein paar Zentimeter; die Körner fliegen weiter und dringen in die Haut ein: die Pulvereinsprengungen. Jeder Einschuss hat außerdem den Schürfsaum, wo das Geschoss die Haut gestreift hat.',
+          },
+          {
+            h: 'Was abgeht und was bleibt',
+            p: 'Schmauch ist ein schwarzer Belag, der mit einer Kompresse abgeht; die Einsprengungen nicht, weil die Körner in der Haut stecken. Schmauch und Einsprengungen: Nahschuss. Nur Einsprengungen: mittlere Entfernung. Keins von beiden: jenseits der Pulverreichweite, und man kann nur «Fernschuss» sagen.',
+          },
+          {
+            h: 'Messen und mit Vergleichsschüssen vergleichen',
+            p: 'Man misst den Durchmesser der Einsprengungen zwischen den äußersten Körnern. Dann wird mit derselben Waffe und derselben Munition auf bekannte Entfernungen geschossen: Das Bild wächst mit der Entfernung. Dein Messwert liegt zwischen zwei Vergleichsschüssen, und man interpoliert: d₁ + (D − D₁) × (d₂ − d₁) ÷ (D₂ − D₁).',
+          },
+          {
+            h: 'Aufgesetzt und Überraschungen',
+            p: 'Bei aufgesetzter Mündung dringen die Gase in die Wunde: Schmauch innen, eingerissene Ränder und der Abdruck der Mündung. Kleidung, Haare oder Glas bremsen das Pulver und lassen einen Schuss weiter wirken; und jede Waffe und Patrone hat ihr eigenes Bild, darum vergleicht man nie mit Schüssen aus einer anderen Waffe.',
+          },
+        ],
+      },
+      deathtime: {
+        name: 'Todeszeit',
+        desc: 'Henssge-Nomogramm, Leichenerscheinungen und ihre Überschneidung.',
+        lesson: [
+          {
+            h: 'Der Körper kühlt ab',
+            p: 'Nach dem Tod sinkt die Rektaltemperatur in Form eines S auf die Umgebung zu: zuerst kaum (das Plateau), dann schnell, und am Ende nähert sie sich langsam der Lufttemperatur. Henssge beschrieb diese Kurve mit drei Werten: Rektaltemperatur, Umgebungstemperatur und Körpergewicht.',
+          },
+          {
+            h: 'Kleidung und Luft: der Korrekturfaktor',
+            p: 'Kleidung isoliert, Zugluft kühlt. Deshalb wird das Gewicht mit dem Faktor aus der Tabelle multipliziert: über 1 mit warmer Kleidung, unter 1 nackt und im Luftzug. Mit dem korrigierten Gewicht kühlt der Körper wie ein nackter in ruhender Luft.',
+          },
+          {
+            h: 'Das Nomogramm',
+            p: 'Man verbindet die Rektal- mit der Umgebungstemperatur; das Lineal geht vom Drehpunkt durch diesen Schnittpunkt bis zum Bogen des korrigierten Gewichts: Dort liest man die Stunden seit dem Tod ab, und auf dem Außenring die 95-%-Grenze. Das Ergebnis ist keine Uhrzeit, sondern ein Zeitfenster.',
+          },
+          {
+            h: 'Die Zeichen und die Überschneidung',
+            p: 'Totenstarre, Totenflecke, Reaktion von Muskel, Lid oder Pupille: Jedes Zeichen sagt nach den Tabellen von Henssge und Madea «zwischen so und so vielen Stunden». In Uhrzeit umgerechnet liegt der Tod dort, wo sich alle Balken überschneiden, der des Nomogramms eingeschlossen.',
+          },
+        ],
+      },
+      insects: {
+        name: 'Insekten',
+        desc: 'Art, Larvenstadium und Gradstunden.',
+        lesson: [
+          {
+            h: 'Die Ersten am Fundort',
+            p: 'Schmeißfliegen legen ihre Eier innerhalb weniger Stunden an eine Leiche, tagsüber und wenn es nicht kalt ist. Das Alter ihrer Brut ergibt die Mindestzeit seit dem Tod. Zuerst braucht man die Art, denn jede wächst in ihrem Tempo: Man folgt einem Bestimmungsschlüssel (metallischer Glanz? blau oder grün? Streifen am Hinterleib?).',
+          },
+          {
+            h: 'Die älteste Larve',
+            p: 'Larven durchlaufen drei Stadien, die man unter der Lupe an den Schlitzen der hinteren Stigmen erkennt: einer, zwei oder drei. Larven im dritten Stadium wachsen, bis sie aufhören zu fressen, den Kropf leeren und sich vom Körper entfernen, um sich zu verpuppen. Die am weitesten entwickelte Probe datiert die Eiablage.',
+          },
+          {
+            h: 'Gradstunden',
+            p: 'Larven zählen keine Stunden, sie zählen Wärme. Unter einer Schwelle wachsen sie nicht; darüber bringt jeder 6-Stunden-Block (Temperatur − Schwelle) × 6 Gradstunden. Die Tabelle der Art sagt, wie viele jedes Stadium braucht und, im dritten Stadium, jede Länge.',
+          },
+          {
+            h: 'Von der Wetterstation zum Fundort',
+            p: 'Die Temperaturen stammen von der nächsten Wetterstation: Lag der Körper an einem wärmeren oder kühleren Ort, wird jeder Block korrigiert. Dann summiert man rückwärts ab der Probenahme, bis erreicht ist, was die älteste Probe braucht: Dieser Block ist der der Eiablage.',
+          },
+        ],
+      },
+      tox: {
+        name: 'Toxikologie',
+        desc: 'Chromatogramm, Kalibriergerade, Grenzwerte und Halbwertszeit.',
+        lesson: [
+          {
+            h: 'Das Chromatogramm',
+            p: 'Der Chromatograph trennt, was im Blut ist: Jede Substanz kommt bei ihrer Retentionszeit heraus und zeichnet einen Peak. Man bestimmt sie, indem man diese Zeit mit der Referenztabelle vergleicht, Nachkommastelle für Nachkommastelle. Was die Krankenakte des Opfers erklärt, ist nicht verdächtig; was nicht passt, schon.',
+          },
+          {
+            h: 'Wie viel: der interne Standard',
+            p: 'Das Labor gibt der Probe eine bekannte Menge internen Standard (IS) zu. Die Peakfläche geteilt durch die des IS hängt nicht davon ab, wie viel eingespritzt wurde. Mit Standards bekannter Konzentration zeichnet man die Kalibriergerade, und aus ihr folgt die Konzentration: c = (Verhältnis − b) ÷ m.',
+          },
+          {
+            h: 'Therapeutisch, toxisch oder tödlich',
+            p: 'Jede Substanz hat ihre Grenzwerte im Blut: darunter eine Behandlungsdosis, darüber toxisch oder tödlich. Ein Beruhigungsmittel in toxischer Dosis, das nicht in der Krankenakte steht, deutet darauf hin, dass es jemand verabreicht hat.',
+          },
+          {
+            h: 'Halbwertszeit: wann es gegeben wurde',
+            p: 'Der Körper baut die Substanz ab, und mit jeder Halbwertszeit halbiert sich die Konzentration. Nach dem Tod sinkt sie nicht mehr: Gemessen wird, was beim Tod da war. Von der Anfangskonzentration zählt man die Halbierungen bis zum Messwert; Halbwertszeiten × Stunden = wie lange vor dem Tod es eingenommen wurde.',
+          },
+        ],
+      },
+      dna: {
+        name: 'DNA',
+        desc: 'STR-Profile, Mischspuren und Vergleich mit Referenzen.',
+        lesson: [
+          {
+            h: 'Ein genetisches Profil',
+            p: 'Man liest mehrere STR-Merkmale: DNA-Abschnitte, die sich bei jedem Menschen unterschiedlich oft wiederholen. Jedes Merkmal hat zwei Allele, eins von jedem Elternteil (oder zweimal dasselbe). Das Elektropherogramm zeigt sie als nummerierte Peaks.',
+          },
+          {
+            h: 'Eine Mischspur',
+            p: 'Unter den Fingernägeln findet sich meist Haut des Opfers und der angreifenden Person. In der Mischung erscheinen die Peaks beider Personen, und die des Opfers sind meist die höchsten. Seine Allele werden zuerst beiseitegelassen: Sie belasten niemanden.',
+          },
+          {
+            h: 'Passt oder passt nicht',
+            p: 'Die Referenz jedes Verdächtigen (ein Mundschleimhautabstrich) passt zur Probe, wenn jedes ihrer Allele einen Peak hat, in allen Merkmalen. Ein einziges Merkmal mit fehlendem Allel genügt, um sie auszuschließen.',
+          },
+          {
+            h: 'Was es beweist und was nicht',
+            p: 'Dass die Haut von jemandem stammt, beweist einen Kontakt, nicht wann oder warum: Ein Kampf hinterlässt Haut unter den Nägeln, ein früherer harmloser Kontakt aber auch. Deshalb wird die DNA mit den übrigen Spuren abgeglichen, bevor man jemanden beschuldigt.',
+          },
+        ],
+      },
+    },
   },
   docu: {
     sigSteps: ['Vergleichen', 'Lupe', 'Bericht'],

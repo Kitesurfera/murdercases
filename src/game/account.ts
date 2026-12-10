@@ -1,5 +1,6 @@
 // Datos de progreso que se guardan en la cuenta (y en el navegador). Compartido por cliente y servidor.
 import { MAX_RECORDS, mergeRecords, sanitizeRecord, type PlayRecord } from './dossier.js';
+import { mergeDiplomas, sanitizeDiplomas, type Diploma } from './diplomas.js';
 import { LANGS, type CaseRef, type Difficulty, type Lang, type RoleId } from './types.js';
 
 /** Ropa que se puede elegir para el retrato del expediente. */
@@ -65,6 +66,8 @@ export interface SyncData {
   lastRoom?: LastRoom;
   /** Expediente: cada partida terminada, resuelta o no (las chapas antiguas no lo tienen). */
   records?: PlayRecord[];
+  /** Academia: un diploma por técnica aprobada (fase 38). */
+  diplomas?: Diploma[];
 }
 
 export interface AccountView {
@@ -89,12 +92,14 @@ export function mergeData(a: SyncData, b: SyncData): SyncData {
   for (const x of [...a.assigned, ...b.assigned]) if (!assigned.has(x.ref.id) || (x.hidden && !assigned.get(x.ref.id)!.hidden)) assigned.set(x.ref.id, x);
   const lastRoom = !a.lastRoom ? b.lastRoom : !b.lastRoom ? a.lastRoom : b.lastRoom.at >= a.lastRoom.at ? b.lastRoom : a.lastRoom;
   const records = mergeRecords(a.records, b.records);
+  const diplomas = mergeDiplomas(a.diplomas, b.diplomas);
   return {
     profile: b.profile.at >= a.profile.at ? b.profile : a.profile,
     badges: [...badges.values()].sort((x, y) => y.solvedAt - x.solvedAt),
     assigned: [...assigned.values()].sort((x, y) => y.createdAt - x.createdAt),
     ...(lastRoom ? { lastRoom } : {}),
     ...(records.length ? { records } : {}),
+    ...(diplomas.length ? { diplomas } : {}),
   };
 }
 
@@ -125,7 +130,8 @@ export function sanitizeData(x: unknown): SyncData | null {
   const lr = x.lastRoom;
   const lastRoom = isObj(lr) && typeof lr.code === 'string' && /^[A-Z]{0,4}$/.test(lr.code) && typeof lr.at === 'number' ? { code: lr.code, at: lr.at } : undefined;
   const records = (Array.isArray(x.records) ? x.records : []).slice(0, MAX_RECORDS).map(sanitizeRecord).filter((r): r is PlayRecord => !!r);
-  return { profile, badges, assigned, ...(lastRoom ? { lastRoom } : {}), ...(records.length ? { records } : {}) };
+  const diplomas = sanitizeDiplomas(x.diplomas);
+  return { profile, badges, assigned, ...(lastRoom ? { lastRoom } : {}), ...(records.length ? { records } : {}), ...(diplomas.length ? { diplomas } : {}) };
 }
 
 export function sanitizeLook(x: unknown): Look | null {

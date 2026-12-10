@@ -3,6 +3,7 @@
 // caso, rachas, distinciones y casos que se escaparon. Puro: lo usan el cliente, el servidor y los tests.
 import type { BadgeEntry, Look, LookOutfit } from './account.js';
 import { hashString } from './rng.js';
+import { DIPLOMA_XP, mergeDiplomas, type Diploma } from './diplomas.js';
 import { ROLE_IDS, type AwardId, type Case, type CaseRef, type Difficulty, type Person, type RoleId, type RoomState, type Task } from './types.js';
 
 export type TaskKind = Task['kind'];
@@ -287,7 +288,11 @@ export function missedCases(records: PlayRecord[]): PlayRecord[] {
 
 export interface Dossier {
   records: PlayRecord[];
+  /** Experiencia total: partidas y diplomas de la Academia. */
   xp: number;
+  /** La parte de la experiencia que viene de los diplomas. */
+  academyXp: number;
+  diplomas: Diploma[];
   rank: ReturnType<typeof rankOf>;
   solved: number;
   played: number;
@@ -304,14 +309,18 @@ export interface Dossier {
   missed: PlayRecord[];
 }
 
-export function buildDossier(recordsIn: PlayRecord[], badges: BadgeEntry[]): Dossier {
+export function buildDossier(recordsIn: PlayRecord[], badges: BadgeEntry[], diplomasIn: Diploma[] = []): Dossier {
   const records = allRecords(recordsIn, badges);
-  const xp = records.reduce((a, r) => a + xpOf(r), 0);
+  const diplomas = mergeDiplomas(diplomasIn);
+  const academyXp = diplomas.length * DIPLOMA_XP;
+  const xp = records.reduce((a, r) => a + xpOf(r), 0) + academyXp;
   const roles = roleStats(records);
   const fav = favouriteRole(roles);
   return {
     records,
     xp,
+    academyXp,
+    diplomas,
     rank: rankOf(xp),
     solved: records.filter((r) => r.solved).length,
     played: records.length,

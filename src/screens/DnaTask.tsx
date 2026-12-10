@@ -189,7 +189,7 @@ const BASE = 58;
 
 /** Un marcador: el trazo de la muestra (picos gaussianos sobre una línea base con algo de ruido), las etiquetas de
  *  alelo y, encima, los alelos de la referencia superpuesta. */
-function Locus({
+export function Locus({
   id,
   peaks,
   refAlleles,

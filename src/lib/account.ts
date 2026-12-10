@@ -112,14 +112,14 @@ export async function logout() {
 export function myRank(): number | undefined {
   if (!session.token) return undefined;
   const d = local.get();
-  return buildDossier(d.records, d.badges).rank.index;
+  return buildDossier(d.records, d.badges, d.diplomas).rank.index;
 }
 
 /** El mismo rango, como hook (se recalcula al cambiar la sesión o el Expediente). */
 export function useMyRank(): number | undefined {
   const s = useSession();
-  const { records, badges } = useLocal();
-  return useMemo(() => (s.token ? buildDossier(records, badges).rank.index : undefined), [s.token, records, badges]);
+  const { records, badges, diplomas } = useLocal();
+  return useMemo(() => (s.token ? buildDossier(records, badges, diplomas).rank.index : undefined), [s.token, records, badges, diplomas]);
 }
 
 /**

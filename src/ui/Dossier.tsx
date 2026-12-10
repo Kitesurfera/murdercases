@@ -26,8 +26,8 @@ export function useDossier(): {
   name: string;
   playerId: string;
 } {
-  const { badges, records, profile } = useLocal();
-  const d = useMemo(() => buildDossier(records, badges), [records, badges]);
+  const { badges, records, profile, diplomas } = useLocal();
+  const d = useMemo(() => buildDossier(records, badges, diplomas), [records, badges, diplomas]);
   return {
     d,
     look: lookOf(profile.look, profile.playerId),

@@ -483,7 +483,7 @@ export function Calculator({ title }: { title: string }) {
 // ---------------------------------------------------------------- Paso 1: medir con el calibre
 
 /** Contorno de la mancha (mm): elipse con el borde algo festoneado, cola hacia +x y gotitas satélite. */
-function stainShape(st: Stain, cx: number, cy: number) {
+export function stainShape(st: Stain, cx: number, cy: number) {
   const rx = st.l / 2;
   const ry = st.w / 2;
   let seed = st.seed;
@@ -767,7 +767,7 @@ function MeasureStep({
 
 // ---------------------------------------------------------------- Paso 3: planta con los hilos
 
-function PlanView({
+export function PlanView({
   lay,
   conv,
   strung,
@@ -932,7 +932,7 @@ function PlanView({
 
 // ---------------------------------------------------------------- Paso 4: alzado (método de las tangentes)
 
-function SideView({
+export function SideView({
   lay,
   dist,
   alpha,
@@ -949,7 +949,14 @@ function SideView({
 }) {
   const maxD = Math.max(...lay.stains.map(dist), 1);
   const X0 = -0.35;
-  const W = maxD + 0.6;
+  const W = Math.max(maxD + 0.6, 2);
+  // Los números de manchas casi a la misma distancia se apartan un poco hacia fuera para no pisarse.
+  const labelX = new Map<number, number>();
+  let prev = -Infinity;
+  for (const st of [...lay.stains].sort((a, b) => dist(a) - dist(b))) {
+    prev = Math.max(dist(st), prev + 0.11);
+    labelX.set(st.n, prev);
+  }
   const H = 2.2;
   const known = lay.stains.map((st) => h(st)).filter((v): v is number => v !== undefined);
   const lo = known.length ? Math.min(...known) : 0;
@@ -982,7 +989,8 @@ function SideView({
             {hh !== undefined && <line className="side-string" x1={d} y1={0} x2={0} y2={-d * Math.tan(alpha(st.n) * (Math.PI / 180))} />}
             <circle cx={d} cy={0} r={0.035} className="side-stain" />
             {hh !== undefined && <circle cx={d} cy={0} r={0.014} className="side-pin" />}
-            <text x={d} y={0.17} className="side-num">
+            {Math.abs(labelX.get(st.n)! - d) > 0.005 && <line x1={d} y1={0.04} x2={labelX.get(st.n)} y2={0.09} className="side-lead" />}
+            <text x={labelX.get(st.n)} y={0.17} className="side-num">
               {st.n}
             </text>
           </g>
@@ -997,7 +1005,7 @@ function SideView({
 
 // ---------------------------------------------------------------- Paso 5: rastros proyectados en la pared
 
-function CastoffWall({ lay, color, label }: { lay: BloodLayout; color: string; label: string }) {
+export function CastoffWall({ lay, color, label }: { lay: BloodLayout; color: string; label: string }) {
   const drops = lay.castoff.trails.flat();
   const us = drops.map((d) => d.u);
   const u0 = Math.min(...us) - 0.35;

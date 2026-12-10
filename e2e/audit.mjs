@@ -312,6 +312,7 @@ try {
             profile: { playerId: id, name: 'Ana', lang, vibrate: true },
             badges: [{ room: 'ABCD', caseRef: { id: 'ascensor-7' }, difficulty: 1, minutes: 25, stars: 3, timeMs: 900000, hints: 1, mistakes: 0, roles: ['inspector'], team: ['Ana', 'Bea'], solvedAt: Date.now(), score: 2400 }],
             assigned: [],
+            diplomas: [{ id: 'blood', at: Date.now() - 86400000 }],
             // Expediente: una partida resuelta con tareas y otra perdida (caso pendiente con «Reintentar»).
             records: [
               { room: 'EFGH', caseRef: { id: 'ultimo-brindis' }, difficulty: 1, minutes: 30, solved: true, stars: 2, timeMs: 1500000, score: 1900, hints: 0, mistakes: 1, roles: ['forensic'], tasks: { body: 2, blood: 1 }, perRole: { forensic: { t: 3, e: 1, h: 0 } }, awards: ['mvp'], at: Date.now() - 7200000 },
@@ -353,6 +354,20 @@ try {
     await page.locator('.sheet .icon-btn').click();
     await page.goto(`${BASE}/?tab=settings`);
     await check(page, vp, '03-ajustes');
+    // Academia: cursos por rol, una lección con figura, la práctica con pistas y un examen en marcha.
+    await page.goto(`${BASE}/?tab=academy`);
+    await page.locator('[data-academy] .academy-seal').first().waitFor();
+    await check(page, vp, '03b-academia');
+    await page.goto(`${BASE}/?tab=academy&course=deathtime`);
+    await page.locator('.lesson-card .lesson-fig').first().waitFor();
+    await check(page, vp, '03c-academia-leccion');
+    await page.goto(`${BASE}/?tab=academy&course=tox&view=practice`);
+    await page.locator('.academy-task').waitFor();
+    await check(page, vp, '03d-academia-practica');
+    await page.goto(`${BASE}/?tab=academy&course=dna&view=exam`);
+    await page.locator('[data-act="exam-start"]').click();
+    await page.locator('.academy-task').waitFor();
+    await check(page, vp, '03e-academia-examen');
     await page.goto(BASE);
     await page.locator('.folder').first().click();
     await check(page, vp, '04-ficha-caso');

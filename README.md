@@ -28,6 +28,7 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros**. Los casos nuevos se piden al **🎲 Generador de casos** (la primera ficha de **Casos**, o **Generar otro caso** en el resultado): se elige el **nivel** y la **duración** (corta, normal o larga) y sale un caso de un escenario que no esté ya en la lista. Un caso corto trae un minijuego menos y uno largo, uno más. Los casos generados que no apetezcan se **descartan** desde su ficha (y no vuelven al sincronizar la cuenta).
 11. **Expediente del detective** (en **Logros**): cada partida terminada, resuelta o no, entra en tu expediente. Ver más abajo.
 12. Los casos resueltos salen de la lista y pasan al **🗄️ Archivo** que hay al final de **Casos** (plegado, con las estrellas y el sello ✔ de cada uno), así que la lista solo enseña lo que queda por resolver. Desde el archivo se puede abrir cualquiera para volver a jugarlo.
+13. **🎓 Academia** (su propia pestaña): cursos de las técnicas difíciles de cada rol, con lección, prácticas sin límite y examen. Aprobar da un diploma. Ver [Academia](#academia).
 
 Idiomas: español, inglés, francés, portugués, italiano y alemán (en **Ajustes**). Todo está traducido: la interfaz, los casos generados y los trece casos escritos a mano.
 
@@ -103,7 +104,7 @@ Un botón redondo **📝** está en todas las pantallas de la partida (no en la 
 
 En **Logros**, arriba del todo, está tu ficha: retrato, rango, experiencia y lo que te falta para el siguiente rango. **Abrir el expediente** enseña el resto.
 
-- **Rango por experiencia.** Nueve rangos, de *Cadete* a *Leyenda*. Cada caso resuelto da experiencia según su dificultad (100, 160, 250 o 400), con extras por estrellas, por no pedir ayudas y por cada distinción. Un caso perdido también cuenta, aunque poco.
+- **Rango por experiencia.** Nueve rangos, de *Cadete* a *Leyenda*. Cada caso resuelto da experiencia según su dificultad (100, 160, 250 o 400), con extras por estrellas, por no pedir ayudas y por cada distinción. Un caso perdido también cuenta, aunque poco. Cada diploma de la [Academia](#academia) suma 100.
 - **Retrato propio.** Mujer u hombre, otra cara y seis ropas (gabardina y sombrero, traje, uniforme, de calle, prensa, bata). Se guarda en el perfil y en la cuenta.
 - **Especialidades.** Once, según el tipo de tareas que resuelves: autopsia, hora de la muerte, interrogatorio, huellas, escena, sangre, balística, cámaras, códigos, hilos y análisis digital (móviles, mensajes y fotos). Cada una sube de grado (I, II, III) con 5, 15 y 40 tareas.
 - **Roles.** Una tabla con las partidas, tareas, errores, ayudas y acierto de cada rol, y tu rol favorito.
@@ -113,6 +114,28 @@ En **Logros**, arriba del todo, está tu ficha: retrato, rango, experiencia y lo
 - **Ficha para compartir**: una imagen de 1080 × 1350 con tu retrato, rango, números, especialidades y distinciones, para guardar o compartir.
 
 Las chapas de antes del expediente cuentan como partidas resueltas. El expediente se guarda en el móvil y, con cuenta, se sincroniza entre dispositivos.
+
+### Academia
+
+La pestaña **🎓 Academia** enseña las técnicas difíciles de cada rol, una por curso. Están agrupadas por rol. De momento hay seis cursos de **Forense**: manchas de sangre, distancia de disparo, hora de la muerte, insectos, toxicología y ADN. Cada curso tiene tres partes:
+
+1. **Lección.** Cuatro pasos cortos. Cada paso trae una figura dibujada con los mismos instrumentos de la partida:
+   - las gotas a 90°, 60°, 35° y 18°, los hilos vistos desde arriba y desde el lado, y la pared con las proyecciones;
+   - la herida antes y después de limpiarla y la gráfica de los disparos de prueba;
+   - las curvas de enfriamiento con su factor corrector, el nomograma de Henssge y el cruce de los signos;
+   - las cuatro moscas, los espiráculos con la lupa y la suma de grados-hora;
+   - el cromatograma, la recta de calibrado, los niveles en escala logarítmica y la semivida;
+   - los electroferogramas y cuántos marcadores encajan.
+
+   Al final, **Ver un ejemplo resuelto** enseña la tarea entera con todos los pasos hechos.
+2. **Práctica.** La tarea real de la partida, con datos nuevos cada vez. Se elige **A mano** (el nivel en que la tarea pide las cuentas) o **La app calcula**. Las pistas salen una a una y, al final, la solución. **Otro ejercicio** da datos nuevos. No hay límite.
+3. **Examen.** Tres ejercicios nuevos, a mano y sin pistas. Cada uno se entrega una sola vez y se corrige al momento; un fallo enseña la solución. Con los tres bien se gana el **diploma**: un certificado con tu nombre, el curso, el rol, la fecha, la firma de la dirección y el sello. Un curso solo da un diploma: repetir el examen sirve para practicar.
+
+Los ejercicios salen del mismo generador que los casos (`src/game/academy.ts`): se busca un caso con esa técnica, en el nivel de la práctica, a partir de la semilla del ejercicio. Así la tarea, la corrección, las pistas y la solución son exactamente las de una partida. Los diplomas se guardan en el perfil y, con cuenta, se sincronizan (uno por curso, se queda la fecha más antigua). Cada diploma suma 100 de experiencia al [Expediente](#expediente-del-detective). No cambian nada de las partidas.
+
+```bash
+npm run e2e:academy
+```
 
 ### Retratos y autopsia
 
@@ -823,6 +846,13 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:toolmark` prueba las marcas de herramienta en cuatro casos generados v11: mide con la pinza arrastrando la boca móvil, hace las marcas de prueba manteniendo pulsada la placa y, en Detective y Leyenda, mide mal y entrega antes la gemela de la misma anchura (véase [Marcas de herramienta](#marcas-de-herramienta-inspector)).
 
+`npm run e2e:academy` prueba la Academia (arranca su propio servidor):
+- recorre las lecciones de los seis cursos de Forense, cada paso con su figura y el ejemplo resuelto;
+- en la práctica pide las pistas hasta la solución, cambia de ejercicio y resuelve uno a mano y otro con «La app calcula»;
+- suspende un examen con un fallo;
+- aprueba el examen de cada curso con los mismos solucionadores que las partidas y comprueba que el diploma se guarda una sola vez;
+- repasa las lecciones y las cinco pestañas en alemán, que no se salgan de la pantalla.
+
 `npm run e2e:levels` prueba el nivel adaptado con una cuenta de rango Leyenda: la tarjeta de la campaña y la ficha del capítulo con el nivel que le toca, la sala de espera cambiando en directo cuando entra una Cadete, el nivel fijado al empezar en el parte y «Como está escrito» en Ajustes.
 
 `npm run e2e:live` prueba el ajuste en directo: «Que la app haga las cuentas» en la hora de la muerte de «Relojero 5» (tras dos errores, pasa a automático y se resuelve así) y un equipo atascado en «Relojero 4» (aviso en el móvil y en la tele; la balística bloqueada pasa a automático).
@@ -960,6 +990,10 @@ src/screens/MicroscopeTask.tsx Microscopio: ocular partido que se rueda arrastra
 src/game/toolmark.ts      Marcas de herramienta: anchuras por herramienta, mellas del filo, encaje con tolerancia y errores
 src/game/toolmarkText.ts  Textos de las marcas de herramienta en seis idiomas y la función que la monta
 src/screens/ToolmarkTask.tsx Marcas de herramienta: pinza que se arrastra, molde, placa de plomo que se mantiene pulsada
+src/game/diplomas.ts     Academia: cursos por rol, tamaño del examen, experiencia por diploma; unir y limpiar diplomas
+src/game/academy.ts      Academia: ejercicio de un curso a partir de una semilla (del generador de casos), corrección y semillas del examen
+src/screens/Academy.tsx  Academia: cursos por rol, lección por pasos, práctica con pistas, examen y diploma
+src/screens/AcademyFigures.tsx Figuras de las lecciones con los instrumentos de las tareas y gráficas sobre papel
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -1079,3 +1113,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 37B | La víctima vestida en 3D, con la sangre según el método (charco o nada). Las pruebas encontradas aparecen junto a sus conos como objetos a tamaño real (más de 80 modelos, bolsa de pruebas para el resto). Huellas y gotas pintadas en el suelo. El objeto 3D también sobre las tarjetas impresas. Solo presentación | ✅ |
 | 37C | Lente RA en 3D: la víctima bajo una sábana que cae sobre su forma, con la sangre que sale por debajo; las pruebas del suelo como objetos con sombra, apartadas del cuerpo; la linterna como un foco que las ilumina al pasar; el luminol azul con la luz UV. Solo presentación | ✅ |
 | 37D | Visor propio de la maqueta: tocar un marcador para acercarse a su prueba y ver su ficha; luz de techo, linterna y luz UV con sombras y luminol; cinta métrica en metros reales; pantalla completa. model-viewer queda debajo solo para la RA. Solo presentación | ✅ |
+| 38A | Academia, pestaña nueva con los cursos de Forense: sangre, disparo, hora de la muerte, insectos, toxicología y ADN. Cada curso tiene lección con figuras, prácticas sin límite con pistas y un examen de tres ejercicios que da un diploma. Cada diploma suma 100 de experiencia al Expediente | ✅ |
