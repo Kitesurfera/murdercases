@@ -1717,7 +1717,6 @@ summary.mission-head::-webkit-details-marker {
   box-shadow: 0 6px 10px #0007;
   font-family: var(--font-type);
   font-size: 0.92rem;
-  border-top: 4px solid var(--pc);
 }
 .note p {
   margin: 0 0 8px;
@@ -7367,11 +7366,61 @@ body.with-notes-fab::after {
   padding: 22px 20px 12px;
   background: #fbf3cf;
   color: var(--paper-ink);
-  border-top: 8px solid var(--pc);
   transform: rotate(var(--rot));
   box-shadow: 0 10px 16px #0008;
   font-family: var(--font-type);
   animation: rise 0.5s ease-out;
+}
+/* Fase 36: la chincheta lleva el color de quien encontró la pista */
+.note .pin,
+.tv-note .pin {
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--pc) 45%, #fff), var(--pc) 60%, color-mix(in srgb, var(--pc) 55%, #000));
+}
+/*
+ * Cada pista en su papel, como en un panel de investigación de verdad (fase 36):
+ * inspector, pósit · archivista, ficha de cartulina rayada · analista, folio impreso ·
+ * forense, parte del laboratorio · criminalista, etiqueta de pruebas de papel kraft · interrogador, hoja de libreta.
+ */
+.note[data-src='archivist'],
+.tv-note[data-src='archivist'] {
+  --head: 12px;
+  background:
+    linear-gradient(#c94a4a, #c94a4a) 0 var(--head) / 100% 1px no-repeat,
+    repeating-linear-gradient(transparent 0 calc(1.45em - 1px), #6f93c455 calc(1.45em - 1px) 1.45em) 0 var(--head) / 100% calc(100% - var(--head)) no-repeat,
+    #f4ecd8;
+}
+.tv-note[data-src='archivist'] {
+  --head: 16px;
+}
+.note[data-src='analyst'],
+.tv-note[data-src='analyst'] {
+  background: linear-gradient(90deg, #00000008, transparent 12%, transparent 88%, #00000008), #fbfbf8;
+  font-family: var(--font-mono);
+}
+.note[data-src='forensic'],
+.tv-note[data-src='forensic'] {
+  background: linear-gradient(#a9c6d6, #a9c6d6) 0 0 / 100% 0.55em no-repeat, #f1f5f3;
+}
+.note[data-src='csi'],
+.tv-note[data-src='csi'] {
+  background:
+    radial-gradient(circle at 16px 16px, #0000 4px, #c9b183 4.5px 8px, #0000 8.5px),
+    linear-gradient(135deg, #0000 0 10px, #ddc89f 10px);
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px);
+}
+.tv-note[data-src='csi'] {
+  background:
+    radial-gradient(circle at 22px 22px, #0000 6px, #c9b183 6.5px 11px, #0000 11.5px),
+    linear-gradient(135deg, #0000 0 14px, #ddc89f 14px);
+  clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%, 0 20px);
+}
+.note[data-src='interrogator'],
+.tv-note[data-src='interrogator'] {
+  background:
+    linear-gradient(90deg, #0000 1.4em, #d9505066 1.4em calc(1.4em + 1px), #0000 calc(1.4em + 1px)),
+    repeating-linear-gradient(transparent 0 calc(1.5em - 1px), #7fa6d466 calc(1.5em - 1px) 1.5em),
+    #fdfdfb;
+  padding-left: 1.9em;
 }
 .tv-note .pin {
   top: -10px;

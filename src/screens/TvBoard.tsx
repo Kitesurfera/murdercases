@@ -227,6 +227,7 @@ export function TvCork({ c, state, stage, page, straight, now }: { c: Case; stat
                 key={clue.id}
                 className={`tv-note size-${size}${big ? ' featured' : ''}${lay.compact && !big ? ' compact' : ''}${sid ? ' strung' : ''}${look?.clue === clue.id ? ' looked' : ''}`}
                 data-note={clue.id}
+                data-src={task.role}
                 style={{ ['--rot' as string]: `${((i * 37) % 5) - 2}deg`, ['--pc' as string]: p ? PLAYER_COLORS[p.color] : '#999' }}
               >
                 <i className="pin" />

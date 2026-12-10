@@ -553,6 +553,7 @@ export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomSta
               key={clue.id}
               className={`note ${look?.clue === clue.id ? 'looked' : ''}`}
               data-clue={clue.id}
+              data-src={task.role}
               style={{ ['--rot' as any]: `${((i * 37) % 7) - 3}deg`, ['--pc' as any]: p ? PLAYER_COLORS[p.color] : '#999' }}
             >
               <i className="pin" />
