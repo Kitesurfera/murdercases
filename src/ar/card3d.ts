@@ -3,14 +3,18 @@
 // cualquier ángulo) y el cono amarillo numerado de la policía científica. La cámara de three.js imita la del
 // móvil y el grupo se coloca con la pose de la tarjeta (ver pose.ts), así que al mover el móvil alrededor de
 // la tarjeta la peana, el haz y el cono se ven desde otro lado, como si estuvieran allí.
+// Desde la fase 37B la prueba es el objeto en 3D (el cuchillo, la copa, la colilla…), que gira despacio
+// sobre la peana; la insignia queda para los rastros (sangre, huellas), los despistes y lo que no se ve sin UV.
 import * as THREE from 'three';
+import { evidenceModel, isFixture, isMark, markTile } from './evidence3d';
+import { Kit } from './furniture';
 
 export type Card3DKind = 'evidence' | 'found' | 'decoy' | 'scene' | 'other' | 'uv-hidden';
 
 export interface Card3D {
   /** Matriz de modelo (columna a columna) o null para esconderlo. */
   setPose(matrix: number[] | null, fov: number, aspect: number): void;
-  setContent(kind: Card3DKind, emoji: string, n: number, uv: boolean): void;
+  setContent(kind: Card3DKind, emoji: string, n: number, uv: boolean, label?: string): void;
   resize(w: number, h: number): void;
   dispose(): void;
 }
@@ -139,6 +143,13 @@ export function createCard3D(canvas: HTMLCanvasElement): Card3D | null {
   plate.rotation.x = -0.35;
   anchor.add(plate);
 
+  // El objeto de la prueba, girando sobre la peana (en lugar de la insignia).
+  const kit = new Kit('modern', '#7a2630', {}, () => 0.5);
+  const holder = new THREE.Group();
+  holder.position.y = 0.55;
+  anchor.add(holder);
+  let model: THREE.Group | null = null;
+
   let current = '';
   let raf = 0;
   const loop = (now: number) => {
@@ -146,6 +157,8 @@ export function createCard3D(canvas: HTMLCanvasElement): Card3D | null {
     if (!anchor.visible) return;
     const bob = Math.sin(now / 420) * 0.04;
     badge.position.y = glow.position.y = 0.9 + bob;
+    holder.position.y = 0.55 + bob;
+    holder.rotation.y = now / 1600;
     glow.scale.setScalar(1 + Math.sin(now / 300) * 0.08);
     beamMat.opacity = 0.18 + Math.sin(now / 520) * 0.05;
     renderer.render(scene, camera);
@@ -171,10 +184,34 @@ export function createCard3D(canvas: HTMLCanvasElement): Card3D | null {
       anchor.matrixWorldNeedsUpdate = true;
       anchor.visible = true;
     },
-    setContent(kind, emoji, n, uv) {
-      const key = `${kind}|${emoji}|${n}|${uv}`;
+    setContent(kind, emoji, n, uv, label = '') {
+      const key = `${kind}|${emoji}|${n}|${uv}|${label}`;
       if (key === current) return;
       current = key;
+      if (model) {
+        holder.remove(model);
+        model.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+        model = null;
+      }
+      const shown = (kind === 'evidence' || kind === 'found') && !uv;
+      // Un rastro del suelo sale como un trozo de baldosa con la pisada o las gotas; lo que está en algo fijo
+      // de la habitación (una puerta, un pestillo), con su insignia.
+      const tile = shown ? markTile(kit, { emoji, label }) : null;
+      const solid = !!tile || (shown && !isMark(emoji) && !isFixture(emoji));
+      if (solid) {
+        // A tamaño de la peana: lo largo, unas 0,8 veces el QR; un poco inclinado hacia el móvil.
+        model = tile ?? evidenceModel(kit, { emoji, label }, n * 97 + 1);
+        const size = model.userData.size as THREE.Vector3;
+        const k = 0.8 / Math.max(size.x, size.y, size.z, 0.01);
+        model.scale.setScalar(k);
+        model.position.y = (-size.y * k) / 2;
+        const tilt = new THREE.Group();
+        tilt.rotation.x = 0.45;
+        tilt.add(model);
+        model = tilt as THREE.Group;
+        holder.add(model);
+      }
+      badge.visible = !solid;
       badgeMat.map?.dispose();
       badgeMat.map = badgeTexture(emoji, uv, RING[kind]);
       badgeMat.needsUpdate = true;

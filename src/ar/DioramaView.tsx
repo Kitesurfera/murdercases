@@ -6,7 +6,7 @@ import type { BloodSpec, DioramaSpec, TrajectorySpec } from '../game/types';
 import { bloodLayout, convergence } from '../game/blood';
 import { trajectoryLayout } from '../game/ballistics';
 import { dioramaUrl } from './diorama';
-import { SceneEra } from './era';
+import { SceneCase } from './era';
 
 /** `real`: la escena a tamaño real (1:1) para entrar caminando; si no, la maqueta para la mesa. */
 export default function DioramaView({
@@ -25,12 +25,12 @@ export default function DioramaView({
   gun?: TrajectorySpec;
 }) {
   const [url, setUrl] = useState<string | null>(null);
-  const era = useContext(SceneEra);
+  const info = useContext(SceneCase);
   useEffect(() => {
     let alive = true;
     let made: string | null = null;
     setUrl(null);
-    dioramaUrl(spec, real, blood, gun, era).then(({ url: u, scene }) => {
+    dioramaUrl(spec, real, blood, gun, info).then(({ url: u, scene }) => {
       made = u;
       if (!alive) return URL.revokeObjectURL(u);
       setUrl(u);
@@ -40,7 +40,7 @@ export default function DioramaView({
       alive = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [spec, real, blood, gun, era]);
+  }, [spec, real, blood, gun, info]);
   // Con manchas de sangre, la cámara mira a la zona de convergencia; con balística, al tirador.
   const target = blood ? convergence(bloodLayout(spec, blood).stains) : gun ? trajectoryLayout(spec, gun).shooter : null;
 

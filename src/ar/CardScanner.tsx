@@ -194,7 +194,7 @@ export default function CardScanner({
   useEffect(() => {
     if (!seen) return;
     const emoji = seen.kind === 'uv-hidden' ? '🔍' : seen.item ? seen.item.emoji : seen.kind === 'other' ? '❓' : '✖';
-    card3dRef.current?.setContent(seen.kind, emoji, seen.n, uv && !!seen.item?.uv);
+    card3dRef.current?.setContent(seen.kind, emoji, seen.n, uv && !!seen.item?.uv, seen.item?.label);
   }, [seen, uv, has3d]);
 
   // Con todas las pruebas, la cámara se cierra sola.

@@ -49,17 +49,15 @@ describe('escena a tamaño real', () => {
     const { buildRoom } = await import('../src/ar/diorama');
     const room = buildRoom(spec('ultimo-brindis'));
     room.updateMatrixWorld(true);
-    // El cuerpo es el grupo escalado (el único con escala distinta en vertical).
-    let body: THREE.Object3D | null = null;
-    room.traverse((o) => {
-      if (o !== room && o.scale.y !== o.scale.x) body = o;
-    });
+    // La víctima es el grupo «victima» (fase 37B: figura vestida, a tamaño real).
+    const body = room.getObjectByName('victima') ?? null;
     expect(body).not.toBeNull();
-    const box = new THREE.Box3().setFromObject(body!);
-    const size = box.getSize(new THREE.Vector3());
-    const len = Math.hypot(size.x, size.z);
-    expect(len).toBeGreaterThan(1.5);
-    expect(len).toBeLessThan(2.3);
+    // Medido a lo largo (sin el giro de la distribución): de la coronilla a los pies.
+    body!.rotation.y = 0;
+    body!.updateMatrixWorld(true);
+    const size = new THREE.Box3().setFromObject(body!).getSize(new THREE.Vector3());
+    expect(size.x).toBeGreaterThan(1.5);
+    expect(size.x).toBeLessThan(2.15);
     expect(size.y).toBeLessThan(0.35);
   });
 });
@@ -90,5 +88,99 @@ describe('escena 3D de la lente', () => {
       checked++;
     }
     expect(checked).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('víctima y pruebas en 3D (fase 37B)', () => {
+  it('la sangre sale de la autopsia: charco con arma blanca o golpe, nada con veneno o estrangulamiento', async () => {
+    const { bleedOf } = await import('../src/ar/era');
+    expect(bleedOf([{ zone: 'chest', kind: 'stab' }])).toBe('torso');
+    expect(bleedOf([{ zone: 'chest', kind: 'gunshot' }])).toBe('torso');
+    expect(bleedOf([{ zone: 'head', kind: 'contusion' }])).toBe('head');
+    expect(bleedOf([{ zone: 'abdomen', kind: 'chemical' }, { zone: 'head', kind: 'contusion' }])).toBeNull();
+    expect(bleedOf([{ zone: 'neck', kind: 'ligature' }])).toBeNull();
+    expect(bleedOf([{ zone: 'neck', kind: 'throttle' }])).toBeNull();
+    const { buildRoom } = await import('../src/ar/diorama');
+    const sc = spec('ultimo-brindis');
+    expect(buildRoom(sc, undefined, undefined, { bleed: null }).getObjectByName('charco')).toBeUndefined();
+    expect(buildRoom(sc, undefined, undefined, { bleed: 'torso' }).getObjectByName('charco')).toBeDefined();
+  });
+
+  it('cada víctima mide lo que una persona de su sexo y queda tumbada', async () => {
+    const { buildRoom } = await import('../src/ar/diorama');
+    const sc = spec('carnaval');
+    // Boca abajo, los pies en punta alargan un poco el cuerpo.
+    for (const [gender, lo, hi] of [['f', 1.5, 2.0], ['m', 1.6, 2.15]] as const) {
+      for (let avatar = 0; avatar < 6; avatar++) {
+        const room = buildRoom(sc, undefined, undefined, { victim: { gender, avatar, outfit: avatar % 2 ? 'evening' : 'casual' } });
+        room.updateMatrixWorld(true);
+        const v = room.getObjectByName('victima')!;
+        const prev = v.rotation.y;
+        v.rotation.y = 0;
+        v.updateMatrixWorld(true);
+        const size = new THREE.Box3().setFromObject(v).getSize(new THREE.Vector3());
+        v.rotation.y = prev;
+        expect(size.x).toBeGreaterThan(lo);
+        expect(size.x).toBeLessThan(hi);
+        expect(size.y).toBeLessThan(0.32);
+      }
+    }
+  });
+
+  it('las pruebas encontradas salen junto a sus marcadores, sin tocar el cuerpo ni los muebles', async () => {
+    const { buildRoom } = await import('../src/ar/diorama');
+    const c = buildCase({ id: 'carnaval' }, 'es')!;
+    const search = c.tasks.find((t) => t.kind === 'search')!;
+    if (search.kind !== 'search') throw new Error();
+    const evidence = search.scene.items.map((i) => ({ emoji: i.emoji, label: i.label, uv: i.uv }));
+    const sc = spec('carnaval');
+    const room = buildRoom(sc, undefined, undefined, { evidence });
+    room.updateMatrixWorld(true);
+    const objs = room.children.filter((o) => o.name === 'prueba');
+    const solid = evidence.filter((e) => !e.uv && !['🩸', '👞', '🥾', '👣', '〰️', '👠'].includes(e.emoji));
+    expect(objs.length).toBe(solid.length);
+    const { roomLayout } = await import('../src/game/roomLayout');
+    const L = roomLayout(sc);
+    for (const o of objs) {
+      const b = new THREE.Box3().setFromObject(o);
+      expect(b.min.x).toBeGreaterThan(-L.half);
+      expect(b.max.x).toBeLessThan(L.half);
+      expect(b.min.z).toBeGreaterThan(-L.half);
+      expect(b.max.z).toBeLessThan(L.half);
+      for (const p of L.props) {
+        const [x0, x1, z0, z1] = p.rect;
+        expect(b.max.x < x0 || b.min.x > x1 || b.max.z < z0 || b.min.z > z1).toBe(true);
+      }
+    }
+  });
+
+  it('cada emoji de las pruebas tiene un objeto (o su bolsa) a un tamaño razonable', async () => {
+    const { evidenceModel } = await import('../src/ar/evidence3d');
+    const { Kit } = await import('../src/ar/furniture');
+    const kit = new Kit('modern', '#7a2630', {}, () => 0.5);
+    for (const e of ['📄', '📝', '🧵', '🚬', '☕', '🔫', '🍾', '🖼️', '🗿', '🎫', '🌹', '🗝️', '🍸', '🪜', '🎿', '🎬', '✂️', '💄', '🛎️', '🧣', '🎻', '🧤', '🕰️', '🗡️', '🔪', '🔌', '👔', '🪟', '🍷', '📜', '🧳', '🧭', '🎤', '📼', '🏺', '🫖', '💊', '🕯️', '🎣', '🏆', '🔩', '🔨', '💉', '🥂', '🔑', '🧯', '🪶', '🔧', '🖋️', '✨', '🩹', '🧥', '🏅', '🪨', '🥣', '🗺️', '⛏️', '🏮', '🔥', '👛', '✝️', '🥄', '📷', '🎩', '🧨', '🧻', '🎸', '🏹', '🧿', '🪣', '⚓', '👠']) {
+      const g = evidenceModel(kit, { emoji: e, label: 'Casquillo con sangre' });
+      const size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
+      expect(Math.max(size.x, size.z), e).toBeGreaterThan(0.01);
+      expect(Math.max(size.x, size.z), e).toBeLessThan(1.9);
+      expect(size.y, e).toBeLessThan(0.35);
+    }
+  });
+
+  it('en la tarjeta, un rastro sale como un trozo de suelo; lo que está en algo fijo no se levanta', async () => {
+    const { markTile, isFixture } = await import('../src/ar/evidence3d');
+    const { Kit } = await import('../src/ar/furniture');
+    const kit = new Kit('modern', '#7a2630', {}, () => 0.5);
+    for (const [e, label] of [['🩸', 'Gotas de sangre'], ['👠', 'Huella de tacón en la sangre'], ['👞', 'Pisadas'], ['〰️', 'Surco de arrastre']]) {
+      const g = markTile(kit, { emoji: e, label });
+      expect(g, e).not.toBeNull();
+      const size = new THREE.Box3().setFromObject(g!).getSize(new THREE.Vector3());
+      expect(size.x).toBeGreaterThan(1);
+      expect(size.y).toBeLessThan(0.02);
+    }
+    expect(markTile(kit, { emoji: '👠', label: 'Zapato de tacón roto' })).toBeNull();
+    expect(markTile(kit, { emoji: '🔪', label: 'Cuchillo' })).toBeNull();
+    expect(isFixture('🚪')).toBe(true);
+    expect(isFixture('🔪')).toBe(false);
   });
 });

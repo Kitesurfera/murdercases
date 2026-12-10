@@ -9,8 +9,10 @@ import { rng } from '../game/rng';
 import type { BloodSpec, DioramaSpec, TrajectorySpec } from '../game/types';
 import { bloodLayout, convergence } from '../game/blood';
 import { trajectoryLayout } from '../game/ballistics';
-import { BODY_K, REAL_SIZE, WALL_T, bodyPoint, roomLayout, type PlacedProp, type RoomLayout } from '../game/roomLayout';
-import type { Era } from './era';
+import { REAL_SIZE, WALL_T, bodyPoint, roomLayout, type PlacedProp, type RoomLayout } from '../game/roomLayout';
+import type { Era, SceneInfo } from './era';
+import { type Bleed, FEET_X, HEAD_X, type VictimPerson, buildVictim } from './figure';
+import { type Found, type FloorMark, drawMark, placeEvidence } from './evidence3d';
 import { Kit, Parts, brushedSteel, bx, canvasTex, curtain, cyl, floorLamp, furniture, mix, nightTexture, nightstand, picture, rb, rug, softShadow, wallpaper, type Shadow } from './furniture';
 import { TEX_TILE, loadTextures, type TexImages, type TexKey } from './textures';
 
@@ -34,6 +36,11 @@ export interface SceneOpts {
   tex?: TexImages;
   /** Lado del lienzo del suelo: 2048 px a tamaño real, la mitad en la maqueta de mesa (pesa 4 veces menos). */
   floorPx?: number;
+  /** La víctima (su ropa y su pelo salen de su retrato) y dónde sangró. */
+  victim?: VictimPerson;
+  bleed?: Bleed;
+  /** Pruebas que la científica ya ha encontrado: cada una junto a su marcador numerado. */
+  evidence?: Found[];
 }
 
 function tentTexture(n: number) {
@@ -115,34 +122,6 @@ function plateTexture(text: string, lit = false) {
   });
 }
 
-function addBody(group: THREE.Group, x: number, z: number, rot: number) {
-  const cloth = mat('#3a4250');
-  const skin = mat('#cfae94');
-  const b = new THREE.Group();
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.055, 6, 12), cloth);
-  torso.rotation.z = Math.PI / 2;
-  torso.position.set(0, 0.018, 0);
-  b.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.014, 16, 12), skin);
-  head.position.set(-0.058, 0.016, 0);
-  b.add(head);
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.06, 4, 8), mat('#23272e'));
-    leg.rotation.z = Math.PI / 2;
-    leg.rotation.y = side * 0.18;
-    leg.position.set(0.07, 0.01, side * 0.014);
-    b.add(leg);
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.045, 4, 8), cloth);
-    arm.rotation.z = Math.PI / 2;
-    arm.rotation.y = side * 0.9;
-    arm.position.set(-0.012, 0.01, side * 0.034);
-    b.add(arm);
-  }
-  b.position.set(x, 0.002, z);
-  b.rotation.y = rot;
-  group.add(b);
-}
-
 function addTent(group: THREE.Group, n: number, x: number, z: number, rot: number) {
   const m = new THREE.MeshStandardMaterial({ map: tentTexture(n), roughness: 0.6 });
   const yellow = mat('#f2c230');
@@ -190,7 +169,7 @@ interface FloorShadow extends Shadow {
  * encima, la penumbra junto a las paredes, las sombras de contacto de cada mueble y del cuerpo (horneadas,
  * para que se vean también en AR Quick Look), el charco de sangre y el testigo métrico de la científica.
  */
-function floorTexture(spec: DioramaSpec, L: RoomLayout, kit: Kit, key: TexKey, shadows: FloorShadow[], px: number) {
+function floorTexture(spec: DioramaSpec, L: RoomLayout, kit: Kit, key: TexKey, shadows: FloorShadow[], px: number, pool: Pool | null, marks: FloorMark[] = []) {
   const { size, half, body } = L;
   const s = px / size;
   const P = (m: number) => (m + half) * s;
@@ -241,8 +220,8 @@ function floorTexture(spec: DioramaSpec, L: RoomLayout, kit: Kit, key: TexKey, s
       );
     }
     // Sombra del cuerpo, pegado al suelo
-    const head = bodyPoint(body, -0.05 * BODY_K);
-    const feet = bodyPoint(body, 0.1 * BODY_K);
+    const head = bodyPoint(body, HEAD_X + 0.08);
+    const feet = bodyPoint(body, FEET_X - 0.08);
     softShadow(
       g,
       0.06 * s,
@@ -256,37 +235,92 @@ function floorTexture(spec: DioramaSpec, L: RoomLayout, kit: Kit, key: TexKey, s
         g.ellipse(len / 2 * s, 0, (len / 2 + 0.1) * s, 0.2 * s, 0, 0, Math.PI * 2);
       },
     );
-    // Charco y testigo métrico, en las coordenadas del muñeco (como en la maqueta de siempre).
-    const k = (BODY_K * SIZE) / size;
-    g.save();
-    g.setTransform(px / 1024, 0, 0, px / 1024, 0, 0);
-    g.translate(((body.x + half) / size) * 1024, ((body.z + half) / size) * 1024);
-    g.rotate(-body.rot);
-    g.scale(k, k);
-    g.fillStyle = 'rgba(96,6,14,0.9)';
-    g.beginPath();
-    g.ellipse(-92, 22, 46, 30, 0.4, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = 'rgba(60,2,8,0.5)';
-    g.beginPath();
-    g.ellipse(-96, 24, 30, 18, 0.4, 0, Math.PI * 2);
-    g.fill();
-    // Sin silueta de tiza (fase 36, realismo): la policía no la dibuja y el cuerpo sigue en la escena.
+    // Rastros pintados en el suelo: gotas de sangre, pisadas, surcos de arrastre (pruebas encontradas).
+    for (const m of marks) drawMark(g, m, P, s);
+    // Charco: el borde ya seco, un poco más ancho que la sangre húmeda (que es una malla brillante aparte).
+    if (pool) {
+      g.save();
+      g.fillStyle = 'rgba(58,6,10,0.9)';
+      g.beginPath();
+      pool.pts.forEach(([x, z], i) => {
+        const [ex, ez] = [pool.x + (x - pool.x) * 1.07, pool.z + (z - pool.z) * 1.07];
+        if (i) g.lineTo(P(ex), P(ez));
+        else g.moveTo(P(ex), P(ez));
+      });
+      g.closePath();
+      g.fill();
+      g.restore();
+    }
     // Junto al cuerpo, el testigo métrico en L de las fotos de la científica (tramos de 5 cm, blanco y negro).
-    const arm = 54;
-    const seg = arm / 6;
-    g.translate(-20, 62);
+    // Sin silueta de tiza (fase 36, realismo): la policía no la dibuja y el cuerpo sigue en la escena.
+    const sc = pool ? scaleSpot(L, pool) : bodyPoint(body, -0.35, 0.34);
+    g.save();
+    g.translate(P(sc.x), P(sc.z));
+    g.rotate(-body.rot);
+    const seg = 0.05 * s;
+    const th = 0.016 * s;
     for (let i = 0; i < 6; i++) {
       g.fillStyle = i % 2 ? '#f4f1e8' : '#151515';
-      g.fillRect(i * seg, 0, seg, 7);
-      g.fillRect(0, -i * seg - seg, 7, seg);
+      g.fillRect(i * seg, 0, seg, th);
+      g.fillRect(0, -i * seg - seg, th, seg);
     }
     g.strokeStyle = 'rgba(20,20,20,0.9)';
-    g.lineWidth = 1.2;
-    g.strokeRect(0, 0, arm, 7);
-    g.strokeRect(0, -arm, 7, arm);
+    g.lineWidth = Math.max(1, 0.003 * s);
+    g.strokeRect(0, 0, 6 * seg, th);
+    g.strokeRect(0, -6 * seg, th, 6 * seg);
     g.restore();
   });
+}
+
+// ——— Sangre bajo la víctima ———
+
+interface Pool {
+  x: number;
+  z: number;
+  /** Contorno en el suelo (m, coordenadas de la habitación). */
+  pts: [number, number][];
+}
+
+/** Charco donde sangró (cabeza o costado), de borde irregular. Nada si el método no sangra. */
+function poolOf(L: RoomLayout, bleed: Bleed, seed: number): Pool | null {
+  if (!bleed) return null;
+  const r = rng((seed * 40503) ^ 0x5a11);
+  const side = r.bool() ? 1 : -1;
+  const [lx, lz, rx, rz] = bleed === 'head' ? [-0.6, 0.06 * side, 0.27, 0.21] : [-0.12, 0.21 * side, 0.36, 0.24];
+  const c = bodyPoint(L.body, lx, lz);
+  const ph = [r.next() * 6.3, r.next() * 6.3, r.next() * 6.3];
+  const pts: [number, number][] = [];
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const k = 1 + 0.13 * Math.sin(3 * a + ph[0]) + 0.08 * Math.sin(5 * a + ph[1]) + 0.05 * Math.sin(9 * a + ph[2]);
+    const p = bodyPoint(L.body, lx + Math.cos(a) * rx * k, lz + Math.sin(a) * rz * k);
+    pts.push([p.x, p.z]);
+  }
+  return { x: c.x, z: c.z, pts };
+}
+
+/** El testigo métrico, al borde del charco y por fuera del cuerpo. */
+function scaleSpot(L: RoomLayout, pool: Pool) {
+  const loc = (() => {
+    const dx = pool.x - L.body.x;
+    const dz = pool.z - L.body.z;
+    const c = Math.cos(L.body.rot);
+    const sn = Math.sin(L.body.rot);
+    return { lx: dx * c - dz * sn, lz: dx * sn + dz * c };
+  })();
+  const side = loc.lz >= 0 ? 1 : -1;
+  return bodyPoint(L.body, loc.lx - 0.12, loc.lz + side * 0.32);
+}
+
+/** La sangre húmeda brilla: una lámina fina sobre el suelo, con el mismo contorno. */
+function poolMesh(pool: Pool) {
+  const shape = new THREE.Shape(pool.pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const geo = new THREE.ShapeGeometry(shape, 1);
+  geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#330306', roughness: 0.5, metalness: 0 }));
+  m.name = 'charco';
+  m.position.y = 0.0125;
+  return m;
 }
 
 // ——— Huecos libres en paredes y suelo ———
@@ -602,13 +636,25 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
     }
   };
   for (const pl of L.props) place(pl, furniture(kit, pl.p, pl.w, pl.d));
+  const pool = poolOf(L, opts.bleed === undefined ? 'head' : opts.bleed, spec.seed);
+  // La víctima, tumbada donde dice la distribución (la cabeza hacia la x local negativa).
+  const victim = buildVictim(kit, opts.victim ?? { gender: 'm', avatar: spec.seed, outfit: 'suit' });
+  victim.position.set(body.x, 0.01, body.z);
+  victim.rotation.y = body.rot;
+  const bones = (victim.userData.bones as [number, number, number, number, number][]).map(([x0, z0, x1, z1, rad]) => {
+    const a = bodyPoint(body, x0, z0);
+    const b = bodyPoint(body, x1, z1);
+    return [a.x, a.z, b.x, b.z, rad] as [number, number, number, number, number];
+  });
+  const ev = placeEvidence(kit, L, opts.evidence ?? [], bones, spec.seed);
+  for (const p of ev.spots) floor.pts.push({ x: p.x, z: p.z, r: 0.22 });
   if (!elevator) addExtras(kit, L, floor, place, root);
 
   // Suelo, con las sombras ya conocidas
   const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(size, 0.01, size), [
     mat(tint(spec.palette[0])),
     mat(tint(spec.palette[0])),
-    new THREE.MeshStandardMaterial({ map: floorTexture(spec, L, kit, fkey, shadows, opts.floorPx ?? 2048), roughness: fkey === 'carpet' ? 0.98 : fkey === 'tiles' ? 0.45 : 0.6 }),
+    new THREE.MeshStandardMaterial({ map: floorTexture(spec, L, kit, fkey, shadows, opts.floorPx ?? 2048, pool, ev.marks), roughness: fkey === 'carpet' ? 0.98 : fkey === 'tiles' ? 0.45 : 0.6 }),
     mat(tint(spec.palette[0])),
     mat(tint(spec.palette[0])),
     mat(tint(spec.palette[0])),
@@ -617,23 +663,20 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   floorMesh.position.y = 0.005;
   root.add(floorMesh);
 
-  const b = new THREE.Group();
-  addBody(b, 0, 0, 0);
-  // Tumbado en el suelo: algo más plano que el muñeco de la maqueta.
-  b.scale.set(BODY_K, BODY_K * 0.62, BODY_K);
-  b.position.set(body.x, 0.01, body.z);
-  b.rotation.y = body.rot;
-  root.add(b);
+  root.add(victim);
+  if (pool) root.add(poolMesh(pool));
 
-  // Marcadores de pruebas alrededor del cuerpo (los mismos números que en la maqueta)
-  L.tents.forEach((tp, i) => {
+  // Marcadores de pruebas alrededor del cuerpo (los mismos números que en la maqueta) y, si la científica ya
+  // las encontró, cada prueba junto al suyo.
+  for (const t of ev.tents) {
     const tg = new THREE.Group();
-    addTent(tg, i + 1, 0, 0, 0);
+    addTent(tg, t.n, 0, 0, 0);
     tg.scale.setScalar(8);
-    tg.position.set(tp.x, 0.01, tp.z);
-    tg.rotation.y = tp.rot;
+    tg.position.set(t.x, 0.01, t.z);
+    tg.rotation.y = t.rot;
     root.add(tg);
-  });
+  }
+  for (const o of ev.objects) root.add(o);
   if (blood) addBloodstains(root, spec, blood);
   if (gun) addBallistics(root, spec, gun);
   return root;
@@ -1061,9 +1104,9 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
 }
 
 /** Exporta la escena a GLB y devuelve una URL blob para model-viewer. */
-export async function dioramaUrl(spec: DioramaSpec, real = false, blood?: BloodSpec, gun?: TrajectorySpec, era?: Era): Promise<{ url: string; scene: THREE.Group }> {
+export async function dioramaUrl(spec: DioramaSpec, real = false, blood?: BloodSpec, gun?: TrajectorySpec, info: SceneInfo = { era: 'modern' }): Promise<{ url: string; scene: THREE.Group }> {
   const tex = await loadTextures();
-  const opts = { era, tex };
+  const opts: SceneOpts = { ...info, tex };
   const scene = real ? buildRoom(spec, blood, gun, opts) : buildDiorama(spec, opts);
   const glb = (await new GLTFExporter().parseAsync(scene, { binary: true })) as ArrayBuffer;
   return { url: URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })), scene };
