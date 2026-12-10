@@ -16,6 +16,10 @@ import { solveAntenna } from './antennaSolver.mjs';
 import { solveEnf } from './enfSolver.mjs';
 import { solveComposite } from './compositeSolver.mjs';
 import { solveInsects } from './insectSolver.mjs';
+import { solveDna } from './dnaSolver.mjs';
+import { solveFibres } from './fibresSolver.mjs';
+import { solveMicro } from './microSolver.mjs';
+import { solveTool } from './toolSolver.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
@@ -40,6 +44,10 @@ const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
 const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
 const INS = await vite.ssrLoadModule('/src/game/insects.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
+const DNA = await vite.ssrLoadModule('/src/game/dna.ts');
+const FIB = await vite.ssrLoadModule('/src/game/fibres.ts');
+const MICRO = await vite.ssrLoadModule('/src/game/microscope.ts');
+const TOOL = await vite.ssrLoadModule('/src/game/toolmark.ts');
 
 const RUNS = [
   ['vhs-1987', ['vhs-r4', 'vhs-r5'], 'es', { width: 390, height: 844 }],
@@ -51,6 +59,11 @@ const RUNS = [
   ['belenista-3', ['b3-a4'], 'it', { width: 390, height: 844 }],
   ['cupido-3', ['v3-f5'], 'fr', { width: 390, height: 844 }],
   ['barcelona-5', ['bc5-n4'], 'pt', { width: 390, height: 844 }],
+  // «La Santa Compaña» (fase 35): las cuatro técnicas nuevas dentro de una historia, en varios idiomas.
+  ['compana-1', ['cm1-i2'], 'es', { width: 390, height: 844 }],
+  ['compana-2', ['cm2-f4', 'cm2-c2'], 'en', { width: 390, height: 844 }],
+  ['compana-3', ['cm3-i2', 'cm3-c2'], 'de', { width: 1280, height: 800 }],
+  ['compana-4', ['cm4-f4', 'cm4-c2', 'cm4-c3'], 'fr', { width: 390, height: 844 }],
 ];
 
 /** Respuesta por la API de las tareas previas (lecturas, códigos, el cuerpo). */
@@ -154,6 +167,18 @@ try {
       } else if (t.kind === 'insects') {
         const r = await solveInsects(page, t, INS, o);
         note = `${r.species} → bloque ${r.block}`;
+      } else if (t.kind === 'dna') {
+        const r = await solveDna(page, t, DNA, o);
+        note = `ADN ${r.loci} loci${r.mixed ? ', mezcla' : ''} → ${r.match}`;
+      } else if (t.kind === 'fibres') {
+        const r = await solveFibres(page, t, FIB, o);
+        note = `pelo ${r.hair} de ${r.traces} restos`;
+      } else if (t.kind === 'microscope') {
+        const r = await solveMicro(page, t, MICRO, o);
+        note = `${r.guns} armas, giro ${r.offset}`;
+      } else if (t.kind === 'toolmark') {
+        const r = await solveTool(page, t, TOOL, o);
+        note = `${r.tools} herramientas, marca de ${r.width} mm (${r.place})`;
       } else throw new Error(`sin solucionador para ${t.kind}`);
       await page.waitForFunction(async ([u, tid]) => (await (await fetch(u)).json()).state.solved[tid], [`${BASE}/api/game?code=${code}`, t.id], { timeout: 5000 }).catch(() => {});
       if (t.reveals.length) {

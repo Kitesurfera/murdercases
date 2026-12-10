@@ -441,6 +441,7 @@ function useCampaigns() {
 const CAMPAIGN_COLOR: Record<string, string> = {
   belenista: '#d9b33a',
   cupido: '#e0628f',
+  compana: '#9a86c9',
   relojero: '#c39a5c',
   europa: '#4aa391',
   barcelona: '#e05a4a',

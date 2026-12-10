@@ -1,5 +1,5 @@
 // Campañas: casos escritos a mano que se juegan en orden, con un villano que se repite.
-// Las especiales tienen temporada (Navidad, San Valentín…): solo se juegan en sus fechas y vuelven cada año.
+// Las especiales tienen temporada (Navidad, San Valentín, Difuntos…): solo se juegan en sus fechas y vuelven cada año.
 // Nada de este archivo depende del DOM: lo usan el cliente, el servidor y las pruebas.
 
 /** Fecha del año: [mes (1–12), día]. */
@@ -22,6 +22,7 @@ export interface CampaignDef {
 export const CAMPAIGNS: readonly CampaignDef[] = [
   { id: 'belenista', emoji: '⭐', chapters: ['belenista-1', 'belenista-2', 'belenista-3', 'belenista-4'], season: { from: [12, 1], to: [1, 7] } },
   { id: 'cupido', emoji: '💘', chapters: ['cupido-1', 'cupido-2', 'cupido-3'], season: { from: [2, 1], to: [2, 15] } },
+  { id: 'compana', emoji: '🕯️', chapters: ['compana-1', 'compana-2', 'compana-3', 'compana-4'], season: { from: [10, 24], to: [11, 2] } },
   { id: 'relojero', emoji: '🕰️', chapters: ['relojero-1', 'relojero-2', 'relojero-3', 'relojero-4', 'relojero-5'] },
   { id: 'europa', emoji: '🚆', chapters: ['europa-1', 'europa-2', 'europa-3', 'europa-4', 'europa-5'] },
   { id: 'barcelona', emoji: '♠️', chapters: ['barcelona-1', 'barcelona-2', 'barcelona-3', 'barcelona-4', 'barcelona-5'] },

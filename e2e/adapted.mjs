@@ -14,6 +14,10 @@ import { solveGunshot } from './ballisticsSolver.mjs';
 import { solveEnf } from './enfSolver.mjs';
 import { solveTox } from './toxSolver.mjs';
 import { solveComposite } from './compositeSolver.mjs';
+import { solveDna } from './dnaSolver.mjs';
+import { solveFibres } from './fibresSolver.mjs';
+import { solveMicro } from './microSolver.mjs';
+import { solveTool } from './toolSolver.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
@@ -35,6 +39,10 @@ const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
 const BL = await vite.ssrLoadModule('/src/game/blood.ts');
 const B = await vite.ssrLoadModule('/src/game/ballistics.ts');
 const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
+const DNA = await vite.ssrLoadModule('/src/game/dna.ts');
+const FIB = await vite.ssrLoadModule('/src/game/fibres.ts');
+const MICRO = await vite.ssrLoadModule('/src/game/microscope.ts');
+const TOOL = await vite.ssrLoadModule('/src/game/toolmark.ts');
 
 /** Capítulo, técnica y cómo se llega al otro modo: rango de los dos jugadores o «stuck» (ajuste en directo). */
 const RUNS = [
@@ -46,6 +54,12 @@ const RUNS = [
   ['cupido-3', 'v3-f5', 0],
   ['europa-1', 'e1-f4', 8],
   ['barcelona-2', 'bc2-f4', 6],
+  // «La Santa Compaña» (fase 35): ADN, fibras, microscopio y marcas también se adaptan.
+  ['compana-4', 'cm4-f4', 'stuck'],
+  ['compana-4', 'cm4-c2', 'stuck'],
+  ['compana-3', 'cm3-c2', 0],
+  ['compana-3', 'cm3-i2', 0],
+  ['compana-2', 'cm2-f4', 8],
 ];
 
 const answerOf = (t) => (t.kind === 'search' ? t.scene.items.map((i) => i.id) : t.kind === 'read' ? undefined : t.answer);
@@ -66,6 +80,14 @@ async function solveIn(page, t, o) {
       return solveTox(page, t, TOX, o);
     case 'composite':
       return solveComposite(page, t, null, o);
+    case 'dna':
+      return solveDna(page, t, DNA, o);
+    case 'fibres':
+      return solveFibres(page, t, FIB, o);
+    case 'microscope':
+      return solveMicro(page, t, MICRO, o);
+    case 'toolmark':
+      return solveTool(page, t, TOOL, o);
   }
   throw new Error(`sin solucionador para ${t.kind}`);
 }

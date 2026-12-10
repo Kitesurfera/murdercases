@@ -9,6 +9,10 @@ import belenista1 from './belenista-1.js';
 import belenista2 from './belenista-2.js';
 import belenista3 from './belenista-3.js';
 import belenista4 from './belenista-4.js';
+import compana1 from './compana-1.js';
+import compana2 from './compana-2.js';
+import compana3 from './compana-3.js';
+import compana4 from './compana-4.js';
 import cupido1 from './cupido-1.js';
 import cupido2 from './cupido-2.js';
 import cupido3 from './cupido-3.js';
@@ -37,6 +41,10 @@ const dicts: Record<string, Dict> = {
   "belenista-2": belenista2,
   "belenista-3": belenista3,
   "belenista-4": belenista4,
+  "compana-1": compana1,
+  "compana-2": compana2,
+  "compana-3": compana3,
+  "compana-4": compana4,
   "cupido-1": cupido1,
   "cupido-2": cupido2,
   "cupido-3": cupido3,

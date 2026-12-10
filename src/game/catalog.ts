@@ -24,6 +24,10 @@ import { belenista2 } from './cases/belenista2.js';
 import { belenista3 } from './cases/belenista3.js';
 import { belenista4 } from './cases/belenista4.js';
 import { cupido1 } from './cases/cupido1.js';
+import { compana1 } from './cases/compana1.js';
+import { compana2 } from './cases/compana2.js';
+import { compana3 } from './cases/compana3.js';
+import { compana4 } from './cases/compana4.js';
 import { cupido2 } from './cases/cupido2.js';
 import { cupido3 } from './cases/cupido3.js';
 import { europa1 } from './cases/europa1.js';
@@ -68,6 +72,11 @@ const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'cupido-1': cupido1,
   'cupido-2': cupido2,
   'cupido-3': cupido3,
+  // Campaña especial de Difuntos «La Santa Compaña» (escrita en español; solo se juega en su temporada)
+  'compana-1': compana1,
+  'compana-2': compana2,
+  'compana-3': compana3,
+  'compana-4': compana4,
   // Campaña «Europa Express» (escrita en español)
   'europa-1': europa1,
   'europa-2': europa2,
@@ -100,6 +109,10 @@ const NATIVE: Record<string, readonly Lang[]> = {
   'cupido-1': ['es'],
   'cupido-2': ['es'],
   'cupido-3': ['es'],
+  'compana-1': ['es'],
+  'compana-2': ['es'],
+  'compana-3': ['es'],
+  'compana-4': ['es'],
   'europa-1': ['es'],
   'europa-2': ['es'],
   'europa-3': ['es'],

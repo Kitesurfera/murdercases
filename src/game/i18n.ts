@@ -129,6 +129,12 @@ const SKIP = new Set([
   // de cada ranura (pelo/ojos/nariz/detalle), que la pantalla nombra por idioma.
   'base',
   'key',
+  // ADN, pelos y fibras, microscopio y marcas de herramienta (fases 33–34): la prueba entera son datos (marcadores,
+  // alelos, colores, raíces, estrías, muescas…) que la pantalla nombra por idioma, no texto del caso.
+  'dna',
+  'fibres',
+  'micro',
+  'toolmark',
 ]);
 
 /** Textos que no hace falta traducir: horas, cifras, estaturas, perfiles genéticos. */

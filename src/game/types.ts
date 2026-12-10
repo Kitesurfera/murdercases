@@ -130,6 +130,7 @@ export type BodyMarkKind =
   | 'throttle' // estrangulamiento a mano: hematomas de dedos a los lados del cuello y petequias
   | 'fracture' // pierna fracturada
   | 'drag' // rozaduras en los talones: lo arrastraron
+  | 'grip' // hematomas de agarre en las muñecas: alguien lo sujetó
   | 'defense' // cortes de defensa en los antebrazos
   | 'button' // un botón arrancado en el puño
   | 'hypoxia' // falta de oxígeno: labios azulados y petequias

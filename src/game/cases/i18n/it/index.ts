@@ -13,6 +13,10 @@ import belenista4 from './belenista-4.js';
 import carnaval from './carnaval.js';
 import chefCocina from './chef-cocina.js';
 import codigoMedianoche from './codigo-medianoche.js';
+import compana1 from './compana-1.js';
+import compana2 from './compana-2.js';
+import compana3 from './compana-3.js';
+import compana4 from './compana-4.js';
 import cupido1 from './cupido-1.js';
 import cupido2 from './cupido-2.js';
 import cupido3 from './cupido-3.js';
@@ -50,6 +54,10 @@ const dicts: Record<string, Dict> = {
   "carnaval": carnaval,
   "chef-cocina": chefCocina,
   "codigo-medianoche": codigoMedianoche,
+  "compana-1": compana1,
+  "compana-2": compana2,
+  "compana-3": compana3,
+  "compana-4": compana4,
   "cupido-1": cupido1,
   "cupido-2": cupido2,
   "cupido-3": cupido3,

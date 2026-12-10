@@ -233,6 +233,17 @@ Solo se juegan en sus fechas, como un evento que vuelve cada año. En temporada 
 | 2 · *Cena para dos* | Detective | 40 min | Un restaurante en un ático del Passeig de Gràcia | Lleva un anillo-sello con un corazón alado |
 | 3 · *Los Amantes* | Experto | 55 min | Las Bodas de Isabel de Segura, en Teruel | Quién es |
 
+**«La Santa Compaña»**: Difuntos, del 24 de octubre al 2 de noviembre. La sequía vacía el embalse de Lousadela (Ourense) y asoma el pueblo que se anegó en 1964. Cada víctima es heredera de quien firmó la expropiación, y en cada crimen aparecen una vela de cera y una esquela con su nombre: «Xa vén a Compaña». Las frases en gallego se explican la primera vez que salen. Cada capítulo trae una de las técnicas de las fases 33 y 34, y el último las junta:
+
+| Capítulo | Dificultad | Tiempo | Dónde | Técnicas | Lo que añade al expediente |
+|---|---|---|---|---|---|
+| 1 · *Samaín* | Novato | 25 min | Casa Grande de Lousadela | Marcas de herramienta en la puerta forzada | Las esquelas se imprimen con tipos de plomo |
+| 2 · *A Compaña* | Detective | 40 min | El cruceiro, en la procesión de las ánimas | ADN y fibras (la app hace las cuentas) | Quien lleva la cruz es una mujer |
+| 3 · *O encoro* | Experto | 55 min | La presa | Marcas de herramienta en la compuerta y microscopio de comparación (a mano) | Las velas son de la cerería del pueblo ahogado |
+| 4 · *Quen leva a cruz* | Leyenda | 75 min | El pazo del ingeniero de la presa | ADN, fibras y microscopio (a mano) | Quién es |
+
+En el capítulo 4 la víctima tiene en las muñecas los **cardenales de unos dedos** (una marca nueva del cuerpo, `grip`): alguien la sujetó. La campaña tiene su tema, «Procesión de ánimas»: una marcha lenta en re dórico con campana, gaita, coro de hombres, pandeireta y bombo.
+
 Por dentro (`src/game/campaign.ts`): cada campaña es una lista de capítulos y, si es especial, una temporada `{ from: [mes, día], to: [mes, día] }`, que puede cruzar el año. En desarrollo se puede fingir otra fecha con `localStorage['mc:today'] = '2027-03-10'`; el e2e lo usa para comprobar que fuera de temporada no se puede abrir sala.
 
 ```bash
@@ -245,6 +256,10 @@ CASES=belenista-1,belenista-2,belenista-3,belenista-4 npm run e2e
 
 ```bash
 CASES=cupido-1,cupido-2,cupido-3 npm run e2e
+```
+
+```bash
+CASES=compana-1,compana-2,compana-3,compana-4 npm run e2e
 ```
 
 ```bash
@@ -639,6 +654,8 @@ npm run e2e:written
 
 Esta prueba resuelve las tareas nuevas de los seis casos en la interfaz, con los mismos solucionadores que los casos generados. Las tareas previas se resuelven por la API. «Última parada» se juega en inglés y «Viento de levante», en alemán, para ver que los textos traducidos llegan a la tarea y a sus pistas.
 
+Desde la fase 35 el ADN, las fibras, el microscopio de comparación y las marcas de herramienta salen en los cuatro capítulos de [«La Santa Compaña»](#campañas-especiales-de-temporada). La misma prueba los resuelve en español, inglés, alemán y francés, y `e2e/adapted.mjs` comprueba que pasan de cálculo a mano a automático (y al revés) cuando el equipo se atasca o va sobrado. Los datos de estas pruebas (marcadores y alelos, colores y raíces, estrías, muescas) no pasan por los diccionarios del caso: son datos, y la pantalla los nombra en cada idioma. Solo se traducen el enunciado, las pistas y la conclusión.
+
 ### Realismo visual
 
 Las pantallas de las tareas imitan el instrumento o el papel de verdad: la carcasa de los aparatos, el papel milimetrado del cromatógrafo y del zumbido de la red, la pared de yeso con los orificios, la huella latente levantada con polvo y cinta, las fichas decadactilares entintadas, la cámara de seguridad con su ruido y su viñeta, la mesa de autopsias de acero, la tira del polígrafo en los interrogatorios, el papel con grano de los documentos, la tinta de bolígrafo y la de la cinta de la máquina de escribir, la pantalla del móvil con grasa y rayas, el visor forense de la base de datos, las fotos del móvil con grano y la regla de cartulina del cifrado.
@@ -1006,3 +1023,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 32 | Jugar a distancia: invitación por enlace y llamada, pasar pistas 🔒 y pedir datos, radio del equipo con menciones y mensajes privados, walkie-talkie, «Mirad esto», interrogatorio seguido desde casa, tele en cada casa, reconexión y cambio de modo a mitad de partida | ✅ |
 | 33 | ADN (forense: electroferograma y carrusel de referencias; mezcla con la víctima en los difíciles) y pelos y fibras (criminalista: cinta adhesiva, microscopio y la raíz arrancada). Generador v10: solo con forcejeo, dentro del mismo tope de técnicas por nivel | ✅ |
 | 34 | Microscopio de comparación (criminalista: el ocular partido, rodar la bala hasta que las estrías casan; bala deformada en los difíciles) y marcas de herramienta (inspector: la pinza sobre el molde y marcas de prueba en plomo). Generador v11: el microscopio solo con disparo (el arma no aparece, queda el casquillo) y las marcas solo si se forzó algo | ✅ |
+| 35 | Campaña de Difuntos «La Santa Compaña» (24 de octubre a 2 de noviembre, cuatro capítulos en Ourense, seis idiomas): las técnicas de las fases 33 y 34 en los casos escritos, cardenales de dedos en el cuerpo y su tema musical | ✅ |

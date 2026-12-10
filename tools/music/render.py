@@ -47,6 +47,9 @@ PROFILES: dict[object, tuple[float, str]] = {
     67: (-22.0, 'highpass 60 lowpass 6000 equalizer 2500 1q -3 reverb 45 45 70 100 12 -6'),  # barítono
     71: (-21.5, 'highpass 120 lowpass 7500 equalizer 3000 1q -2 reverb 55 45 80 100 15 -4'),  # clarinete
     73: (-22.5, 'highpass 200 lowpass 9000 reverb 60 45 85 100 15 -3'),  # flauta
+    14: (-27.0, 'highpass 110 lowpass 9000 reverb 90 50 100 100 35 -1'),  # campana (tubular bells)
+    19: (-30.0, 'highpass 45 lowpass 4500 reverb 85 50 100 100 30 -1'),  # órgano de iglesia (roncón)
+    109: (-23.0, 'highpass 220 lowpass 5600 equalizer 3200 1q -5 equalizer 1600 1q -2 reverb 70 50 100 100 22 -2'),  # gaita, oscura
     'drums': (-27.5, 'highpass 45 equalizer 6000 1q -2 reverb 40 50 60 100 4 -8'),
 }
 

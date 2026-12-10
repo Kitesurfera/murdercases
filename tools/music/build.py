@@ -32,7 +32,7 @@ LOUDNESS = -20.0  # todas las piezas suenan igual de fuertes en el reproductor (
 PIECES = [
     'humo', 'segunda_copa', 'lluvia', 'pista_caliente', 'coartada', 'veredicto',
     # Temas de campaña (suenan solo en sus capítulos).
-    'relojero', 'europa', 'barcelona', 'belenista', 'cupido',
+    'relojero', 'europa', 'barcelona', 'belenista', 'cupido', 'compana',
 ]
 
 

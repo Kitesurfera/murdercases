@@ -144,5 +144,18 @@ export const MUSIC_TRACKS: MusicTrack[] = [
     "seconds": 124.9,
     "gain": -2.16,
     "kb": 1709
+  },
+  {
+    "id": "compana",
+    "title": "Procesión de ánimas",
+    "file": "/music/compana.fac00257.mp3",
+    "moods": [
+      "calm",
+      "hot"
+    ],
+    "campaign": "compana",
+    "seconds": 121.5,
+    "gain": -2.89,
+    "kb": 1662
   }
 ];

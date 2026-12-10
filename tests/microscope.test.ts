@@ -78,7 +78,7 @@ describe('Microscopio: el modelo', () => {
         expect(bestScore(d, d.match).roll).toBe(d.offset);
       }
     expect(worst).toBeLessThanOrEqual(0.5);
-  });
+  }, 30000); // recorre 80 semillas × 360 giros por arma: tarda con toda la batería en marcha
 
   it('siempre hay un inocente de la misma clase; en manual, la mitad, y la bala viene deformada', () => {
     for (let seed = 1; seed <= 60; seed++) {

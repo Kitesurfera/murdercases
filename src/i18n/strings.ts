@@ -262,6 +262,13 @@ const es = {
       newClue: 'Nueva pista para el expediente de Cupido',
       done: 'Campaña cerrada: Cupido se ha quedado sin flechas.',
     },
+    compana: {
+      name: 'La Santa Compaña',
+      pitch: 'Especial de Difuntos. La sequía saca del embalse un pueblo ahogado en 1964 y, antes de cada muerte, aparece en la puerta de la víctima su esquela: «Xa vén a Compaña». En cada escena, una vela encendida. Alguien guía la procesión de los muertos.',
+      dossier: 'Expediente de la Compaña',
+      newClue: 'Nueva pista para el expediente de la Compaña',
+      done: 'Campaña cerrada: la Compaña ha soltado la cruz.',
+    },
     europa: {
       name: 'Europa Express',
       pitch: 'Cinco crímenes en cinco trenes de Europa y, en cada escena, un billete perforado con una estrella: «Ida, sin vuelta». Alguien vende billetes de ida. Atrápalo antes de la última parada.',
@@ -1816,6 +1823,13 @@ const en: Strings = {
       newClue: 'New clue for Cupid’s file',
       done: 'Campaign closed: Cupid has run out of arrows.',
     },
+    compana: {
+      name: 'The Santa Compaña',
+      pitch: 'All Souls’ special. A drought brings a village drowned in 1964 back out of the reservoir and, before every death, the victim’s death notice appears on their door: «Xa vén a Compaña» (the Compaña is coming). At every scene, a lit candle. Someone is leading the procession of the dead.',
+      dossier: 'The Compaña file',
+      newClue: 'New clue for the Compaña file',
+      done: 'Campaign closed: the Compaña has let go of the cross.',
+    },
     europa: {
       name: 'Europa Express',
       pitch: 'Five murders on five European trains and, at every scene, a ticket punched with a star: “One way, no return.” Someone is selling one-way tickets. Catch them before the last stop.',
@@ -3367,6 +3381,13 @@ const fr: Strings = {
       dossier: 'Dossier Cupidon',
       newClue: 'Nouvel indice pour le dossier Cupidon',
       done: 'Campagne close : Cupidon n’a plus de flèches.',
+    },
+    compana: {
+      name: 'La Santa Compaña',
+      pitch: 'Spécial Toussaint. La sécheresse fait ressurgir du lac de barrage un village englouti en 1964 et, avant chaque mort, le faire-part de la victime apparaît sur sa porte : «Xa vén a Compaña» (la Compaña arrive). Sur chaque scène, une bougie allumée. Quelqu’un guide la procession des morts.',
+      dossier: 'Dossier Compaña',
+      newClue: 'Nouvel indice pour le dossier Compaña',
+      done: 'Campagne close : la Compaña a lâché la croix.',
     },
     europa: {
       name: 'Europa Express',
@@ -4920,6 +4941,13 @@ const pt: Strings = {
       newClue: 'Nova pista para o dossiê de Cupido',
       done: 'Campanha encerrada: Cupido ficou sem flechas.',
     },
+    compana: {
+      name: 'A Santa Compaña',
+      pitch: 'Especial de Finados. A seca faz reaparecer na albufeira uma aldeia submersa em 1964 e, antes de cada morte, o anúncio fúnebre da vítima aparece-lhe à porta: «Xa vén a Compaña» (a Compaña está a chegar). Em cada cena, uma vela acesa. Alguém guia a procissão dos mortos.',
+      dossier: 'Dossiê da Compaña',
+      newClue: 'Nova pista para o dossiê da Compaña',
+      done: 'Campanha encerrada: a Compaña largou a cruz.',
+    },
     europa: {
       name: 'Europa Express',
       pitch: 'Cinco crimes em cinco comboios da Europa e, em cada cena, um bilhete picado com uma estrela: «Ida, sem volta». Alguém vende bilhetes de ida. Apanha-o antes da última paragem.',
@@ -6472,6 +6500,13 @@ const it: Strings = {
       newClue: 'Nuovo indizio per il fascicolo di Cupido',
       done: 'Campagna chiusa: Cupido è rimasto senza frecce.',
     },
+    compana: {
+      name: 'La Santa Compaña',
+      pitch: 'Speciale dei Morti. La siccità fa riemergere dal bacino un paese sommerso nel 1964 e, prima di ogni morte, sulla porta della vittima compare il suo necrologio: «Xa vén a Compaña» (arriva la Compaña). Su ogni scena, una candela accesa. Qualcuno guida la processione dei morti.',
+      dossier: 'Fascicolo della Compaña',
+      newClue: 'Nuovo indizio per il fascicolo della Compaña',
+      done: 'Campagna chiusa: la Compaña ha lasciato la croce.',
+    },
     europa: {
       name: 'Europa Express',
       pitch: 'Cinque delitti su cinque treni d’Europa e, su ogni scena, un biglietto forato con una stella: «Solo andata, senza ritorno». Qualcuno vende biglietti di sola andata. Prendilo prima dell’ultima fermata.',
@@ -8023,6 +8058,13 @@ const de: Strings = {
       dossier: 'Akte Amor',
       newClue: 'Neuer Hinweis für die Akte Amor',
       done: 'Kampagne abgeschlossen: Amor sind die Pfeile ausgegangen.',
+    },
+    compana: {
+      name: 'Die Santa Compaña',
+      pitch: 'Allerseelen-Special. Die Dürre lässt ein 1964 im Stausee versunkenes Dorf wieder auftauchen, und vor jedem Tod hängt an der Tür des Opfers seine Todesanzeige: «Xa vén a Compaña» (die Compaña kommt). An jedem Tatort brennt eine Kerze. Jemand führt die Prozession der Toten an.',
+      dossier: 'Akte Compaña',
+      newClue: 'Neuer Hinweis für die Akte Compaña',
+      done: 'Kampagne abgeschlossen: Die Compaña hat das Kreuz losgelassen.',
     },
     europa: {
       name: 'Europa Express',

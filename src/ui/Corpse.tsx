@@ -400,6 +400,22 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
           ))}
         </g>
       )}
+      {has('grip') && (
+        // Agarre: yemas de los dedos en un lado de cada muñeca y el pulgar en el otro, recientes (rojo violáceo).
+        <g data-mark="grip">
+          {([-1, 1] as const).map((s) => {
+            const x = CX + s * (sh + 2.45);
+            return (
+              <g key={s}>
+                {[-0.75, 0, 0.75].map((dy, i) => (
+                  <ellipse key={i} cx={x - s * 0.95} cy={57.4 + dy + i * 0.15} rx={0.42} ry={0.55} fill={`url(#${uid}-bruise)`} opacity={0.9} />
+                ))}
+                <ellipse cx={x + s * 1} cy={58} rx={0.5} ry={0.72} fill={`url(#${uid}-bruise)`} opacity={0.85} />
+              </g>
+            );
+          })}
+        </g>
+      )}
       {has('drag') && (
         <g stroke="#8a3f33" strokeWidth={0.28} opacity={0.75} strokeLinecap="round">
           {([-1, 1] as const).map((s) => (
