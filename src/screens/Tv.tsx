@@ -13,7 +13,8 @@ import { useAmbience } from '../lib/ambient';
 import { musicIntensity, useMusic } from '../lib/music';
 import { audioState, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
 import { useNarrator } from '../lib/narration';
-import { speechSupported, unlockSpeechNow } from '../lib/voice';
+import { unlockSpeechNow, voiceSupported } from '../lib/voice';
+import { useVoicePack } from '../lib/voicePack';
 import { useLocal } from '../lib/storage';
 import { cardsUrl } from './CardSheet';
 import { TvHelp } from '../ui/TvHelp';
@@ -75,7 +76,8 @@ export function Tv({ code }: { code: string }) {
   const prefs = useAudioPrefs();
   // Y pone la música policiaca mientras se juega (los móviles se callan si hay tele).
   useMusic(state?.phase === 'playing' && c ? state.caseRef.id : null, state && c ? musicIntensity(state, c.tasks.length) : 0, 1);
-  const voice = profile.sound && prefs.voice && speechSupported();
+  const voice = profile.sound && prefs.voice && voiceSupported();
+  useVoicePack(state && !state.caseRef.gen ? state.caseRef.id : undefined, lang, voice && prefs.realVoice);
   useNarrator(c, state, lang, s, voice);
   // Chrome no deja hablar hasta que alguien toca la página: el botón de sonido también sirve para eso.
   const activated = (navigator as any).userActivation?.hasBeenActive ?? true;

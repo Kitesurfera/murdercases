@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../game/types';
 import { useT } from '../i18n';
-import { onSpeaking, speak, speechSupported, stopSpeaking, type VoiceSpec } from '../lib/voice';
+import { onSpeaking, speak, stopSpeaking, voiceSupported, type VoiceSpec } from '../lib/voice';
 
 /** Botón «🔊 Escuchar» (y «Parar» mientras habla). Suena aunque la voz automática esté apagada. */
 export function ListenButton({ text, spec, lang, label, className = 'btn btn-ghost' }: { text: string[] | string; spec: VoiceSpec; lang?: Lang; label?: string; className?: string }) {
@@ -25,7 +25,7 @@ export function ListenButton({ text, spec, lang, label, className = 'btn btn-gho
     },
     [],
   );
-  if (!speechSupported()) return null;
+  if (!voiceSupported()) return null;
   return (
     <button
       type="button"

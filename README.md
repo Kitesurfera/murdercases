@@ -322,7 +322,7 @@ Lo que hace falta para que suene bien en el iPhone (Safari y app añadida a la p
 
 ## Voces
 
-Los personajes hablan con las voces que ya trae el aparato (Web Speech API, `speechSynthesis`): no hay audio que descargar y funciona sin conexión.
+Los casos escritos y las campañas suenan con **voces grabadas con IA** (Fase 39): el narrador y una voz propia para cada sospechoso, grabadas de antemano con modelos de voz neuronal libres y guardadas como archivos. Los casos generados, y cualquier frase que no esté grabada, usan las voces que trae el aparato (Web Speech API, `speechSynthesis`). En Ajustes, **Voces realistas** permite volver a la voz del aparato también en los casos escritos.
 
 - **Interrogatorios y careos**: cada respuesta del sospechoso suena en el móvil de quien interroga. En un careo, el sospechoso dice su declaración al abrirlo y su réplica al presentarle la prueba buena. **🔊 Repetir** la vuelve a decir.
 - **Narrador en la tele**: lee el parte al empezar, cada **pista nueva** del tablón («Nueva pista: …») y el **desenlace**. Mientras habla, el ambiente baja.
@@ -332,7 +332,36 @@ Los personajes hablan con las voces que ya trae el aparato (Web Speech API, `spe
 
 Cada personaje tiene su voz. De las voces del idioma, en su variante (es-ES, en-GB, fr-FR, pt-PT, it-IT, de-DE), se elige una de su sexo cuando el nombre de la voz lo dice («Mónica», «Jorge», «Google UK English Male»…). La semilla es su nombre, así que suena igual en todos los móviles. Además, cada personaje tiene su propio tono y velocidad, y si no hay voz de su sexo se corrige con el tono. El narrador va algo más grave y lento (`src/lib/voice.ts`, `src/lib/narration.ts`).
 
-Lo que hay que saber de las voces en cada navegador:
+### Voces grabadas
+
+- **Qué se graba**: todo lo que la app dice en voz alta en un caso escrito (`src/lib/voiceLines.ts`): el parte, el parte de cada rol, cada pista del tablón, el desenlace, la votación, y las respuestas, la negativa final y los careos de cada sospechoso. Más unas frases comunes por idioma («Nueva pista:», «Caso resuelto», la prueba de voz).
+- **Cómo se encuentra**: cada frase tiene una clave que sale de quién la dice y de su texto (`src/lib/voiceKey.ts`). Si se cambia el texto, la clave ya no está y esa frase la dice el aparato: nunca suena una grabación que no corresponde. `tests/voice-pack.test.ts` avisa de las frases que hay que volver a grabar.
+- **Cómo se descarga**: por idioma y caso hay un índice (`public/voice/<idioma>/<caso>.json`) y un paquete (`<caso>.<huella>.mp3`, 1–2 MB) con un MP3 completo por frase, uno detrás de otro. Al entrar en la sala se descarga el paquete entero, el service worker lo guarda y luego suena sin conexión. De cada frase solo se descodifica su trozo (`src/lib/voicePack.ts`).
+- **Cómo suena**: por Web Audio, como el ambiente: en iPhone suena también con el interruptor de silencio (si «Sonar igual» está puesto). Si el paquete tarda más de 4 s, la frase la dice el aparato. Mientras habla, la música baja.
+
+Las voces (`tools/voices/`):
+
+| Idioma | Narrador | Sospechosos |
+|---|---|---|
+| Español | Kokoro (em_santa) | Kokoro: mezclas de las voces españolas con otras para tener más timbres; una de Piper |
+| Inglés | Kokoro (voz británica) | Kokoro: voces británicas y americanas |
+| Francés | Kokoro (ff_siwis, la única francesa de Kokoro: narra una mujer) | Mujeres: Kokoro y Piper; hombres: Piper (tom, pierre) y Kokoro con fonética francesa |
+| Italiano | Kokoro (im_nicola) | Kokoro: if_sara y voces latinas con fonética italiana; una de Piper |
+| Portugués | Piper (tugão, la única voz de Portugal) | Kokoro con fonética de Portugal (vocales reducidas, «s» final como «x») |
+| Alemán | Piper (thorsten) | Piper (kerstin, eva_k, ramona, karlsson, pavoque) y dos de Kokoro con fonética alemana |
+
+Cada sospechoso recibe una voz del grupo de su sexo, distinta de las de los demás sospechosos de su caso (y de otra voz de origen si se puede), que encaja con su edad. Además lleva un ajuste propio que sale de su nombre: se graba más lento y se acelera remuestreando, así que sube o baja a la vez el tono y el «tamaño» de la voz, sin artefactos. El reparto se guarda en `tools/voices/cast.json`: grabar otra vez no cambia la voz de nadie, y un personaje que sale en varios capítulos suena igual en todos.
+
+```bash
+python3 -m venv ~/.venvs/voices && ~/.venvs/voices/bin/pip install -r tools/voices/requirements.txt   # y ffmpeg
+node tools/voices/export.mjs es                                  # frases → tools/voices/.work/lines-es.json
+~/.venvs/voices/bin/python tools/voices/render.py es --case=ascensor-7   # sin --case: todos los casos
+~/.venvs/voices/bin/python tools/voices/check.py es --case=ascensor-7    # comprobación con Whisper
+```
+
+Los modelos (Kokoro 82M y las voces de Piper que hagan falta) se descargan una vez a `~/.cache/murdercase-voices`. Antes de grabar, el texto se pasa a palabras como se lee en cada idioma (`tools/voices/textnorm.py`): horas («21:50» → «veintiuna cincuenta», «21 h 50», «21:50 Uhr»), decimales, miles, euros, ordinales («1.er», «13e», «13°», «13. Stock»), meses abreviados, números romanos y siglas que se deletrean. Cada frase se recorta, se iguala de volumen por los tramos con voz (no por el pico) y se guarda en MP3 mono de 24 kHz a 40 kbps. Las frases grabadas se guardan en `tools/voices/.work/clips/`: al volver a grabar solo se generan las nuevas o cambiadas. Como no se pueden escuchar las 2.500 frases de cada idioma, `check.py` hace que Whisper transcriba cada grabación y la compara con el texto.
+
+Lo que hay que saber de las voces del aparato en cada navegador:
 
 | Problema | Solución |
 |---|---|
@@ -867,6 +896,8 @@ AUDIT_LANG=de npm run audit
 - abre la pared de diplomas del Expediente (todos colgados, uno abierto entero, el botón a la Academia) y el distintivo 🎓 junto al nombre en el equipo de una partida;
 - repasa las lecciones y las cinco pestañas en alemán, que no se salgan de la pantalla.
 
+`npm run e2e:voices` prueba las voces grabadas: en Ajustes, «Voces realistas» activadas y la prueba de voz con la grabación del narrador (y con la voz del aparato al quitarlas); en una partida del tutorial, el paquete del caso se descarga al entrar y el sospechoso contesta en el interrogatorio con su grabación; una frase sin grabar la dice el aparato. `npm run e2e` (partida completa) comprueba la voz del aparato con las voces realistas quitadas.
+
 `npm run e2e:levels` prueba el nivel adaptado con una cuenta de rango Leyenda: la tarjeta de la campaña y la ficha del capítulo con el nivel que le toca, la sala de espera cambiando en directo cuando entra una Cadete, el nivel fijado al empezar en el parte y «Como está escrito» en Ajustes.
 
 `npm run e2e:live` prueba el ajuste en directo: «Que la app haga las cuentas» en la hora de la muerte de «Relojero 5» (tras dos errores, pasa a automático y se resuelve así) y un equipo atascado en «Relojero 4» (aviso en el móvil y en la tele; la balística bloqueada pasa a automático).
@@ -1041,7 +1072,11 @@ src/lib/musicPlan.ts     Qué pieza suena (sin repetir, tema de campaña) y cuá
 src/lib/musicTracks.ts   Lista de piezas (la genera tools/music/build.py)
 src/lib/sfxSamples.ts    Lista de efectos grabados (la genera tools/music/sfx.py)
 tools/music/             Compositor: piezas en Python → MIDI → FluidSynth → MP3 en public/music
-src/lib/voice.ts         Voces: elegir la voz de cada personaje, trocear y decir
+src/lib/voice.ts         Voces: cola de frases (grabación o voz del aparato), voz de cada personaje, trocear y decir
+src/lib/voicePack.ts     Voces grabadas: índices y paquetes por caso, descodificar cada frase
+src/lib/voiceKey.ts      Clave de una frase grabada (quién la dice y qué dice)
+src/lib/voiceLines.ts    Todo lo que se dice en voz alta en un caso escrito
+tools/voices/            Grabación de las voces: texto a palabras, reparto, Kokoro/Piper → MP3 en public/voice
 src/lib/narration.ts     Narrador: parte, pistas nuevas y desenlace
 src/ui/Listen.tsx        Botón «Escuchar» / «Parar»
 src/lib/localRoom.ts     Partidas en un solo móvil (sin servidor ni conexión)
@@ -1131,3 +1166,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 38A | Academia, pestaña nueva con los cursos de Forense: sangre, disparo, hora de la muerte, insectos, toxicología y ADN. Cada curso tiene lección con figuras, prácticas sin límite con pistas y un examen de tres ejercicios que da un diploma. Cada diploma suma 100 de experiencia al Expediente | ✅ |
 | 38B | Academia: cursos de Criminalista (trayectoria de bala y microscopio de comparación) y de Analista digital (antenas de telefonía y zumbido de la red), con lección, prácticas y examen en los seis idiomas | ✅ |
 | 38C | Diplomas a la vista: pared de diplomas en el Expediente (marcos colgados y huecos, el diploma entero al tocarlo) y distintivo 🎓 junto al nombre en la sala de espera, el equipo de la partida y la tele | ✅ |
+| 39A | Voces grabadas con IA en los casos escritos: motor de grabación (Kokoro y Piper, el mejor en cada idioma), reparto con una voz propia por sospechoso, paquetes por caso que se guardan para jugar sin conexión, reproductor por Web Audio con la voz del aparato de reserva y «Voces realistas» en Ajustes. Piloto: el tutorial «Ascensor 7» en los seis idiomas | ✅ |

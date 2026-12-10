@@ -52,7 +52,11 @@ const FAKE_VOICES = [
   { name: 'Jorge', lang: 'es-ES', localService: true, default: false, voiceURI: 'jorge' },
   { name: 'Daniel', lang: 'en-GB', localService: true, default: false, voiceURI: 'daniel' },
 ];
+// Esta prueba comprueba la voz del aparato: las voces grabadas (fase 39) se apagan aquí y se prueban en voices.mjs.
 const fakeSpeech = (voices) => {
+  try {
+    localStorage.setItem('mc:audio', JSON.stringify({ ...JSON.parse(localStorage.getItem('mc:audio') ?? '{}'), realVoice: false }));
+  } catch {}
   window.__spoken = [];
   window.SpeechSynthesisUtterance = class {
     constructor(text) {

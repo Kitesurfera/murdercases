@@ -1,0 +1,4724 @@
+{
+ "de": {
+  "Agnès Moreau": {
+   "rate": 0.985,
+   "speed": 0.9792,
+   "voice": "f6"
+  },
+  "Ahmed Saleh": {
+   "rate": 0.9751,
+   "speed": 0.9696,
+   "voice": "m4"
+  },
+  "Ainhoa Etxeberria": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "f6"
+  },
+  "Aitana Ripoll": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "f2"
+  },
+  "Amparo Llorca": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f2"
+  },
+  "Amparo Vidal": {
+   "rate": 1.02,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Andrés Peinado": {
+   "rate": 0.9604,
+   "speed": 0.9408,
+   "voice": "m4"
+  },
+  "Andrés Vigil": {
+   "rate": 0.9653,
+   "speed": 0.9984,
+   "voice": "m2"
+  },
+  "Anton Kovač": {
+   "rate": 1.0047,
+   "speed": 0.9888,
+   "voice": "m4"
+  },
+  "Anxo Outeiro": {
+   "rate": 1.015,
+   "speed": 1.0403,
+   "voice": "m5"
+  },
+  "Bastien Roux": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Beatriz Olmo": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f3"
+  },
+  "Begoña Suárez": {
+   "rate": 0.9942,
+   "speed": 0.9108,
+   "voice": "f3"
+  },
+  "Benita Souto": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Benito Lázaro": {
+   "rate": 0.9801,
+   "speed": 0.9888,
+   "voice": "m2"
+  },
+  "Bernat Sala": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m7"
+  },
+  "Bieito Lema": {
+   "rate": 1.0096,
+   "speed": 0.9408,
+   "voice": "m4"
+  },
+  "Brais Feixó": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m4"
+  },
+  "Brais Vilar": {
+   "rate": 1.0404,
+   "speed": 1.0712,
+   "voice": "m5"
+  },
+  "Bruno Peralta": {
+   "rate": 1.0,
+   "speed": 0.98,
+   "voice": "m1"
+  },
+  "Bruno Requena": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "m5"
+  },
+  "Bruno Salas": {
+   "rate": 1.0201,
+   "speed": 1.0197,
+   "voice": "m5"
+  },
+  "Carla Mendoza": {
+   "rate": 1.0099,
+   "speed": 1.0094,
+   "voice": "f4"
+  },
+  "Carla Montero": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f6"
+  },
+  "Carmen Lafuente": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f6"
+  },
+  "Charo Menéndez": {
+   "rate": 0.9998,
+   "speed": 0.9792,
+   "voice": "f5"
+  },
+  "Chiara Bellini": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "f6"
+  },
+  "Claire Lefèvre": {
+   "rate": 1.005,
+   "speed": 0.97,
+   "voice": "f3"
+  },
+  "Clara Riba": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "f4"
+  },
+  "Clara Saavedra": {
+   "rate": 1.0,
+   "speed": 1.0,
+   "voice": "f2"
+  },
+  "Clara Sempere": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Cristina Valle": {
+   "rate": 0.98,
+   "speed": 0.98,
+   "voice": "f1"
+  },
+  "Curro Montoya": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "m7"
+  },
+  "Damián Couceiro": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "m5"
+  },
+  "Damián Otero": {
+   "rate": 1.025,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Daniel Ruiz": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Diego Marco": {
+   "rate": 1.02,
+   "speed": 0.98,
+   "voice": "m1"
+  },
+  "Elena Puig": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f5"
+  },
+  "Elena Ríos": {
+   "rate": 1.0,
+   "speed": 1.03,
+   "voice": "f4"
+  },
+  "Elisa Lanuza": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f3"
+  },
+  "Elvira Casals": {
+   "rate": 0.995,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Elvira Mendívil": {
+   "rate": 1.0,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Enric Moltó": {
+   "rate": 0.9998,
+   "speed": 0.9408,
+   "voice": "m4"
+  },
+  "Ernest Bertrand": {
+   "rate": 0.9702,
+   "speed": 0.9792,
+   "voice": "m2"
+  },
+  "Ernesto Salas": {
+   "rate": 0.975,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Fermín Ocaña": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m2"
+  },
+  "Fernando Llaneza": {
+   "rate": 0.9554,
+   "speed": 0.8924,
+   "voice": "m4"
+  },
+  "Ferran Puig": {
+   "rate": 0.9604,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Gaspar Oms": {
+   "rate": 0.9998,
+   "speed": 0.9888,
+   "voice": "m2"
+  },
+  "Gerardo Sainz": {
+   "rate": 0.9899,
+   "speed": 0.96,
+   "voice": "m5"
+  },
+  "Gonzalo Peña": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m7"
+  },
+  "Hanna Weber": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f6"
+  },
+  "Helena Prats": {
+   "rate": 0.975,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Horacio Ledesma": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m3"
+  },
+  "Hugo Ferrer": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Héctor Lozano": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "m2"
+  },
+  "Iker Zubiri": {
+   "rate": 1.0353,
+   "speed": 1.0094,
+   "voice": "m6"
+  },
+  "Ingrid Hofer": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Inés Alcañiz": {
+   "rate": 0.98,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Inés Ferreiro": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "f5"
+  },
+  "Inés Herrera": {
+   "rate": 0.975,
+   "speed": 1.04,
+   "voice": "f1"
+  },
+  "Inés Navarro": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "f3"
+  },
+  "Inés Vilar": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Irene Sanz": {
+   "rate": 1.0252,
+   "speed": 0.9991,
+   "voice": "f2"
+  },
+  "Irene Valls": {
+   "rate": 1.015,
+   "speed": 0.98,
+   "voice": "f5"
+  },
+  "Irene Vega": {
+   "rate": 1.0,
+   "speed": 1.04,
+   "voice": "f6"
+  },
+  "Iria Ferreiro": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f4"
+  },
+  "Jaume Ferrer": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m4"
+  },
+  "Javier Pineda": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "m3"
+  },
+  "Joan Pujol": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "m6"
+  },
+  "Joaquín Salas": {
+   "rate": 0.975,
+   "speed": 0.99,
+   "voice": "m4"
+  },
+  "Jordi Bosch": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Julio Cienfuegos": {
+   "rate": 0.9949,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Laia Puig": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "f2"
+  },
+  "Leo Duarte": {
+   "rate": 1.0353,
+   "speed": 0.9888,
+   "voice": "m5"
+  },
+  "Lisardo Pazos": {
+   "rate": 0.9949,
+   "speed": 0.9504,
+   "voice": "m4"
+  },
+  "Lois Barreiro": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Lola Fajardo": {
+   "rate": 0.9896,
+   "speed": 1.0712,
+   "voice": "f4"
+  },
+  "Lolita Montes": {
+   "rate": 1.0353,
+   "speed": 1.0197,
+   "voice": "f2"
+  },
+  "Lucía Ferreiro": {
+   "rate": 0.975,
+   "speed": 0.96,
+   "voice": "f1"
+  },
+  "Lucía Gallardo": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Lucía Sanz": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f2"
+  },
+  "Lukas Imhof": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "m6"
+  },
+  "Manuel Benjumea": {
+   "rate": 1.01,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Marc Puig": {
+   "rate": 0.99,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Marc Vidal": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Marcel Duran": {
+   "rate": 1.0047,
+   "speed": 0.9408,
+   "voice": "m5"
+  },
+  "Marco Bianchi": {
+   "rate": 0.99,
+   "speed": 1.0,
+   "voice": "m3"
+  },
+  "Marcos Ibarra": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Margrit Imhof": {
+   "rate": 0.9702,
+   "speed": 0.9216,
+   "voice": "f5"
+  },
+  "Mari Carmen Ortega": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f3"
+  },
+  "Marina Soler": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f5"
+  },
+  "Marta Arce": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "f6"
+  },
+  "Marta Iglesias": {
+   "rate": 1.0353,
+   "speed": 1.03,
+   "voice": "f4"
+  },
+  "Marta Sanmartín": {
+   "rate": 1.015,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Marta Vilaró": {
+   "rate": 1.015,
+   "speed": 0.9888,
+   "voice": "f4"
+  },
+  "Mateo Echevarría": {
+   "rate": 0.985,
+   "speed": 0.99,
+   "voice": "m7"
+  },
+  "Matteo Rinaldi": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Montserrat Rius": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Nerea Campos": {
+   "rate": 1.015,
+   "speed": 1.0506,
+   "voice": "f4"
+  },
+  "Nerea Galdós": {
+   "rate": 0.985,
+   "speed": 1.03,
+   "voice": "f1"
+  },
+  "Nieves Robles": {
+   "rate": 1.01,
+   "speed": 1.02,
+   "voice": "f1"
+  },
+  "Nuria Calvo": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f2"
+  },
+  "Nuria Rivas": {
+   "rate": 1.005,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Nuria Sallent": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f2"
+  },
+  "Núria Ferrer": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Oriol Camps": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m3"
+  },
+  "Pablo Ortega": {
+   "rate": 0.9949,
+   "speed": 0.9696,
+   "voice": "m4"
+  },
+  "Paco Lamas": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "m2"
+  },
+  "Paloma Gutiérrez": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f5"
+  },
+  "Paolo Ferrari": {
+   "rate": 1.0048,
+   "speed": 1.0403,
+   "voice": "m5"
+  },
+  "Pau Ferrer": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "m6"
+  },
+  "Pau Ribas": {
+   "rate": 1.0404,
+   "speed": 1.0506,
+   "voice": "m6"
+  },
+  "Paul Girard": {
+   "rate": 0.9998,
+   "speed": 0.9504,
+   "voice": "m2"
+  },
+  "Pere Soler": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m2"
+  },
+  "Pilar Barrachina": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "f4"
+  },
+  "Pilar Gaspar": {
+   "rate": 0.9998,
+   "speed": 0.9216,
+   "voice": "f5"
+  },
+  "Quimet Roig": {
+   "rate": 1.005,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Quique Climent": {
+   "rate": 1.015,
+   "speed": 1.04,
+   "voice": "m2"
+  },
+  "Rafa Mollà": {
+   "rate": 1.015,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Rafa Ortuño": {
+   "rate": 0.9751,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Ramón Gil": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m4"
+  },
+  "Ramón Soto": {
+   "rate": 0.9702,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Remedios Heredia": {
+   "rate": 0.9604,
+   "speed": 0.9312,
+   "voice": "f3"
+  },
+  "Reto Pfister": {
+   "rate": 0.99,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Ricardo Ibáñez": {
+   "rate": 0.9998,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Rodrigo Pazos": {
+   "rate": 1.005,
+   "speed": 0.98,
+   "voice": "m3"
+  },
+  "Rosa Lamas": {
+   "rate": 0.9845,
+   "speed": 0.9568,
+   "voice": "f5"
+  },
+  "Rosa Linares": {
+   "rate": 1.005,
+   "speed": 1.04,
+   "voice": "f3"
+  },
+  "Rosa Vilar": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f5"
+  },
+  "Rosa Vilaró": {
+   "rate": 0.9998,
+   "speed": 0.9991,
+   "voice": "f2"
+  },
+  "Sabela Novo": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Sara Llorente": {
+   "rate": 1.0404,
+   "speed": 1.0609,
+   "voice": "f2"
+  },
+  "Sergi Batlle": {
+   "rate": 0.9751,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Sergio Couto": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Sergio Vidal": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Sophie Marchand": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f1"
+  },
+  "Telmo Rial": {
+   "rate": 0.9751,
+   "speed": 0.9792,
+   "voice": "m2"
+  },
+  "Teresa Blasco": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Teresa Riba": {
+   "rate": 0.985,
+   "speed": 0.9984,
+   "voice": "f5"
+  },
+  "Tomàs Ferrándiz": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m7"
+  },
+  "Tomás Aribau": {
+   "rate": 0.9702,
+   "speed": 0.9408,
+   "voice": "m5"
+  },
+  "Tomás Vidal": {
+   "rate": 0.9899,
+   "speed": 0.9504,
+   "voice": "m4"
+  },
+  "Tomé Abelleira": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m6"
+  },
+  "Toni Arango": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m3"
+  },
+  "Toni Ruiz": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "m7"
+  },
+  "Toño Rubio": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Uxía Casal": {
+   "rate": 1.02,
+   "speed": 1.04,
+   "voice": "f6"
+  },
+  "Valeria Montes": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Vicent Llopis": {
+   "rate": 0.9751,
+   "speed": 0.9408,
+   "voice": "m6"
+  },
+  "Victoria Morel": {
+   "rate": 1.015,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Víctor Puig": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Xoán Barreiro": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Xoán Castro": {
+   "rate": 1.0,
+   "speed": 1.02,
+   "voice": "m3"
+  },
+  "Íñigo Saavedra": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "m1"
+  },
+  "Óscar Lahoz": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m5"
+  },
+  "Óscar Llorens": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m3"
+  }
+ },
+ "en": {
+  "Agnès Moreau": {
+   "rate": 0.985,
+   "speed": 0.9792,
+   "voice": "f6"
+  },
+  "Ahmed Saleh": {
+   "rate": 0.9751,
+   "speed": 0.9696,
+   "voice": "m5"
+  },
+  "Ainhoa Etxeberria": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "f3"
+  },
+  "Aitana Ripoll": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "f2"
+  },
+  "Amparo Llorca": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f2"
+  },
+  "Amparo Vidal": {
+   "rate": 1.02,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Andrés Peinado": {
+   "rate": 0.9604,
+   "speed": 0.9408,
+   "voice": "m5"
+  },
+  "Andrés Vigil": {
+   "rate": 0.9653,
+   "speed": 0.9984,
+   "voice": "m2"
+  },
+  "Anton Kovač": {
+   "rate": 1.0047,
+   "speed": 0.9888,
+   "voice": "m4"
+  },
+  "Anxo Outeiro": {
+   "rate": 1.015,
+   "speed": 1.0403,
+   "voice": "m4"
+  },
+  "Bastien Roux": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Beatriz Olmo": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f1"
+  },
+  "Begoña Suárez": {
+   "rate": 0.9942,
+   "speed": 0.9108,
+   "voice": "f5"
+  },
+  "Benita Souto": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Benito Lázaro": {
+   "rate": 0.9801,
+   "speed": 0.9888,
+   "voice": "m2"
+  },
+  "Bernat Sala": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m3"
+  },
+  "Bieito Lema": {
+   "rate": 1.0096,
+   "speed": 0.9408,
+   "voice": "m5"
+  },
+  "Brais Feixó": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m5"
+  },
+  "Brais Vilar": {
+   "rate": 1.0404,
+   "speed": 1.0712,
+   "voice": "m6"
+  },
+  "Bruno Peralta": {
+   "rate": 1.0,
+   "speed": 0.98,
+   "voice": "m7"
+  },
+  "Bruno Requena": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "m4"
+  },
+  "Bruno Salas": {
+   "rate": 1.0201,
+   "speed": 1.0197,
+   "voice": "m4"
+  },
+  "Carla Mendoza": {
+   "rate": 1.0099,
+   "speed": 1.0094,
+   "voice": "f2"
+  },
+  "Carla Montero": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Carmen Lafuente": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f6"
+  },
+  "Charo Menéndez": {
+   "rate": 0.9998,
+   "speed": 0.9792,
+   "voice": "f6"
+  },
+  "Chiara Bellini": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "f5"
+  },
+  "Claire Lefèvre": {
+   "rate": 1.005,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Clara Riba": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "f4"
+  },
+  "Clara Saavedra": {
+   "rate": 1.0,
+   "speed": 1.0,
+   "voice": "f2"
+  },
+  "Clara Sempere": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Cristina Valle": {
+   "rate": 0.98,
+   "speed": 0.98,
+   "voice": "f1"
+  },
+  "Curro Montoya": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "m3"
+  },
+  "Damián Couceiro": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "m5"
+  },
+  "Damián Otero": {
+   "rate": 1.025,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Daniel Ruiz": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Diego Marco": {
+   "rate": 1.02,
+   "speed": 0.98,
+   "voice": "m1"
+  },
+  "Elena Puig": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f5"
+  },
+  "Elena Ríos": {
+   "rate": 1.0,
+   "speed": 1.03,
+   "voice": "f4"
+  },
+  "Elisa Lanuza": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f3"
+  },
+  "Elvira Casals": {
+   "rate": 0.995,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Elvira Mendívil": {
+   "rate": 1.0,
+   "speed": 0.97,
+   "voice": "f3"
+  },
+  "Enric Moltó": {
+   "rate": 0.9998,
+   "speed": 0.9408,
+   "voice": "m4"
+  },
+  "Ernest Bertrand": {
+   "rate": 0.9702,
+   "speed": 0.9792,
+   "voice": "m2"
+  },
+  "Ernesto Salas": {
+   "rate": 0.975,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Fermín Ocaña": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m2"
+  },
+  "Fernando Llaneza": {
+   "rate": 0.9554,
+   "speed": 0.8924,
+   "voice": "m5"
+  },
+  "Ferran Puig": {
+   "rate": 0.9604,
+   "speed": 0.96,
+   "voice": "m5"
+  },
+  "Gaspar Oms": {
+   "rate": 0.9998,
+   "speed": 0.9888,
+   "voice": "m2"
+  },
+  "Gerardo Sainz": {
+   "rate": 0.9899,
+   "speed": 0.96,
+   "voice": "m5"
+  },
+  "Gonzalo Peña": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m7"
+  },
+  "Hanna Weber": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f1"
+  },
+  "Helena Prats": {
+   "rate": 0.975,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Horacio Ledesma": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Hugo Ferrer": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Héctor Lozano": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "m2"
+  },
+  "Iker Zubiri": {
+   "rate": 1.0353,
+   "speed": 1.0094,
+   "voice": "m6"
+  },
+  "Ingrid Hofer": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Inés Alcañiz": {
+   "rate": 0.98,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Inés Ferreiro": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "f5"
+  },
+  "Inés Herrera": {
+   "rate": 0.975,
+   "speed": 1.04,
+   "voice": "f1"
+  },
+  "Inés Navarro": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "f5"
+  },
+  "Inés Vilar": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Irene Sanz": {
+   "rate": 1.0252,
+   "speed": 0.9991,
+   "voice": "f4"
+  },
+  "Irene Valls": {
+   "rate": 1.015,
+   "speed": 0.98,
+   "voice": "f5"
+  },
+  "Irene Vega": {
+   "rate": 1.0,
+   "speed": 1.04,
+   "voice": "f3"
+  },
+  "Iria Ferreiro": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f4"
+  },
+  "Jaume Ferrer": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m5"
+  },
+  "Javier Pineda": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "m3"
+  },
+  "Joan Pujol": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "m4"
+  },
+  "Joaquín Salas": {
+   "rate": 0.975,
+   "speed": 0.99,
+   "voice": "m5"
+  },
+  "Jordi Bosch": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Julio Cienfuegos": {
+   "rate": 0.9949,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Laia Puig": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "f2"
+  },
+  "Leo Duarte": {
+   "rate": 1.0353,
+   "speed": 0.9888,
+   "voice": "m4"
+  },
+  "Lisardo Pazos": {
+   "rate": 0.9949,
+   "speed": 0.9504,
+   "voice": "m4"
+  },
+  "Lois Barreiro": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Lola Fajardo": {
+   "rate": 0.9896,
+   "speed": 1.0712,
+   "voice": "f4"
+  },
+  "Lolita Montes": {
+   "rate": 1.0353,
+   "speed": 1.0197,
+   "voice": "f2"
+  },
+  "Lucía Ferreiro": {
+   "rate": 0.975,
+   "speed": 0.96,
+   "voice": "f1"
+  },
+  "Lucía Gallardo": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Lucía Sanz": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f2"
+  },
+  "Lukas Imhof": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "m6"
+  },
+  "Manuel Benjumea": {
+   "rate": 1.01,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Marc Puig": {
+   "rate": 0.99,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Marc Vidal": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Marcel Duran": {
+   "rate": 1.0047,
+   "speed": 0.9408,
+   "voice": "m6"
+  },
+  "Marco Bianchi": {
+   "rate": 0.99,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Marcos Ibarra": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Margrit Imhof": {
+   "rate": 0.9702,
+   "speed": 0.9216,
+   "voice": "f6"
+  },
+  "Mari Carmen Ortega": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f1"
+  },
+  "Marina Soler": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Marta Arce": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "f3"
+  },
+  "Marta Iglesias": {
+   "rate": 1.0353,
+   "speed": 1.03,
+   "voice": "f4"
+  },
+  "Marta Sanmartín": {
+   "rate": 1.015,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Marta Vilaró": {
+   "rate": 1.015,
+   "speed": 0.9888,
+   "voice": "f4"
+  },
+  "Mateo Echevarría": {
+   "rate": 0.985,
+   "speed": 0.99,
+   "voice": "m7"
+  },
+  "Matteo Rinaldi": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Montserrat Rius": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Nerea Campos": {
+   "rate": 1.015,
+   "speed": 1.0506,
+   "voice": "f4"
+  },
+  "Nerea Galdós": {
+   "rate": 0.985,
+   "speed": 1.03,
+   "voice": "f3"
+  },
+  "Nieves Robles": {
+   "rate": 1.01,
+   "speed": 1.02,
+   "voice": "f1"
+  },
+  "Nuria Calvo": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f2"
+  },
+  "Nuria Rivas": {
+   "rate": 1.005,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Nuria Sallent": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f2"
+  },
+  "Núria Ferrer": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f3"
+  },
+  "Oriol Camps": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Pablo Ortega": {
+   "rate": 0.9949,
+   "speed": 0.9696,
+   "voice": "m5"
+  },
+  "Paco Lamas": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "m2"
+  },
+  "Paloma Gutiérrez": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f5"
+  },
+  "Paolo Ferrari": {
+   "rate": 1.0048,
+   "speed": 1.0403,
+   "voice": "m4"
+  },
+  "Pau Ferrer": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "m4"
+  },
+  "Pau Ribas": {
+   "rate": 1.0404,
+   "speed": 1.0506,
+   "voice": "m6"
+  },
+  "Paul Girard": {
+   "rate": 0.9998,
+   "speed": 0.9504,
+   "voice": "m2"
+  },
+  "Pere Soler": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m2"
+  },
+  "Pilar Barrachina": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "f4"
+  },
+  "Pilar Gaspar": {
+   "rate": 0.9998,
+   "speed": 0.9216,
+   "voice": "f6"
+  },
+  "Quimet Roig": {
+   "rate": 1.005,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Quique Climent": {
+   "rate": 1.015,
+   "speed": 1.04,
+   "voice": "m2"
+  },
+  "Rafa Mollà": {
+   "rate": 1.015,
+   "speed": 0.96,
+   "voice": "m7"
+  },
+  "Rafa Ortuño": {
+   "rate": 0.9751,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Ramón Gil": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m5"
+  },
+  "Ramón Soto": {
+   "rate": 0.9702,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Remedios Heredia": {
+   "rate": 0.9604,
+   "speed": 0.9312,
+   "voice": "f6"
+  },
+  "Reto Pfister": {
+   "rate": 0.99,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Ricardo Ibáñez": {
+   "rate": 0.9998,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Rodrigo Pazos": {
+   "rate": 1.005,
+   "speed": 0.98,
+   "voice": "m3"
+  },
+  "Rosa Lamas": {
+   "rate": 0.9845,
+   "speed": 0.9568,
+   "voice": "f5"
+  },
+  "Rosa Linares": {
+   "rate": 1.005,
+   "speed": 1.04,
+   "voice": "f5"
+  },
+  "Rosa Vilar": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f5"
+  },
+  "Rosa Vilaró": {
+   "rate": 0.9998,
+   "speed": 0.9991,
+   "voice": "f2"
+  },
+  "Sabela Novo": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Sara Llorente": {
+   "rate": 1.0404,
+   "speed": 1.0609,
+   "voice": "f2"
+  },
+  "Sergi Batlle": {
+   "rate": 0.9751,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Sergio Couto": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Sergio Vidal": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Sophie Marchand": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Telmo Rial": {
+   "rate": 0.9751,
+   "speed": 0.9792,
+   "voice": "m3"
+  },
+  "Teresa Blasco": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Teresa Riba": {
+   "rate": 0.985,
+   "speed": 0.9984,
+   "voice": "f5"
+  },
+  "Tomàs Ferrándiz": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m6"
+  },
+  "Tomás Aribau": {
+   "rate": 0.9702,
+   "speed": 0.9408,
+   "voice": "m5"
+  },
+  "Tomás Vidal": {
+   "rate": 0.9899,
+   "speed": 0.9504,
+   "voice": "m5"
+  },
+  "Tomé Abelleira": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m6"
+  },
+  "Toni Arango": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m1"
+  },
+  "Toni Ruiz": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "m7"
+  },
+  "Toño Rubio": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Uxía Casal": {
+   "rate": 1.02,
+   "speed": 1.04,
+   "voice": "f6"
+  },
+  "Valeria Montes": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Vicent Llopis": {
+   "rate": 0.9751,
+   "speed": 0.9408,
+   "voice": "m1"
+  },
+  "Victoria Morel": {
+   "rate": 1.015,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Víctor Puig": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Xoán Barreiro": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Xoán Castro": {
+   "rate": 1.0,
+   "speed": 1.02,
+   "voice": "m3"
+  },
+  "Íñigo Saavedra": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "m1"
+  },
+  "Óscar Lahoz": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m4"
+  },
+  "Óscar Llorens": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m1"
+  }
+ },
+ "es": {
+  "Agnès Moreau": {
+   "rate": 0.985,
+   "speed": 0.9792,
+   "voice": "f3"
+  },
+  "Ahmed Saleh": {
+   "rate": 0.9751,
+   "speed": 0.9696,
+   "voice": "m7"
+  },
+  "Ainhoa Etxeberria": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "f4"
+  },
+  "Aitana Ripoll": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "f2"
+  },
+  "Amparo Llorca": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f2"
+  },
+  "Amparo Vidal": {
+   "rate": 1.02,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Andrés Peinado": {
+   "rate": 0.9604,
+   "speed": 0.9408,
+   "voice": "m4"
+  },
+  "Andrés Vigil": {
+   "rate": 0.9653,
+   "speed": 0.9984,
+   "voice": "m4"
+  },
+  "Anton Kovač": {
+   "rate": 1.0047,
+   "speed": 0.9888,
+   "voice": "m4"
+  },
+  "Anxo Outeiro": {
+   "rate": 1.015,
+   "speed": 1.0403,
+   "voice": "m3"
+  },
+  "Bastien Roux": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Beatriz Olmo": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f1"
+  },
+  "Begoña Suárez": {
+   "rate": 0.9942,
+   "speed": 0.9108,
+   "voice": "f3"
+  },
+  "Benita Souto": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "f4"
+  },
+  "Benito Lázaro": {
+   "rate": 0.9801,
+   "speed": 0.9888,
+   "voice": "m2"
+  },
+  "Bernat Sala": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m7"
+  },
+  "Bieito Lema": {
+   "rate": 1.0096,
+   "speed": 0.9408,
+   "voice": "m7"
+  },
+  "Brais Feixó": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m4"
+  },
+  "Brais Vilar": {
+   "rate": 1.0404,
+   "speed": 1.0712,
+   "voice": "m6"
+  },
+  "Bruno Peralta": {
+   "rate": 1.0,
+   "speed": 0.98,
+   "voice": "m1"
+  },
+  "Bruno Requena": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "m6"
+  },
+  "Bruno Salas": {
+   "rate": 1.0201,
+   "speed": 1.0197,
+   "voice": "m5"
+  },
+  "Carla Mendoza": {
+   "rate": 1.0099,
+   "speed": 1.0094,
+   "voice": "f2"
+  },
+  "Carla Montero": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f1"
+  },
+  "Carmen Lafuente": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f5"
+  },
+  "Charo Menéndez": {
+   "rate": 0.9998,
+   "speed": 0.9792,
+   "voice": "f5"
+  },
+  "Chiara Bellini": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "f4"
+  },
+  "Claire Lefèvre": {
+   "rate": 1.005,
+   "speed": 0.97,
+   "voice": "f3"
+  },
+  "Clara Riba": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "f6"
+  },
+  "Clara Saavedra": {
+   "rate": 1.0,
+   "speed": 1.0,
+   "voice": "f2"
+  },
+  "Clara Sempere": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Cristina Valle": {
+   "rate": 0.98,
+   "speed": 0.98,
+   "voice": "f1"
+  },
+  "Curro Montoya": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Damián Couceiro": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "m4"
+  },
+  "Damián Otero": {
+   "rate": 1.025,
+   "speed": 0.96,
+   "voice": "m5"
+  },
+  "Daniel Ruiz": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m3"
+  },
+  "Diego Marco": {
+   "rate": 1.02,
+   "speed": 0.98,
+   "voice": "m1"
+  },
+  "Elena Puig": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f5"
+  },
+  "Elena Ríos": {
+   "rate": 1.0,
+   "speed": 1.03,
+   "voice": "f6"
+  },
+  "Elisa Lanuza": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f3"
+  },
+  "Elvira Casals": {
+   "rate": 0.995,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Elvira Mendívil": {
+   "rate": 1.0,
+   "speed": 0.97,
+   "voice": "f4"
+  },
+  "Enric Moltó": {
+   "rate": 0.9998,
+   "speed": 0.9408,
+   "voice": "m3"
+  },
+  "Ernest Bertrand": {
+   "rate": 0.9702,
+   "speed": 0.9792,
+   "voice": "m7"
+  },
+  "Ernesto Salas": {
+   "rate": 0.975,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Fermín Ocaña": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m7"
+  },
+  "Fernando Llaneza": {
+   "rate": 0.9554,
+   "speed": 0.8924,
+   "voice": "m2"
+  },
+  "Ferran Puig": {
+   "rate": 0.9604,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Gaspar Oms": {
+   "rate": 0.9998,
+   "speed": 0.9888,
+   "voice": "m2"
+  },
+  "Gerardo Sainz": {
+   "rate": 0.9899,
+   "speed": 0.96,
+   "voice": "m7"
+  },
+  "Gonzalo Peña": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m1"
+  },
+  "Hanna Weber": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f6"
+  },
+  "Helena Prats": {
+   "rate": 0.975,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Horacio Ledesma": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m5"
+  },
+  "Hugo Ferrer": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "m5"
+  },
+  "Héctor Lozano": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "m2"
+  },
+  "Iker Zubiri": {
+   "rate": 1.0353,
+   "speed": 1.0094,
+   "voice": "m3"
+  },
+  "Ingrid Hofer": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Inés Alcañiz": {
+   "rate": 0.98,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Inés Ferreiro": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "f5"
+  },
+  "Inés Herrera": {
+   "rate": 0.975,
+   "speed": 1.04,
+   "voice": "f4"
+  },
+  "Inés Navarro": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "f3"
+  },
+  "Inés Vilar": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f5"
+  },
+  "Irene Sanz": {
+   "rate": 1.0252,
+   "speed": 0.9991,
+   "voice": "f6"
+  },
+  "Irene Valls": {
+   "rate": 1.015,
+   "speed": 0.98,
+   "voice": "f5"
+  },
+  "Irene Vega": {
+   "rate": 1.0,
+   "speed": 1.04,
+   "voice": "f4"
+  },
+  "Iria Ferreiro": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Jaume Ferrer": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m5"
+  },
+  "Javier Pineda": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "m7"
+  },
+  "Joan Pujol": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Joaquín Salas": {
+   "rate": 0.975,
+   "speed": 0.99,
+   "voice": "m5"
+  },
+  "Jordi Bosch": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "m6"
+  },
+  "Julio Cienfuegos": {
+   "rate": 0.9949,
+   "speed": 0.96,
+   "voice": "m5"
+  },
+  "Laia Puig": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "f2"
+  },
+  "Leo Duarte": {
+   "rate": 1.0353,
+   "speed": 0.9888,
+   "voice": "m5"
+  },
+  "Lisardo Pazos": {
+   "rate": 0.9949,
+   "speed": 0.9504,
+   "voice": "m5"
+  },
+  "Lois Barreiro": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Lola Fajardo": {
+   "rate": 0.9896,
+   "speed": 1.0712,
+   "voice": "f6"
+  },
+  "Lolita Montes": {
+   "rate": 1.0353,
+   "speed": 1.0197,
+   "voice": "f2"
+  },
+  "Lucía Ferreiro": {
+   "rate": 0.975,
+   "speed": 0.96,
+   "voice": "f4"
+  },
+  "Lucía Gallardo": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Lucía Sanz": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f2"
+  },
+  "Lukas Imhof": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "m3"
+  },
+  "Manuel Benjumea": {
+   "rate": 1.01,
+   "speed": 1.04,
+   "voice": "m1"
+  },
+  "Marc Puig": {
+   "rate": 0.99,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Marc Vidal": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m5"
+  },
+  "Marcel Duran": {
+   "rate": 1.0047,
+   "speed": 0.9408,
+   "voice": "m4"
+  },
+  "Marco Bianchi": {
+   "rate": 0.99,
+   "speed": 1.0,
+   "voice": "m7"
+  },
+  "Marcos Ibarra": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m7"
+  },
+  "Margrit Imhof": {
+   "rate": 0.9702,
+   "speed": 0.9216,
+   "voice": "f5"
+  },
+  "Mari Carmen Ortega": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f1"
+  },
+  "Marina Soler": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f5"
+  },
+  "Marta Arce": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "f4"
+  },
+  "Marta Iglesias": {
+   "rate": 1.0353,
+   "speed": 1.03,
+   "voice": "f6"
+  },
+  "Marta Sanmartín": {
+   "rate": 1.015,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Marta Vilaró": {
+   "rate": 1.015,
+   "speed": 0.9888,
+   "voice": "f6"
+  },
+  "Mateo Echevarría": {
+   "rate": 0.985,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Matteo Rinaldi": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Montserrat Rius": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "f5"
+  },
+  "Nerea Campos": {
+   "rate": 1.015,
+   "speed": 1.0506,
+   "voice": "f6"
+  },
+  "Nerea Galdós": {
+   "rate": 0.985,
+   "speed": 1.03,
+   "voice": "f1"
+  },
+  "Nieves Robles": {
+   "rate": 1.01,
+   "speed": 1.02,
+   "voice": "f1"
+  },
+  "Nuria Calvo": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f2"
+  },
+  "Nuria Rivas": {
+   "rate": 1.005,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Nuria Sallent": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f2"
+  },
+  "Núria Ferrer": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Oriol Camps": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m5"
+  },
+  "Pablo Ortega": {
+   "rate": 0.9949,
+   "speed": 0.9696,
+   "voice": "m5"
+  },
+  "Paco Lamas": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "m4"
+  },
+  "Paloma Gutiérrez": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f5"
+  },
+  "Paolo Ferrari": {
+   "rate": 1.0048,
+   "speed": 1.0403,
+   "voice": "m6"
+  },
+  "Pau Ferrer": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "m6"
+  },
+  "Pau Ribas": {
+   "rate": 1.0404,
+   "speed": 1.0506,
+   "voice": "m6"
+  },
+  "Paul Girard": {
+   "rate": 0.9998,
+   "speed": 0.9504,
+   "voice": "m2"
+  },
+  "Pere Soler": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m4"
+  },
+  "Pilar Barrachina": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Pilar Gaspar": {
+   "rate": 0.9998,
+   "speed": 0.9216,
+   "voice": "f5"
+  },
+  "Quimet Roig": {
+   "rate": 1.005,
+   "speed": 1.01,
+   "voice": "m5"
+  },
+  "Quique Climent": {
+   "rate": 1.015,
+   "speed": 1.04,
+   "voice": "m4"
+  },
+  "Rafa Mollà": {
+   "rate": 1.015,
+   "speed": 0.96,
+   "voice": "m5"
+  },
+  "Rafa Ortuño": {
+   "rate": 0.9751,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Ramón Gil": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m4"
+  },
+  "Ramón Soto": {
+   "rate": 0.9702,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Remedios Heredia": {
+   "rate": 0.9604,
+   "speed": 0.9312,
+   "voice": "f3"
+  },
+  "Reto Pfister": {
+   "rate": 0.99,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Ricardo Ibáñez": {
+   "rate": 0.9998,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Rodrigo Pazos": {
+   "rate": 1.005,
+   "speed": 0.98,
+   "voice": "m7"
+  },
+  "Rosa Lamas": {
+   "rate": 0.9845,
+   "speed": 0.9568,
+   "voice": "f3"
+  },
+  "Rosa Linares": {
+   "rate": 1.005,
+   "speed": 1.04,
+   "voice": "f3"
+  },
+  "Rosa Vilar": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f4"
+  },
+  "Rosa Vilaró": {
+   "rate": 0.9998,
+   "speed": 0.9991,
+   "voice": "f2"
+  },
+  "Sabela Novo": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Sara Llorente": {
+   "rate": 1.0404,
+   "speed": 1.0609,
+   "voice": "f2"
+  },
+  "Sergi Batlle": {
+   "rate": 0.9751,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Sergio Couto": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m2"
+  },
+  "Sergio Vidal": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m3"
+  },
+  "Sophie Marchand": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f1"
+  },
+  "Telmo Rial": {
+   "rate": 0.9751,
+   "speed": 0.9792,
+   "voice": "m2"
+  },
+  "Teresa Blasco": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Teresa Riba": {
+   "rate": 0.985,
+   "speed": 0.9984,
+   "voice": "f3"
+  },
+  "Tomàs Ferrándiz": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m6"
+  },
+  "Tomás Aribau": {
+   "rate": 0.9702,
+   "speed": 0.9408,
+   "voice": "m4"
+  },
+  "Tomás Vidal": {
+   "rate": 0.9899,
+   "speed": 0.9504,
+   "voice": "m4"
+  },
+  "Tomé Abelleira": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m5"
+  },
+  "Toni Arango": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m7"
+  },
+  "Toni Ruiz": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "m5"
+  },
+  "Toño Rubio": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Uxía Casal": {
+   "rate": 1.02,
+   "speed": 1.04,
+   "voice": "f4"
+  },
+  "Valeria Montes": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Vicent Llopis": {
+   "rate": 0.9751,
+   "speed": 0.9408,
+   "voice": "m7"
+  },
+  "Victoria Morel": {
+   "rate": 1.015,
+   "speed": 1.0,
+   "voice": "f4"
+  },
+  "Víctor Puig": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m6"
+  },
+  "Xoán Barreiro": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Xoán Castro": {
+   "rate": 1.0,
+   "speed": 1.02,
+   "voice": "m1"
+  },
+  "Íñigo Saavedra": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "m1"
+  },
+  "Óscar Lahoz": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m6"
+  },
+  "Óscar Llorens": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m7"
+  }
+ },
+ "fr": {
+  "Agnès Moreau": {
+   "rate": 0.985,
+   "speed": 0.9792,
+   "voice": "f3"
+  },
+  "Ahmed Saleh": {
+   "rate": 0.9751,
+   "speed": 0.9696,
+   "voice": "m7"
+  },
+  "Ainhoa Etxeberria": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "f6"
+  },
+  "Aitana Ripoll": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "f3"
+  },
+  "Amparo Llorca": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f3"
+  },
+  "Amparo Vidal": {
+   "rate": 1.02,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Andrés Peinado": {
+   "rate": 0.9604,
+   "speed": 0.9408,
+   "voice": "m7"
+  },
+  "Andrés Vigil": {
+   "rate": 0.9653,
+   "speed": 0.9984,
+   "voice": "m4"
+  },
+  "Anton Kovač": {
+   "rate": 1.0047,
+   "speed": 0.9888,
+   "voice": "m4"
+  },
+  "Anxo Outeiro": {
+   "rate": 1.015,
+   "speed": 1.0403,
+   "voice": "m5"
+  },
+  "Bastien Roux": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Beatriz Olmo": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f5"
+  },
+  "Begoña Suárez": {
+   "rate": 0.9942,
+   "speed": 0.9108,
+   "voice": "f2"
+  },
+  "Benita Souto": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "f4"
+  },
+  "Benito Lázaro": {
+   "rate": 0.9801,
+   "speed": 0.9888,
+   "voice": "m5"
+  },
+  "Bernat Sala": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m2"
+  },
+  "Bieito Lema": {
+   "rate": 1.0096,
+   "speed": 0.9408,
+   "voice": "m7"
+  },
+  "Brais Feixó": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m7"
+  },
+  "Brais Vilar": {
+   "rate": 1.0404,
+   "speed": 1.0712,
+   "voice": "m5"
+  },
+  "Bruno Peralta": {
+   "rate": 1.0,
+   "speed": 0.98,
+   "voice": "m3"
+  },
+  "Bruno Requena": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "m5"
+  },
+  "Bruno Salas": {
+   "rate": 1.0201,
+   "speed": 1.0197,
+   "voice": "m5"
+  },
+  "Carla Mendoza": {
+   "rate": 1.0099,
+   "speed": 1.0094,
+   "voice": "f3"
+  },
+  "Carla Montero": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f1"
+  },
+  "Carmen Lafuente": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f5"
+  },
+  "Charo Menéndez": {
+   "rate": 0.9998,
+   "speed": 0.9792,
+   "voice": "f5"
+  },
+  "Chiara Bellini": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "f1"
+  },
+  "Claire Lefèvre": {
+   "rate": 1.005,
+   "speed": 0.97,
+   "voice": "f2"
+  },
+  "Clara Riba": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "f4"
+  },
+  "Clara Saavedra": {
+   "rate": 1.0,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Clara Sempere": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "f2"
+  },
+  "Cristina Valle": {
+   "rate": 0.98,
+   "speed": 0.98,
+   "voice": "f1"
+  },
+  "Curro Montoya": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Damián Couceiro": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "m6"
+  },
+  "Damián Otero": {
+   "rate": 1.025,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Daniel Ruiz": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Diego Marco": {
+   "rate": 1.02,
+   "speed": 0.98,
+   "voice": "m1"
+  },
+  "Elena Puig": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f6"
+  },
+  "Elena Ríos": {
+   "rate": 1.0,
+   "speed": 1.03,
+   "voice": "f4"
+  },
+  "Elisa Lanuza": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f5"
+  },
+  "Elvira Casals": {
+   "rate": 0.995,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Elvira Mendívil": {
+   "rate": 1.0,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Enric Moltó": {
+   "rate": 0.9998,
+   "speed": 0.9408,
+   "voice": "m4"
+  },
+  "Ernest Bertrand": {
+   "rate": 0.9702,
+   "speed": 0.9792,
+   "voice": "m7"
+  },
+  "Ernesto Salas": {
+   "rate": 0.975,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Fermín Ocaña": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m4"
+  },
+  "Fernando Llaneza": {
+   "rate": 0.9554,
+   "speed": 0.8924,
+   "voice": "m7"
+  },
+  "Ferran Puig": {
+   "rate": 0.9604,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Gaspar Oms": {
+   "rate": 0.9998,
+   "speed": 0.9888,
+   "voice": "m7"
+  },
+  "Gerardo Sainz": {
+   "rate": 0.9899,
+   "speed": 0.96,
+   "voice": "m7"
+  },
+  "Gonzalo Peña": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m1"
+  },
+  "Hanna Weber": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f4"
+  },
+  "Helena Prats": {
+   "rate": 0.975,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Horacio Ledesma": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Hugo Ferrer": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "m1"
+  },
+  "Héctor Lozano": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "m7"
+  },
+  "Iker Zubiri": {
+   "rate": 1.0353,
+   "speed": 1.0094,
+   "voice": "m6"
+  },
+  "Ingrid Hofer": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Inés Alcañiz": {
+   "rate": 0.98,
+   "speed": 1.0,
+   "voice": "f2"
+  },
+  "Inés Ferreiro": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "f5"
+  },
+  "Inés Herrera": {
+   "rate": 0.975,
+   "speed": 1.04,
+   "voice": "f6"
+  },
+  "Inés Navarro": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "f2"
+  },
+  "Inés Vilar": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Irene Sanz": {
+   "rate": 1.0252,
+   "speed": 0.9991,
+   "voice": "f4"
+  },
+  "Irene Valls": {
+   "rate": 1.015,
+   "speed": 0.98,
+   "voice": "f4"
+  },
+  "Irene Vega": {
+   "rate": 1.0,
+   "speed": 1.04,
+   "voice": "f6"
+  },
+  "Iria Ferreiro": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f4"
+  },
+  "Jaume Ferrer": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m4"
+  },
+  "Javier Pineda": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Joan Pujol": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "m6"
+  },
+  "Joaquín Salas": {
+   "rate": 0.975,
+   "speed": 0.99,
+   "voice": "m4"
+  },
+  "Jordi Bosch": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Julio Cienfuegos": {
+   "rate": 0.9949,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Laia Puig": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "f4"
+  },
+  "Leo Duarte": {
+   "rate": 1.0353,
+   "speed": 0.9888,
+   "voice": "m6"
+  },
+  "Lisardo Pazos": {
+   "rate": 0.9949,
+   "speed": 0.9504,
+   "voice": "m7"
+  },
+  "Lois Barreiro": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Lola Fajardo": {
+   "rate": 0.9896,
+   "speed": 1.0712,
+   "voice": "f3"
+  },
+  "Lolita Montes": {
+   "rate": 1.0353,
+   "speed": 1.0197,
+   "voice": "f3"
+  },
+  "Lucía Ferreiro": {
+   "rate": 0.975,
+   "speed": 0.96,
+   "voice": "f6"
+  },
+  "Lucía Gallardo": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Lucía Sanz": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Lukas Imhof": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "m6"
+  },
+  "Manuel Benjumea": {
+   "rate": 1.01,
+   "speed": 1.04,
+   "voice": "m3"
+  },
+  "Marc Puig": {
+   "rate": 0.99,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Marc Vidal": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m2"
+  },
+  "Marcel Duran": {
+   "rate": 1.0047,
+   "speed": 0.9408,
+   "voice": "m5"
+  },
+  "Marco Bianchi": {
+   "rate": 0.99,
+   "speed": 1.0,
+   "voice": "m2"
+  },
+  "Marcos Ibarra": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Margrit Imhof": {
+   "rate": 0.9702,
+   "speed": 0.9216,
+   "voice": "f2"
+  },
+  "Mari Carmen Ortega": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f1"
+  },
+  "Marina Soler": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f5"
+  },
+  "Marta Arce": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "f1"
+  },
+  "Marta Iglesias": {
+   "rate": 1.0353,
+   "speed": 1.03,
+   "voice": "f4"
+  },
+  "Marta Sanmartín": {
+   "rate": 1.015,
+   "speed": 0.99,
+   "voice": "f3"
+  },
+  "Marta Vilaró": {
+   "rate": 1.015,
+   "speed": 0.9888,
+   "voice": "f3"
+  },
+  "Mateo Echevarría": {
+   "rate": 0.985,
+   "speed": 0.99,
+   "voice": "m3"
+  },
+  "Matteo Rinaldi": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Montserrat Rius": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Nerea Campos": {
+   "rate": 1.015,
+   "speed": 1.0506,
+   "voice": "f4"
+  },
+  "Nerea Galdós": {
+   "rate": 0.985,
+   "speed": 1.03,
+   "voice": "f1"
+  },
+  "Nieves Robles": {
+   "rate": 1.01,
+   "speed": 1.02,
+   "voice": "f5"
+  },
+  "Nuria Calvo": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f3"
+  },
+  "Nuria Rivas": {
+   "rate": 1.005,
+   "speed": 0.96,
+   "voice": "f6"
+  },
+  "Nuria Sallent": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Núria Ferrer": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Oriol Camps": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Pablo Ortega": {
+   "rate": 0.9949,
+   "speed": 0.9696,
+   "voice": "m4"
+  },
+  "Paco Lamas": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "m4"
+  },
+  "Paloma Gutiérrez": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f5"
+  },
+  "Paolo Ferrari": {
+   "rate": 1.0048,
+   "speed": 1.0403,
+   "voice": "m5"
+  },
+  "Pau Ferrer": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "m5"
+  },
+  "Pau Ribas": {
+   "rate": 1.0404,
+   "speed": 1.0506,
+   "voice": "m5"
+  },
+  "Paul Girard": {
+   "rate": 0.9998,
+   "speed": 0.9504,
+   "voice": "m2"
+  },
+  "Pere Soler": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m3"
+  },
+  "Pilar Barrachina": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "f2"
+  },
+  "Pilar Gaspar": {
+   "rate": 0.9998,
+   "speed": 0.9216,
+   "voice": "f5"
+  },
+  "Quimet Roig": {
+   "rate": 1.005,
+   "speed": 1.01,
+   "voice": "m2"
+  },
+  "Quique Climent": {
+   "rate": 1.015,
+   "speed": 1.04,
+   "voice": "m4"
+  },
+  "Rafa Mollà": {
+   "rate": 1.015,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Rafa Ortuño": {
+   "rate": 0.9751,
+   "speed": 0.96,
+   "voice": "m7"
+  },
+  "Ramón Gil": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m7"
+  },
+  "Ramón Soto": {
+   "rate": 0.9702,
+   "speed": 0.9312,
+   "voice": "m7"
+  },
+  "Remedios Heredia": {
+   "rate": 0.9604,
+   "speed": 0.9312,
+   "voice": "f2"
+  },
+  "Reto Pfister": {
+   "rate": 0.99,
+   "speed": 1.04,
+   "voice": "m1"
+  },
+  "Ricardo Ibáñez": {
+   "rate": 0.9998,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Rodrigo Pazos": {
+   "rate": 1.005,
+   "speed": 0.98,
+   "voice": "m3"
+  },
+  "Rosa Lamas": {
+   "rate": 0.9845,
+   "speed": 0.9568,
+   "voice": "f5"
+  },
+  "Rosa Linares": {
+   "rate": 1.005,
+   "speed": 1.04,
+   "voice": "f2"
+  },
+  "Rosa Vilar": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f1"
+  },
+  "Rosa Vilaró": {
+   "rate": 0.9998,
+   "speed": 0.9991,
+   "voice": "f2"
+  },
+  "Sabela Novo": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f5"
+  },
+  "Sara Llorente": {
+   "rate": 1.0404,
+   "speed": 1.0609,
+   "voice": "f3"
+  },
+  "Sergi Batlle": {
+   "rate": 0.9751,
+   "speed": 0.9312,
+   "voice": "m4"
+  },
+  "Sergio Couto": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Sergio Vidal": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Sophie Marchand": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Telmo Rial": {
+   "rate": 0.9751,
+   "speed": 0.9792,
+   "voice": "m4"
+  },
+  "Teresa Blasco": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f4"
+  },
+  "Teresa Riba": {
+   "rate": 0.985,
+   "speed": 0.9984,
+   "voice": "f2"
+  },
+  "Tomàs Ferrándiz": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m6"
+  },
+  "Tomás Aribau": {
+   "rate": 0.9702,
+   "speed": 0.9408,
+   "voice": "m5"
+  },
+  "Tomás Vidal": {
+   "rate": 0.9899,
+   "speed": 0.9504,
+   "voice": "m4"
+  },
+  "Tomé Abelleira": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m6"
+  },
+  "Toni Arango": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m3"
+  },
+  "Toni Ruiz": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Toño Rubio": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m4"
+  },
+  "Uxía Casal": {
+   "rate": 1.02,
+   "speed": 1.04,
+   "voice": "f6"
+  },
+  "Valeria Montes": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Vicent Llopis": {
+   "rate": 0.9751,
+   "speed": 0.9408,
+   "voice": "m2"
+  },
+  "Victoria Morel": {
+   "rate": 1.015,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Víctor Puig": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Xoán Barreiro": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Xoán Castro": {
+   "rate": 1.0,
+   "speed": 1.02,
+   "voice": "m3"
+  },
+  "Íñigo Saavedra": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "m2"
+  },
+  "Óscar Lahoz": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m5"
+  },
+  "Óscar Llorens": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m3"
+  }
+ },
+ "it": {
+  "Agnès Moreau": {
+   "rate": 0.985,
+   "speed": 0.9792,
+   "voice": "f4"
+  },
+  "Ahmed Saleh": {
+   "rate": 0.9751,
+   "speed": 0.9696,
+   "voice": "m6"
+  },
+  "Ainhoa Etxeberria": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "f3"
+  },
+  "Aitana Ripoll": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "f5"
+  },
+  "Amparo Llorca": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f2"
+  },
+  "Amparo Vidal": {
+   "rate": 1.02,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Andrés Peinado": {
+   "rate": 0.9604,
+   "speed": 0.9408,
+   "voice": "m3"
+  },
+  "Andrés Vigil": {
+   "rate": 0.9653,
+   "speed": 0.9984,
+   "voice": "m3"
+  },
+  "Anton Kovač": {
+   "rate": 1.0047,
+   "speed": 0.9888,
+   "voice": "m5"
+  },
+  "Anxo Outeiro": {
+   "rate": 1.015,
+   "speed": 1.0403,
+   "voice": "m5"
+  },
+  "Bastien Roux": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Beatriz Olmo": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f3"
+  },
+  "Begoña Suárez": {
+   "rate": 0.9942,
+   "speed": 0.9108,
+   "voice": "f4"
+  },
+  "Benita Souto": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Benito Lázaro": {
+   "rate": 0.9801,
+   "speed": 0.9888,
+   "voice": "m6"
+  },
+  "Bernat Sala": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m4"
+  },
+  "Bieito Lema": {
+   "rate": 1.0096,
+   "speed": 0.9408,
+   "voice": "m6"
+  },
+  "Brais Feixó": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m4"
+  },
+  "Brais Vilar": {
+   "rate": 1.0404,
+   "speed": 1.0712,
+   "voice": "m2"
+  },
+  "Bruno Peralta": {
+   "rate": 1.0,
+   "speed": 0.98,
+   "voice": "m7"
+  },
+  "Bruno Requena": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "m5"
+  },
+  "Bruno Salas": {
+   "rate": 1.0201,
+   "speed": 1.0197,
+   "voice": "m5"
+  },
+  "Carla Mendoza": {
+   "rate": 1.0099,
+   "speed": 1.0094,
+   "voice": "f2"
+  },
+  "Carla Montero": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Carmen Lafuente": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f4"
+  },
+  "Charo Menéndez": {
+   "rate": 0.9998,
+   "speed": 0.9792,
+   "voice": "f5"
+  },
+  "Chiara Bellini": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "f1"
+  },
+  "Claire Lefèvre": {
+   "rate": 1.005,
+   "speed": 0.97,
+   "voice": "f5"
+  },
+  "Clara Riba": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "f2"
+  },
+  "Clara Saavedra": {
+   "rate": 1.0,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Clara Sempere": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Cristina Valle": {
+   "rate": 0.98,
+   "speed": 0.98,
+   "voice": "f1"
+  },
+  "Curro Montoya": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Damián Couceiro": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "m5"
+  },
+  "Damián Otero": {
+   "rate": 1.025,
+   "speed": 0.96,
+   "voice": "m6"
+  },
+  "Daniel Ruiz": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m2"
+  },
+  "Diego Marco": {
+   "rate": 1.02,
+   "speed": 0.98,
+   "voice": "m1"
+  },
+  "Elena Puig": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f3"
+  },
+  "Elena Ríos": {
+   "rate": 1.0,
+   "speed": 1.03,
+   "voice": "f6"
+  },
+  "Elisa Lanuza": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Elvira Casals": {
+   "rate": 0.995,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Elvira Mendívil": {
+   "rate": 1.0,
+   "speed": 0.97,
+   "voice": "f3"
+  },
+  "Enric Moltó": {
+   "rate": 0.9998,
+   "speed": 0.9408,
+   "voice": "m6"
+  },
+  "Ernest Bertrand": {
+   "rate": 0.9702,
+   "speed": 0.9792,
+   "voice": "m3"
+  },
+  "Ernesto Salas": {
+   "rate": 0.975,
+   "speed": 1.01,
+   "voice": "m4"
+  },
+  "Fermín Ocaña": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m3"
+  },
+  "Fernando Llaneza": {
+   "rate": 0.9554,
+   "speed": 0.8924,
+   "voice": "m2"
+  },
+  "Ferran Puig": {
+   "rate": 0.9604,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Gaspar Oms": {
+   "rate": 0.9998,
+   "speed": 0.9888,
+   "voice": "m3"
+  },
+  "Gerardo Sainz": {
+   "rate": 0.9899,
+   "speed": 0.96,
+   "voice": "m6"
+  },
+  "Gonzalo Peña": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m4"
+  },
+  "Hanna Weber": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f1"
+  },
+  "Helena Prats": {
+   "rate": 0.975,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Horacio Ledesma": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Hugo Ferrer": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "m4"
+  },
+  "Héctor Lozano": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "m3"
+  },
+  "Iker Zubiri": {
+   "rate": 1.0353,
+   "speed": 1.0094,
+   "voice": "m5"
+  },
+  "Ingrid Hofer": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Inés Alcañiz": {
+   "rate": 0.98,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Inés Ferreiro": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "f4"
+  },
+  "Inés Herrera": {
+   "rate": 0.975,
+   "speed": 1.04,
+   "voice": "f1"
+  },
+  "Inés Navarro": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "f4"
+  },
+  "Inés Vilar": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f2"
+  },
+  "Irene Sanz": {
+   "rate": 1.0252,
+   "speed": 0.9991,
+   "voice": "f5"
+  },
+  "Irene Valls": {
+   "rate": 1.015,
+   "speed": 0.98,
+   "voice": "f5"
+  },
+  "Irene Vega": {
+   "rate": 1.0,
+   "speed": 1.04,
+   "voice": "f1"
+  },
+  "Iria Ferreiro": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Jaume Ferrer": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m6"
+  },
+  "Javier Pineda": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Joan Pujol": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "m2"
+  },
+  "Joaquín Salas": {
+   "rate": 0.975,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Jordi Bosch": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "m6"
+  },
+  "Julio Cienfuegos": {
+   "rate": 0.9949,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Laia Puig": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "f5"
+  },
+  "Leo Duarte": {
+   "rate": 1.0353,
+   "speed": 0.9888,
+   "voice": "m5"
+  },
+  "Lisardo Pazos": {
+   "rate": 0.9949,
+   "speed": 0.9504,
+   "voice": "m4"
+  },
+  "Lois Barreiro": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Lola Fajardo": {
+   "rate": 0.9896,
+   "speed": 1.0712,
+   "voice": "f6"
+  },
+  "Lolita Montes": {
+   "rate": 1.0353,
+   "speed": 1.0197,
+   "voice": "f5"
+  },
+  "Lucía Ferreiro": {
+   "rate": 0.975,
+   "speed": 0.96,
+   "voice": "f1"
+  },
+  "Lucía Gallardo": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Lucía Sanz": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Lukas Imhof": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "m2"
+  },
+  "Manuel Benjumea": {
+   "rate": 1.01,
+   "speed": 1.04,
+   "voice": "m4"
+  },
+  "Marc Puig": {
+   "rate": 0.99,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Marc Vidal": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Marcel Duran": {
+   "rate": 1.0047,
+   "speed": 0.9408,
+   "voice": "m4"
+  },
+  "Marco Bianchi": {
+   "rate": 0.99,
+   "speed": 1.0,
+   "voice": "m7"
+  },
+  "Marcos Ibarra": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m2"
+  },
+  "Margrit Imhof": {
+   "rate": 0.9702,
+   "speed": 0.9216,
+   "voice": "f4"
+  },
+  "Mari Carmen Ortega": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f3"
+  },
+  "Marina Soler": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f4"
+  },
+  "Marta Arce": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "f3"
+  },
+  "Marta Iglesias": {
+   "rate": 1.0353,
+   "speed": 1.03,
+   "voice": "f2"
+  },
+  "Marta Sanmartín": {
+   "rate": 1.015,
+   "speed": 0.99,
+   "voice": "f2"
+  },
+  "Marta Vilaró": {
+   "rate": 1.015,
+   "speed": 0.9888,
+   "voice": "f2"
+  },
+  "Mateo Echevarría": {
+   "rate": 0.985,
+   "speed": 0.99,
+   "voice": "m7"
+  },
+  "Matteo Rinaldi": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m4"
+  },
+  "Montserrat Rius": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Nerea Campos": {
+   "rate": 1.015,
+   "speed": 1.0506,
+   "voice": "f6"
+  },
+  "Nerea Galdós": {
+   "rate": 0.985,
+   "speed": 1.03,
+   "voice": "f1"
+  },
+  "Nieves Robles": {
+   "rate": 1.01,
+   "speed": 1.02,
+   "voice": "f1"
+  },
+  "Nuria Calvo": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f2"
+  },
+  "Nuria Rivas": {
+   "rate": 1.005,
+   "speed": 0.96,
+   "voice": "f5"
+  },
+  "Nuria Sallent": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f2"
+  },
+  "Núria Ferrer": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Oriol Camps": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Pablo Ortega": {
+   "rate": 0.9949,
+   "speed": 0.9696,
+   "voice": "m6"
+  },
+  "Paco Lamas": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "m3"
+  },
+  "Paloma Gutiérrez": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Paolo Ferrari": {
+   "rate": 1.0048,
+   "speed": 1.0403,
+   "voice": "m5"
+  },
+  "Pau Ferrer": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "m5"
+  },
+  "Pau Ribas": {
+   "rate": 1.0404,
+   "speed": 1.0506,
+   "voice": "m5"
+  },
+  "Paul Girard": {
+   "rate": 0.9998,
+   "speed": 0.9504,
+   "voice": "m3"
+  },
+  "Pere Soler": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m4"
+  },
+  "Pilar Barrachina": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Pilar Gaspar": {
+   "rate": 0.9998,
+   "speed": 0.9216,
+   "voice": "f5"
+  },
+  "Quimet Roig": {
+   "rate": 1.005,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Quique Climent": {
+   "rate": 1.015,
+   "speed": 1.04,
+   "voice": "m6"
+  },
+  "Rafa Mollà": {
+   "rate": 1.015,
+   "speed": 0.96,
+   "voice": "m4"
+  },
+  "Rafa Ortuño": {
+   "rate": 0.9751,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Ramón Gil": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Ramón Soto": {
+   "rate": 0.9702,
+   "speed": 0.9312,
+   "voice": "m3"
+  },
+  "Remedios Heredia": {
+   "rate": 0.9604,
+   "speed": 0.9312,
+   "voice": "f5"
+  },
+  "Reto Pfister": {
+   "rate": 0.99,
+   "speed": 1.04,
+   "voice": "m7"
+  },
+  "Ricardo Ibáñez": {
+   "rate": 0.9998,
+   "speed": 0.9312,
+   "voice": "m3"
+  },
+  "Rodrigo Pazos": {
+   "rate": 1.005,
+   "speed": 0.98,
+   "voice": "m7"
+  },
+  "Rosa Lamas": {
+   "rate": 0.9845,
+   "speed": 0.9568,
+   "voice": "f4"
+  },
+  "Rosa Linares": {
+   "rate": 1.005,
+   "speed": 1.04,
+   "voice": "f4"
+  },
+  "Rosa Vilar": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f1"
+  },
+  "Rosa Vilaró": {
+   "rate": 0.9998,
+   "speed": 0.9991,
+   "voice": "f2"
+  },
+  "Sabela Novo": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f3"
+  },
+  "Sara Llorente": {
+   "rate": 1.0404,
+   "speed": 1.0609,
+   "voice": "f5"
+  },
+  "Sergi Batlle": {
+   "rate": 0.9751,
+   "speed": 0.9312,
+   "voice": "m3"
+  },
+  "Sergio Couto": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Sergio Vidal": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m2"
+  },
+  "Sophie Marchand": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Telmo Rial": {
+   "rate": 0.9751,
+   "speed": 0.9792,
+   "voice": "m3"
+  },
+  "Teresa Blasco": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Teresa Riba": {
+   "rate": 0.985,
+   "speed": 0.9984,
+   "voice": "f5"
+  },
+  "Tomàs Ferrándiz": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m7"
+  },
+  "Tomás Aribau": {
+   "rate": 0.9702,
+   "speed": 0.9408,
+   "voice": "m2"
+  },
+  "Tomás Vidal": {
+   "rate": 0.9899,
+   "speed": 0.9504,
+   "voice": "m6"
+  },
+  "Tomé Abelleira": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m6"
+  },
+  "Toni Arango": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m4"
+  },
+  "Toni Ruiz": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Toño Rubio": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Uxía Casal": {
+   "rate": 1.02,
+   "speed": 1.04,
+   "voice": "f2"
+  },
+  "Valeria Montes": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Vicent Llopis": {
+   "rate": 0.9751,
+   "speed": 0.9408,
+   "voice": "m2"
+  },
+  "Victoria Morel": {
+   "rate": 1.015,
+   "speed": 1.0,
+   "voice": "f3"
+  },
+  "Víctor Puig": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m7"
+  },
+  "Xoán Barreiro": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Xoán Castro": {
+   "rate": 1.0,
+   "speed": 1.02,
+   "voice": "m7"
+  },
+  "Íñigo Saavedra": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "m1"
+  },
+  "Óscar Lahoz": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m2"
+  },
+  "Óscar Llorens": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m7"
+  }
+ },
+ "pt": {
+  "Agnès Moreau": {
+   "rate": 0.985,
+   "speed": 0.9792,
+   "voice": "f2"
+  },
+  "Ahmed Saleh": {
+   "rate": 0.9751,
+   "speed": 0.9696,
+   "voice": "m6"
+  },
+  "Ainhoa Etxeberria": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "f5"
+  },
+  "Aitana Ripoll": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "f3"
+  },
+  "Amparo Llorca": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f4"
+  },
+  "Amparo Vidal": {
+   "rate": 1.02,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Andrés Peinado": {
+   "rate": 0.9604,
+   "speed": 0.9408,
+   "voice": "m2"
+  },
+  "Andrés Vigil": {
+   "rate": 0.9653,
+   "speed": 0.9984,
+   "voice": "m6"
+  },
+  "Anton Kovač": {
+   "rate": 1.0047,
+   "speed": 0.9888,
+   "voice": "m6"
+  },
+  "Anxo Outeiro": {
+   "rate": 1.015,
+   "speed": 1.0403,
+   "voice": "m7"
+  },
+  "Bastien Roux": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Beatriz Olmo": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f3"
+  },
+  "Begoña Suárez": {
+   "rate": 0.9942,
+   "speed": 0.9108,
+   "voice": "f6"
+  },
+  "Benita Souto": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "f1"
+  },
+  "Benito Lázaro": {
+   "rate": 0.9801,
+   "speed": 0.9888,
+   "voice": "m5"
+  },
+  "Bernat Sala": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m4"
+  },
+  "Bieito Lema": {
+   "rate": 1.0096,
+   "speed": 0.9408,
+   "voice": "m6"
+  },
+  "Brais Feixó": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m7"
+  },
+  "Brais Vilar": {
+   "rate": 1.0404,
+   "speed": 1.0712,
+   "voice": "m5"
+  },
+  "Bruno Peralta": {
+   "rate": 1.0,
+   "speed": 0.98,
+   "voice": "m1"
+  },
+  "Bruno Requena": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "m5"
+  },
+  "Bruno Salas": {
+   "rate": 1.0201,
+   "speed": 1.0197,
+   "voice": "m5"
+  },
+  "Carla Mendoza": {
+   "rate": 1.0099,
+   "speed": 1.0094,
+   "voice": "f3"
+  },
+  "Carla Montero": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Carmen Lafuente": {
+   "rate": 1.01,
+   "speed": 1.01,
+   "voice": "f2"
+  },
+  "Charo Menéndez": {
+   "rate": 0.9998,
+   "speed": 0.9792,
+   "voice": "f2"
+  },
+  "Chiara Bellini": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "f5"
+  },
+  "Claire Lefèvre": {
+   "rate": 1.005,
+   "speed": 0.97,
+   "voice": "f2"
+  },
+  "Clara Riba": {
+   "rate": 1.0252,
+   "speed": 1.0094,
+   "voice": "f3"
+  },
+  "Clara Saavedra": {
+   "rate": 1.0,
+   "speed": 1.0,
+   "voice": "f4"
+  },
+  "Clara Sempere": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Cristina Valle": {
+   "rate": 0.98,
+   "speed": 0.98,
+   "voice": "f1"
+  },
+  "Curro Montoya": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Damián Couceiro": {
+   "rate": 1.025,
+   "speed": 0.97,
+   "voice": "m4"
+  },
+  "Damián Otero": {
+   "rate": 1.025,
+   "speed": 0.96,
+   "voice": "m6"
+  },
+  "Daniel Ruiz": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m7"
+  },
+  "Diego Marco": {
+   "rate": 1.02,
+   "speed": 0.98,
+   "voice": "m1"
+  },
+  "Elena Puig": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f5"
+  },
+  "Elena Ríos": {
+   "rate": 1.0,
+   "speed": 1.03,
+   "voice": "f4"
+  },
+  "Elisa Lanuza": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Elvira Casals": {
+   "rate": 0.995,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Elvira Mendívil": {
+   "rate": 1.0,
+   "speed": 0.97,
+   "voice": "f5"
+  },
+  "Enric Moltó": {
+   "rate": 0.9998,
+   "speed": 0.9408,
+   "voice": "m2"
+  },
+  "Ernest Bertrand": {
+   "rate": 0.9702,
+   "speed": 0.9792,
+   "voice": "m3"
+  },
+  "Ernesto Salas": {
+   "rate": 0.975,
+   "speed": 1.01,
+   "voice": "m4"
+  },
+  "Fermín Ocaña": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m2"
+  },
+  "Fernando Llaneza": {
+   "rate": 0.9554,
+   "speed": 0.8924,
+   "voice": "m3"
+  },
+  "Ferran Puig": {
+   "rate": 0.9604,
+   "speed": 0.96,
+   "voice": "m1"
+  },
+  "Gaspar Oms": {
+   "rate": 0.9998,
+   "speed": 0.9888,
+   "voice": "m2"
+  },
+  "Gerardo Sainz": {
+   "rate": 0.9899,
+   "speed": 0.96,
+   "voice": "m6"
+  },
+  "Gonzalo Peña": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "m4"
+  },
+  "Hanna Weber": {
+   "rate": 0.985,
+   "speed": 0.98,
+   "voice": "f6"
+  },
+  "Helena Prats": {
+   "rate": 0.975,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Horacio Ledesma": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m3"
+  },
+  "Hugo Ferrer": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "m4"
+  },
+  "Héctor Lozano": {
+   "rate": 0.98,
+   "speed": 1.03,
+   "voice": "m2"
+  },
+  "Iker Zubiri": {
+   "rate": 1.0353,
+   "speed": 1.0094,
+   "voice": "m7"
+  },
+  "Ingrid Hofer": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Inés Alcañiz": {
+   "rate": 0.98,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Inés Ferreiro": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "f6"
+  },
+  "Inés Herrera": {
+   "rate": 0.975,
+   "speed": 1.04,
+   "voice": "f1"
+  },
+  "Inés Navarro": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "f2"
+  },
+  "Inés Vilar": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f5"
+  },
+  "Irene Sanz": {
+   "rate": 1.0252,
+   "speed": 0.9991,
+   "voice": "f3"
+  },
+  "Irene Valls": {
+   "rate": 1.015,
+   "speed": 0.98,
+   "voice": "f6"
+  },
+  "Irene Vega": {
+   "rate": 1.0,
+   "speed": 1.04,
+   "voice": "f5"
+  },
+  "Iria Ferreiro": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f4"
+  },
+  "Jaume Ferrer": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m6"
+  },
+  "Javier Pineda": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "m3"
+  },
+  "Joan Pujol": {
+   "rate": 0.995,
+   "speed": 1.01,
+   "voice": "m5"
+  },
+  "Joaquín Salas": {
+   "rate": 0.975,
+   "speed": 0.99,
+   "voice": "m6"
+  },
+  "Jordi Bosch": {
+   "rate": 0.98,
+   "speed": 1.04,
+   "voice": "m6"
+  },
+  "Julio Cienfuegos": {
+   "rate": 0.9949,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Laia Puig": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "f3"
+  },
+  "Leo Duarte": {
+   "rate": 1.0353,
+   "speed": 0.9888,
+   "voice": "m5"
+  },
+  "Lisardo Pazos": {
+   "rate": 0.9949,
+   "speed": 0.9504,
+   "voice": "m5"
+  },
+  "Lois Barreiro": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m4"
+  },
+  "Lola Fajardo": {
+   "rate": 0.9896,
+   "speed": 1.0712,
+   "voice": "f3"
+  },
+  "Lolita Montes": {
+   "rate": 1.0353,
+   "speed": 1.0197,
+   "voice": "f3"
+  },
+  "Lucía Ferreiro": {
+   "rate": 0.975,
+   "speed": 0.96,
+   "voice": "f5"
+  },
+  "Lucía Gallardo": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Lucía Sanz": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f4"
+  },
+  "Lukas Imhof": {
+   "rate": 1.015,
+   "speed": 1.03,
+   "voice": "m7"
+  },
+  "Manuel Benjumea": {
+   "rate": 1.01,
+   "speed": 1.04,
+   "voice": "m1"
+  },
+  "Marc Puig": {
+   "rate": 0.99,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Marc Vidal": {
+   "rate": 1.0,
+   "speed": 1.01,
+   "voice": "m4"
+  },
+  "Marcel Duran": {
+   "rate": 1.0047,
+   "speed": 0.9408,
+   "voice": "m7"
+  },
+  "Marco Bianchi": {
+   "rate": 0.99,
+   "speed": 1.0,
+   "voice": "m4"
+  },
+  "Marcos Ibarra": {
+   "rate": 0.98,
+   "speed": 0.99,
+   "voice": "m7"
+  },
+  "Margrit Imhof": {
+   "rate": 0.9702,
+   "speed": 0.9216,
+   "voice": "f2"
+  },
+  "Mari Carmen Ortega": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f1"
+  },
+  "Marina Soler": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f6"
+  },
+  "Marta Arce": {
+   "rate": 0.995,
+   "speed": 1.04,
+   "voice": "f5"
+  },
+  "Marta Iglesias": {
+   "rate": 1.0353,
+   "speed": 1.03,
+   "voice": "f3"
+  },
+  "Marta Sanmartín": {
+   "rate": 1.015,
+   "speed": 0.99,
+   "voice": "f3"
+  },
+  "Marta Vilaró": {
+   "rate": 1.015,
+   "speed": 0.9888,
+   "voice": "f3"
+  },
+  "Mateo Echevarría": {
+   "rate": 0.985,
+   "speed": 0.99,
+   "voice": "m3"
+  },
+  "Matteo Rinaldi": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m4"
+  },
+  "Montserrat Rius": {
+   "rate": 0.995,
+   "speed": 1.0,
+   "voice": "f5"
+  },
+  "Nerea Campos": {
+   "rate": 1.015,
+   "speed": 1.0506,
+   "voice": "f4"
+  },
+  "Nerea Galdós": {
+   "rate": 0.985,
+   "speed": 1.03,
+   "voice": "f1"
+  },
+  "Nieves Robles": {
+   "rate": 1.01,
+   "speed": 1.02,
+   "voice": "f3"
+  },
+  "Nuria Calvo": {
+   "rate": 1.02,
+   "speed": 0.97,
+   "voice": "f4"
+  },
+  "Nuria Rivas": {
+   "rate": 1.005,
+   "speed": 0.96,
+   "voice": "f5"
+  },
+  "Nuria Sallent": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Núria Ferrer": {
+   "rate": 1.0,
+   "speed": 0.99,
+   "voice": "f1"
+  },
+  "Oriol Camps": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m3"
+  },
+  "Pablo Ortega": {
+   "rate": 0.9949,
+   "speed": 0.9696,
+   "voice": "m2"
+  },
+  "Paco Lamas": {
+   "rate": 1.0047,
+   "speed": 0.9984,
+   "voice": "m1"
+  },
+  "Paloma Gutiérrez": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Paolo Ferrari": {
+   "rate": 1.0048,
+   "speed": 1.0403,
+   "voice": "m5"
+  },
+  "Pau Ferrer": {
+   "rate": 1.025,
+   "speed": 1.0,
+   "voice": "m7"
+  },
+  "Pau Ribas": {
+   "rate": 1.0404,
+   "speed": 1.0506,
+   "voice": "m7"
+  },
+  "Paul Girard": {
+   "rate": 0.9998,
+   "speed": 0.9504,
+   "voice": "m2"
+  },
+  "Pere Soler": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m3"
+  },
+  "Pilar Barrachina": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "f4"
+  },
+  "Pilar Gaspar": {
+   "rate": 0.9998,
+   "speed": 0.9216,
+   "voice": "f6"
+  },
+  "Quimet Roig": {
+   "rate": 1.005,
+   "speed": 1.01,
+   "voice": "m3"
+  },
+  "Quique Climent": {
+   "rate": 1.015,
+   "speed": 1.04,
+   "voice": "m6"
+  },
+  "Rafa Mollà": {
+   "rate": 1.015,
+   "speed": 0.96,
+   "voice": "m4"
+  },
+  "Rafa Ortuño": {
+   "rate": 0.9751,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Ramón Gil": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m2"
+  },
+  "Ramón Soto": {
+   "rate": 0.9702,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Remedios Heredia": {
+   "rate": 0.9604,
+   "speed": 0.9312,
+   "voice": "f2"
+  },
+  "Reto Pfister": {
+   "rate": 0.99,
+   "speed": 1.04,
+   "voice": "m4"
+  },
+  "Ricardo Ibáñez": {
+   "rate": 0.9998,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Rodrigo Pazos": {
+   "rate": 1.005,
+   "speed": 0.98,
+   "voice": "m3"
+  },
+  "Rosa Lamas": {
+   "rate": 0.9845,
+   "speed": 0.9568,
+   "voice": "f6"
+  },
+  "Rosa Linares": {
+   "rate": 1.005,
+   "speed": 1.04,
+   "voice": "f2"
+  },
+  "Rosa Vilar": {
+   "rate": 1.015,
+   "speed": 0.97,
+   "voice": "f1"
+  },
+  "Rosa Vilaró": {
+   "rate": 0.9998,
+   "speed": 0.9991,
+   "voice": "f4"
+  },
+  "Sabela Novo": {
+   "rate": 0.99,
+   "speed": 0.99,
+   "voice": "f6"
+  },
+  "Sara Llorente": {
+   "rate": 1.0404,
+   "speed": 1.0609,
+   "voice": "f3"
+  },
+  "Sergi Batlle": {
+   "rate": 0.9751,
+   "speed": 0.9312,
+   "voice": "m2"
+  },
+  "Sergio Couto": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "m1"
+  },
+  "Sergio Vidal": {
+   "rate": 1.005,
+   "speed": 0.99,
+   "voice": "m7"
+  },
+  "Sophie Marchand": {
+   "rate": 1.0,
+   "speed": 0.96,
+   "voice": "f3"
+  },
+  "Telmo Rial": {
+   "rate": 0.9751,
+   "speed": 0.9792,
+   "voice": "m5"
+  },
+  "Teresa Blasco": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "f1"
+  },
+  "Teresa Riba": {
+   "rate": 0.985,
+   "speed": 0.9984,
+   "voice": "f2"
+  },
+  "Tomàs Ferrándiz": {
+   "rate": 0.99,
+   "speed": 0.96,
+   "voice": "m3"
+  },
+  "Tomás Aribau": {
+   "rate": 0.9702,
+   "speed": 0.9408,
+   "voice": "m5"
+  },
+  "Tomás Vidal": {
+   "rate": 0.9899,
+   "speed": 0.9504,
+   "voice": "m6"
+  },
+  "Tomé Abelleira": {
+   "rate": 0.9949,
+   "speed": 0.9792,
+   "voice": "m5"
+  },
+  "Toni Arango": {
+   "rate": 0.9604,
+   "speed": 0.9216,
+   "voice": "m4"
+  },
+  "Toni Ruiz": {
+   "rate": 1.02,
+   "speed": 1.0,
+   "voice": "m3"
+  },
+  "Toño Rubio": {
+   "rate": 0.9653,
+   "speed": 0.96,
+   "voice": "m6"
+  },
+  "Uxía Casal": {
+   "rate": 1.02,
+   "speed": 1.04,
+   "voice": "f5"
+  },
+  "Valeria Montes": {
+   "rate": 1.005,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Vicent Llopis": {
+   "rate": 0.9751,
+   "speed": 0.9408,
+   "voice": "m6"
+  },
+  "Victoria Morel": {
+   "rate": 1.015,
+   "speed": 1.0,
+   "voice": "f6"
+  },
+  "Víctor Puig": {
+   "rate": 0.985,
+   "speed": 1.01,
+   "voice": "m1"
+  },
+  "Xoán Barreiro": {
+   "rate": 1.025,
+   "speed": 0.99,
+   "voice": "m1"
+  },
+  "Xoán Castro": {
+   "rate": 1.0,
+   "speed": 1.02,
+   "voice": "m3"
+  },
+  "Íñigo Saavedra": {
+   "rate": 0.99,
+   "speed": 0.97,
+   "voice": "m1"
+  },
+  "Óscar Lahoz": {
+   "rate": 0.985,
+   "speed": 1.02,
+   "voice": "m5"
+  },
+  "Óscar Llorens": {
+   "rate": 1.02,
+   "speed": 1.03,
+   "voice": "m3"
+  }
+ }
+}

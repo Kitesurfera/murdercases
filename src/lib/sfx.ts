@@ -28,6 +28,8 @@ export interface AudioPrefs {
   narrator: boolean;
   /** Música policiaca mientras se juega (ver lib/music). */
   music: boolean;
+  /** Voces realistas: las grabaciones de los casos escritos en vez de la voz del aparato (ver lib/voicePack). */
+  realVoice: boolean;
 }
 const PREFS_KEY = 'mc:audio';
 const prefListeners = new Set<() => void>();
@@ -36,9 +38,9 @@ let prefs: AudioPrefs = loadPrefs();
 function loadPrefs(): AudioPrefs {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') as Partial<AudioPrefs>;
-    return { ambient: p.ambient !== false, ignoreMute: p.ignoreMute !== false, voice: p.voice !== false, narrator: p.narrator === true, music: p.music !== false };
+    return { ambient: p.ambient !== false, ignoreMute: p.ignoreMute !== false, voice: p.voice !== false, narrator: p.narrator === true, music: p.music !== false, realVoice: p.realVoice !== false };
   } catch {
-    return { ambient: true, ignoreMute: true, voice: true, narrator: false, music: true };
+    return { ambient: true, ignoreMute: true, voice: true, narrator: false, music: true, realVoice: true };
   }
 }
 

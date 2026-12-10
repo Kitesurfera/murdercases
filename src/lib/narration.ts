@@ -13,8 +13,11 @@ export function briefingSpeech(c: Case, _s: Strings): string[] {
   return [`${c.title}.`, `${c.place}.`, ...c.intro];
 }
 
-export function clueSpeech(text: string, s: Strings): string {
-  return fmt(s.voice.newClue, { text });
+/** Una pista nueva: el aviso («Nueva pista:») y la pista, por separado (cada trozo tiene su grabación). */
+export function clueSpeech(text: string, s: Strings): string[] {
+  const [before, after = ''] = s.voice.newClue.split('{text}');
+  if (!s.voice.newClue.includes('{text}')) return [fmt(s.voice.newClue, { text })];
+  return [before.trim(), text, after.trim()].filter(Boolean);
 }
 
 /** El desenlace: el sello (resuelto o no) y la historia de lo que pasó. */

@@ -25,6 +25,7 @@ import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
 import { Letterhead, SignOff } from '../ui/Official';
 import { ListenButton } from '../ui/Listen';
+import { useVoicePack } from '../lib/voicePack';
 import { PosterButton } from '../ui/PosterButton';
 import { CallSheet, ModeSwitch, RemoteInvite } from '../ui/Remote';
 import { isLocalCode } from '../lib/localRoom';
@@ -52,6 +53,8 @@ export function Room({ code }: { code: string }) {
   // Sin tele, el móvil que tenga activado «Narrador en este móvil» lee el parte, las pistas y el desenlace.
   const prefs = useAudioPrefs();
   useNarrator(c, state, lang, s, !!me && profile.sound && prefs.voice && prefs.narrator);
+  // Voces grabadas del caso (si es escrito): se descargan al entrar en la sala y quedan para jugar sin red.
+  useVoicePack(state && !state.caseRef.gen ? state.caseRef.id : undefined, lang, !!me && profile.sound && prefs.voice && prefs.realVoice);
 
   // Recordar la sala para poder volver desde el inicio (y olvidarla cuando termina).
   useEffect(() => {

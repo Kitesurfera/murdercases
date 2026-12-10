@@ -16,7 +16,8 @@ import { allRecords, caseBests } from '../game/dossier';
 import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
 import { Loading, Overlays, Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { audioState, isIOS, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
-import { hasVoiceFor, speak, speechSupported } from '../lib/voice';
+import { hasVoiceFor, speak, voiceSupported } from '../lib/voice';
+import { COMMON, findClip, loadPack } from '../lib/voicePack';
 import { NARRATOR } from '../lib/narration';
 import { createLocalRoom, isLocalCode, loadLocalRoom } from '../lib/localRoom';
 import { ensureCaseLang } from '../lib/caseDicts';
@@ -923,7 +924,11 @@ function AudioSettings() {
   const prefs = useAudioPrefs();
   const [test, setTest] = useState<'ok' | 'blocked' | null>(null);
   const [voiceTest, setVoiceTest] = useState<string | null>(null);
-  const speech = speechSupported();
+  const speech = voiceSupported();
+  // La prueba de voz usa la grabación del narrador si la hay.
+  useEffect(() => {
+    if (prefs.voice && prefs.realVoice) loadPack(lang, COMMON, true);
+  }, [lang, prefs.voice, prefs.realVoice]);
   return (
     <>
       <section>
@@ -983,6 +988,20 @@ function AudioSettings() {
       )}
       {speech && prefs.voice && (
         <section>
+          <h3>{s.settings.realVoice}</h3>
+          <div className="seg">
+            <button className={prefs.realVoice ? 'active' : ''} data-act="real-voice-on" onClick={() => setAudioPrefs({ realVoice: true })}>
+              🎧 {s.settings.on}
+            </button>
+            <button className={!prefs.realVoice ? 'active' : ''} data-act="real-voice-off" onClick={() => setAudioPrefs({ realVoice: false })}>
+              {s.settings.off}
+            </button>
+          </div>
+          <p className="muted small">{s.settings.realVoiceHint}</p>
+        </section>
+      )}
+      {speech && prefs.voice && (
+        <section>
           <h3>{s.settings.narrator}</h3>
           <div className="seg">
             <button className={prefs.narrator ? 'active' : ''} data-act="narrator-on" onClick={() => setAudioPrefs({ narrator: true })}>
@@ -1002,7 +1021,8 @@ function AudioSettings() {
             data-act="test-voice"
             onClick={() => {
               speak(s.settings.voiceSample, lang, NARRATOR, { interrupt: true, force: true });
-              setVoiceTest(hasVoiceFor(lang) ? null : s.settings.noVoices);
+              const recorded = prefs.realVoice && !!findClip(NARRATOR.seed, s.settings.voiceSample);
+              setVoiceTest(recorded || hasVoiceFor(lang) ? null : s.settings.noVoices);
             }}
           >
             🗣️ {s.settings.testVoice}

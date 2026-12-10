@@ -1,5 +1,10 @@
-// Narración por voz con la Web Speech API (speechSynthesis): sin archivos, sin servidor y sin conexión.
+// Narración por voz. Dos fuentes, frase a frase:
+// - Grabaciones (Fase 39, lib/voicePack): las frases de los casos escritos, grabadas con voces neuronales. Suenan
+//   por Web Audio (en iPhone también con el interruptor de silencio, como el ambiente).
+// - La voz del aparato (Web Speech API, speechSynthesis) para todo lo demás: casos generados, frases sin grabar o
+//   si se quitan las «Voces realistas» en Ajustes.
 //
+// Voz del aparato:
 // - Cada personaje tiene su voz: entre las voces del idioma se elige una de su sexo (cuando el nombre de la
 //   voz lo dice) con una semilla estable, y se le da un tono y una velocidad propios. Así el mismo sospechoso
 //   suena igual en todos los móviles.
@@ -8,7 +13,10 @@
 // - iPhone: la voz solo arranca después de un toque (se «despierta» con una frase muda en el primer gesto) y,
 //   a diferencia de Web Audio, el interruptor de silencio la apaga: no hay forma web de saltárselo.
 import type { Lang } from '../game/types';
-import { audioPrefs } from './sfx';
+import { audio, audioPrefs } from './sfx';
+import { clipBuffer, findClip, type Clip } from './voicePack';
+import { cleanForSpeech } from './speechText';
+import { NARRATOR_SEED } from './voiceKey';
 import { local } from './storage';
 
 /** Lo que usamos de SpeechSynthesisVoice (para poder probarlo sin navegador). */
@@ -106,46 +114,8 @@ export function pickVoice<V extends VoiceLike>(voices: readonly V[], lang: Lang,
   return { voice, pitch: r2(Math.max(0.5, Math.min(1.6, pitch))), rate: r2(Math.max(0.8, Math.min(1.15, rate))), lang: voice?.lang ?? want };
 }
 
-/** Texto apto para leer en voz alta: sin emojis, comillas ni separadores visuales. */
-export function cleanForSpeech(text: string): string {
-  return text
-    .replace(/\p{Extended_Pictographic}|️|‍/gu, '')
-    .replace(/\s+·\s+/g, '. ')
-    .replace(/\s+[—–]\s+/g, ', ')
-    .replace(/[«»“”„"]/g, '')
-    .replace(/(^|[\s(])[‘‚']|[‘’'](?=[\s).,;:!?]|$)/g, '$1')
-    .replace(/…/g, '...')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/** Trocea en frases (y las muy largas, por comas) de como mucho `max` caracteres. */
-export function splitForSpeech(text: string, max = 200): string[] {
-  const clean = cleanForSpeech(text);
-  if (!clean) return [];
-  const sentences = clean.match(/[^.!?…]+(?:[.!?…]+|$)/g)?.map((x) => x.trim()).filter(Boolean) ?? [clean];
-  const out: string[] = [];
-  const push = (piece: string) => {
-    const last = out[out.length - 1];
-    if (last && last.length + 1 + piece.length <= max) out[out.length - 1] = `${last} ${piece}`;
-    else out.push(piece);
-  };
-  for (const sen of sentences) {
-    if (sen.length <= max) {
-      push(sen);
-      continue;
-    }
-    let cur = '';
-    for (const part of sen.split(/(?<=[,;:])\s+/)) {
-      if (cur && cur.length + 1 + part.length > max) {
-        out.push(cur);
-        cur = part;
-      } else cur = cur ? `${cur} ${part}` : part;
-    }
-    if (cur) out.push(cur);
-  }
-  return out;
-}
+import { splitForSpeech } from './speechText';
+export { cleanForSpeech, splitForSpeech } from './speechText';
 
 // ---------------------------------------------------------------- En el navegador
 
@@ -153,13 +123,22 @@ function synth(): SpeechSynthesis | null {
   return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined' ? window.speechSynthesis : null;
 }
 
+function webAudio(): boolean {
+  return typeof window !== 'undefined' && !!(window.AudioContext ?? (window as any).webkitAudioContext);
+}
+
 export function speechSupported(): boolean {
   return !!synth();
 }
 
+/** ¿Puede hablar este aparato? (voz del sistema o, al menos, las grabaciones por Web Audio). */
+export function voiceSupported(): boolean {
+  return !!synth() || webAudio();
+}
+
 /** ¿Suenan las voces en este aparato? (sonido general y preferencia de voz). */
 export function voiceOn(): boolean {
-  return !!synth() && local.get().profile.sound && audioPrefs().voice;
+  return voiceSupported() && local.get().profile.sound && audioPrefs().voice;
 }
 
 let voiceCache: SpeechSynthesisVoice[] = [];
@@ -196,40 +175,151 @@ export interface SpeakOptions {
   force?: boolean;
 }
 
+// ---------------------------------------------------------------- Cola de frases
+
+/** Una frase: su grabación (si la hay) o la voz del aparato. */
+interface Job {
+  text: string;
+  clip: Clip | null;
+  lang: Lang;
+  spec: VoiceSpec;
+}
+
+/** Lo que ha sonado (para las pruebas: window.__voice). */
+export interface VoiceLogEntry {
+  via: 'clip' | 'tts';
+  text: string;
+  key?: string;
+}
+const log: VoiceLogEntry[] = [];
+if (typeof window !== 'undefined') (window as any).__voice = { log };
+
+const queue: Job[] = [];
+let busy = false;
+// Cada «interrupt» abre una generación nueva: lo que estaba en marcha deja de contar.
+let generation = 0;
+let source: AudioBufferSourceNode | null = null;
+// Se cumple al cortar: lo que se estaba esperando (descarga, final de una frase) deja de esperar.
+let abortNow: () => void = () => {};
+let aborted: Promise<false> = newAbort();
+function newAbort(): Promise<false> {
+  return new Promise<false>((res) => (abortNow = () => res(false)));
+}
+
+function realVoices(): boolean {
+  return audioPrefs().realVoice;
+}
+
 /** Dice un texto con la voz de un personaje (o del narrador). Devuelve si hay algo que decir. */
 export function speak(text: string | string[], lang: Lang, spec: VoiceSpec, opts: SpeakOptions = {}): boolean {
-  const s = synth();
-  if (!s || (!opts.force && !voiceOn())) return false;
-  const parts = (Array.isArray(text) ? text : [text]).flatMap((t) => splitForSpeech(t));
-  if (!parts.length) return false;
+  if (!opts.force && !voiceOn()) return false;
+  const seed = spec.narrator ? NARRATOR_SEED : spec.seed;
+  const real = realVoices() && webAudio();
+  const jobs: Job[] = (Array.isArray(text) ? text : [text])
+    .filter((t) => cleanForSpeech(t))
+    .map((t) => ({ text: t, clip: real ? findClip(seed, t) : null, lang, spec }));
+  // Sin voz del sistema solo se puede decir lo grabado.
+  const usable = synth() ? jobs : jobs.filter((j) => j.clip);
+  if (!usable.length) return false;
   if (opts.interrupt) stopSpeaking();
-  const pick = pickVoice(voices(), lang, spec);
-  for (const p of parts) {
-    const u = new SpeechSynthesisUtterance(p);
-    u.lang = pick.lang;
-    if (pick.voice) u.voice = pick.voice;
-    u.pitch = pick.pitch;
-    u.rate = pick.rate;
+  queue.push(...usable);
+  setPending(pending + usable.length);
+  if (!busy) void run();
+  return true;
+}
+
+async function run() {
+  busy = true;
+  while (queue.length) {
+    const gen = generation;
+    const job = queue.shift()!;
+    const stop = aborted;
+    const played = job.clip ? await Promise.race([playClip(job, gen), stop]) : false;
+    if (gen !== generation) continue;
+    if (!played) await Promise.race([sayTts(job, gen), stop]);
+    if (gen !== generation) continue;
+    setPending(pending - 1);
+  }
+  busy = false;
+}
+
+/** Suena la grabación. false si no se pudo (sin paquete a tiempo, sin audio): entonces habla el aparato. */
+async function playClip(job: Job, gen: number): Promise<boolean> {
+  const clip = job.clip!;
+  const buf = await clipBuffer(clip);
+  const ctx = audio();
+  if (!buf || !ctx || gen !== generation) return false;
+  if (ctx.state !== 'running') {
+    await ctx.resume().catch(() => {});
+    if ((ctx.state as string) !== 'running' || gen !== generation) return false;
+  }
+  log.push({ via: 'clip', text: job.text, key: clip.key });
+  if (log.length > 60) log.shift();
+  return new Promise<boolean>((res) => {
+    const node = ctx.createBufferSource();
+    node.buffer = buf;
+    node.connect(ctx.destination);
     let done = false;
     const end = () => {
       if (done) return;
       done = true;
-      setPending(pending - 1);
+      if (source === node) source = null;
+      res(true);
     };
-    u.onend = end;
-    u.onerror = end;
-    setPending(pending + 1);
-    s.speak(u);
-  }
-  // Safari a veces se queda en pausa tras volver de segundo plano.
-  if (s.paused) s.resume();
-  return true;
+    node.onended = end;
+    source = node;
+    node.start();
+    // Por si «ended» no llega (pestaña en segundo plano): se sigue al acabar la duración.
+    setTimeout(end, buf.duration * 1000 + 1500);
+  });
+}
+
+/** La voz del aparato: la frase troceada (Chrome corta las de más de ~15 s), espera a que acabe. */
+function sayTts(job: Job, gen: number): Promise<void> {
+  const s = synth();
+  const parts = splitForSpeech(job.text);
+  if (!s || !parts.length) return Promise.resolve();
+  log.push({ via: 'tts', text: job.text });
+  if (log.length > 60) log.shift();
+  const pick = pickVoice(voices(), job.lang, job.spec);
+  return new Promise<void>((res) => {
+    let left = parts.length;
+    for (const p of parts) {
+      const u = new SpeechSynthesisUtterance(p);
+      u.lang = pick.lang;
+      if (pick.voice) u.voice = pick.voice;
+      u.pitch = pick.pitch;
+      u.rate = pick.rate;
+      let done = false;
+      const end = () => {
+        if (done) return;
+        done = true;
+        if (--left === 0 || gen !== generation) res();
+      };
+      u.onend = end;
+      u.onerror = end;
+      s.speak(u);
+    }
+    // Safari a veces se queda en pausa tras volver de segundo plano.
+    if (s.paused) s.resume();
+    // Hay navegadores que no avisan del final: como mucho, lo que tardaría a 8 caracteres por segundo.
+    setTimeout(res, 3000 + (job.text.length / 8) * 1000);
+  });
 }
 
 export function stopSpeaking() {
-  const s = synth();
-  if (!s) return;
-  s.cancel();
+  generation++;
+  abortNow();
+  aborted = newAbort();
+  queue.length = 0;
+  const node = source;
+  source = null;
+  try {
+    node?.stop();
+  } catch {
+    /* ya parado */
+  }
+  synth()?.cancel();
   setPending(0);
 }
 
@@ -251,14 +341,15 @@ export function unlockSpeechNow() {
 /** iPhone: la primera frase tiene que salir de un toque. Se dice una frase muda en el primer gesto. */
 export function installSpeechUnlock() {
   const s = synth();
-  if (!s) return;
-  s.getVoices();
-  s.addEventListener?.('voiceschanged', () => voices());
-  const kick = () => {
-    unlockSpeechNow();
-    for (const ev of ['pointerdown', 'touchend', 'keydown'] as const) window.removeEventListener(ev, kick, true);
-  };
-  for (const ev of ['pointerdown', 'touchend', 'keydown'] as const) window.addEventListener(ev, kick, { capture: true, passive: true });
+  if (s) {
+    s.getVoices();
+    s.addEventListener?.('voiceschanged', () => voices());
+    const kick = () => {
+      unlockSpeechNow();
+      for (const ev of ['pointerdown', 'touchend', 'keydown'] as const) window.removeEventListener(ev, kick, true);
+    };
+    for (const ev of ['pointerdown', 'touchend', 'keydown'] as const) window.addEventListener(ev, kick, { capture: true, passive: true });
+  }
   // Al irse a segundo plano se calla: al volver no seguiría donde iba.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') stopSpeaking();

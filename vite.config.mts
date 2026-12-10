@@ -39,19 +39,26 @@ function serviceWorkerPlugin(): Plugin {
       const list = ['/', ...[...files, ...publicFiles].map((f) => `/${f}`)];
       // La música no va en la lista (son megas): se guarda aparte cuando suena (ver lib/music).
       const music = existsSync('public/music') ? readdirSync('public/music').filter((f) => f.endsWith('.mp3')).map((f) => `/music/${f}`) : [];
-      const version = createHash('sha256').update([...list, ...music].join('|')).digest('hex').slice(0, 12);
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: swSource(version, list, music) });
+      // Las voces grabadas tampoco (un paquete por caso e idioma): se guardan al entrar en la sala (ver lib/voicePack).
+      const voice = existsSync('public/voice')
+        ? readdirSync('public/voice').flatMap((l) => (existsSync(`public/voice/${l}`) ? readdirSync(`public/voice/${l}`).map((f) => `/voice/${l}/${f}`) : []))
+        : [];
+      const version = createHash('sha256').update([...list, ...music, ...voice].join('|')).digest('hex').slice(0, 12);
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: swSource(version, list, music, voice) });
     },
   };
 }
 
-function swSource(version: string, list: string[], music: string[]) {
+function swSource(version: string, list: string[], music: string[], voice: string[]) {
   return `// Generado al compilar (vite.config.mts). Versión ${version}.
 const CACHE = 'mc-${version}';
 const PRECACHE = ${JSON.stringify(list)};
 // La música tiene su propio almacén, que sobrevive a las versiones de la app (los archivos llevan huella).
 const MUSIC = 'murdercase-music';
 const MUSIC_FILES = ${JSON.stringify(music)};
+// Las voces grabadas: los paquetes llevan huella (lo guardado primero); los índices, la red primero.
+const VOICE = 'murdercase-voice';
+const VOICE_FILES = ${JSON.stringify(voice)};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
@@ -62,6 +69,8 @@ self.addEventListener('activate', (e) => {
       // Fuera las piezas que ya no existen (una versión anterior de la banda sonora).
       .then(() => caches.open(MUSIC))
       .then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => !MUSIC_FILES.includes(new URL(r.url).pathname)).map((r) => c.delete(r)))))
+      .then(() => caches.open(VOICE))
+      .then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => !VOICE_FILES.includes(new URL(r.url).pathname)).map((r) => c.delete(r)))))
       .then(() => self.clients.claim()),
   );
 });
@@ -76,6 +85,36 @@ self.addEventListener('fetch', (e) => {
     if (req.headers.has('range')) return;
     e.respondWith(
       caches.open(MUSIC).then((c) =>
+        c.match(req, { ignoreVary: true }).then(
+          (hit) =>
+            hit ||
+            fetch(req).then((res) => {
+              if (res.status === 200) c.put(req, res.clone());
+              return res;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
+  if (url.pathname.startsWith('/voice/')) {
+    if (req.headers.has('range')) return;
+    if (url.pathname.endsWith('.json')) {
+      // Índice de un caso: la red primero (puede haber grabaciones nuevas); sin red, el guardado.
+      e.respondWith(
+        caches.open(VOICE).then((c) =>
+          fetch(req)
+            .then((res) => {
+              if (res.status === 200) c.put(req, res.clone());
+              return res;
+            })
+            .catch(() => c.match(req, { ignoreVary: true }).then((hit) => hit || Response.error())),
+        ),
+      );
+      return;
+    }
+    e.respondWith(
+      caches.open(VOICE).then((c) =>
         c.match(req, { ignoreVary: true }).then(
           (hit) =>
             hit ||
