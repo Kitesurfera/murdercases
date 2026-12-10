@@ -11,7 +11,7 @@ import { Mugshot, RoleIcon } from '../ui/Art';
 import { Corpse } from '../ui/Corpse';
 import { DocView } from '../ui/Doc';
 import { Fingerprint } from '../ui/Fingerprint';
-import { CctvFrame } from './Minigames';
+import { CctvFrame, RoomCam } from './Minigames';
 
 export function TvCast({ c, state, cast, voice }: { c: Case; state: RoomState; cast: Cast; voice: boolean }) {
   const { s, f } = useT();
@@ -259,7 +259,7 @@ function LiveInterview({ c, state, task, cast, voice }: { c: Case; state: RoomSt
   return (
     <div className="tv-iv" data-nerves={nerves}>
       <div className="tv-iv-suspect">
-        <Mugshot person={suspect} name={suspect.name} size={300} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} />
+        <RoomCam suspect={suspect} size={300} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} />
         <div className="tv-nerves">
           <div className="nerves-head">
             <span>{s.play.nerves}</span>

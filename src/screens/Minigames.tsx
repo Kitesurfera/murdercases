@@ -530,6 +530,26 @@ function CamClock() {
   );
 }
 
+/** El sospechoso visto por la cámara de la sala de interrogatorios (en el móvil y en la tele). */
+export function RoomCam({ suspect, size, mood }: { suspect: Person; size: number; mood: 'calm' | 'nervous' | 'angry' }) {
+  const { s } = useT();
+  return (
+    <div className="iv-cam-wrap">
+      <div className="iv-cam">
+        <Mugshot person={suspect} label={suspect.name} size={size} mood={mood} photo="photo" />
+        <span className="iv-cam-rec" aria-hidden>
+          <i className="rec-dot" /> REC
+        </span>
+        <span className="iv-cam-id" aria-hidden>
+          {s.play.camRoom}
+        </span>
+        <CamClock />
+      </div>
+      <div className="iv-cam-name">{suspect.name}</div>
+    </div>
+  );
+}
+
 export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; c: Case; solved: boolean; onSubmit: Submit<string[]> }) {
   const { s, f, lang } = useT();
   const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
@@ -589,19 +609,7 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
   return (
     <div className="interview-task">
       <div className="interview">
-        <div className="iv-cam-wrap">
-          <div className="iv-cam">
-            <Mugshot person={suspect} label={suspect.name} size={96} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} />
-            <span className="iv-cam-rec" aria-hidden>
-              <i className="rec-dot" /> REC
-            </span>
-            <span className="iv-cam-id" aria-hidden>
-              {s.play.camRoom}
-            </span>
-            <CamClock />
-          </div>
-          <div className="iv-cam-name">{suspect.name}</div>
-        </div>
+        <RoomCam suspect={suspect} size={96} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} />
         <div className="nerves">
           <div className="nerves-head">
             <span>{s.play.nerves}</span>

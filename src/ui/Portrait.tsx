@@ -414,6 +414,7 @@ export function Mugshot({
   mood,
   victim,
   booking,
+  photo,
 }: {
   person: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>;
   name?: string;
@@ -424,10 +425,12 @@ export function Mugshot({
   victim?: boolean;
   /** Reseña policial: solo para el culpable ya detenido (resultado y final en la tele). */
   booking?: boolean;
+  /** Fuerza el fondo: «photo» es una pared, para la cámara de la sala de interrogatorios. */
+  photo?: PhotoKind;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
   const f = faceOf(person);
-  const kind: PhotoKind = booking ? 'booking' : victim ? 'photo' : 'id';
+  const kind: PhotoKind = photo ?? (booking ? 'booking' : victim ? 'photo' : 'id');
   return (
     <div className={`mugshot ${marked ?? ''} ${victim ? 'victim' : ''}`} data-photo={kind} style={{ width: size }}>
       <svg viewBox="0 0 100 110" width={size} height={size * 1.1} {...(name || label ? { role: 'img', 'aria-label': name ?? label } : { 'aria-hidden': true })}>
