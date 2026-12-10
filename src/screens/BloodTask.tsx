@@ -858,7 +858,7 @@ function PlanView({
             <rect x={p.rect[0]} y={p.rect[2]} width={p.rect[1] - p.rect[0]} height={p.rect[3] - p.rect[2]} fill={`url(#${fid}-hatch)`} rx={0.04} />
           </g>
         ))}
-        {/* Silueta de tiza */}
+        {/* El cadáver en el croquis */}
         <g className="plan-body" transform={`translate(${head.x} ${head.z}) rotate(${(ang * 180) / Math.PI})`}>
           <circle cx={-0.02} cy={0} r={0.13} />
           <rect x={0.12} y={-0.2} width={len - 0.12} height={0.4} rx={0.18} />

@@ -1,5 +1,5 @@
 // Escena a tamaño real dentro de la lente RA (cámara + giroscopio).
-// Dibuja sobre el suelo de verdad, a su escala real, la silueta de tiza, la sangre, el cordón policial
+// Dibuja sobre el suelo de verdad, a su escala real, el cuerpo tapado con una sábana, la sangre, el cordón policial
 // y un cono numerado junto a cada prueba encontrada. Se supone el móvil a la altura de los ojos (EYE).
 // Marco terrestre como en orientation.ts: x = este, y = norte, z = arriba.
 import * as THREE from 'three';
@@ -26,43 +26,126 @@ function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => 
   return tex;
 }
 
-/** Silueta de tiza y charco de sangre (2,4 × 2,4 m; la cabeza hacia la izquierda de la textura). */
-function chalkTexture() {
+/**
+ * El cuerpo tapado con una sábana, visto desde arriba, con la sangre que asoma por debajo junto a la cabeza
+ * (2,4 × 2,4 m; la cabeza hacia la izquierda de la textura). Fase 36: sustituye a la silueta de tiza, que es cosa
+ * de películas; hasta que el juez ordena el levantamiento, el cadáver se queda en la escena, cubierto.
+ */
+function sheetTexture() {
   return canvasTex(1024, 1024, (g) => {
     g.translate(512, 512);
     g.scale(2.2, 2.2);
-    g.fillStyle = 'rgba(120,8,18,0.8)';
+    const blob = (x: number, y: number, rx: number, ry: number, rot: number) => {
+      g.beginPath();
+      g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      g.fill();
+    };
+    // Sangre que sale por debajo de la sábana, junto a la cabeza
+    g.fillStyle = 'rgba(70,4,10,0.9)';
+    blob(-152, 50, 44, 27, 0.5);
+    blob(-122, 78, 22, 12, -0.2);
+    blob(-180, 22, 17, 24, 0.2);
+    blob(-100, 92, 9, 6, 0.4);
+    // borde más claro, donde la sangre es más fina y empieza a secarse
+    g.strokeStyle = 'rgba(130,20,24,0.55)';
+    g.lineWidth = 2;
     g.beginPath();
-    g.ellipse(-92, 22, 46, 30, 0.4, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.ellipse(-60, 34, 18, 12, -0.3, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = 'rgba(250,250,245,0.95)';
-    g.lineWidth = 5;
-    g.lineJoin = 'round';
-    g.beginPath();
-    g.arc(-118, 0, 34, 0, Math.PI * 2);
-    g.moveTo(-84, -40);
-    g.lineTo(-20, -42);
-    g.lineTo(-60, -110);
-    g.lineTo(-44, -118);
-    g.lineTo(10, -46);
-    g.lineTo(40, -44);
-    g.lineTo(150, -70);
-    g.lineTo(160, -40);
-    g.lineTo(56, -14);
-    g.lineTo(56, 14);
-    g.lineTo(160, 40);
-    g.lineTo(150, 70);
-    g.lineTo(40, 44);
-    g.lineTo(10, 46);
-    g.lineTo(-30, 108);
-    g.lineTo(-46, 100);
-    g.lineTo(-20, 42);
-    g.lineTo(-84, 40);
-    g.closePath();
+    g.ellipse(-152, 50, 44, 27, 0.5, 0.6, 2.9);
     g.stroke();
+    // Asoma por debajo la suela de un zapato (los pies levantan la tela en el otro extremo)
+    g.fillStyle = '#1d1a18';
+    blob(204, -30, 10, 15, 0.15);
+    g.fillStyle = '#2b2724';
+    blob(201, -30, 7, 12, 0.15);
+    // Contorno de la sábana: estrecha sobre la cabeza, ancha en los hombros y levantada por los pies; cae hasta el suelo
+    const pts: [number, number][] = [
+      [-170, -2], [-164, -36], [-142, -56], [-104, -70], [-62, -92], [-8, -88], [48, -80], [104, -74], [150, -78],
+      [184, -66], [200, -38], [194, -6], [202, 30], [186, 70], [138, 76], [84, 80], [26, 90], [-34, 94], [-84, 86],
+      [-120, 70], [-150, 56], [-166, 30],
+    ];
+    const outline = () => {
+      g.beginPath();
+      const mid = (a: [number, number], b: [number, number]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const m0 = mid(pts[pts.length - 1], pts[0]);
+      g.moveTo(m0[0], m0[1]);
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const m = mid(p, pts[(i + 1) % pts.length]);
+        g.quadraticCurveTo(p[0], p[1], m[0], m[1]);
+      }
+      g.closePath();
+    };
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,0.5)';
+    g.shadowBlur = 18;
+    g.shadowOffsetY = 5;
+    g.fillStyle = '#cfccc3';
+    outline();
+    g.fill();
+    g.restore();
+    // Volumen: luz sobre la cabeza, el pecho, las piernas y los pies; el resto cae a la sombra
+    g.save();
+    outline();
+    g.clip();
+    const lump = (x: number, y: number, rx: number, ry: number, a = 0.95) => {
+      g.save();
+      g.translate(x, y);
+      g.scale(1, ry / rx);
+      const gr = g.createRadialGradient(-rx * 0.15, -rx * 0.2, 0, 0, 0, rx);
+      gr.addColorStop(0, `rgba(252,251,247,${a})`);
+      gr.addColorStop(1, 'rgba(252,251,247,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(0, 0, rx, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    };
+    lump(-124, 0, 34, 28);
+    lump(-60, -4, 46, 52, 0.9);
+    lump(-6, 2, 58, 40, 0.9);
+    lump(80, -20, 70, 17, 0.8);
+    lump(82, 24, 68, 17, 0.8);
+    lump(172, -30, 20, 16);
+    lump(170, 32, 18, 15);
+    g.filter = 'blur(5px)';
+    // Sombra junto al borde, donde la tela cae al suelo, y el surco entre las piernas
+    g.strokeStyle = 'rgba(0,0,0,0.13)';
+    g.lineWidth = 20;
+    outline();
+    g.stroke();
+    g.filter = 'blur(2px)';
+    g.strokeStyle = 'rgba(0,0,0,0.16)';
+    g.lineWidth = 6;
+    g.beginPath();
+    g.moveTo(36, 2);
+    g.bezierCurveTo(90, 6, 130, -2, 196, 4);
+    g.stroke();
+    // Pliegues que bajan de los hombros, las caderas y las rodillas hacia el suelo
+    g.filter = 'blur(1.5px)';
+    g.strokeStyle = 'rgba(60,58,54,0.14)';
+    g.lineWidth = 3;
+    for (const [x0, y0, cx, cy, x1, y1] of [
+      [-74, -40, -70, -66, -84, -88],
+      [-40, -46, -30, -70, -44, -90],
+      [-80, 44, -70, 66, -96, 84],
+      [-20, 40, -6, 66, -24, 92],
+      [40, -30, 52, -56, 36, -80],
+      [44, 36, 58, 60, 40, 86],
+      [120, -36, 128, -56, 116, -74],
+      [124, 40, 136, 58, 128, 76],
+      [-142, -22, -152, -38, -156, -50],
+    ])
+      g.beginPath(), g.moveTo(x0, y0), g.quadraticCurveTo(cx, cy, x1, y1), g.stroke();
+    g.filter = 'none';
+    // La sangre ha calado la tela junto a la cabeza
+    const soak = g.createRadialGradient(-134, 34, 2, -134, 34, 30);
+    soak.addColorStop(0, 'rgba(128,14,22,0.55)');
+    soak.addColorStop(1, 'rgba(128,14,22,0)');
+    g.fillStyle = soak;
+    g.beginPath();
+    g.arc(-134, 34, 30, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
   });
 }
 
@@ -141,14 +224,14 @@ export class LensScene {
     const r = rng(seed ^ 0x5ce4e);
 
     // El cuerpo, delante de ti al abrir la lente, a poco más de un metro.
-    const chalk = new THREE.Mesh(
+    const body = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 2.4),
-      new THREE.MeshBasicMaterial({ map: chalkTexture(), transparent: true, depthWrite: false, opacity: 0.92 }),
+      new THREE.MeshBasicMaterial({ map: sheetTexture(), transparent: true, depthWrite: false, opacity: 0.97 }),
     );
     const at = spotPos(r.range(-15, 15), 1.15, 0.003);
-    chalk.position.copy(at);
-    chalk.rotation.z = r.range(0, 359) * DEG;
-    this.world.add(chalk);
+    body.position.copy(at);
+    body.rotation.z = r.range(0, 359) * DEG;
+    this.world.add(body);
 
     // Cordón policial alrededor (postes cada 45°, a 2,8 m), con la cinta a 90 cm del suelo.
     const R = 2.8;

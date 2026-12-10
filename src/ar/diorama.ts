@@ -33,7 +33,7 @@ function box(w: number, h: number, d: number, m: THREE.Material, x: number, y: n
 }
 
 /**
- * Suelo con textura: baldosas o tarima, silueta de tiza y mancha de sangre.
+ * Suelo con textura: baldosas o tarima, mancha de sangre y el testigo métrico junto al cuerpo.
  * `size` es el lado del suelo en metros; `k` escala la silueta (1 = maqueta, en una textura de 1024 px).
  */
 function floorTexture(spec: DioramaSpec, body: { x: number; z: number; rot: number }, size = SIZE, k = 1, px = 1024) {
@@ -69,24 +69,20 @@ function floorTexture(spec: DioramaSpec, body: { x: number; z: number; rot: numb
     g.beginPath();
     g.ellipse(-92, 22, 46, 30, 0.4, 0, Math.PI * 2);
     g.fill();
-    // Silueta de tiza
-    g.strokeStyle = 'rgba(245,245,240,0.95)';
-    g.lineWidth = 7;
-    g.lineJoin = 'round';
-    g.beginPath();
-    g.arc(-118, 0, 34, 0, Math.PI * 2);
-    g.moveTo(-84, -40);
-    g.lineTo(40, -44);
-    g.lineTo(150, -70);
-    g.lineTo(160, -40);
-    g.lineTo(56, -14);
-    g.lineTo(56, 14);
-    g.lineTo(160, 40);
-    g.lineTo(150, 70);
-    g.lineTo(40, 44);
-    g.lineTo(-84, 40);
-    g.closePath();
-    g.stroke();
+    // Sin silueta de tiza (fase 36, realismo): la policía no la dibuja y el cuerpo sigue en la escena.
+    // Junto al cuerpo, el testigo métrico en L de las fotos de la científica (tramos de 5 cm, blanco y negro).
+    const arm = 54;
+    const seg = arm / 6;
+    g.translate(-20, 62);
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = i % 2 ? '#f4f1e8' : '#151515';
+      g.fillRect(i * seg, 0, seg, 7);
+      g.fillRect(0, -i * seg - seg, 7, seg);
+    }
+    g.strokeStyle = 'rgba(20,20,20,0.9)';
+    g.lineWidth = 1.2;
+    g.strokeRect(0, 0, arm, 7);
+    g.strokeRect(0, -arm, 7, arm);
     g.restore();
   });
 }
