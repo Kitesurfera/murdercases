@@ -336,6 +336,17 @@ Se usan las dos elegidas, porque se complementan:
 2. **Maqueta 3D del inspector.** El móvil genera una maqueta de la escena a escala de mesa (50 cm) con three.js. model-viewer la abre con **AR Quick Look** en iPhone (convierte el GLB a USDZ en el propio móvil), con WebXR en Android y, si no hay RA, como 3D que se gira con el dedo. El número del precinto que abre el maletín del criminalista está en la cinta policial pegada **detrás** de la pared del fondo, así que hay que rodear la maqueta. Hay un número señuelo dentro.
 3. **La escena a tamaño real** (fase 14). En la misma tarea, el botón **🚶 Tamaño real** cambia la maqueta por la habitación a escala 1:1 (`buildRoom` en `src/ar/diorama.ts`), para colocarla en el suelo y **entrar caminando**. Es la misma escena, con la misma semilla: el cuerpo, los muebles, los marcadores, el número señuelo y el precinto están en el mismo sitio, pero con medidas reales. La habitación mide 3,6 × 3,6 m con paredes de 2,5 m, y el ascensor 2,2 × 2,2 m. Los muebles van contra las paredes, el cuerpo mide 1,75 m y tiene al lado el testigo métrico en L de las fotos, y los conos de pruebas miden unos 15 cm. Se abre con `ar-scale="fixed"`, así que en la RA no se puede encoger: en el iPhone, AR Quick Look sigue tus pasos con ARKit; en Android, Scene Viewer o WebXR. Hay que agacharse junto al cuerpo y salir por detrás de la pared del fondo para leer el precinto. Hace falta un sitio despejado de unos 4 × 4 m (3 × 3 m para el ascensor), aunque las paredes virtuales también se pueden atravesar. Sin RA, la escena se ve en 3D desde fuera y se puede girar.
 
+**Una habitación de verdad** (fase 37A). La maqueta y la escena a tamaño real se construyen igual, pieza a pieza en código (`src/ar/furniture.ts`), con fotos de materiales CC0 de [Poly Haven](https://polyhaven.com/) (`src/ar/tex/`, unos 380 KB):
+
+- **Suelo y paredes.** Tarima, espiga, moqueta, baldosa o linóleo según el color del suelo del caso, y yeso, papel pintado o acero cepillado en las paredes. El suelo lleva sombras de contacto suaves bajo cada mueble y bajo el cuerpo, ya horneadas en la textura (AR Quick Look no proyecta sombras de muebles).
+- **Muebles con detalle.** Cama con cabecero, sábanas y almohada; mesa con patas torneadas, mantel o camino y sus sillas; escritorio con cajones, papeles, lámpara y máquina de escribir, monitor de tubo o pantalla plana; sofá (chéster con botones en 1929); estantería con lomos de libros y algún adorno; cajas de madera.
+- **Lo que tiene cualquier cuarto.** Puerta con marco, manilla e interruptor; ventana con vista nocturna de la ciudad, cortinas y radiador; rodapié, cuadro, alfombra, mesilla y lámpara de pie donde caben. Nada tapa el cristal con los orificios de bala ni la placa del número señuelo, que se aparta si coinciden.
+- **El ascensor** es de acero cepillado, con juntas, zócalo, espejo, pasamanos y la botonera con el piso en una pantalla roja.
+- **La época del caso** (`src/ar/era.ts`): caoba, papel pintado de damasco y latón en «Barcelona, 1929»; zigzag, linóleo y monitor beige en «VHS 1987»; nogal y zócalo de madera en las casas de aldea; roble claro y acero en el resto.
+- La maqueta va sobre una peana de madera con una placa de latón que solo dice la escala (`1:7`). En el iPhone, la escena a tamaño real pesa de 2,7 a 4 MB en USDZ.
+
+Las pistas no cambian: el cuerpo, los marcadores, el número señuelo y el precinto siguen en el mismo sitio, y las pruebas de `tests/realscale.test.ts` lo comprueban.
+
 **Requisitos en el iPhone:**
 - HTTPS. En Vercel ya lo hay; en local, `npm run dev:https` y aceptar el certificado de prueba.
 - Safari, con el permiso de movimiento y orientación, que se pide al tocar «Buscar con la cámara».
@@ -936,6 +947,9 @@ src/ar/orientation.ts    Matemática del giroscopio (W3C) y permisos de iOS
 src/ar/ArLens.tsx        Lente RA a pantalla completa
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/ar/DioramaView.tsx   model-viewer: AR Quick Look / WebXR / 3D
+src/ar/furniture.ts      Muebles y objetos de la habitación (cama, mesa, escritorio, sofá, estantería, puerta, ventana…)
+src/ar/textures.ts       Fotos de materiales CC0 (src/ar/tex/) con su tamaño real en metros
+src/ar/era.ts            Época de cada caso para la decoración (1929, años 80, rústico, actual)
 src/ar/CardScanner.tsx   Lector de tarjetas impresas (jsQR + homografía)
 src/ar/pose.ts           Pose 3D de la tarjeta a partir de su homografía
 src/ar/card3d.ts         Objeto 3D sobre la tarjeta (three.js)
@@ -1035,3 +1049,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 34 | Microscopio de comparación (criminalista: el ocular partido, rodar la bala hasta que las estrías casan; bala deformada en los difíciles) y marcas de herramienta (inspector: la pinza sobre el molde y marcas de prueba en plomo). Generador v11: el microscopio solo con disparo (el arma no aparece, queda el casquillo) y las marcas solo si se forzó algo | ✅ |
 | 35 | Campaña de Difuntos «La Santa Compaña» (24 de octubre a 2 de noviembre, cuatro capítulos en Ourense, seis idiomas): las técnicas de las fases 33 y 34 en los casos escritos, cardenales de dedos en el cuerpo y su tema musical | ✅ |
 | 36 | Realismo en todo lo anterior: papeles oficiales con membrete, sello y firma; foto de carné, de pared y reseña solo del detenido; cada pista del tablón en su papel; sábana y testigo métrico en vez de tiza; tarjetas como etiquetas de bolsa de pruebas; carné profesional del detective; interrogatorio grabado y transcrito. Solo presentación | ✅ |
+| 37A | Maqueta y escena a tamaño real como una habitación de verdad: texturas fotográficas CC0, muebles con detalle, puerta, ventana, rodapié, cuadro, alfombra y lámparas, ascensor de acero, sombras de contacto y decoración según la época del caso. Solo presentación | ✅ |

@@ -1,27 +1,23 @@
-// Maqueta 3D de la escena del crimen, generada en el móvil y exportada a GLB.
+// Escena del crimen en 3D, generada en el móvil y exportada a GLB.
 // model-viewer la abre en AR Quick Look (iPhone, convierte a USDZ al vuelo), WebXR (Android) o en 3D.
+// Hay una sola habitación, a tamaño real (fase 37A): suelo de tarima, baldosa o moqueta con fotos de verdad,
+// paredes de yeso o papel pintado, rodapié, puerta, ventana con cortinas, cuadro y muebles con detalle, todo
+// vestido según la época del caso. La maqueta de mesa es esa misma habitación a escala, sobre una peana.
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { rng } from '../game/rng';
-import type { BloodSpec, DioramaProp, DioramaSpec, TrajectorySpec } from '../game/types';
+import type { BloodSpec, DioramaSpec, TrajectorySpec } from '../game/types';
 import { bloodLayout, convergence } from '../game/blood';
 import { trajectoryLayout } from '../game/ballistics';
-import { BODY_K, REAL_SIZE, WALL_T, roomLayout } from '../game/roomLayout';
+import { BODY_K, REAL_SIZE, WALL_T, bodyPoint, roomLayout, type PlacedProp, type RoomLayout } from '../game/roomLayout';
+import type { Era } from './era';
+import { Kit, Parts, brushedSteel, bx, canvasTex, curtain, cyl, floorLamp, furniture, mix, nightTexture, nightstand, picture, rb, rug, softShadow, wallpaper, type Shadow } from './furniture';
+import { TEX_TILE, loadTextures, type TexImages, type TexKey } from './textures';
 
-const SIZE = 0.5; // metros: cabe en una mesa
-const WALL_H = 0.2;
-const T = 0.012;
+/** Lado de la maqueta de mesa, en metros. */
+const SIZE = 0.5;
 
-function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(c.getContext('2d')!);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
+const pngTex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) => canvasTex(w, h, draw, false);
 
 const mat = (color: string, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.05, ...extra });
@@ -32,63 +28,16 @@ function box(w: number, h: number, d: number, m: THREE.Material, x: number, y: n
   return mesh;
 }
 
-/**
- * Suelo con textura: baldosas o tarima, mancha de sangre y el testigo métrico junto al cuerpo.
- * `size` es el lado del suelo en metros; `k` escala la silueta (1 = maqueta, en una textura de 1024 px).
- */
-function floorTexture(spec: DioramaSpec, body: { x: number; z: number; rot: number }, size = SIZE, k = 1, px = 1024) {
-  return canvasTex(px, px, (g) => {
-    g.scale(px / 1024, px / 1024);
-    g.fillStyle = spec.palette[0];
-    g.fillRect(0, 0, 1024, 1024);
-    g.strokeStyle = 'rgba(0,0,0,0.18)';
-    g.lineWidth = 3;
-    if (spec.kind === 'elevator') {
-      for (let i = 0; i < 1024; i += 64) {
-        g.beginPath();
-        g.moveTo(i, 0);
-        g.lineTo(i, 1024);
-        g.stroke();
-      }
-    } else {
-      for (let i = 0; i < 1024; i += 96) {
-        g.beginPath();
-        g.moveTo(0, i);
-        g.lineTo(1024, i);
-        g.stroke();
-      }
-    }
-    const bx = ((body.x + size / 2) / size) * 1024;
-    const bz = ((body.z + size / 2) / size) * 1024;
-    g.save();
-    g.translate(bx, bz);
-    g.rotate(-body.rot);
-    g.scale(k, k);
-    // Charco de sangre
-    g.fillStyle = 'rgba(110,8,16,0.85)';
-    g.beginPath();
-    g.ellipse(-92, 22, 46, 30, 0.4, 0, Math.PI * 2);
-    g.fill();
-    // Sin silueta de tiza (fase 36, realismo): la policía no la dibuja y el cuerpo sigue en la escena.
-    // Junto al cuerpo, el testigo métrico en L de las fotos de la científica (tramos de 5 cm, blanco y negro).
-    const arm = 54;
-    const seg = arm / 6;
-    g.translate(-20, 62);
-    for (let i = 0; i < 6; i++) {
-      g.fillStyle = i % 2 ? '#f4f1e8' : '#151515';
-      g.fillRect(i * seg, 0, seg, 7);
-      g.fillRect(0, -i * seg - seg, 7, seg);
-    }
-    g.strokeStyle = 'rgba(20,20,20,0.9)';
-    g.lineWidth = 1.2;
-    g.strokeRect(0, 0, arm, 7);
-    g.strokeRect(0, -arm, 7, arm);
-    g.restore();
-  });
+export interface SceneOpts {
+  era?: Era;
+  /** Texturas fotográficas ya cargadas (sin ellas, colores lisos). */
+  tex?: TexImages;
+  /** Lado del lienzo del suelo: 2048 px a tamaño real, la mitad en la maqueta de mesa (pesa 4 veces menos). */
+  floorPx?: number;
 }
 
 function tentTexture(n: number) {
-  return canvasTex(128, 128, (g) => {
+  return pngTex(128, 128, (g) => {
     g.fillStyle = '#f2c230';
     g.fillRect(0, 0, 128, 128);
     g.fillStyle = '#111';
@@ -101,7 +50,7 @@ function tentTexture(n: number) {
 
 /** Cinta policial con el número del precinto (va por fuera de la pared del fondo). */
 function sealTexture(seal: string) {
-  return canvasTex(1024, 128, (g) => {
+  return pngTex(1024, 128, (g) => {
     for (let x = -128; x < 1024; x += 64) {
       g.fillStyle = (x / 64) % 2 === 0 ? '#f2c230' : '#111';
       g.beginPath();
@@ -130,60 +79,40 @@ function sealTexture(seal: string) {
   });
 }
 
-function plateTexture(text: string) {
-  return canvasTex(256, 128, (g) => {
-    g.fillStyle = '#d8c28a';
-    g.fillRect(0, 0, 256, 128);
-    g.strokeStyle = '#6b5a2f';
-    g.lineWidth = 10;
-    g.strokeRect(5, 5, 246, 118);
-    g.fillStyle = '#2b2410';
-    g.font = 'bold 78px serif';
+function plateTexture(text: string, lit = false) {
+  return pngTex(256, 128, (g) => {
+    if (lit) {
+      // Display de la botonera del ascensor: dígitos rojos sobre negro
+      g.fillStyle = '#0b0b0c';
+      g.fillRect(0, 0, 256, 128);
+      g.fillStyle = '#ff3b2f';
+      g.shadowColor = '#ff2a1a';
+      g.shadowBlur = 12;
+      g.font = 'bold 86px monospace';
+    } else {
+      // Placa de latón grabada
+      const grad = g.createLinearGradient(0, 0, 256, 128);
+      grad.addColorStop(0, '#e2cc8e');
+      grad.addColorStop(0.5, '#c9ad66');
+      grad.addColorStop(1, '#b0914c');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 128);
+      g.strokeStyle = '#6b5a2f';
+      g.lineWidth = 8;
+      g.strokeRect(6, 6, 244, 116);
+      for (const [x, y] of [[18, 18], [238, 18], [18, 110], [238, 110]]) {
+        g.fillStyle = '#7a6532';
+        g.beginPath();
+        g.arc(x, y, 5, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = '#2b2410';
+      g.font = 'bold 78px serif';
+    }
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText(text, 128, 68);
   });
-}
-
-function addProp(group: THREE.Group, p: DioramaProp, x: number, z: number, accent: string) {
-  const wood = mat('#6b4a2e');
-  const cloth = mat(accent);
-  const g = new THREE.Group();
-  switch (p) {
-    case 'bed':
-      g.add(box(0.2, 0.04, 0.13, wood, 0, 0.02, 0));
-      g.add(box(0.19, 0.022, 0.12, mat('#e9e4d8'), 0, 0.05, 0));
-      g.add(box(0.01, 0.08, 0.13, wood, -0.1, 0.04, 0));
-      g.add(box(0.05, 0.015, 0.08, mat('#ffffff'), -0.07, 0.068, 0));
-      break;
-    case 'table':
-      g.add(box(0.12, 0.008, 0.08, wood, 0, 0.065, 0));
-      for (const [lx, lz] of [[-0.055, -0.035], [0.055, -0.035], [-0.055, 0.035], [0.055, 0.035]]) g.add(box(0.008, 0.065, 0.008, wood, lx, 0.032, lz));
-      break;
-    case 'desk':
-      g.add(box(0.14, 0.008, 0.07, wood, 0, 0.07, 0));
-      g.add(box(0.05, 0.07, 0.07, wood, 0.045, 0.035, 0));
-      g.add(box(0.008, 0.07, 0.07, wood, -0.066, 0.035, 0));
-      g.add(box(0.03, 0.02, 0.02, mat('#222'), -0.02, 0.085, 0));
-      break;
-    case 'sofa':
-      g.add(box(0.16, 0.035, 0.07, cloth, 0, 0.018, 0));
-      g.add(box(0.16, 0.06, 0.018, cloth, 0, 0.04, -0.035));
-      g.add(box(0.018, 0.05, 0.07, cloth, -0.08, 0.03, 0));
-      g.add(box(0.018, 0.05, 0.07, cloth, 0.08, 0.03, 0));
-      break;
-    case 'shelf':
-      g.add(box(0.1, 0.16, 0.035, wood, 0, 0.08, 0));
-      for (const y of [0.04, 0.08, 0.12]) g.add(box(0.09, 0.005, 0.03, mat('#3d2a18'), 0, y, 0.004));
-      g.add(box(0.02, 0.03, 0.02, mat(accent), -0.025, 0.098, 0.006));
-      break;
-    case 'crate':
-      g.add(box(0.06, 0.05, 0.06, mat('#8a6a3a'), 0, 0.025, 0));
-      g.add(box(0.045, 0.035, 0.045, mat('#9a7a48'), 0.02, 0.068, -0.005));
-      break;
-  }
-  g.position.set(x, 0, z);
-  group.add(g);
 }
 
 function addBody(group: THREE.Group, x: number, z: number, rot: number) {
@@ -229,198 +158,431 @@ function addTent(group: THREE.Group, n: number, x: number, z: number, rot: numbe
   group.add(t);
 }
 
-/** Construye la escena (en metros; el origen es el centro de la base). */
-export function buildDiorama(spec: DioramaSpec): THREE.Group {
-  const r = rng(spec.seed);
-  const root = new THREE.Group();
-  root.name = 'diorama';
-  const [floorC, wallC, accent] = spec.palette;
-  const half = SIZE / 2;
+// ——— Suelo ———
 
-  // Base de madera
-  root.add(box(SIZE + 0.03, 0.02, SIZE + 0.03, mat('#2e2219'), 0, -0.011, 0));
+/** Qué suelo pide el color del caso: madera si es cálido, baldosa si es claro, moqueta si es oscuro y frío. */
+function floorKind(spec: DioramaSpec, era: Era): TexKey {
+  if (spec.kind === 'elevator') return 'tiles';
+  const hsl = { h: 0, s: 0, l: 0 };
+  new THREE.Color(spec.palette[0]).getHSL(hsl, THREE.SRGBColorSpace);
+  if (hsl.l > 0.68) return 'tiles';
+  if (hsl.h > 0.02 && hsl.h < 0.14 && hsl.s > 0.12) return era === 'old' ? 'parquet' : 'woodFloor';
+  if (hsl.l > 0.45) return 'tiles';
+  return era === '80s' ? 'linoleum' : 'carpet';
+}
 
-  const body = { x: r.range(-60, 40) / 1000, z: r.range(-20, 90) / 1000, rot: (r.range(0, 360) * Math.PI) / 180 };
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(SIZE, 0.002, SIZE), [
-    mat(floorC),
-    mat(floorC),
-    new THREE.MeshStandardMaterial({ map: floorTexture(spec, body), roughness: 0.9 }),
-    mat(floorC),
-    mat(floorC),
-    mat(floorC),
-  ]);
-  floor.position.y = 0.001;
-  root.add(floor);
+/** Aclara un color para teñir una textura en gris (su media es ~0,82): el resultado queda en el tono del caso. */
+function tint(c: string, k = 1 / 0.82) {
+  const col = new THREE.Color(c);
+  col.r = Math.min(1, col.r * k);
+  col.g = Math.min(1, col.g * k);
+  col.b = Math.min(1, col.b * k);
+  return '#' + col.getHexString();
+}
 
-  // Paredes (corte de maqueta: fondo e izquierda; el ascensor también tiene la derecha)
-  const wallM = mat(wallC, spec.kind === 'elevator' ? { metalness: 0.6, roughness: 0.35 } : {});
-  root.add(box(SIZE, WALL_H, T, wallM, 0, WALL_H / 2, -half + T / 2));
-  root.add(box(T, WALL_H, SIZE, wallM, -half + T / 2, WALL_H / 2, 0));
-  if (spec.kind === 'elevator') {
-    root.add(box(T, WALL_H, SIZE, wallM, half - T / 2, WALL_H / 2, 0));
-    // Botonera con la planta iluminada
-    const panel = new THREE.Mesh(
-      new THREE.BoxGeometry(0.004, 0.06, 0.04),
-      [mat('#1b1f24'), new THREE.MeshStandardMaterial({ map: plateTexture(spec.plate), emissive: '#332200', roughness: 0.4 }), mat('#1b1f24'), mat('#1b1f24'), mat('#1b1f24'), mat('#1b1f24')],
+/** Sombra de contacto ya colocada en la habitación (centro, giro y huella). */
+interface FloorShadow extends Shadow {
+  rot: number;
+}
+
+/**
+ * Suelo pintado en un lienzo: la foto del suelo repetida a su tamaño real y teñida con el color del caso;
+ * encima, la penumbra junto a las paredes, las sombras de contacto de cada mueble y del cuerpo (horneadas,
+ * para que se vean también en AR Quick Look), el charco de sangre y el testigo métrico de la científica.
+ */
+function floorTexture(spec: DioramaSpec, L: RoomLayout, kit: Kit, key: TexKey, shadows: FloorShadow[], px: number) {
+  const { size, half, body } = L;
+  const s = px / size;
+  const P = (m: number) => (m + half) * s;
+  return canvasTex(px, px, (g) => {
+    const img = kit.tex[key];
+    g.fillStyle = tint(spec.palette[0], img ? 1 / 0.82 : 1);
+    g.fillRect(0, 0, px, px);
+    if (img) {
+      g.globalCompositeOperation = 'multiply';
+      const t = TEX_TILE[key] * s;
+      for (let y = 0; y < px; y += t) for (let x = 0; x < px; x += t) g.drawImage(img, x, y, t + 0.5, t + 0.5);
+      g.globalCompositeOperation = 'source-over';
+    } else {
+      g.strokeStyle = 'rgba(0,0,0,0.18)';
+      g.lineWidth = 3;
+      const step = spec.kind === 'elevator' ? 0.3 : 0.15;
+      for (let i = 0; i < size; i += step) {
+        g.beginPath();
+        g.moveTo(0, i * s);
+        g.lineTo(px, i * s);
+        g.stroke();
+      }
+    }
+    // Penumbra junto a las paredes (fondo e izquierda; el ascensor también la derecha)
+    const edge = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => {
+      const grad = g.createLinearGradient(x0, y0, x1, y1);
+      grad.addColorStop(0, 'rgba(10,8,6,0.42)');
+      grad.addColorStop(1, 'rgba(10,8,6,0)');
+      g.fillStyle = grad;
+      g.fillRect(rx, ry, rw, rh);
+    };
+    const w0 = P(-half + WALL_T);
+    const fade = 0.22 * s;
+    edge(0, w0, 0, w0 + fade, 0, 0, px, w0 + fade);
+    edge(w0, 0, w0 + fade, 0, 0, 0, w0 + fade, px);
+    if (spec.kind === 'elevator') edge(P(half - WALL_T), 0, P(half - WALL_T) - fade, 0, P(half - WALL_T) - fade, 0, px, px);
+    // Sombras de contacto de los muebles
+    for (const sh of shadows) {
+      softShadow(
+        g,
+        sh.blur * s,
+        sh.a,
+        () => {
+          g.translate(P(sh.x), P(sh.z));
+          g.rotate(-sh.rot);
+        },
+        () => (sh.round ? g.ellipse(0, 0, (sh.w / 2) * s, (sh.d / 2) * s, 0, 0, Math.PI * 2) : g.rect((-sh.w / 2) * s, (-sh.d / 2) * s, sh.w * s, sh.d * s)),
+      );
+    }
+    // Sombra del cuerpo, pegado al suelo
+    const head = bodyPoint(body, -0.05 * BODY_K);
+    const feet = bodyPoint(body, 0.1 * BODY_K);
+    softShadow(
+      g,
+      0.06 * s,
+      0.55,
+      () => {},
+      () => {
+        const ang = Math.atan2(feet.z - head.z, feet.x - head.x);
+        const len = Math.hypot(feet.x - head.x, feet.z - head.z);
+        g.translate(P(head.x), P(head.z));
+        g.rotate(ang);
+        g.ellipse(len / 2 * s, 0, (len / 2 + 0.1) * s, 0.2 * s, 0, 0, Math.PI * 2);
+      },
     );
-    panel.position.set(half - T - 0.002, 0.12, 0.05);
-    root.add(panel);
-  } else {
-    // Placa con un número señuelo en la pared del fondo (por dentro)
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.03), new THREE.MeshStandardMaterial({ map: plateTexture(spec.plate), roughness: 0.5 }));
-    plate.position.set(r.range(-120, 120) / 1000, 0.15, -half + T + 0.001);
-    root.add(plate);
-    // Zócalo de color
-    root.add(box(SIZE, 0.012, 0.004, mat(accent), 0, 0.006, -half + T + 0.002));
-  }
-
-  // Precinto: cinta policial por fuera de la pared del fondo (hay que rodear la maqueta).
-  const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.04), new THREE.MeshStandardMaterial({ map: sealTexture(spec.seal), roughness: 0.5, side: THREE.FrontSide }));
-  tape.position.set(0, 0.11, -half - 0.001);
-  tape.rotation.y = Math.PI;
-  root.add(tape);
-
-  // Muebles
-  const spots = r.shuffle([
-    [0.13, -0.15],
-    [-0.14, -0.16],
-    [0.16, 0.13],
-    [-0.16, 0.14],
-  ]);
-  spec.props.forEach((p, i) => addProp(root, p, spots[i % spots.length][0], spots[i % spots.length][1], accent));
-
-  addBody(root, body.x, body.z, body.rot);
-
-  // Marcadores de pruebas alrededor del cuerpo
-  for (let i = 0; i < spec.tents; i++) {
-    const a = (i / spec.tents) * Math.PI * 2 + r.next();
-    const d = 0.09 + r.next() * 0.05;
-    addTent(root, i + 1, Math.max(-0.21, Math.min(0.21, body.x + Math.cos(a) * d)), Math.max(-0.2, Math.min(0.21, body.z + Math.sin(a) * d)), r.next() * 6);
-  }
-  return root;
+    // Charco y testigo métrico, en las coordenadas del muñeco (como en la maqueta de siempre).
+    const k = (BODY_K * SIZE) / size;
+    g.save();
+    g.setTransform(px / 1024, 0, 0, px / 1024, 0, 0);
+    g.translate(((body.x + half) / size) * 1024, ((body.z + half) / size) * 1024);
+    g.rotate(-body.rot);
+    g.scale(k, k);
+    g.fillStyle = 'rgba(96,6,14,0.9)';
+    g.beginPath();
+    g.ellipse(-92, 22, 46, 30, 0.4, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(60,2,8,0.5)';
+    g.beginPath();
+    g.ellipse(-96, 24, 30, 18, 0.4, 0, Math.PI * 2);
+    g.fill();
+    // Sin silueta de tiza (fase 36, realismo): la policía no la dibuja y el cuerpo sigue en la escena.
+    // Junto al cuerpo, el testigo métrico en L de las fotos de la científica (tramos de 5 cm, blanco y negro).
+    const arm = 54;
+    const seg = arm / 6;
+    g.translate(-20, 62);
+    for (let i = 0; i < 6; i++) {
+      g.fillStyle = i % 2 ? '#f4f1e8' : '#151515';
+      g.fillRect(i * seg, 0, seg, 7);
+      g.fillRect(0, -i * seg - seg, 7, seg);
+    }
+    g.strokeStyle = 'rgba(20,20,20,0.9)';
+    g.lineWidth = 1.2;
+    g.strokeRect(0, 0, arm, 7);
+    g.strokeRect(0, -arm, 7, arm);
+    g.restore();
+  });
 }
 
-// ——— Escena a tamaño real ———
-// La misma habitación que la maqueta (misma semilla, misma disposición), pero a escala 1:1 y con muebles
-// de medidas reales, para colocarla en el suelo y entrar caminando (AR Quick Look, Scene Viewer o WebXR).
+// ——— Huecos libres en paredes y suelo ———
 
-/** Lado de la habitación a tamaño real, en metros (el ascensor es más pequeño). */
-export { REAL_SIZE };
+type Rect = [number, number, number, number];
+type Iv = [number, number];
 
-/** Mueble de medidas reales; `w` va a lo largo de la pared, `d` hacia dentro. Devuelve el grupo y su huella. */
-function realProp(p: DioramaProp, accent: string): { g: THREE.Group; w: number; d: number } {
-  const wood = mat('#6b4a2e');
-  const dark = mat('#3d2a18');
-  const cloth = mat(accent);
-  const g = new THREE.Group();
-  let w = 1;
-  let d = 1;
-  switch (p) {
-    case 'bed':
-      [w, d] = [1.95, 1.0];
-      g.add(box(w, 0.3, d, wood, 0, 0.15, 0));
-      g.add(box(w - 0.06, 0.2, d - 0.06, mat('#e9e4d8'), 0, 0.4, 0));
-      g.add(box(0.08, 0.95, d, wood, -w / 2 + 0.04, 0.475, 0));
-      g.add(box(0.5, 0.12, 0.7, mat('#ffffff'), -w / 2 + 0.38, 0.56, 0));
-      g.add(box(1.1, 0.06, d - 0.02, cloth, 0.38, 0.53, 0));
-      break;
-    case 'table':
-      [w, d] = [1.3, 0.85];
-      g.add(box(w, 0.05, d, wood, 0, 0.73, 0));
-      for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.add(box(0.06, 0.71, 0.06, wood, lx * (w / 2 - 0.08), 0.355, lz * (d / 2 - 0.08)));
-      // Dos sillas
-      for (const side of [-1, 1]) {
-        const ch = new THREE.Group();
-        ch.add(box(0.44, 0.04, 0.44, dark, 0, 0.46, 0));
-        ch.add(box(0.44, 0.5, 0.04, dark, 0, 0.71, 0.2));
-        for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) ch.add(box(0.035, 0.46, 0.035, dark, lx * 0.19, 0.23, lz * 0.19));
-        ch.position.set(side * 0.35, 0, d / 2 + 0.22);
-        g.add(ch);
-      }
-      g.add(box(0.3, 0.02, 0.22, mat('#f3efe6'), 0.2, 0.765, -0.05));
-      break;
-    case 'desk':
-      [w, d] = [1.4, 0.7];
-      g.add(box(w, 0.04, d, wood, 0, 0.74, 0));
-      g.add(box(0.45, 0.72, d, wood, w / 2 - 0.225, 0.36, 0));
-      g.add(box(0.04, 0.72, d, wood, -w / 2 + 0.02, 0.36, 0));
-      for (const y of [0.18, 0.42, 0.62]) g.add(box(0.12, 0.025, 0.02, mat('#c9a95a', { metalness: 0.6, roughness: 0.4 }), w / 2 - 0.225, y, d / 2 + 0.01));
-      g.add(box(0.5, 0.32, 0.03, mat('#1d2127'), -0.15, 0.95, -d / 2 + 0.18));
-      g.add(box(0.06, 0.18, 0.06, mat('#1d2127'), -0.15, 0.8, -d / 2 + 0.18));
-      g.add(box(0.42, 0.02, 0.14, mat('#2a2e35'), -0.15, 0.77, 0.08));
-      break;
-    case 'sofa':
-      [w, d] = [2.0, 0.9];
-      g.add(box(w, 0.42, d, cloth, 0, 0.21, 0));
-      g.add(box(w, 0.45, 0.2, cloth, 0, 0.62, -d / 2 + 0.1));
-      g.add(box(0.2, 0.25, d, cloth, -w / 2 + 0.1, 0.545, 0));
-      g.add(box(0.2, 0.25, d, cloth, w / 2 - 0.1, 0.545, 0));
-      for (const x of [-0.45, 0.45]) g.add(box(0.78, 0.12, d - 0.25, mat(accent, { roughness: 0.95 }), x, 0.48, 0.08));
-      break;
-    case 'shelf':
-      [w, d] = [1.0, 0.36];
-      g.add(box(0.03, 1.95, d, wood, -w / 2 + 0.015, 0.975, 0));
-      g.add(box(0.03, 1.95, d, wood, w / 2 - 0.015, 0.975, 0));
-      g.add(box(w, 1.95, 0.02, dark, 0, 0.975, -d / 2 + 0.01));
-      for (const y of [0.02, 0.45, 0.9, 1.35, 1.93]) g.add(box(w, 0.03, d, wood, 0, y, 0));
-      // Libros
-      for (let i = 0; i < 9; i++) {
-        const h = 0.22 + ((i * 37) % 9) / 60;
-        g.add(box(0.05, h, 0.24, mat(i % 3 === 0 ? accent : i % 3 === 1 ? '#5a2a24' : '#2b3b4a'), -0.42 + i * 0.065, 0.465 + h / 2, 0.02));
-      }
-      g.add(box(0.18, 0.25, 0.18, mat(accent), 0.25, 1.05, 0));
-      break;
-    case 'crate':
-      [w, d] = [0.7, 0.7];
-      g.add(box(0.6, 0.5, 0.6, mat('#8a6a3a'), -0.03, 0.25, 0));
-      g.add(box(0.45, 0.36, 0.45, mat('#9a7a48'), 0.05, 0.68, -0.03));
-      break;
-  }
-  return { g, w, d };
+/** Rectángulo local de un mueble (lx, lz = centro; w, d) llevado a la habitación. */
+function worldRect(pl: { x: number; z: number; rot: number }, lx: number, lz: number, w: number, d: number): Rect {
+  const cs = [
+    [lx - w / 2, lz - d / 2],
+    [lx + w / 2, lz - d / 2],
+    [lx - w / 2, lz + d / 2],
+    [lx + w / 2, lz + d / 2],
+  ].map(([a, b]) => bodyPoint(pl, a, b));
+  const xs = cs.map((c) => c.x);
+  const zs = cs.map((c) => c.z);
+  return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
 }
 
-/** Construye la escena a tamaño real (en metros; el origen es el centro del suelo). */
-export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: TrajectorySpec): THREE.Group {
-  // Misma distribución que la maqueta (game/roomLayout.ts): el cuerpo, los muebles y los marcadores caen en el mismo sitio.
+const overlap = (a: Rect, b: Rect, m = 0) => a[0] < b[1] + m && a[1] > b[0] - m && a[2] < b[3] + m && a[3] > b[2] - m;
+const rectDist = (r: Rect, x: number, z: number) => Math.hypot(Math.max(r[0] - x, 0, x - r[1]), Math.max(r[2] - z, 0, z - r[3]));
+
+/** Lo que ocupa el suelo: muebles, cuerpo, marcadores y, si los hay, manchas y tirador. */
+class Floor {
+  rects: Rect[] = [];
+  pts: { x: number; z: number; r: number }[] = [];
+  constructor(private L: RoomLayout) {
+    this.rects = L.props.map((p) => p.rect);
+    // El cuerpo (de la cabeza a los pies, con el charco y el testigo al lado)
+    for (let t = 0; t <= 1.0001; t += 0.1) this.pts.push({ x: L.head.x + (L.feet.x - L.head.x) * t, z: L.head.z + (L.feet.z - L.head.z) * t, r: 0.5 });
+    for (const tp of L.tents) this.pts.push({ ...tp, r: 0.25 });
+  }
+  free(r: Rect, ignore?: Rect) {
+    const lo = -this.L.half + WALL_T + 0.01;
+    const hi = this.L.half - 0.03;
+    if (r[0] < lo || r[2] < lo || r[1] > hi || r[3] > hi) return false;
+    if (this.rects.some((o) => o !== ignore && overlap(r, o, 0.02))) return false;
+    return this.pts.every((p) => rectDist(r, p.x, p.z) >= p.r);
+  }
+}
+
+/** Ocupación de una pared a lo largo (m): qué tramos no admiten puerta, ventana o cuadro. */
+interface WallUse {
+  all: Iv[]; // nada encima (placa, orificios, rastros, otra puerta…)
+  floor: Iv[]; // muebles delante (impiden puerta)
+  tall: Iv[]; // muebles altos (impiden ventana y cuadro)
+}
+
+function freeSpot(busy: Iv[], lo: number, hi: number, w: number, prefer: number): number | null {
+  let best: number | null = null;
+  for (let c = lo + w / 2; c <= hi - w / 2 + 1e-6; c += 0.05) {
+    if (busy.some(([a, b]) => c - w / 2 < b && c + w / 2 > a)) continue;
+    if (best === null || Math.abs(c - prefer) < Math.abs(best - prefer)) best = c;
+  }
+  return best;
+}
+
+// ——— Construcción ———
+
+/**
+ * Construye la escena a tamaño real (en metros; el origen es el centro del suelo).
+ * La distribución sale de game/roomLayout.ts: el cuerpo, los muebles y los marcadores caen siempre en el mismo sitio.
+ */
+export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: TrajectorySpec, opts: SceneOpts = {}): THREE.Group {
   const L = roomLayout(spec);
+  const era = opts.era ?? 'modern';
+  // La decoración tiene su propio azar: no toca la secuencia de la distribución.
+  const deco = rng((spec.seed * 2654435761) ^ 0x37a);
+  const [, wallC, accent] = spec.palette;
+  const kit = new Kit(era, accent, opts.tex ?? {}, deco.next);
   const root = new THREE.Group();
   root.name = 'escena';
-  const [floorC, wallC, accent] = spec.palette;
   const { size, half, wallH, body } = L;
   const t = WALL_T;
+  const inner = half - t;
+  const elevator = spec.kind === 'elevator';
+  const shadows: FloorShadow[] = [];
+  const floor = new Floor(L);
+  const shell = new Parts();
 
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(size, 0.01, size), [
-    mat(floorC),
-    mat(floorC),
-    new THREE.MeshStandardMaterial({ map: floorTexture(spec, body, size, (BODY_K * SIZE) / size, 2048), roughness: 0.9 }),
-    mat(floorC),
-    mat(floorC),
-    mat(floorC),
-  ]);
-  floor.name = 'suelo';
-  floor.position.y = 0.005;
-  root.add(floor);
-
-  const wallM = mat(wallC, spec.kind === 'elevator' ? { metalness: 0.6, roughness: 0.35 } : {});
-  root.add(box(size, wallH, t, wallM, 0, wallH / 2, -half + t / 2));
-  root.add(box(t, wallH, size, wallM, -half + t / 2, wallH / 2, 0));
-  if (spec.kind === 'elevator') {
-    root.add(box(t, wallH, size, wallM, half - t / 2, wallH / 2, 0));
-    // Pasamanos y botonera con la planta iluminada
-    root.add(box(0.04, 0.04, size - 0.4, mat('#c8ccd2', { metalness: 0.9, roughness: 0.25 }), -half + t + 0.06, 0.9, 0));
-    const panel = new THREE.Mesh(
-      new THREE.BoxGeometry(0.03, 0.42, 0.28),
-      [mat('#1b1f24'), new THREE.MeshStandardMaterial({ map: plateTexture(spec.plate), emissive: '#332200', roughness: 0.4 }), mat('#1b1f24'), mat('#1b1f24'), mat('#1b1f24'), mat('#1b1f24')],
-    );
-    panel.position.set(half - t - 0.015, 1.25, 0.45);
-    root.add(panel);
-  } else {
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), new THREE.MeshStandardMaterial({ map: plateTexture(spec.plate), roughness: 0.5 }));
-    plate.position.set(L.plateX ?? 0, 1.65, -half + t + 0.005);
-    root.add(plate);
-    root.add(box(size, 0.1, 0.02, mat(accent), 0, 0.05, -half + t + 0.01));
-    root.add(box(0.02, 0.1, size, mat(accent), -half + t + 0.01, 0.05, 0));
+  // Lo que ya está en las paredes por la sangre o los disparos (para no taparlo con una puerta o un cuadro).
+  const use: Record<'back' | 'left', WallUse> = { back: { all: [], floor: [], tall: [] }, left: { all: [], floor: [], tall: [] } };
+  const blay = blood ? bloodLayout(spec, blood) : null;
+  const glay = gun ? trajectoryLayout(spec, gun) : null;
+  if (blay) {
+    const pts = [...blay.stains, ...blay.spatter];
+    if (pts.length) floor.rects.push([Math.min(...pts.map((p) => p.x)) - 0.1, Math.max(...pts.map((p) => p.x)) + 0.1, Math.min(...pts.map((p) => p.z)) - 0.1, Math.max(...pts.map((p) => p.z)) + 0.1]);
+    const c = convergence(blay.stains);
+    floor.pts.push({ x: c.x, z: c.z, r: 0.3 });
+    const us = blay.castoff.trails.flat().map((d) => d.u);
+    if (us.length) {
+      const [u0, u1] = [Math.min(...us) - 0.15, Math.max(...us) + 0.15];
+      if (blay.castoff.wall === 'back') use.back.all.push([u0, u1]);
+      if (blay.castoff.wall === 'left') use.left.all.push([-u1, -u0]);
+    }
   }
+  if (glay) {
+    floor.pts.push({ x: glay.shooter.x, z: glay.shooter.z, r: 0.35 });
+    for (const h of glay.holes) {
+      if (h.wall === 'back') use.back.all.push([h.x - 0.3, h.x + 0.3]);
+      else use.left.all.push([h.z - 0.3, h.z + 0.3]);
+    }
+    if (glay.glass) use.back.all.push([glay.glass.u - glay.glass.w / 2 - 0.2, glay.glass.u + glay.glass.w / 2 + 0.2]);
+  }
+  // La placa del número va donde dice la distribución, salvo que caiga encima de la ventana rota de la balística.
+  let plateX = L.plateX ?? 0;
+  if (glay?.glass && Math.abs(plateX - glay.glass.u) < glay.glass.w / 2 + 0.3) {
+    const g = glay.glass;
+    const busy: Iv[] = [[g.u - g.w / 2 - 0.12, g.u + g.w / 2 + 0.12], ...glay.holes.filter((h) => h.wall === 'back' && Math.abs(h.y - 1.65) < 0.3).map((h) => [h.x - 0.3, h.x + 0.3] as Iv)];
+    plateX = freeSpot(busy, -inner + 0.1, inner - 0.1, 0.5, plateX) ?? plateX;
+  }
+  if (L.plateX !== undefined) use.back.all.push([plateX - 0.35, plateX + 0.35]);
+  const TALL: Record<string, boolean> = { shelf: true };
+  for (const p of L.props) {
+    const [x0, x1, z0, z1] = p.rect;
+    if (z0 < -inner + 0.2) {
+      use.back.floor.push([x0 - 0.05, x1 + 0.05]);
+      if (TALL[p.p]) use.back.tall.push([x0 - 0.05, x1 + 0.05]);
+    }
+    if (x0 < -inner + 0.2) {
+      use.left.floor.push([z0 - 0.05, z1 + 0.05]);
+      if (TALL[p.p]) use.left.tall.push([z0 - 0.05, z1 + 0.05]);
+    }
+  }
+
+  // Suelo
+  const fkey = floorKind(spec, era);
+
+  // Paredes
+  let wallM: THREE.MeshStandardMaterial;
+  if (elevator) {
+    const steel = brushedSteel(kit);
+    steel.wrapS = steel.wrapT = THREE.RepeatWrapping;
+    wallM = kit.mat('wall:steel', () => {
+      const m = new THREE.MeshStandardMaterial({ map: steel, color: tint(wallC, 1.15), metalness: 0.7, roughness: 0.38 });
+      m.userData.tile = 1.0;
+      return m;
+    });
+  } else if (era === 'old' || era === '80s') {
+    const paper = wallpaper(kit);
+    paper.wrapS = paper.wrapT = THREE.RepeatWrapping;
+    wallM = kit.mat('wall:paper', () => {
+      const m = new THREE.MeshStandardMaterial({ map: paper, color: tint(wallC, 1.25), roughness: 0.9 });
+      m.userData.tile = 0.53;
+      return m;
+    });
+  } else wallM = kit.textured('wall:plaster', 'plaster', tint(wallC, era === 'rustic' ? 1.1 : 1.22), { roughness: 0.92, color: wallC });
+  shell.add(bx(size, wallH, t), wallM, 0, wallH / 2, -half + t / 2);
+  shell.add(bx(t, wallH, size - t), wallM, -half + t / 2, wallH / 2, t / 2);
+  // Canto superior de las paredes cortadas (como en una maqueta de arquitecto)
+  const cap = kit.plain(mix(wallC, '#f2efe8', 0.5), 0.8);
+  shell.add(bx(size, 0.004, t), cap, 0, wallH + 0.002, -half + t / 2);
+  shell.add(bx(t, 0.004, size - t), cap, -half + t / 2, wallH + 0.002, t / 2);
+
+  if (elevator) {
+    shell.add(bx(t, wallH, size - t), wallM, half - t / 2, wallH / 2, t / 2);
+    shell.add(bx(t, 0.004, size - t), cap, half - t / 2, wallH + 0.002, t / 2);
+    const dark = kit.plain('#3a3f45', 0.35, 0.8);
+    // Juntas verticales entre paneles, zócalo de acero oscuro y jambas de la puerta
+    for (let x = -inner + 0.55; x < inner - 0.1; x += 0.55) shell.add(bx(0.006, wallH - 0.15, 0.004), dark, x, (wallH + 0.15) / 2, -inner + 0.002);
+    for (let z = -inner + 0.55; z < half - 0.1; z += 0.55) {
+      shell.add(bx(0.004, wallH - 0.15, 0.006), dark, -inner + 0.002, (wallH + 0.15) / 2, z);
+      shell.add(bx(0.004, wallH - 0.15, 0.006), dark, inner - 0.002, (wallH + 0.15) / 2, z);
+    }
+    shell.add(bx(2 * inner, 0.15, 0.006), dark, 0, 0.075, -inner + 0.003);
+    shell.add(bx(0.006, 0.15, size - t), dark, -inner + 0.003, 0.075, t / 2);
+    shell.add(bx(0.006, 0.15, size - t), dark, inner - 0.003, 0.075, t / 2);
+    for (const s of [-1, 1]) shell.add(bx(0.09, wallH, 0.06), kit.plain('#9da3aa', 0.3, 0.9), s * (inner - 0.045), wallH / 2, half - 0.03);
+    // Espejo en el fondo, por encima del pasamanos
+    shell.add(bx(2 * inner - 0.3, 1.05, 0.008), kit.plain('#e4ebef', 0.04, 1), 0, 1.55, -inner + 0.006);
+    // Pasamanos de tubo con soportes, en el fondo y a la izquierda
+    const rail = kit.plain('#c8ccd2', 0.2, 1);
+    shell.add(cyl(0.02, 0.02, 2 * inner - 0.3, 16), rail, 0, 0.9, -inner + 0.07, [0, 0, Math.PI / 2]);
+    shell.add(cyl(0.02, 0.02, size - 0.5, 16), rail, -inner + 0.07, 0.9, 0.05, [Math.PI / 2, 0, 0]);
+    for (const s of [-1, 1]) {
+      shell.add(cyl(0.012, 0.012, 0.07, 10), rail, s * (inner - 0.3), 0.9, -inner + 0.035, [Math.PI / 2, 0, 0]);
+      shell.add(cyl(0.012, 0.012, 0.07, 10), rail, -inner + 0.035, 0.9, 0.05 + s * (size / 2 - 0.4), [0, 0, Math.PI / 2]);
+    }
+    // Botonera: placa de acero, display con la planta y botones
+    const px = inner - 0.006;
+    const panelZ = 0.45;
+    shell.add(bx(0.012, 0.6, 0.24), kit.plain('#aeb4bb', 0.25, 1), px, 1.15, panelZ);
+    const btn = kit.plain('#e9e6dc', 0.3, 0.2);
+    const ring = kit.plain('#7d848c', 0.25, 1);
+    for (let i = 0; i < 8; i++) {
+      const y = 1.32 - Math.floor(i / 2) * 0.075;
+      const z = panelZ + (i % 2 ? 0.05 : -0.05);
+      shell.add(cyl(0.022, 0.022, 0.01, 18), ring, px - 0.008, y - 0.05, z, [0, 0, Math.PI / 2]);
+      shell.add(cyl(0.016, 0.016, 0.014, 18), btn, px - 0.012, y - 0.05, z, [0, 0, Math.PI / 2]);
+    }
+    shell.add(cyl(0.02, 0.02, 0.016, 18), kit.plain('#d8b11a', 0.4), px - 0.012, 0.92, panelZ, [0, 0, Math.PI / 2]);
+    const display = new THREE.Mesh(
+      new THREE.BoxGeometry(0.03, 0.09, 0.16),
+      [new THREE.MeshStandardMaterial({ color: '#111' }), new THREE.MeshStandardMaterial({ map: plateTexture(spec.plate, true), emissive: '#ffffff', emissiveMap: plateTexture(spec.plate, true), emissiveIntensity: 0.9, roughness: 0.3 }), mat('#111'), mat('#111'), mat('#111'), mat('#111')],
+    );
+    display.position.set(inner - 0.02, 1.38, panelZ);
+    root.add(display);
+  } else {
+    // Rodapié, y en 1929 un friso de madera hasta media altura con su moldura
+    const sk = era === 'modern' ? kit.plain('#f1eee7', 0.5) : kit.darkWood();
+    const doorIv: Iv[] = [];
+    const doorSpot = freeSpot([...use.left.all, ...use.left.floor], -inner + 0.15, half - 0.15, 1.05, half - 0.7);
+    const doorOnBack = doorSpot === null ? freeSpot([...use.back.all, ...use.back.floor], -inner + 0.15, inner - 0.15, 1.05, -inner + 0.8) : null;
+    if (doorSpot !== null) {
+      doorIv.push([doorSpot - 0.52, doorSpot + 0.52]);
+      use.left.all.push([doorSpot - 0.6, doorSpot + 0.6]);
+    }
+    if (doorOnBack !== null) use.back.all.push([doorOnBack - 0.6, doorOnBack + 0.6]);
+    const along = (from: number, to: number, cut: Iv[], fn: (a: number, b: number) => void) => {
+      let a = from;
+      for (const [c0, c1] of [...cut].sort((p, q) => p[0] - q[0])) {
+        if (c0 > a) fn(a, Math.min(c0, to));
+        a = Math.max(a, c1);
+      }
+      if (a < to) fn(a, to);
+    };
+    const backCut: Iv[] = doorOnBack !== null ? [[doorOnBack - 0.52, doorOnBack + 0.52]] : [];
+    along(-inner, half, backCut, (a, b) => shell.add(bx(b - a, 0.09, 0.016), sk, (a + b) / 2, 0.045, -inner + 0.008));
+    along(-inner + 0.016, half, doorIv, (a, b) => shell.add(bx(0.016, 0.09, b - a), sk, -inner + 0.008, 0.045, (a + b) / 2));
+    if (era === 'old' || era === 'rustic') {
+      const wood = era === 'old' ? kit.wood() : kit.darkWood();
+      const H = 0.95;
+      along(-inner, half, backCut, (a, b) => {
+        shell.add(bx(b - a, H, 0.014), wood, (a + b) / 2, H / 2, -inner + 0.007);
+        shell.add(rb(b - a, 0.045, 0.04, 0.008), wood, (a + b) / 2, H, -inner + 0.02);
+        if (era === 'old') for (let x = a + 0.08; x + 0.5 < b; x += 0.6) shell.add(rb(0.5, 0.55, 0.012, 0.004), wood, x + 0.25, 0.48, -inner + 0.018);
+      });
+      along(-inner + 0.014, half, doorIv, (a, b) => {
+        shell.add(bx(0.014, H, b - a), wood, -inner + 0.007, H / 2, (a + b) / 2);
+        shell.add(rb(0.04, 0.045, b - a, 0.008), wood, -inner + 0.02, H, (a + b) / 2);
+        if (era === 'old') for (let z = a + 0.08; z + 0.5 < b; z += 0.6) shell.add(rb(0.012, 0.55, 0.5, 0.004), wood, -inner + 0.018, 0.48, z + 0.25);
+      });
+    }
+    // Puerta (cerrada) con su marco y la manilla; al lado, el interruptor
+    if (doorSpot !== null || doorOnBack !== null) {
+      const g = buildDoor(kit);
+      if (doorSpot !== null) {
+        g.position.set(-inner, 0, doorSpot);
+        g.rotation.y = Math.PI / 2;
+      } else g.position.set(doorOnBack!, 0, -inner);
+      root.add(g);
+    }
+    // Ventana con cortinas (si la balística no ha puesto ya la suya): en el fondo o, si no cabe, a la izquierda;
+    // más estrecha si hace falta. Con un mueble debajo, las cortinas llegan solo al alféizar.
+    if (!glay?.glass) {
+      const prefer = 0.25 - deco.next() * 0.5;
+      let done = false;
+      for (const wall of ['back', 'left'] as const) {
+        for (const W of [1.1, 0.8]) {
+          const u = use[wall];
+          const span = W + 0.86;
+          const spot = freeSpot([...u.all, ...u.tall], -inner + 0.08, (wall === 'back' ? inner : half) - 0.08, span, wall === 'back' ? prefer : -0.4);
+          if (spot === null) continue;
+          const low = u.floor.some(([a, b]) => spot - W / 2 - 0.1 < b && spot + W / 2 + 0.1 > a);
+          const win = buildWindow(kit, low, era, W);
+          if (wall === 'back') win.position.set(spot, 0, -inner);
+          else {
+            win.position.set(-inner, 0, spot);
+            win.rotation.y = Math.PI / 2;
+          }
+          root.add(win);
+          u.all.push([spot - span / 2, spot + span / 2]);
+          if (!low && era !== 'rustic') {
+            const at = wall === 'back' ? { x: spot, z: -inner + 0.06 } : { x: -inner + 0.06, z: spot };
+            shadows.push({ ...at, w: 0.8, d: 0.1, a: 0.4, blur: 0.05, rot: wall === 'back' ? 0 : Math.PI / 2 });
+          }
+          done = true;
+          break;
+        }
+        if (done) break;
+      }
+    }
+    // Cuadro, encima de lo que haya debajo (sofá, cama, escritorio) o en una pared libre
+    for (const wall of ['back', 'left'] as const) {
+      const u = use[wall];
+      const lo = wall === 'back' ? -inner + 0.1 : -inner + 0.1;
+      const hi = wall === 'back' ? inner - 0.1 : half - 0.1;
+      const spot = freeSpot([...u.all, ...u.tall], lo, hi, 0.85, wall === 'back' ? -0.4 : -0.3);
+      if (spot === null) continue;
+      const pic = picture(kit, 0.62, 0.46);
+      if (wall === 'back') pic.position.set(spot, 1.6, -inner + 0.02);
+      else {
+        pic.position.set(-inner + 0.02, 1.6, spot);
+        pic.rotation.y = Math.PI / 2;
+      }
+      root.add(pic);
+      break;
+    }
+    // Placa con un número señuelo en la pared del fondo (por dentro), sobre su tablilla
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), new THREE.MeshStandardMaterial({ map: plateTexture(spec.plate), roughness: 0.35, metalness: 0.6 }));
+    plate.position.set(plateX, 1.65, -inner + 0.017);
+    root.add(plate);
+    shell.add(rb(0.44, 0.24, 0.014, 0.004), kit.darkWood(), plateX, 1.65, -inner + 0.008);
+  }
+  root.add(shell.build('paredes'));
 
   // Precinto: la cinta policial va por fuera de la pared del fondo. Hay que salir y rodearla.
   const tape = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 0.28), new THREE.MeshStandardMaterial({ map: sealTexture(spec.seal), roughness: 0.5, side: THREE.FrontSide }));
@@ -429,12 +591,31 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   root.add(tape);
 
   // Muebles, contra la pared más cercana y sin salirse de la habitación.
-  for (const pl of L.props) {
-    const { g } = realProp(pl.p, accent);
-    g.position.set(pl.x, 0, pl.z);
-    g.rotation.y = pl.rot;
-    root.add(g);
-  }
+  const place = (pl: { x: number; z: number; rot: number }, built: { g: THREE.Object3D; shadows: Shadow[] }, lx = 0, lz = 0) => {
+    const at = bodyPoint(pl, lx, lz);
+    built.g.position.set(at.x, 0, at.z);
+    built.g.rotation.y = pl.rot;
+    root.add(built.g);
+    for (const s of built.shadows) {
+      const p = bodyPoint({ x: at.x, z: at.z, rot: pl.rot }, s.x, s.z);
+      shadows.push({ ...s, x: p.x, z: p.z, rot: pl.rot });
+    }
+  };
+  for (const pl of L.props) place(pl, furniture(kit, pl.p, pl.w, pl.d));
+  if (!elevator) addExtras(kit, L, floor, place, root);
+
+  // Suelo, con las sombras ya conocidas
+  const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(size, 0.01, size), [
+    mat(tint(spec.palette[0])),
+    mat(tint(spec.palette[0])),
+    new THREE.MeshStandardMaterial({ map: floorTexture(spec, L, kit, fkey, shadows, opts.floorPx ?? 2048), roughness: fkey === 'carpet' ? 0.98 : fkey === 'tiles' ? 0.45 : 0.6 }),
+    mat(tint(spec.palette[0])),
+    mat(tint(spec.palette[0])),
+    mat(tint(spec.palette[0])),
+  ]);
+  floorMesh.name = 'suelo';
+  floorMesh.position.y = 0.005;
+  root.add(floorMesh);
 
   const b = new THREE.Group();
   addBody(b, 0, 0, 0);
@@ -458,9 +639,145 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   return root;
 }
 
+/** Puerta cerrada de 82 cm con marco, manilla y bisagras (local: x a lo largo de la pared, +z hacia dentro). */
+function buildDoor(kit: Kit): THREE.Group {
+  const P = new Parts();
+  const old = kit.era === 'old' || kit.era === 'rustic';
+  const leafM = old ? kit.wood() : kit.plain('#ece9e2', 0.45);
+  const trim = old ? kit.darkWood() : kit.plain('#f4f2ec', 0.45);
+  const W = 0.82;
+  const H = 2.03;
+  P.add(bx(W, H, 0.04), leafM, 0, H / 2, 0.02);
+  if (old) {
+    // Cuarterones
+    for (const [y, h] of [[0.45, 0.6], [1.35, 0.95]] as const) for (const s of [-1, 1]) P.add(rb(0.28, h, 0.016, 0.004), leafM, s * 0.19, y, 0.045);
+  }
+  // Marco: dos jambas y el dintel
+  P.add(bx(0.07, H + 0.07, 0.02), trim, -W / 2 - 0.035, (H + 0.07) / 2, 0.01);
+  P.add(bx(0.07, H + 0.07, 0.02), trim, W / 2 + 0.035, (H + 0.07) / 2, 0.01);
+  P.add(bx(W + 0.14, 0.07, 0.02), trim, 0, H + 0.035, 0.01);
+  // Manilla y bocallave
+  const metal = kit.metal();
+  P.add(rb(0.04, 0.16, 0.012, 0.004), metal, W / 2 - 0.08, 1.0, 0.046);
+  P.add(cyl(0.01, 0.01, 0.12, 10), metal, W / 2 - 0.12, 1.04, 0.065, [0, 0, Math.PI / 2]);
+  P.add(cyl(0.012, 0.012, 0.03, 10), metal, W / 2 - 0.08, 1.04, 0.055, [Math.PI / 2, 0, 0]);
+  for (const y of [0.25, 1.75]) P.add(cyl(0.008, 0.008, 0.1, 8), metal, -W / 2 + 0.005, y, 0.045);
+  // Interruptor junto al marco
+  P.add(rb(0.08, 0.08, 0.012, 0.004), kit.plain(old ? '#c9b48a' : '#f7f6f2', 0.4, old ? 0.6 : 0), W / 2 + 0.2, 1.08, 0.006);
+  return P.build('puerta');
+}
+
+/** Ventana de W × 1,3 m con marco, cruceta, alféizar, cortinas y radiador. `low`: hay un mueble debajo. */
+function buildWindow(kit: Kit, low: boolean, era: Era, W = 1.1): THREE.Group {
+  const P = new Parts();
+  const H = 1.3;
+  const y0 = 0.95;
+  const frame = era === 'modern' ? kit.plain('#f2f0ea', 0.45) : era === '80s' ? kit.plain('#5a4632', 0.6) : kit.wood();
+  // Hueco (noche) y marco con cruceta
+  P.add(bx(W + 0.12, 0.06, 0.06), frame, 0, y0 + H + 0.03, 0.03);
+  P.add(bx(W + 0.12, 0.05, 0.06), frame, 0, y0 - 0.025, 0.03);
+  P.add(bx(0.06, H, 0.06), frame, -W / 2 - 0.03, y0 + H / 2, 0.03);
+  P.add(bx(0.06, H, 0.06), frame, W / 2 + 0.03, y0 + H / 2, 0.03);
+  P.add(bx(0.04, H, 0.04), frame, 0, y0 + H / 2, 0.025);
+  if (era !== 'modern') P.add(bx(W, 0.03, 0.035), frame, 0, y0 + H * 0.62, 0.025);
+  // Alféizar
+  P.add(rb(W + 0.24, 0.035, 0.12, 0.006), era === 'modern' ? kit.plain('#d9d5cc', 0.35) : kit.darkWood(), 0, y0 - 0.065, 0.06);
+  // Barra y cortinas (hasta el suelo, o hasta el alféizar si hay un mueble debajo)
+  const metal = kit.metal();
+  P.add(cyl(0.012, 0.012, W + 0.9, 12), metal, 0, y0 + H + 0.2, 0.12, [0, 0, Math.PI / 2]);
+  for (const s of [-1, 1]) P.add(new THREE.SphereGeometry(0.025, 12, 8), metal, s * (W / 2 + 0.46), y0 + H + 0.2, 0.12);
+  const ch = low ? H + 0.32 : y0 + H + 0.17;
+  const cloth = kit.fabric(mix(kit.accent, era === 'old' ? '#5a1a1a' : '#d8d0c2', era === 'old' ? 0.3 : 0.55), 0.95);
+  for (const s of [-1, 1]) P.add(curtain(0.42, ch), cloth, s * (W / 2 + 0.2), y0 + H + 0.19, 0.075);
+  const g = P.build('ventana');
+  const nt = nightTexture(kit);
+  const night = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: nt, emissive: '#ffffff', emissiveMap: nt, emissiveIntensity: 0.45, roughness: 0.12, metalness: 0.3 }));
+  night.position.set(0, y0 + H / 2, 0.004);
+  g.add(night);
+  if (!low && era !== 'rustic') {
+    // Radiador bajo la ventana
+    const R = new Parts();
+    const rm = era === 'old' ? kit.plain('#6b6a64', 0.5, 0.6) : kit.plain('#efede8', 0.4, 0.1);
+    const rw = W * 0.72;
+    const n = Math.round(rw / 0.065);
+    for (let i = 0; i < n; i++) R.add(rb(0.06, 0.6, 0.09, 0.02), rm, -rw / 2 + (i * rw) / (n - 1), 0.45, 0.08);
+    R.add(cyl(0.012, 0.012, 0.15, 8), kit.metal(), -rw / 2 - 0.07, 0.2, 0.08);
+    g.add(R.build('radiador'));
+  }
+  return g;
+}
+
+/** Mesilla junto al cabecero, lámpara de pie junto al sofá y una alfombra donde no tape el cuerpo ni las pruebas. */
+function addExtras(kit: Kit, L: RoomLayout, floor: Floor, place: (pl: { x: number; z: number; rot: number }, b: { g: THREE.Object3D; shadows: Shadow[] }, lx?: number, lz?: number) => void, root: THREE.Group) {
+  const tryPut = (pl: PlacedProp, lx: number, lz: number, w: number, d: number, make: () => { g: THREE.Object3D; shadows: Shadow[] }, ignore?: boolean) => {
+    const r = worldRect(pl, lx, lz, w, d);
+    if (!floor.free(r, ignore ? pl.rect : undefined)) return false;
+    place(pl, make(), lx, lz);
+    floor.rects.push(r);
+    return true;
+  };
+  let rugDone = false;
+  for (const pl of L.props) {
+    if (pl.p === 'bed') {
+      tryPut(pl, -pl.w / 2 - 0.3, -pl.d / 2 + 0.2, 0.46, 0.4, () => nightstand(kit));
+      if (!rugDone) rugDone = tryPut(pl, 0.15, pl.d / 2 + 0.42, 1.4, 0.7, () => ({ g: rug(kit, 1.4, 0.7), shadows: [] }));
+    }
+    if (pl.p === 'sofa') {
+      tryPut(pl, pl.w / 2 + 0.28, -pl.d / 2 + 0.22, 0.34, 0.34, () => floorLamp(kit)) || tryPut(pl, -pl.w / 2 - 0.28, -pl.d / 2 + 0.22, 0.34, 0.34, () => floorLamp(kit));
+      if (!rugDone) rugDone = tryPut(pl, 0, pl.d / 2 + 0.75, 1.9, 1.25, () => ({ g: rug(kit, 1.9, 1.25), shadows: [] }));
+    }
+    if (pl.p === 'table' && !rugDone) rugDone = tryPut(pl, 0, 0.2, pl.w + 0.9, pl.d + 1.0, () => ({ g: rug(kit, pl.w + 0.9, pl.d + 1.0), shadows: [] }), true);
+  }
+  root.updateMatrixWorld(true);
+}
+
+/** La maqueta de mesa: la misma habitación a escala, sobre una peana de madera con su escala grabada. */
+export function buildDiorama(spec: DioramaSpec, opts: SceneOpts = {}): THREE.Group {
+  const root = new THREE.Group();
+  root.name = 'diorama';
+  const room = buildRoom(spec, undefined, undefined, { ...opts, floorPx: 1024 });
+  const k = SIZE / REAL_SIZE[spec.kind];
+  room.scale.setScalar(k);
+  root.add(room);
+  const kit = new Kit(opts.era ?? 'modern', spec.palette[2], opts.tex ?? {}, rng(spec.seed).next);
+  const P = new Parts();
+  // La peana se ve a escala de mesa: sus texturas, a escala real de mesa.
+  P.add(rb(SIZE + 0.05, 0.035, SIZE + 0.05, 0.006), kit.darkWood(), 0, -0.0175, 0);
+  P.add(rb(SIZE + 0.07, 0.008, SIZE + 0.07, 0.003), kit.darkWood(), 0, -0.039, 0);
+  root.add(P.build('peana'));
+  const label = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.11, 0.022),
+    new THREE.MeshStandardMaterial({
+      map: pngTex(256, 52, (g) => {
+        const grad = g.createLinearGradient(0, 0, 256, 52);
+        grad.addColorStop(0, '#e2cc8e');
+        grad.addColorStop(1, '#a8873e');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 256, 52);
+        g.fillStyle = '#2b2410';
+        g.font = 'bold 30px serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        // Solo la escala: el número del precinto se lee en la cinta, por detrás.
+        g.fillText(`1:${Math.round(1 / k)}`, 128, 28);
+      }),
+      metalness: 0.7,
+      roughness: 0.35,
+    }),
+  );
+  label.position.set(0.12, -0.0175, SIZE / 2 + 0.0255);
+  root.add(label);
+  return root;
+}
+
+// ——— Escena a tamaño real ———
+
+/** Lado de la habitación a tamaño real, en metros (el ascensor es más pequeño). */
+export { REAL_SIZE };
+
 /** Etiqueta blanca de mancha («S1»…) para el suelo. */
 function stainLabelTexture(text: string) {
-  return canvasTex(128, 80, (g) => {
+  return pngTex(128, 80, (g) => {
     g.fillStyle = '#f7f5ef';
     g.fillRect(0, 0, 128, 80);
     g.strokeStyle = '#b3121c';
@@ -495,7 +812,7 @@ function addBloodstains(root: THREE.Group, spec: DioramaSpec, blood: BloodSpec) 
   const decal = new THREE.Mesh(
     new THREE.PlaneGeometry(size, size),
     new THREE.MeshStandardMaterial({
-      map: canvasTex(PX, PX, (c) => {
+      map: pngTex(PX, PX, (c) => {
         c.fillStyle = 'rgba(105,8,16,0.92)';
         for (const d of lay.spatter) {
           c.save();
@@ -581,7 +898,7 @@ function addBloodstains(root: THREE.Group, spec: DioramaSpec, blood: BloodSpec) 
     const wall = new THREE.Mesh(
       new THREE.PlaneGeometry(W, H),
       new THREE.MeshStandardMaterial({
-        map: canvasTex(Math.round(W * px), Math.round(H * px), (c) => {
+        map: pngTex(Math.round(W * px), Math.round(H * px), (c) => {
           c.fillStyle = 'rgba(100,8,15,0.95)';
           for (const d of drops) {
             c.save();
@@ -616,7 +933,7 @@ function addBloodstains(root: THREE.Group, spec: DioramaSpec, blood: BloodSpec) 
 
 /** Etiqueta amarilla de orificio de bala («1», «2»…) para la pared. */
 function holeLabelTexture(text: string) {
-  return canvasTex(96, 96, (g) => {
+  return pngTex(96, 96, (g) => {
     g.fillStyle = '#f2c230';
     g.fillRect(0, 0, 96, 96);
     g.strokeStyle = '#111';
@@ -696,7 +1013,8 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
     const z = -inner;
     const cx = gl.u;
     const cy = gl.y0 + gl.h / 2;
-    const night = new THREE.Mesh(new THREE.PlaneGeometry(gl.w, gl.h), mat('#0d1624', { roughness: 1 }));
+    const nt = nightTexture(new Kit('modern', '#888888', {}, rng(gun.seed).next));
+    const night = new THREE.Mesh(new THREE.PlaneGeometry(gl.w, gl.h), new THREE.MeshStandardMaterial({ map: nt, emissive: '#ffffff', emissiveMap: nt, emissiveIntensity: 0.45, roughness: 1 }));
     night.position.set(cx, cy, z + 0.002);
     g.add(night);
     const frameM = mat('#5b4632', { roughness: 0.7 });
@@ -708,7 +1026,7 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
     const pane = new THREE.Mesh(
       new THREE.PlaneGeometry(gl.w, gl.h),
       new THREE.MeshStandardMaterial({
-        map: canvasTex(Math.round(gl.w * px), Math.round(gl.h * px), (c) => {
+        map: pngTex(Math.round(gl.w * px), Math.round(gl.h * px), (c) => {
           c.fillStyle = 'rgba(190,220,235,0.18)';
           c.fillRect(0, 0, gl.w * px, gl.h * px);
           c.strokeStyle = 'rgba(245,250,255,0.95)';
@@ -743,8 +1061,10 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
 }
 
 /** Exporta la escena a GLB y devuelve una URL blob para model-viewer. */
-export async function dioramaUrl(spec: DioramaSpec, real = false, blood?: BloodSpec, gun?: TrajectorySpec): Promise<{ url: string; scene: THREE.Group }> {
-  const scene = real ? buildRoom(spec, blood, gun) : buildDiorama(spec);
+export async function dioramaUrl(spec: DioramaSpec, real = false, blood?: BloodSpec, gun?: TrajectorySpec, era?: Era): Promise<{ url: string; scene: THREE.Group }> {
+  const tex = await loadTextures();
+  const opts = { era, tex };
+  const scene = real ? buildRoom(spec, blood, gun, opts) : buildDiorama(spec, opts);
   const glb = (await new GLTFExporter().parseAsync(scene, { binary: true })) as ArrayBuffer;
   return { url: URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })), scene };
 }

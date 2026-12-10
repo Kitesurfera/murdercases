@@ -1,11 +1,12 @@
 // Visor de la maqueta: model-viewer abre AR Quick Look en iPhone (USDZ generado al vuelo),
 // WebXR en Android y, si no hay RA, deja girarla con el dedo.
 import '@google/model-viewer';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { BloodSpec, DioramaSpec, TrajectorySpec } from '../game/types';
 import { bloodLayout, convergence } from '../game/blood';
 import { trajectoryLayout } from '../game/ballistics';
 import { dioramaUrl } from './diorama';
+import { SceneEra } from './era';
 
 /** `real`: la escena a tamaño real (1:1) para entrar caminando; si no, la maqueta para la mesa. */
 export default function DioramaView({
@@ -24,11 +25,12 @@ export default function DioramaView({
   gun?: TrajectorySpec;
 }) {
   const [url, setUrl] = useState<string | null>(null);
+  const era = useContext(SceneEra);
   useEffect(() => {
     let alive = true;
     let made: string | null = null;
     setUrl(null);
-    dioramaUrl(spec, real, blood, gun).then(({ url: u, scene }) => {
+    dioramaUrl(spec, real, blood, gun, era).then(({ url: u, scene }) => {
       made = u;
       if (!alive) return URL.revokeObjectURL(u);
       setUrl(u);
@@ -38,7 +40,7 @@ export default function DioramaView({
       alive = false;
       if (made) URL.revokeObjectURL(made);
     };
-  }, [spec, real, blood, gun]);
+  }, [spec, real, blood, gun, era]);
   // Con manchas de sangre, la cámara mira a la zona de convergencia; con balística, al tirador.
   const target = blood ? convergence(bloodLayout(spec, blood).stains) : gun ? trajectoryLayout(spec, gun).shooter : null;
 

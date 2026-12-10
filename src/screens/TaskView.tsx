@@ -4,6 +4,7 @@ import { ASSIST_COST, hintPrice } from '../game/score';
 import { canAssist } from '../game/adapt';
 import type { Case, ChoiceTask, CodeTask, ConfrontTask, DioramaTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
 import { DraftScope, useDraft } from '../lib/draft';
+import { SceneEra, era } from '../ar/era';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { Mugshot } from '../ui/Art';
@@ -84,6 +85,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
 
   return (
     <DraftScope.Provider value={draftScope} key={task.id}>
+    <SceneEra.Provider value={era(c.id)}>
     <Sheet open onClose={onClose} title={<>{task.icon} {task.title}</>}>
       <CastScope task={task} state={state} act={act} now={now}>
       {/* Si el modo de cálculo cambia en directo («Que la app haga las cuentas»), la prueba empieza de nuevo en ese modo. */}
@@ -198,6 +200,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
       </div>
       </CastScope>
     </Sheet>
+    </SceneEra.Provider>
     </DraftScope.Provider>
   );
 }

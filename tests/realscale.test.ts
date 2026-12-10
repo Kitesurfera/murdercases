@@ -7,8 +7,9 @@ import type { DioramaTask } from '../src/game/types';
 
 // three dibuja las texturas en un <canvas>: en Node basta con uno de mentira.
 beforeAll(() => {
-  const ctx = new Proxy({}, { get: () => () => ({}), set: () => true });
-  (globalThis as any).document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+  // Un objeto que acepta cualquier cosa: métodos, degradados (createLinearGradient().addColorStop…) y propiedades.
+  const any: any = new Proxy(function () {}, { get: () => any, apply: () => any, set: () => true });
+  (globalThis as any).document = { createElement: () => ({ width: 0, height: 0, getContext: () => any }) };
 });
 
 const spec = (id: string) => (buildCase({ id }, 'es')!.tasks.find((t) => t.kind === 'diorama') as DioramaTask).scene;
