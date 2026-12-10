@@ -3624,7 +3624,14 @@ summary.mission-head::-webkit-details-marker {
   translate: -50% -50%;
   border-radius: 50%;
   pointer-events: none;
+  /* La linterna: luz cálida sobre el vídeo oscurecido (la escena 3D tiene su propio foco). */
+  background: radial-gradient(circle, #fff1d266 0, #ffe6b82e 45%, #0000 70%);
+  mix-blend-mode: screen;
+  box-shadow: 0 0 0 2px #ffeccc40 inset;
+}
+.uv-on .ar-beam {
   background: radial-gradient(circle, #b98cff38 0, #8a4dff22 45%, #0000 70%);
+  mix-blend-mode: normal;
   box-shadow: 0 0 0 2px #c9a8ff55 inset;
 }
 .ar-anchor {
@@ -3650,6 +3657,17 @@ summary.mission-head::-webkit-details-marker {
 }
 .ar-anchor.found .ar-emoji {
   filter: grayscale(0.3) drop-shadow(0 0 6px #f2c230);
+}
+/* Prueba que ya se ve en 3D en el suelo: sin emoji ni número (lleva su cono); al iluminarla, un aro para tocarla. */
+.ar-anchor.solid {
+  background: none;
+}
+.ar-anchor.solid .ar-emoji,
+.ar-anchor.solid .ev-tent {
+  visibility: hidden;
+}
+.ar-anchor.solid[data-lit='1']:not(.found) {
+  box-shadow: 0 0 0 2px #fff4dccc, 0 0 18px #fff1d288;
 }
 .ar-arrow {
   position: absolute;

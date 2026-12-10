@@ -1,14 +1,24 @@
 // Escena a tamaño real dentro de la lente RA (cámara + giroscopio).
 // Dibuja sobre el suelo de verdad, a su escala real, el cuerpo tapado con una sábana, la sangre, el cordón policial
 // y un cono numerado junto a cada prueba encontrada. Se supone el móvil a la altura de los ojos (EYE).
+// Fase 37C: el cuerpo es la víctima en 3D bajo una sábana de tela; las pruebas del suelo son el objeto de verdad,
+// que la linterna (una luz de foco que sale del móvil) ilumina al pasar; el luminol brilla en azul con la luz UV.
 // Marco terrestre como en orientation.ts: x = este, y = norte, z = arriba.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { rng } from '../game/rng';
+import type { Bleed, Era } from './era';
+import { evidenceModel, isFixture, markDecal } from './evidence3d';
+import type { VictimPerson } from './figure';
+import { Kit } from './furniture';
+import { coveredBody } from './lensBody';
 import type { Basis } from './orientation';
 
 /** Altura del móvil sobre el suelo, en metros. */
 export const EYE = 1.45;
 const DEG = Math.PI / 180;
+/** Radio del haz de la linterna, en grados (el mismo círculo que dibuja ArLens). */
+const BEAM = 12;
 
 /** Punto en el suelo (o a una altura) a partir de rumbo relativo, distancia horizontal y altura. */
 export function spotPos(yawDeg: number, dist: number, h: number): THREE.Vector3 {
@@ -191,6 +201,46 @@ function tent(n: number) {
   return t;
 }
 
+/** Sombra de contacto: una mancha oscura y difusa bajo lo que está en el suelo, para que no parezca flotar. */
+function contactShadow(w: number, d: number, a = 0.45) {
+  const tex = canvasTex(128, 128, (g) => {
+    const gr = g.createRadialGradient(64, 64, 8, 64, 64, 62);
+    gr.addColorStop(0, `rgba(0,0,0,${a})`);
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.position.z = 0.002;
+  return m;
+}
+
+/** Rastro de luminol: manchas y gotas que brillan en azul (se suma a la imagen de la cámara). */
+function luminol(seed: number) {
+  const r = rng(seed ^ 0x1a11);
+  const tex = canvasTex(256, 256, (g) => {
+    g.filter = 'blur(3px)';
+    g.fillStyle = '#fff';
+    // Un barrido (alguien limpió) y gotas alrededor
+    g.globalAlpha = 0.75;
+    g.beginPath();
+    g.ellipse(128, 128, 70 + r.next() * 30, 26 + r.next() * 12, r.next() * 3, 0, Math.PI * 2);
+    g.fill();
+    for (let i = 0; i < 14; i++) {
+      g.globalAlpha = 0.5 + r.next() * 0.5;
+      const a = r.next() * Math.PI * 2;
+      const d = 40 + r.next() * 70;
+      g.beginPath();
+      g.arc(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 3 + r.next() * 9, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: '#4fb8ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), mat);
+  m.position.z = 0.004;
+  return m;
+}
+
 /** Orientación de la cámara de three a partir de los ejes de la pantalla (mira hacia -z local, +y arriba). */
 export function basisQuaternion(b: Basis, out = new THREE.Quaternion()): THREE.Quaternion {
   const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...b.r), new THREE.Vector3(...b.u), new THREE.Vector3(-b.f[0], -b.f[1], -b.f[2]));
@@ -202,6 +252,24 @@ export interface LensSpot {
   yaw: number;
   dist: number;
   h: number;
+  emoji?: string;
+  label?: string;
+  uv?: boolean;
+}
+
+/** Lo que sabe la lente del caso: la víctima, cómo sangró y la época (para la ropa y los materiales). */
+export interface LensCase {
+  victim?: VictimPerson;
+  bleed?: Bleed;
+  era?: Era;
+}
+
+interface Shown {
+  obj: THREE.Object3D;
+  /** Rastro de luminol: solo con la luz UV. */
+  glow?: THREE.MeshBasicMaterial;
+  mats: { m: THREE.Material; opacity: number; transparent: boolean; depthWrite: boolean }[];
+  fade: number;
 }
 
 export class LensScene {
@@ -211,10 +279,42 @@ export class LensScene {
   /** Todo lo que gira con el rumbo inicial del móvil. */
   private world = new THREE.Group();
   private tents = new Map<string, THREE.Object3D>();
+  /** Las pruebas del suelo en 3D (objeto, rastro pintado o luminol), por id. */
+  private shown = new Map<string, Shown>();
+  private kit: Kit;
+  /** Ids de las pruebas que se ven en 3D (la lente no les pone el emoji encima). */
+  readonly solid = new Set<string>();
+  /** Dónde queda cada prueba del suelo, apartada del cuerpo si caía debajo (rumbo y distancia). */
+  readonly spot = new Map<string, { yaw: number; dist: number }>();
+  private footprint = { x: 0, y: 0, turn: 0, box: [0, 0, 0, 0] as [number, number, number, number] };
+
+  /** ¿Está este punto del suelo a menos de `m` metros del cuerpo tapado? */
+  private onBody(p: THREE.Vector3, m: number) {
+    const f = this.footprint;
+    const dx = p.x - f.x;
+    const dy = p.y - f.y;
+    const c = Math.cos(-f.turn);
+    const sn = Math.sin(-f.turn);
+    const lx = dx * c - dy * sn;
+    const ly = dx * sn + dy * c;
+    return lx > f.box[0] - m && lx < f.box[1] + m && ly > f.box[2] - m && ly < f.box[3] + m;
+  }
+
+  /** Aparta del cuerpo una prueba del suelo: un poco más lejos o un poco a un lado. */
+  private clear(s: LensSpot) {
+    if (s.h > 0.1) return { yaw: s.yaw, dist: s.dist };
+    for (let k = 0; k < 40; k++) {
+      const dist = Math.min(2.5, s.dist + (k % 8) * 0.18);
+      const yaw = s.yaw + (Math.floor(k / 8) % 2 ? -1 : 1) * Math.floor((k + 8) / 16) * 9;
+      if (!this.onBody(spotPos(yaw, dist, 0), 0.22)) return { yaw, dist };
+    }
+    return { yaw: s.yaw, dist: s.dist };
+  }
 
   constructor(
     private canvas: HTMLCanvasElement,
-    seed: number,
+    private seed: number,
+    info: LensCase = {},
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -222,15 +322,56 @@ export class LensScene {
     this.camera.position.set(0, 0, EYE);
     this.scene.add(this.world);
     const r = rng(seed ^ 0x5ce4e);
+    this.kit = new Kit(info.era ?? 'modern', '#7a2630', {}, rng(seed ^ 0xd3c0).next);
+
+    // Reflejos de una habitación (para que el acero, el cristal y la sangre húmeda brillen), con el techo arriba (z).
+    try {
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+      this.scene.environmentIntensity = 0.5;
+      this.scene.environmentRotation.set(-Math.PI / 2, 0, 0);
+      pm.dispose();
+    } catch {
+      // Sin reflejos: las luces bastan.
+    }
+    // Luz de la habitación, suave, y la linterna: un foco que sale del móvil hacia donde apunta.
+    const sky = new THREE.HemisphereLight('#f1eee8', '#4a443e', 0.9);
+    sky.position.set(0, 0, 1);
+    this.scene.add(sky);
+    const sun = new THREE.DirectionalLight('#ffffff', 0.45);
+    sun.position.set(1.2, -0.8, 3);
+    this.scene.add(sun);
+    const torch = new THREE.SpotLight('#fff1d6', 9, 0, BEAM * 1.35 * DEG, 0.6, 2);
+    this.camera.add(torch);
+    this.camera.add(torch.target);
+    torch.target.position.set(0, 0, -1);
+    this.scene.add(this.camera);
 
     // El cuerpo, delante de ti al abrir la lente, a poco más de un metro.
-    const body = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.4, 2.4),
-      new THREE.MeshBasicMaterial({ map: sheetTexture(), transparent: true, depthWrite: false, opacity: 0.97 }),
-    );
     const at = spotPos(r.range(-15, 15), 1.15, 0.003);
+    const turn = r.range(0, 359) * DEG;
+    let body: THREE.Object3D;
+    try {
+      // La víctima tapada con la sábana (marco de la figura: y arriba), puesta de pie en el marco de la lente (z arriba).
+      const covered = coveredBody(this.kit, info.victim ?? { gender: 'm', avatar: seed, outfit: 'suit' }, info.bleed === undefined ? 'head' : info.bleed, seed);
+      covered.rotation.x = Math.PI / 2;
+      body = new THREE.Group();
+      body.add(covered);
+      const shade = contactShadow(2.3, 1.3, 0.5);
+      shade.position.x = 0.12;
+      body.add(shade);
+    } catch {
+      body = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.4, 2.4),
+        new THREE.MeshBasicMaterial({ map: sheetTexture(), transparent: true, depthWrite: false, opacity: 0.97 }),
+      );
+    }
+    body.name = 'cuerpo';
+    // Lo que ocupa en el suelo (con la sábana y la sangre), para no poner pruebas debajo.
+    const box = new THREE.Box3().setFromObject(body);
+    this.footprint = { x: at.x, y: at.y, turn, box: [box.min.x, box.max.x, box.min.y, box.max.y] };
     body.position.copy(at);
-    body.rotation.z = r.range(0, 359) * DEG;
+    body.rotation.z = turn;
     this.world.add(body);
 
     // Cordón policial alrededor (postes cada 45°, a 2,8 m), con la cinta a 90 cm del suelo.
@@ -263,8 +404,64 @@ export class LensScene {
     this.world.rotation.z = -baseYawDeg * DEG;
   }
 
+  /**
+   * Las pruebas que están en el suelo, en 3D en su sitio: el objeto (a su tamaño), el rastro pintado (gotas,
+   * pisadas, surcos) o el luminol. Lo que está a la altura de un mueble o de una pared se queda en la lente
+   * como un emoji, porque aquí no hay muebles en los que apoyarlo; tampoco lo que está en algo fijo (una puerta).
+   */
+  setItems(spots: LensSpot[]) {
+    for (const s of spots) if (!this.spot.has(s.id)) this.spot.set(s.id, this.clear(s));
+    spots.forEach((s0, i) => {
+      const s = { ...s0, ...this.spot.get(s0.id) };
+      if (this.shown.has(s.id) || s.h > 0.1 || !s.emoji || isFixture(s.emoji)) return;
+      const f = { emoji: s.emoji, label: s.label ?? '' };
+      let obj: THREE.Object3D;
+      let glow: THREE.MeshBasicMaterial | undefined;
+      if (s.uv) {
+        const m = luminol(this.seed * 13 + i);
+        glow = m.material as THREE.MeshBasicMaterial;
+        obj = m;
+      } else {
+        const decal = markDecal(this.kit, f);
+        const g = new THREE.Group();
+        if (decal) {
+          // El rastro (ya tumbado: aquí z es arriba) sale de la prueba hacia fuera, alejándose de ti.
+          decal.position.set(-0.12, 0, 0.003);
+          g.add(decal);
+          g.rotation.z = (90 - s.yaw) * DEG;
+        } else {
+          const model = evidenceModel(this.kit, f, this.seed * 31 + i);
+          const size = model.userData.size as THREE.Vector3;
+          model.rotation.y = rng(this.seed + i * 7).next() * Math.PI * 2;
+          const up = new THREE.Group();
+          up.rotation.x = Math.PI / 2;
+          up.add(model);
+          g.add(up);
+          g.add(contactShadow(Math.max(size.x, size.z) * 1.4 + 0.04, Math.max(size.x, size.z) * 1.4 + 0.04, 0.55));
+        }
+        obj = g;
+      }
+      obj.position.copy(spotPos(s.yaw, s.dist, 0));
+      if (s.uv) obj.position.z = 0.004;
+      const mats: Shown['mats'] = [];
+      obj.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh || glow) return;
+        // Materiales propios: se aparecen poco a poco con la linterna.
+        const list = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => m.clone());
+        mesh.material = list.length === 1 ? list[0] : list;
+        for (const m of list) mats.push({ m, opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite });
+      });
+      obj.visible = false;
+      this.world.add(obj);
+      this.shown.set(s.id, { obj, glow, mats, fade: -1 });
+      this.solid.add(s.id);
+    });
+  }
+
   /** Pone un cono numerado en el suelo junto a cada prueba encontrada. */
   setFound(spots: LensSpot[], found: string[]) {
+    this.found = found;
     for (const [id, obj] of this.tents) {
       if (!found.includes(id)) {
         this.world.remove(obj);
@@ -273,18 +470,57 @@ export class LensScene {
     }
     found.forEach((id, i) => {
       if (this.tents.has(id)) return;
-      const s = spots.find((x) => x.id === id);
-      if (!s) return;
+      const s0 = spots.find((x) => x.id === id);
+      if (!s0) return;
+      const s = { ...s0, ...this.spot.get(id) };
       const t = tent(i + 1);
-      // Un poco más cerca que la prueba, para que no la tape.
-      t.position.copy(spotPos(s.yaw + 4, Math.max(0.6, s.dist - 0.25), 0));
-      t.rotation.z = -(s.yaw + 4) * DEG;
+      // Al lado de la prueba (unos 25 cm), por el lado que no da al cuerpo; las de los muebles, más cerca de ti.
+      const side = ((0.25 / Math.max(0.6, s.dist)) * 180) / Math.PI;
+      let at = spotPos(s.yaw + side, s.dist, 0);
+      if (s.h > 0.1) at = spotPos(s.yaw + 4, Math.max(0.6, s.dist - 0.25), 0);
+      else if (this.onBody(at, 0.08)) at = spotPos(s.yaw - side, s.dist, 0);
+      t.position.copy(at);
+      t.rotation.z = -(s.yaw + side) * DEG;
       this.world.add(t);
       this.tents.set(id, t);
     });
   }
 
-  render(b: Basis, w: number, h: number) {
+  private found: string[] = [];
+  private v = new THREE.Vector3();
+
+  /**
+   * Cada prueba del suelo aparece al pasarle la linterna (y del todo cuando ya está encontrada); el luminol, solo
+   * con la luz UV encendida.
+   */
+  private reveal(b: Basis, uv: boolean) {
+    const f = new THREE.Vector3(...b.f);
+    for (const [id, s] of this.shown) {
+      s.obj.getWorldPosition(this.v);
+      this.v.z -= EYE;
+      const ang = Math.acos(Math.max(-1, Math.min(1, this.v.normalize().dot(f)))) / DEG;
+      const lit = Math.max(0, Math.min(1, (BEAM + 2 - ang) / 8));
+      const found = this.found.includes(id);
+      let o = found ? 1 : lit;
+      if (s.glow) o = uv ? (found ? 0.95 : lit * 0.95) : 0;
+      if (Math.abs(o - s.fade) < 0.01) continue;
+      s.fade = o;
+      s.obj.visible = o > 0.01;
+      if (s.glow) {
+        s.glow.opacity = o;
+        continue;
+      }
+      for (const x of s.mats) {
+        const solid = o >= 0.99;
+        x.m.transparent = solid ? x.transparent : true;
+        x.m.opacity = x.opacity * o;
+        x.m.depthWrite = solid ? x.depthWrite : false;
+      }
+    }
+  }
+
+  render(b: Basis, w: number, h: number, uv = false) {
+    this.reveal(b, uv);
     const c = this.canvas;
     if (c.width !== Math.round(w * this.renderer.getPixelRatio()) || c.height !== Math.round(h * this.renderer.getPixelRatio())) {
       this.renderer.setSize(w, h, false);
@@ -296,6 +532,7 @@ export class LensScene {
   }
 
   dispose() {
+    this.scene.environment?.dispose();
     this.scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.geometry) mesh.geometry.dispose();

@@ -13,6 +13,7 @@ import { REAL_SIZE, WALL_T, bodyPoint, roomLayout, type PlacedProp, type RoomLay
 import type { Era, SceneInfo } from './era';
 import { type Bleed, FEET_X, HEAD_X, type VictimPerson, buildVictim } from './figure';
 import { type Found, type FloorMark, drawMark, placeEvidence } from './evidence3d';
+import { type Pool, poolMesh, poolOf } from './pool';
 import { Kit, Parts, brushedSteel, bx, canvasTex, curtain, cyl, floorLamp, furniture, mix, nightTexture, nightstand, picture, rb, rug, softShadow, wallpaper, type Shadow } from './furniture';
 import { TEX_TILE, loadTextures, type TexImages, type TexKey } from './textures';
 
@@ -274,31 +275,6 @@ function floorTexture(spec: DioramaSpec, L: RoomLayout, kit: Kit, key: TexKey, s
 
 // ——— Sangre bajo la víctima ———
 
-interface Pool {
-  x: number;
-  z: number;
-  /** Contorno en el suelo (m, coordenadas de la habitación). */
-  pts: [number, number][];
-}
-
-/** Charco donde sangró (cabeza o costado), de borde irregular. Nada si el método no sangra. */
-function poolOf(L: RoomLayout, bleed: Bleed, seed: number): Pool | null {
-  if (!bleed) return null;
-  const r = rng((seed * 40503) ^ 0x5a11);
-  const side = r.bool() ? 1 : -1;
-  const [lx, lz, rx, rz] = bleed === 'head' ? [-0.6, 0.06 * side, 0.27, 0.21] : [-0.12, 0.21 * side, 0.36, 0.24];
-  const c = bodyPoint(L.body, lx, lz);
-  const ph = [r.next() * 6.3, r.next() * 6.3, r.next() * 6.3];
-  const pts: [number, number][] = [];
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    const k = 1 + 0.13 * Math.sin(3 * a + ph[0]) + 0.08 * Math.sin(5 * a + ph[1]) + 0.05 * Math.sin(9 * a + ph[2]);
-    const p = bodyPoint(L.body, lx + Math.cos(a) * rx * k, lz + Math.sin(a) * rz * k);
-    pts.push([p.x, p.z]);
-  }
-  return { x: c.x, z: c.z, pts };
-}
-
 /** El testigo métrico, al borde del charco y por fuera del cuerpo. */
 function scaleSpot(L: RoomLayout, pool: Pool) {
   const loc = (() => {
@@ -310,17 +286,6 @@ function scaleSpot(L: RoomLayout, pool: Pool) {
   })();
   const side = loc.lz >= 0 ? 1 : -1;
   return bodyPoint(L.body, loc.lx - 0.12, loc.lz + side * 0.32);
-}
-
-/** La sangre húmeda brilla: una lámina fina sobre el suelo, con el mismo contorno. */
-function poolMesh(pool: Pool) {
-  const shape = new THREE.Shape(pool.pts.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const geo = new THREE.ShapeGeometry(shape, 1);
-  geo.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#330306', roughness: 0.5, metalness: 0 }));
-  m.name = 'charco';
-  m.position.y = 0.0125;
-  return m;
 }
 
 // ——— Huecos libres en paredes y suelo ———
@@ -636,7 +601,7 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
     }
   };
   for (const pl of L.props) place(pl, furniture(kit, pl.p, pl.w, pl.d));
-  const pool = poolOf(L, opts.bleed === undefined ? 'head' : opts.bleed, spec.seed);
+  const pool = poolOf(L.body, opts.bleed === undefined ? 'head' : opts.bleed, spec.seed);
   // La víctima, tumbada donde dice la distribución (la cabeza hacia la x local negativa).
   const victim = buildVictim(kit, opts.victim ?? { gender: 'm', avatar: spec.seed, outfit: 'suit' });
   victim.position.set(body.x, 0.01, body.z);

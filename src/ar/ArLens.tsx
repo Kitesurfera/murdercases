@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { rng } from '../game/rng';
 import { useT } from '../i18n';
 import { buzz, feedback } from '../ui/Kit';
+import { SceneCase } from './era';
 import { angleTo, basisFromEuler, headingOf, project, screenAngle, smooth, type Basis, type Vec3 } from './orientation';
 import type { LensScene } from './lensScene';
 
@@ -23,8 +24,9 @@ const BEAM = 12; // radio del haz de luz ultravioleta, en grados (coincide con e
 
 /**
  * Lente RA a pantalla completa: la cámara trasera de fondo y la escena a tamaño real a tu alrededor (360°):
- * la silueta de tiza y el cordón sobre tu suelo, y las pruebas a su distancia real (en el suelo, o a la altura
- * de un mueble o de una pared). Solo brillan dentro del haz central; se tocan para fotografiarlas.
+ * el cuerpo tapado con la sábana y el cordón sobre tu suelo, y las pruebas a su distancia real (en el suelo, o a
+ * la altura de un mueble o de una pared). Solo se ven dentro del haz de la linterna; se tocan para fotografiarlas.
+ * Las del suelo son el objeto en 3D (fase 37C); las de los muebles y las paredes, un emoji.
  */
 export function ArLens({
   seed,
@@ -60,6 +62,9 @@ export function ArLens({
   uvRef.current = uv;
   const [flash, setFlash] = useState(0);
   const [ready, setReady] = useState(false);
+  const info = useContext(SceneCase);
+  /** Pruebas que la escena 3D ya enseña como objeto en el suelo: sin emoji encima. */
+  const [solid, setSolid] = useState<ReadonlySet<string>>(new Set());
 
   // Rumbo, distancia y altura de cada prueba, repartidas en círculo (semilla fija por tarea).
   // Lo que en el dibujo está abajo va al suelo, a entre 0,9 y 2,1 m; lo de arriba, a la altura de un mueble o de una pared.
@@ -105,18 +110,21 @@ export function ArLens({
     import('./lensScene')
       .then(({ LensScene }) => {
         if (!alive || !canvasRef.current) return;
-        made = new LensScene(canvasRef.current, seed);
+        made = new LensScene(canvasRef.current, seed, { victim: info.victim, bleed: info.bleed, era: info.era });
         sceneRef.current = made;
         if (baseYaw.current !== null) made.setBase(baseYaw.current);
+        made.setItems(anchors);
         made.setFound(anchors, foundRef.current);
+        setSolid(new Set(made.solid));
       })
       .catch(() => {});
     return () => {
       alive = false;
       sceneRef.current = null;
+      setSolid(new Set());
       made?.dispose();
     };
-  }, [seed, anchors]);
+  }, [seed, anchors, info]);
   useEffect(() => {
     sceneRef.current?.setFound(anchors, found);
   }, [found, anchors]);
@@ -152,9 +160,12 @@ export function ArLens({
       if (!b || !root || baseYaw.current === null) return;
       const w = root.clientWidth;
       const h = root.clientHeight;
-      sceneRef.current?.render(b, w, h);
+      sceneRef.current?.render(b, w, h, uvRef.current);
       let nearest = 180;
-      for (const a of anchors) {
+      for (const a0 of anchors) {
+        // La escena 3D aparta del cuerpo las pruebas del suelo que caían debajo: el punto que se toca va con ellas.
+        const moved = sceneRef.current?.spot.get(a0.id);
+        const a = moved ? { ...a0, ...moved, range: Math.hypot(moved.dist, a0.h - EYE) } : a0;
         const y = (baseYaw.current + a.yaw) * DEG;
         const d: Vec3 = [(Math.sin(y) * a.dist) / a.range, (Math.cos(y) * a.dist) / a.range, (a.h - EYE) / a.range];
         const p = project(d, b, w, h);
@@ -221,7 +232,7 @@ export function ArLens({
             ref={(el) => {
               if (el) elRefs.current.set(a.id, el);
             }}
-            className={`ar-anchor ${n >= 0 ? 'found' : ''} ${a.uv ? 'uv-item' : ''}`}
+            className={`ar-anchor ${n >= 0 ? 'found' : ''} ${a.uv ? 'uv-item' : ''} ${solid.has(a.id) ? 'solid' : ''}`}
             onClick={() => tap(a.id)}
             aria-label={n >= 0 ? a.label : '?'}
           >

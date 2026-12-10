@@ -287,5 +287,7 @@ export function buildVictim(kit: Kit, person: VictimPerson): THREE.Group {
   if (c.skirt || c.coat) bone(v(X(0.55), 0, 0), v(X(c.skirt === 'long' ? 0.1 : 0.3), 0, 0), 0.22 * s);
   const g = P.build('victima');
   g.userData.bones = bones;
+  /** Escala de la figura respecto a una persona de 1,74 m. */
+  g.userData.scale = s;
   return g;
 }

@@ -1136,36 +1136,59 @@ const heelShoe: Make = (k, o) => {
   return G(P);
 };
 
+/** Tamaño del lienzo de un rastro suelto (m): a lo largo y de ancho. */
+const MARK_W = 1.1;
+const MARK_D = 0.42;
+
+/** Dibuja un rastro en un lienzo de MARK_W × MARK_D; con `floor`, sobre una baldosa de terrazo. */
+function markCanvas(kind: FloorMark['kind'], bloody: boolean, floor: boolean) {
+  const s = 560 / MARK_W;
+  const H2 = Math.round(MARK_D * s);
+  return canvasTex(560, H2, (g) => {
+    if (floor) {
+      g.fillStyle = '#c9bfae';
+      g.fillRect(0, 0, 560, H2);
+      const r = rng(7);
+      for (let i = 0; i < 900; i++) {
+        g.fillStyle = `rgba(${r.next() < 0.5 ? '90,80,70' : '245,240,230'},${0.12 + r.next() * 0.2})`;
+        g.fillRect(r.next() * 560, r.next() * H2, 1 + r.next() * 3, 1 + r.next() * 3);
+      }
+      g.strokeStyle = 'rgba(80,70,60,0.35)';
+      g.lineWidth = 2;
+      g.strokeRect(1, 1, 558, H2 - 2);
+    }
+    const x0 = kind === 'drops' ? 0.06 : kind === 'drag' ? 0.05 : 0.15;
+    // Dos pasadas: tiene que leerse bien.
+    for (let i = 0; i < 2; i++) drawMark(g, { kind, x: x0, z: MARK_D / 2, rot: 0, blood: bloody }, (v) => v * s, s);
+  }, floor);
+}
+
 /** Trozo de suelo con el rastro, para las tarjetas impresas: una pisada o unas gotas no se levantan como un objeto. */
 export function markTile(kit: Kit, f: Found): THREE.Group | null {
   const kind = markOf(f.emoji, f.label);
   if (!kind) return null;
-  const W = 1.1;
-  const D = 0.42;
-  const s = 560 / W;
   const bloody = BLOODY.test(f.label);
-  const m = textured(kit, `tile:${kind}:${bloody}`, 560, Math.round(D * s), (g) => {
-    // Baldosa de terrazo gastada
-    g.fillStyle = '#c9bfae';
-    g.fillRect(0, 0, 560, 214);
-    const r = rng(7);
-    for (let i = 0; i < 900; i++) {
-      g.fillStyle = `rgba(${r.next() < 0.5 ? '90,80,70' : '245,240,230'},${0.12 + r.next() * 0.2})`;
-      g.fillRect(r.next() * 560, r.next() * 214, 1 + r.next() * 3, 1 + r.next() * 3);
-    }
-    g.strokeStyle = 'rgba(80,70,60,0.35)';
-    g.lineWidth = 2;
-    g.strokeRect(1, 1, 558, 212);
-    const x0 = kind === 'drops' ? 0.06 : kind === 'drag' ? 0.05 : 0.15;
-    // Dos pasadas: en la tarjeta, la pisada tiene que leerse bien.
-    for (let i = 0; i < 2; i++) drawMark(g, { kind, x: x0, z: D / 2, rot: 0, blood: bloody }, (v) => v * s, s);
-  }, { roughness: 0.7 });
+  const m = kit.mat(`tile:${kind}:${bloody}`, () => new THREE.MeshStandardMaterial({ map: markCanvas(kind, bloody, true), roughness: 0.7 }));
   const P = new Parts();
-  P.add(bx(W, 0.012, D), kit.plain('#a89e8e', 0.8), 0, 0.006, 0);
-  P.add(new THREE.PlaneGeometry(W, D).rotateX(-H), m, 0, 0.0122, 0);
+  P.add(bx(MARK_W, 0.012, MARK_D), kit.plain('#a89e8e', 0.8), 0, 0.006, 0);
+  P.add(new THREE.PlaneGeometry(MARK_W, MARK_D).rotateX(-H), m, 0, 0.0122, 0);
   const g = G(P, 'rastro');
-  g.userData.size = new THREE.Vector3(W, 0.0122, D);
+  g.userData.size = new THREE.Vector3(MARK_W, 0.0122, MARK_D);
   return g;
+}
+
+/**
+ * El rastro solo, sin baldosa (lámina transparente para pegarla en un suelo de verdad, en la lente RA). Empieza
+ * en x = 0 y sigue hacia +x; está en el plano xy (hay que tumbarlo).
+ */
+export function markDecal(kit: Kit, f: Found): THREE.Mesh | null {
+  const kind = markOf(f.emoji, f.label);
+  if (!kind) return null;
+  const bloody = BLOODY.test(f.label);
+  const m = kit.mat(`decal:${kind}:${bloody}`, () => new THREE.MeshStandardMaterial({ map: markCanvas(kind, bloody, false), roughness: 0.6, transparent: true, depthWrite: false }));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MARK_W, MARK_D).translate(MARK_W / 2, 0, 0), m);
+  mesh.name = 'rastro';
+  return mesh;
 }
 
 /**

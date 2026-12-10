@@ -184,3 +184,70 @@ describe('víctima y pruebas en 3D (fase 37B)', () => {
     expect(isFixture('🔪')).toBe(false);
   });
 });
+
+describe('lente RA en 3D (fase 37C)', () => {
+  it('la sábana tapa a la víctima entera, menos los pies, y la sangre sale por debajo', async () => {
+    const { coveredBody } = await import('../src/ar/lensBody');
+    const { Kit } = await import('../src/ar/furniture');
+    const kit = new Kit('modern', '#7a2630', {}, () => 0.5);
+    for (const [person, bleed] of [
+      [{ gender: 'm', avatar: 3, outfit: 'suit' }, 'torso'],
+      [{ gender: 'f', avatar: 8, outfit: 'evening' }, 'head'],
+      [{ gender: 'm', avatar: 21, outfit: 'worker' }, null],
+    ] as const) {
+      const t0 = performance.now();
+      const g = coveredBody(kit, person, bleed, 5);
+      expect(performance.now() - t0).toBeLessThan(1500);
+      const sheet = g.getObjectByName('sabana') as THREE.Mesh;
+      const victim = g.getObjectByName('victima')!;
+      expect(sheet).toBeTruthy();
+      expect(!!g.getObjectByName('charco')).toBe(bleed !== null);
+      // Cada vértice de la figura que cae bajo la sábana queda por debajo de la tela.
+      const sp = sheet.geometry.attributes.position;
+      const grid = new Map<string, number>();
+      let x0 = Infinity;
+      let x1 = -Infinity;
+      let half = 0;
+      for (let i = 0; i < sp.count; i++) {
+        x0 = Math.min(x0, sp.getX(i));
+        x1 = Math.max(x1, sp.getX(i));
+        half = Math.max(half, Math.abs(sp.getZ(i)));
+        grid.set(`${Math.round(sp.getX(i) * 50)},${Math.round(sp.getZ(i) * 50)}`, Math.max(grid.get(`${Math.round(sp.getX(i) * 50)},${Math.round(sp.getZ(i) * 50)}`) ?? 0, sp.getY(i)));
+      }
+      let under = 0;
+      let through = 0;
+      victim.updateMatrixWorld(true);
+      const v = new THREE.Vector3();
+      victim.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const p = m.geometry.attributes.position;
+        for (let i = 0; i < p.count; i += 3) {
+          v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+          if (v.x < x0 + 0.05 || v.x > x1 - 0.05 || Math.abs(v.z) > half - 0.05) continue;
+          let top = 0;
+          for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) top = Math.max(top, grid.get(`${Math.round(v.x * 50) + dx},${Math.round(v.z * 50) + dz}`) ?? 0);
+          under++;
+          if (v.y > top + 0.01) through++;
+        }
+      });
+      expect(under).toBeGreaterThan(200);
+      expect(through / under).toBeLessThan(0.01);
+      // Las suelas asoman por el extremo de los pies.
+      expect(new THREE.Box3().setFromObject(victim).max.x).toBeGreaterThan(x1);
+    }
+  });
+
+  it('un rastro del suelo sale como lámina transparente; un objeto, no', async () => {
+    const { markDecal } = await import('../src/ar/evidence3d');
+    const { Kit } = await import('../src/ar/furniture');
+    const kit = new Kit('modern', '#7a2630', {}, () => 0.5);
+    const d = markDecal(kit, { emoji: '🩸', label: 'Gotas de sangre' })!;
+    expect(d).toBeTruthy();
+    expect((d.material as THREE.MeshStandardMaterial).transparent).toBe(true);
+    const b = new THREE.Box3().setFromObject(d);
+    expect(b.min.x).toBeCloseTo(0, 3);
+    expect(b.max.z - b.min.z).toBeLessThan(0.001);
+    expect(markDecal(kit, { emoji: '🔪', label: 'Cuchillo' })).toBeNull();
+  });
+});
