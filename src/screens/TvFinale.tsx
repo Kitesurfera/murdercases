@@ -181,7 +181,7 @@ function Scores({ c, state, onReplay, skipLabel }: { c: Case; state: RoomState; 
     <div className={`tv-scores ${r.solved ? 'win' : 'lose'}`} data-scores={r.solved ? 'win' : 'lose'}>
       <section className="tv-fs-culprit">
         <div className="tv-fs-mug">
-          <Mugshot person={culprit} size={300} mood="nervous" />
+          <Mugshot person={culprit} size={300} mood="nervous" booking={r.solved} />
           <span className="tv-guilty-stamp still">{s.finale.guilty}</span>
         </div>
         <h2>{culprit.name}</h2>

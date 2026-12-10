@@ -1,4 +1,8 @@
 :root {
+  /* textura de tampón de goma para sellos (máscara: blanco = tinta) */
+  --ink-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -2.4 2.1'/%3E%3C/filter%3E%3Crect width='160' height='60' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root {
   --bg: #0b0d10;
   --bg-2: #12151a;
   --panel: #171b21;
@@ -2392,6 +2396,9 @@ summary.mission-head::-webkit-details-marker {
   align-items: center;
   margin-bottom: 12px;
 }
+.story-culprit .mugshot {
+  flex: none;
+}
 .new-case {
   margin-top: 24px;
   cursor: default;
@@ -3509,8 +3516,8 @@ label {
 }
 .briefing-stamp {
   position: absolute;
-  top: 14px;
-  right: 12px;
+  top: 66px;
+  right: 10px;
   font-family: var(--font-head);
   letter-spacing: 0.12em;
   /* rojo tinta más oscuro: sobre el papel cumple el contraste AA */
@@ -3518,7 +3525,80 @@ label {
   border: 3px solid #b01e2b;
   border-radius: 6px;
   padding: 2px 8px;
-  transform: rotate(8deg);
+  transform: rotate(-9deg);
+  mix-blend-mode: multiply;
+  /* tampón de goma: la tinta no carga igual en toda la superficie */
+  -webkit-mask-image: var(--ink-mask);
+  mask-image: var(--ink-mask);
+}
+/* Membrete del parte (fase 36): cuerpo, unidad, número de diligencias y folio */
+.letterhead {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin: -6px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 3px double #2b262099;
+  color: #2b2620;
+  font-family: var(--font-mono);
+}
+.lh-agency {
+  display: grid;
+  line-height: 1.15;
+  min-width: 0;
+}
+.lh-agency b {
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lh-agency span,
+.lh-file {
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+}
+.lh-agency span {
+  text-transform: uppercase;
+}
+.lh-file {
+  display: grid;
+  text-align: right;
+  line-height: 1.35;
+}
+.story-sign {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.briefing-sign {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0 2px;
+  visibility: hidden;
+}
+.briefing-sign.shown {
+  visibility: visible;
+  animation: rise 0.35s;
+}
+.sign-off {
+  display: flex;
+  align-items: center;
+}
+.so-sign {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  color: #2b2620;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+.ink-seal {
+  margin-left: -40px;
+  mix-blend-mode: multiply;
+  flex: none;
 }
 .briefing-head {
   display: flex;

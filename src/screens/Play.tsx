@@ -15,6 +15,7 @@ import { TaskSheet } from './TaskView';
 import { LiveBanner } from '../ui/Cast';
 import { VoteBanner, VotePanel } from '../ui/Vote';
 import { ListenButton } from '../ui/Listen';
+import { Letterhead, SignOff } from '../ui/Official';
 import { NARRATOR, briefingSpeech } from '../lib/narration';
 import { guideStep } from '../game/tutorial';
 import { GuideCard, TutTip, guideTarget, useSharedClues } from '../ui/Guide';
@@ -435,7 +436,8 @@ function Briefing({ c, roles, onClose }: { c: Case; roles: RoleId[]; onClose: ()
   return (
     <div className="briefing" role="dialog" aria-modal aria-label={s.play.briefingTitle}>
       <div className="briefing-card paper">
-        <div className="briefing-stamp">TOP SECRET</div>
+        <Letterhead c={c} />
+        <div className="briefing-stamp">{s.official.reserved}</div>
         <div className="briefing-head">
           <span className="big-emoji">{c.emoji}</span>
           <div>
@@ -465,6 +467,9 @@ function Briefing({ c, roles, onClose }: { c: Case; roles: RoleId[]; onClose: ()
         <p className="muted small" style={{ visibility: done ? 'hidden' : 'visible' }}>
           {s.play.briefingSkip}
         </p>
+        <div className={`briefing-sign ${done ? 'shown' : ''}`} aria-hidden={!done}>
+          <SignOff c={c} />
+        </div>
         {done && roles.length > 0 && (
           <div className="briefing-roles shown">
             {roles.map((r) => (

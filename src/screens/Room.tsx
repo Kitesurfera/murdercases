@@ -22,6 +22,7 @@ import { averageRank, liveCase, scaleMinutes, teamLevel } from '../game/adapt';
 import { myRank } from '../lib/account';
 import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
+import { Letterhead, SignOff } from '../ui/Official';
 import { ListenButton } from '../ui/Listen';
 import { PosterButton } from '../ui/PosterButton';
 import { CallSheet, ModeSwitch, RemoteInvite } from '../ui/Remote';
@@ -581,10 +582,11 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
         {r.score && <ScorePanel score={r.score} />}
 
         <div className="paper story">
+          <Letterhead c={c} />
           <h3>{s.result.story}</h3>
           {!tv && <ListenButton text={resultSpeech(c, r.solved, s)} spec={NARRATOR} />}
           <div className="story-culprit">
-            <Mugshot person={culprit} label={culprit.name} size={72} />
+            <Mugshot person={culprit} label={culprit.name} size={72} booking={state.result?.solved} />
             <div>
               <b>{culprit.name}</b>
               <div className="muted small">
@@ -595,6 +597,11 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
           {c.solution.story.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
+          {r.solved && (
+            <div className="story-sign">
+              <SignOff c={c} />
+            </div>
+          )}
         </div>
 
         {campaign && r.solved && (

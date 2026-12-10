@@ -1,4 +1,4 @@
-// Ficha policial ilustrada: retrato procedural de cada sospechoso y de la víctima.
+// Retratos procedurales: foto de carné de los sospechosos, foto de la víctima y reseña del detenido.
 import { useId } from 'react';
 import type { Person } from '../game/types';
 import { faceOf, type Face, type Mood } from './face';
@@ -305,7 +305,15 @@ function Hat({ f }: { f: Face }) {
   return null;
 }
 
-export function Portrait({ f, mood, uid, placard }: { f: Face; mood?: Mood; uid: string; placard?: string }) {
+/**
+ * Tipo de foto (fase 36, realismo): «id», la foto de carné de un sospechoso (fondo claro y liso, luz de frente);
+ * «photo», la foto de la víctima que da la familia; «booking», la reseña policial del detenido (regla de estatura y
+ * cartel), que solo sale cuando el culpable ya está detenido.
+ */
+export type PhotoKind = 'id' | 'photo' | 'booking';
+
+export function Portrait({ f, mood, uid, placard, kind = 'booking' }: { f: Face; mood?: Mood; uid: string; placard?: string; kind?: PhotoKind }) {
+  const light = kind === 'id';
   const sw = (f.female ? 30 : 34) * f.build;
   const nw = f.female ? 5.6 : 7.2;
   const tint = TINTS[Math.floor(f.fw * 10) % TINTS.length];
@@ -314,16 +322,35 @@ export function Portrait({ f, mood, uid, placard }: { f: Face; mood?: Mood; uid:
     <>
       <defs>
         <linearGradient id={`${uid}-bg`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={tint} />
-          <stop offset="1" stopColor="#0e1115" />
+          {kind === 'id' ? (
+            <>
+              <stop offset="0" stopColor="#e4e7ea" />
+              <stop offset="1" stopColor="#c6ccd3" />
+            </>
+          ) : kind === 'photo' ? (
+            <>
+              <stop offset="0" stopColor="#8c8478" />
+              <stop offset="1" stopColor="#3f3b36" />
+            </>
+          ) : (
+            <>
+              <stop offset="0" stopColor={tint} />
+              <stop offset="1" stopColor="#0e1115" />
+            </>
+          )}
         </linearGradient>
         <radialGradient id={`${uid}-spot`} cx="50%" cy="36%" r="48%">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.16" />
+          <stop offset="0" stopColor="#fff" stopOpacity={light ? 0.35 : 0.16} />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        {/* sombra suave de la cabeza en la pared del fotomatón (la luz entra algo por la izquierda) */}
+        <radialGradient id={`${uid}-shadow`} cx="58%" cy="46%" r="34%">
+          <stop offset="0" stopColor="#000" stopOpacity="0.2" />
+          <stop offset="1" stopColor="#000" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${uid}-vig`} cx="50%" cy="45%" r="75%">
           <stop offset="0.6" stopColor="#000" stopOpacity="0" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#000" stopOpacity={light ? 0.16 : kind === 'photo' ? 0.4 : 0.55} />
         </radialGradient>
         <linearGradient id={`${uid}-neck`} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stopColor={f.shade} />
@@ -343,12 +370,14 @@ export function Portrait({ f, mood, uid, placard }: { f: Face; mood?: Mood; uid:
       </defs>
       <rect width="100" height="110" fill={`url(#${uid}-bg)`} />
       <rect width="100" height="110" fill={`url(#${uid}-spot)`} />
-      {[20, 35, 50, 65, 80, 95].map((y) => (
-        <g key={y}>
-          <line x1="0" x2="100" y1={y} y2={y} stroke="#ffffff1c" strokeWidth="0.6" />
-          <line x1="0" x2="8" y1={y} y2={y} stroke="#ffffff55" strokeWidth="0.8" />
-        </g>
-      ))}
+      {light && <rect width="100" height="110" fill={`url(#${uid}-shadow)`} />}
+      {kind === 'booking' &&
+        [20, 35, 50, 65, 80, 95].map((y) => (
+          <g key={y}>
+            <line x1="0" x2="100" y1={y} y2={y} stroke="#ffffff1c" strokeWidth="0.6" />
+            <line x1="0" x2="8" y1={y} y2={y} stroke="#ffffff55" strokeWidth="0.8" />
+          </g>
+        ))}
       <g transform="translate(50 64) scale(1.15) translate(-50 -64)">
       <HeadBack f={f} />
       <path d={d`M${50 - nw} 58 C${50 - nw} 66 ${50 - nw - 0.6} 74 ${50 - nw - 1.8} 80 L${50 + nw + 1.8} 80 C${50 + nw + 0.6} 74 ${50 + nw} 66 ${50 + nw} 58 Z`} fill={`url(#${uid}-neck)`} />
@@ -362,8 +391,8 @@ export function Portrait({ f, mood, uid, placard }: { f: Face; mood?: Mood; uid:
       )}
       </g>
       <rect width="100" height="110" fill={`url(#${uid}-vig)`} />
-      <rect width="100" height="110" filter={`url(#${uid}-grain)`} opacity={0.09} />
-      {placard && (
+      <rect width="100" height="110" filter={`url(#${uid}-grain)`} opacity={light ? 0.05 : 0.09} />
+      {placard && kind === 'booking' && (
         <>
           <rect x="31" y="95" width="38" height="11" rx="1.2" fill="#d8d2c2" />
           <text x="50" y="102.8" textAnchor="middle" fontSize="6.4" fontFamily="Courier Prime, monospace" fill="#111">
@@ -384,6 +413,7 @@ export function Mugshot({
   marked,
   mood,
   victim,
+  booking,
 }: {
   person: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>;
   name?: string;
@@ -392,13 +422,16 @@ export function Mugshot({
   marked?: 'cleared' | 'suspect';
   mood?: Mood;
   victim?: boolean;
+  /** Reseña policial: solo para el culpable ya detenido (resultado y final en la tele). */
+  booking?: boolean;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
   const f = faceOf(person);
+  const kind: PhotoKind = booking ? 'booking' : victim ? 'photo' : 'id';
   return (
-    <div className={`mugshot ${marked ?? ''} ${victim ? 'victim' : ''}`} style={{ width: size }}>
+    <div className={`mugshot ${marked ?? ''} ${victim ? 'victim' : ''}`} data-photo={kind} style={{ width: size }}>
       <svg viewBox="0 0 100 110" width={size} height={size * 1.1} {...(name || label ? { role: 'img', 'aria-label': name ?? label } : { 'aria-hidden': true })}>
-        <Portrait f={f} uid={uid} mood={mood} placard={String((person.avatar % 9000) + 1000)} />
+        <Portrait f={f} uid={uid} mood={mood} kind={kind} placard={String((person.avatar % 9000) + 1000)} />
       </svg>
       {name && <div className="mugshot-name">{name}</div>}
       {marked === 'cleared' && <div className="mug-x" aria-hidden />}
