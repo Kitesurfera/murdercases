@@ -122,8 +122,10 @@ export const DIFF_SPEC = {
  *      extra; Leyenda cruza siempre las 5, mete hasta tres técnicas y suma un segundo señuelo de cámaras y una segunda
  *      nota-señuelo en la escena. Todo es aditivo y no toca la unicidad (solo coartada y pruebas físicas deciden).
  *  v10: ADN (forense) y pelos y fibras (criminalista). Entran en el reparto de técnicas solo si la historia los admite
- *      (forcejeo; las fibras, además, con el pelo como prueba). El tope por nivel no cambia. */
-export const GEN_VERSION = 10;
+ *      (forcejeo; las fibras, además, con el pelo como prueba). El tope por nivel no cambia.
+ *  v11: microscopio de comparación (criminalista, solo con disparo: el arma no aparece y queda el casquillo) y marcas de
+ *      herramienta (inspector, solo si el culpable forzó algo: ni veneno ni caída). Mismo tope por nivel. */
+export const GEN_VERSION = 11;
 
 /** Duraciones que ofrece el generador en cada nivel: corta, normal y larga. */
 export function lengthOptions(d: keyof typeof DIFF_SPEC): [number, number, number] {

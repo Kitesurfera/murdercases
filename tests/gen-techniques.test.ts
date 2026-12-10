@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateCase, similarParams } from '../src/game/gen';
 import { GEN_VERSION } from '../src/game/gen/data';
-import { ALL_TECHS, NEW_TECHS, STRUGGLE, V10_TECHS, buildSkeleton, candidates, techFits, techSet, type NewTech, type Tech } from '../src/game/gen/skeleton';
+import { ALL_TECHS, NEW_TECHS, NO_FORCE, STRUGGLE, V10_TECHS, V11_TECHS, buildSkeleton, candidates, techFits, techSet, type NewTech, type Tech } from '../src/game/gen/skeleton';
 import { es } from '../src/game/gen/text/es';
 import { type Difficulty, type GenParams } from '../src/game/types';
 
@@ -74,9 +74,9 @@ describe('reparto de técnicas nuevas en los generados (fase 29)', () => {
 describe('curva por nivel y más señuelos arriba (frente D · versión 9)', () => {
   const herrings = (sk: ReturnType<typeof buildSkeleton>) => sk.suspects.filter((s) => s.seen?.kind === 'herring').length;
 
-  it('la versión por defecto es la 10 (la 9 sigue disponible para los casos guardados)', () => {
-    expect(GEN_VERSION).toBe(10);
-    expect(similarParams({ difficulty: 4, minutes: MINUTES[4] }, 'v9-def').v).toBe(10);
+  it('la versión por defecto es la 11 (la 9 y la 10 siguen disponibles para los casos guardados)', () => {
+    expect(GEN_VERSION).toBe(11);
+    expect(similarParams({ difficulty: 4, minutes: MINUTES[4] }, 'v9-def').v).toBe(11);
   });
 
   it('Leyenda admite tres técnicas en v9 (dos hasta v8); el resto de niveles no cambia', () => {
@@ -302,7 +302,7 @@ describe('ADN y pelos y fibras en el reparto (fase 33 · versión 10)', () => {
   });
 
   it('ADN y fibras solo entran cuando la historia lo permite (forcejeo; las fibras, además, con el pelo como prueba)', () => {
-    const seen: Record<Tech, number> = { insects: 0, tox: 0, shoe: 0, antenna: 0, enf: 0, composite: 0, dna: 0, fibres: 0 };
+    const seen: Record<Tech, number> = { insects: 0, tox: 0, shoe: 0, antenna: 0, enf: 0, composite: 0, dna: 0, fibres: 0, microscope: 0, toolmark: 0 };
     for (const d of DIFFS) {
       for (let i = 0; i < 300; i++) {
         const p = { ...similarParams({ difficulty: d, minutes: MINUTES[d] }, `v10-fit-${d}-${i}`), v: 10 };
@@ -318,7 +318,9 @@ describe('ADN y pelos y fibras en el reparto (fase 33 · versión 10)', () => {
         expect(Boolean(sk.fibres)).toBe(set.has('fibres'));
       }
     }
-    for (const t of ALL_TECHS) expect(seen[t], `${t} sale en v10`).toBeGreaterThan(20);
+    for (const t of [...NEW_TECHS, ...V10_TECHS]) expect(seen[t], `${t} sale en v10`).toBeGreaterThan(20);
+    // Las de la versión 11 no entran en los casos de la 10.
+    for (const t of V11_TECHS) expect(seen[t], `${t} no sale en v10`).toBe(0);
     // Las seis de siempre siguen saliendo parecido entre sí.
     const old = NEW_TECHS.map((t) => seen[t]);
     expect(Math.max(...old) / Math.min(...old)).toBeLessThan(1.6);
@@ -348,5 +350,106 @@ describe('ADN y pelos y fibras en el reparto (fase 33 · versión 10)', () => {
       }
     }
     expect(both).toBeGreaterThan(0);
+  });
+});
+
+describe('microscopio y marcas de herramienta en el reparto (fase 34 · versión 11)', () => {
+  it('las diez técnicas comparten tope: Novato una, Leyenda tres, el resto dos', () => {
+    for (const d of DIFFS) {
+      for (let i = 0; i < 120; i++) {
+        const p = similarParams({ difficulty: d, minutes: MINUTES[d] }, `v11-cap-${d}-${i}`);
+        expect(p.v).toBe(11);
+        expect(techSet(p).size, `d${d} · ${i}`).toBe(cap(d));
+      }
+    }
+  });
+
+  it('el microscopio solo con disparo y las marcas solo si se forzó algo; lo elegido es lo que se monta', () => {
+    const seen: Partial<Record<Tech, number>> = {};
+    for (const d of DIFFS) {
+      for (let i = 0; i < 300; i++) {
+        const p = similarParams({ difficulty: d, minutes: MINUTES[d] }, `v11-fit-${d}-${i}`);
+        const sk = buildSkeleton(p);
+        const set = techSet(p);
+        expect([...set].sort(), `d${d} · ${i}`).toEqual([...(sk.techs ?? [])].sort());
+        for (const t of set) seen[t] = (seen[t] ?? 0) + 1;
+        for (const t of [...V10_TECHS, ...V11_TECHS]) if (set.has(t)) expect(techFits(t, { method: sk.method, dims: sk.dims }), `${t} · d${d} · ${i}`).toBe(true);
+        if (set.has('microscope')) expect(sk.method).toBe('shot');
+        if (set.has('toolmark')) expect(NO_FORCE).not.toContain(sk.method);
+        expect(Boolean(sk.micro)).toBe(set.has('microscope'));
+        expect(Boolean(sk.toolmark)).toBe(set.has('toolmark'));
+        // Con el microscopio, el arma es la pistola de 9 mm (la que deja casquillo).
+        if (sk.micro) expect(sk.weapon).toBe(1);
+        // El dueño del arma y de la herramienta buenas es el culpable, y cada sospechoso aporta la suya.
+        const ids = sk.suspects.map((x) => x.id);
+        if (sk.micro) {
+          expect(sk.micro.match).toBe(sk.suspects[sk.culprit].id);
+          expect(sk.micro.guns.map((g) => g.id)).toEqual(ids);
+        }
+        if (sk.toolmark) {
+          expect(sk.toolmark.match).toBe(sk.suspects[sk.culprit].id);
+          expect(sk.toolmark.tools.map((t) => t.id)).toEqual(ids);
+        }
+        // Nivel de cálculo: la app ayuda en Novato y Detective.
+        for (const x of [sk.micro, sk.toolmark]) if (x) expect(x.calc).toBe(d >= 3 ? 'manual' : 'auto');
+      }
+    }
+    for (const t of ALL_TECHS) expect(seen[t] ?? 0, `${t} sale en v11`).toBeGreaterThan(t === 'microscope' ? 10 : 20);
+  });
+
+  it('en el caso renderizado: tareas, pistas, casquillo en lugar del arma y la frase de la solución', () => {
+    let micro = 0;
+    let tool = 0;
+    for (const d of DIFFS) {
+      for (let i = 0; i < 160; i++) {
+        const p = similarParams({ difficulty: d, minutes: MINUTES[d] }, `v11-render-${d}-${i}`);
+        const sk = buildSkeleton(p);
+        if (!sk.micro && !sk.toolmark) continue;
+        const c = generateCase(p, 'es');
+        const culprit = sk.suspects[sk.culprit];
+        if (sk.micro) {
+          micro++;
+          const t = c.tasks.find((x) => x.id === 'g-micro');
+          expect(t?.kind).toBe('microscope');
+          expect(t?.role).toBe('csi');
+          expect(t?.requires).toEqual(['g-body']);
+          expect(c.clues['c-micro']?.text).toContain(culprit.name);
+          // El arma no está en la escena: queda el casquillo.
+          expect(c.clues['c-weapon']?.text).toBe(es.micro.casingClue);
+          expect(c.solution.story.some((l) => l === es.micro.story(culprit.first))).toBe(true);
+        } else expect(c.tasks.some((x) => x.kind === 'microscope')).toBe(false);
+        if (sk.toolmark) {
+          tool++;
+          const t = c.tasks.find((x) => x.id === 'g-tool');
+          expect(t?.kind).toBe('toolmark');
+          expect(t?.role).toBe('inspector');
+          expect(t?.requires).toEqual(['g-diorama']);
+          expect(c.clues['c-tool']?.text).toContain(culprit.name);
+        } else expect(c.tasks.some((x) => x.kind === 'toolmark')).toBe(false);
+      }
+    }
+    expect(micro).toBeGreaterThan(0);
+    expect(tool).toBeGreaterThan(0);
+  });
+
+  it('los casos guardados de v10 no cambian: nunca microscopio ni marcas', () => {
+    for (const d of DIFFS) {
+      for (let i = 0; i < 120; i++) {
+        const p = { ...similarParams({ difficulty: d, minutes: MINUTES[d] }, `v11-old-${d}-${i}`), v: 10 };
+        const sk = buildSkeleton(p);
+        expect(sk.micro).toBeUndefined();
+        expect(sk.toolmark).toBeUndefined();
+        for (const t of techSet(p)) expect([...NEW_TECHS, ...V10_TECHS]).toContain(t);
+      }
+    }
+  });
+
+  it('la solución sigue siendo única con las técnicas de la versión 11', () => {
+    for (const d of [3, 4] as const) {
+      for (let i = 0; i < 200; i++) {
+        const sk = buildSkeleton(similarParams({ difficulty: d, minutes: MINUTES[d] }, `v11-uniq-${d}-${i}`));
+        expect(candidates(sk).map((x) => x.id), `d${d} · ${i}`).toEqual([sk.suspects[sk.culprit].id]);
+      }
+    }
   });
 });

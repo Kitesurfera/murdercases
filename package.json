@@ -42,7 +42,9 @@
     "e2e:composite": "node e2e/composite.mjs",
     "e2e:remote": "node e2e/remote.mjs",
     "e2e:dna": "node e2e/dna.mjs",
-    "e2e:fibres": "node e2e/fibres.mjs"
+    "e2e:fibres": "node e2e/fibres.mjs",
+    "e2e:microscope": "node e2e/microscope.mjs",
+    "e2e:toolmark": "node e2e/toolmark.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

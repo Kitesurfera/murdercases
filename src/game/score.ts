@@ -23,6 +23,8 @@ const TASK_POINTS: Record<Task['kind'], number> = {
   shoe: 140,
   dna: 140,
   fibres: 130,
+  microscope: 140,
+  toolmark: 130,
   antenna: 160,
   enf: 160,
   composite: 150,

@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 33 terminadas**, con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, música y efectos grabados con instrumentos de verdad, el expediente de cada detective y una pasada de realismo visual por todas las tareas. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 34 terminadas**, con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective y una pasada de realismo visual por todas las tareas. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -591,6 +591,35 @@ npm run e2e:fibres
 
 Las dos técnicas van en la **versión 10 del generador**: `techSet` las mete en el mismo reparto que las seis de la fase 29 (con el mismo tope por nivel: una en Novato, dos en Detective e Inspector, tres en Leyenda), pero solo cuando la historia las admite (`techFits`). Los casos de las versiones 1 a 9 salen igual que antes, byte a byte. `tests/dna.test.ts` y `tests/fibres.test.ts` comprueban el modelo, los textos, que solo salen con forcejeo y que los casos con ellas se validan y tienen solución única en los seis idiomas.
 
+### Microscopio de comparación (criminalista)
+
+Desde la fase 34, cuando hubo un **disparo**, el forense saca la bala del cuerpo y el criminalista la compara con **balas de prueba** disparadas en el laboratorio con las armas requisadas a los sospechosos (`src/screens/MicroscopeTask.tsx`). En esos casos el arma no aparece en la escena (se la llevó quien disparó): queda un casquillo del 9 mm.
+
+1. **El ocular partido.** Un círculo dividido por una raya: a la izquierda, la bala del cuerpo; a la derecha, la de prueba del arma que esté en la platina.
+2. **La clase.** Cada modelo deja un número de **campos** (las muescas de la base de la bala) y un **giro** (las marcas suben o bajan hacia la derecha). Un arma de otra clase queda fuera sin rodar nada.
+3. **Rodar.** Se arrastra el campo arriba o abajo (o con las flechas) para girar la bala de prueba. Con el arma buena, en un solo giro, cada estría sigue al otro lado de la raya con su mismo grosor. Con las demás, como mucho casa la mitad.
+
+En **Novato** y **Detective** la app tacha las armas de otra clase, mide la concordancia y la bala se engancha cuando está cerca. En **Inspector** y **Leyenda** la clase se saca a ojo con la chuleta, la mitad de los inocentes comparten clase con el culpable y la bala del cuerpo viene **deformada** en un tramo (el impacto borró sus marcas). El modelo es puro (`src/game/microscope.ts`): cinco pistolas de 9 mm, unas sesenta estrías por cañón con tres grosores, y `microErrors` exige que solo un arma y un giro alineen. Los textos están en los seis idiomas (`src/game/microscopeText.ts`).
+
+```bash
+npm run e2e:microscope
+```
+
+### Marcas de herramienta (inspector)
+
+Cuando el culpable **forzó** algo (una puerta, una ventana o un cajón; no en los envenenamientos ni en las caídas), la punta de la herramienta dejó su huella. El inspector tiene un **molde de silicona** de la marca y las herramientas requisadas (`src/screens/ToolmarkTask.tsx`):
+
+1. **Medir.** Se arrastra la boca móvil de la **pinza** hasta el otro borde de la marca y se anota la medida (vale medio milímetro de margen). Las herramientas de otra anchura quedan fuera.
+2. **Marcas de prueba.** Con cada herramienta de esa anchura se hace una marca en una **placa de plomo**, manteniendo pulsado como quien aprieta la punta. Las **mellas** del filo dejan rayas: con la buena, todas caen en su sitio bajo el molde; basta una fuera para descartarla.
+
+En **Novato** y **Detective** la pinza se engancha al borde, la app tacha las herramientas de otra anchura y marca con guías verdes o rojas qué rayas casan. En **Inspector** y **Leyenda** se compara a ojo: la gemela de la misma anchura falla por una sola mella y otra herramienta se queda a un milímetro. El modelo es puro (`src/game/toolmark.ts`) y los textos, con el destornillador, el formón y la palanqueta, están en los seis idiomas (`src/game/toolmarkText.ts`).
+
+```bash
+npm run e2e:toolmark
+```
+
+Las dos técnicas van en la **versión 11 del generador**, con la misma regla que la 10: entran en el reparto (y en el mismo tope por nivel) solo si la historia las admite. El sorteo de la versión 10 no cambia, así que sus casos salen igual, byte a byte, como los de la 1 a la 9. `tests/microscope.test.ts` y `tests/toolmark.test.ts` comprueban el modelo, los textos, cuándo salen y que los casos con ellas se validan y tienen solución única en los seis idiomas.
+
 ### Las técnicas nuevas en los casos escritos
 
 Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
@@ -732,6 +761,10 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:fibres` prueba la tarea de pelos y fibras en cuatro casos generados v10: frota la cinta con el ratón hasta apretarla, mira cada resto al microscopio (tipo y raíz), y en Leyenda falla con el color de la trampa antes de acertar (véase [Pelos y fibras](#pelos-y-fibras-criminalista)).
 
+`npm run e2e:microscope` prueba el microscopio en cuatro casos generados v11 con disparo: pone cada arma en la platina, arrastra el campo para rodar la bala y la afina con las flechas hasta que se alinea; en Detective y Leyenda entrega antes un arma de la misma clase, que resta (véase [Microscopio de comparación](#microscopio-de-comparación-criminalista)).
+
+`npm run e2e:toolmark` prueba las marcas de herramienta en cuatro casos generados v11: mide con la pinza arrastrando la boca móvil, hace las marcas de prueba manteniendo pulsada la placa y, en Detective y Leyenda, mide mal y entrega antes la gemela de la misma anchura (véase [Marcas de herramienta](#marcas-de-herramienta-inspector)).
+
 `npm run e2e:levels` prueba el nivel adaptado con una cuenta de rango Leyenda: la tarjeta de la campaña y la ficha del capítulo con el nivel que le toca, la sala de espera cambiando en directo cuando entra una Cadete, el nivel fijado al empezar en el parte y «Como está escrito» en Ajustes.
 
 `npm run e2e:live` prueba el ajuste en directo: «Que la app haga las cuentas» en la hora de la muerte de «Relojero 5» (tras dos errores, pasa a automático y se resuelve así) y un equipo atascado en «Relojero 4» (aviso en el móvil y en la tele; la balística bloqueada pasa a automático).
@@ -863,6 +896,12 @@ src/screens/DnaTask.tsx   ADN: electroferograma por marcadores y carrusel de ref
 src/game/fibres.ts        Pelos y fibras: restos de la cinta (humano, animal, fibra; raíz arrancada o caída), trampa y errores
 src/game/fibresText.ts    Textos de la tarea de pelos y fibras en seis idiomas y la función que la monta
 src/screens/FibresTask.tsx Pelos y fibras: cinta que se frota y se levanta, portaobjetos, microscopio y chuleta
+src/game/microscope.ts    Microscopio de comparación: cinco pistolas (clase), estrías con grosor, concordancia por giro y errores
+src/game/microscopeText.ts Textos del microscopio de comparación en seis idiomas y la función que la monta
+src/screens/MicroscopeTask.tsx Microscopio: ocular partido que se rueda arrastrando, bases de las balas y fichas de las armas
+src/game/toolmark.ts      Marcas de herramienta: anchuras por herramienta, mellas del filo, encaje con tolerancia y errores
+src/game/toolmarkText.ts  Textos de las marcas de herramienta en seis idiomas y la función que la monta
+src/screens/ToolmarkTask.tsx Marcas de herramienta: pinza que se arrastra, molde, placa de plomo que se mantiene pulsada
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -966,3 +1005,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | — | Realismo visual en todas las tareas: instrumentos (A), escena y pruebas físicas (B), documentos e informática forense (C). Solo presentación | ✅ |
 | 32 | Jugar a distancia: invitación por enlace y llamada, pasar pistas 🔒 y pedir datos, radio del equipo con menciones y mensajes privados, walkie-talkie, «Mirad esto», interrogatorio seguido desde casa, tele en cada casa, reconexión y cambio de modo a mitad de partida | ✅ |
 | 33 | ADN (forense: electroferograma y carrusel de referencias; mezcla con la víctima en los difíciles) y pelos y fibras (criminalista: cinta adhesiva, microscopio y la raíz arrancada). Generador v10: solo con forcejeo, dentro del mismo tope de técnicas por nivel | ✅ |
+| 34 | Microscopio de comparación (criminalista: el ocular partido, rodar la bala hasta que las estrías casan; bala deformada en los difíciles) y marcas de herramienta (inspector: la pinza sobre el molde y marcas de prueba en plomo). Generador v11: el microscopio solo con disparo (el arma no aparece, queda el casquillo) y las marcas solo si se forzó algo | ✅ |

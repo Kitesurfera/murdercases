@@ -11908,3 +11908,378 @@ span.tw[role='button'] {
 .fib-list li.on button {
   background: var(--panel-2);
 }
+
+/* ================================================================ Fase 34: microscopio de comparación y marcas de herramienta */
+
+/* ---------- Microscopio: el ocular partido ---------- */
+.micro-view {
+  padding: 10px 10px 12px;
+}
+.micro-heads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 auto 4px;
+  max-width: 300px;
+  font-size: .72rem;
+  color: #bfe9cf;
+  text-align: center;
+}
+.micro-field {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  touch-action: none;
+  cursor: ns-resize;
+  border-radius: 50%;
+  outline: none;
+}
+.micro-field:focus-visible {
+  box-shadow: 0 0 0 3px var(--tape);
+}
+.micro-rim {
+  fill: #050505;
+  stroke: #2f3a36;
+  stroke-width: 3;
+}
+.micro-split {
+  stroke: #f2c230cc;
+  stroke-width: 1.2;
+}
+.micro-ok {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+}
+.micro-land {
+  fill: #2a160933;
+  stroke: #1d0f0666;
+  stroke-width: .6;
+}
+.micro-stria {
+  stroke: #2a1407;
+  stroke-linecap: round;
+  opacity: .85;
+}
+.micro-damage {
+  fill: #5a3a1f;
+  stroke: #2b1a0c;
+  stroke-width: .8;
+  opacity: .92;
+}
+.micro-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+.micro-roll {
+  flex: 0 0 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1rem;
+}
+.micro-readout {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 112px;
+  font-family: var(--font-mono);
+  font-size: .9rem;
+  color: #d8f3e3;
+}
+.micro-score {
+  font-weight: 400;
+  font-size: .8rem;
+  color: #9fbfae;
+}
+.micro-score.ok {
+  color: var(--green);
+}
+.micro-bases {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+.micro-base {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: .7rem;
+  color: #bfe9cf;
+}
+.micro-base svg {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+}
+.micro-base figcaption {
+  display: grid;
+  min-width: 0;
+}
+.micro-base figcaption b {
+  font-weight: 400;
+  color: #d8f3e3;
+  overflow-wrap: anywhere;
+}
+.micro-base-rim {
+  fill: #b9824a;
+  stroke: #5a3a1f;
+  stroke-width: 1.5;
+}
+.micro-base-core {
+  fill: #8d5a2b;
+  stroke: #3a2412;
+  stroke-width: 1;
+}
+.micro-base-notch {
+  stroke: #1b0e05;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.micro-guns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+.micro-gun,
+.tool-card {
+  display: grid;
+  gap: 1px;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #0003;
+  border-radius: 10px;
+  background: var(--paper) var(--paper-tex);
+  color: var(--paper-ink);
+  font-family: var(--font-mono);
+  font-size: .8rem;
+  text-align: left;
+  opacity: .78;
+  transition: opacity .15s, box-shadow .15s;
+}
+.micro-gun.on,
+.tool-card.on {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--tape), 0 6px 14px -6px #000c;
+}
+.micro-gun.off,
+.tool-card.off {
+  opacity: .45;
+  filter: grayscale(.6);
+}
+.micro-gun-owner,
+.tool-card-name {
+  font-weight: 700;
+}
+.micro-gun-model {
+  font-family: var(--font-type);
+}
+.micro-gun-class,
+.tool-card-w {
+  font-size: .72rem;
+  color: #5b4a2f;
+}
+.micro-key {
+  margin: 0 0 10px;
+}
+
+/* ---------- Marcas de herramienta: pinza, molde y placa de plomo ---------- */
+.tool-view {
+  padding: 10px 10px 12px;
+}
+.tool-cast-title {
+  margin: 0 0 4px;
+  font-size: .75rem;
+  color: #bfe9cf;
+  text-align: center;
+}
+.tool-svg {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  outline: none;
+}
+.tool-svg[data-act="tool-caliper"] {
+  touch-action: none;
+  cursor: ew-resize;
+}
+.tool-svg:focus-visible {
+  box-shadow: 0 0 0 3px var(--tape);
+  border-radius: 6px;
+}
+.tool-rubber {
+  fill: #7e8a93;
+  stroke: #4c565d;
+  stroke-width: 1;
+}
+.tool-imp {
+  fill: #4f5a62;
+  stroke: #2f373d;
+  stroke-width: 1;
+}
+.tool-imp.lead {
+  fill: #6d7378;
+  stroke: #3e4449;
+}
+.tool-ridge {
+  stroke: #e7edf1;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: .9;
+}
+.tool-lead {
+  fill: #9aa0a5;
+  stroke: #61676c;
+  stroke-width: 1;
+}
+.tool-lead.empty {
+  fill: #9aa0a555;
+  stroke-dasharray: 5 4;
+}
+.tool-guides line {
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+.tool-guides line.ok {
+  stroke: var(--green);
+}
+.tool-guides line.miss {
+  stroke: var(--red);
+}
+.tool-beam {
+  fill: #cfd5da;
+  stroke: #808a92;
+  stroke-width: 1;
+}
+.tool-tick {
+  stroke: #2a3036;
+  stroke-width: .8;
+}
+.tool-tick-n {
+  font: 7px var(--font-mono);
+  fill: #2a3036;
+}
+.tool-jaw {
+  fill: #b7bfc6;
+  stroke: #6b747b;
+  stroke-width: 1;
+}
+.tool-slider {
+  fill: #e6ebee;
+  stroke: #6b747b;
+  stroke-width: 1.2;
+}
+.tool-jaw-line {
+  stroke: var(--tape);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.tool-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+.tool-card {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 3px;
+  align-content: start;
+}
+.tool-card .tool-icon {
+  margin-bottom: 2px;
+}
+.tool-card-name {
+  overflow-wrap: anywhere;
+}
+.tool-card.made .tool-card-w::after {
+  content: " · ▣";
+}
+.tool-icon {
+  width: 48px;
+  height: 16px;
+}
+.ti-handle {
+  fill: #b5462f;
+  stroke: #5e2014;
+  stroke-width: .8;
+}
+.ti-steel {
+  fill: #b9c2c9;
+  stroke: #59626a;
+  stroke-width: .6;
+}
+.ti-bar {
+  fill: #4a5259;
+  stroke: #22272b;
+  stroke-width: .6;
+}
+.tool-plate {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 64px;
+  margin: 4px 0 10px;
+  padding: 10px;
+  border: 1px solid #61676c;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #a8aeb3, #858b90);
+  color: #15191c;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+.tool-plate:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.tool-plate-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: #f2c23055;
+}
+.tool-plate.holding .tool-plate-fill {
+  width: 100%;
+  transition: width var(--hold, 700ms) linear;
+}
+.tool-plate-label,
+.tool-plate-sub {
+  position: relative;
+}
+.tool-plate-label {
+  font-weight: 700;
+}
+.tool-plate-sub {
+  font-size: .75rem;
+}
+.tool-result {
+  margin: 0 0 10px;
+  font-size: .85rem;
+  text-align: center;
+}
+.bpa-warn {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--red);
+  border-radius: 6px;
+  background: #e0303f1f;
+  font-size: .85rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-plate.holding .tool-plate-fill {
+    transition: none;
+  }
+}

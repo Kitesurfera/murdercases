@@ -6,6 +6,8 @@ import { toxAnswer, toxErrors, toxOptionIds } from './tox.js';
 import { shoeAnswer, shoeErrors, shoeOptionIds } from './shoe.js';
 import { dnaAnswer, dnaErrors, dnaOptionIds } from './dna.js';
 import { fibreAnswer, fibreErrors, fibreOptionIds } from './fibres.js';
+import { microAnswer, microErrors, microOptionIds } from './microscope.js';
+import { toolmarkAnswer, toolmarkErrors, toolmarkOptionIds } from './toolmark.js';
 import { antennaAnswer, antennaErrors, antennaOptionIds } from './antenna.js';
 import { enfAnswer, enfErrors, enfOptionIds } from './enf.js';
 import { compositeErrors } from './composite.js';
@@ -119,6 +121,8 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'shoe':
     case 'dna':
     case 'fibres':
+    case 'microscope':
+    case 'toolmark':
     case 'antenna':
     case 'enf':
     case 'composite':
@@ -246,6 +250,8 @@ export function solutionText(c: Case, task: Task): string {
     case 'shoe':
     case 'dna':
     case 'fibres':
+    case 'microscope':
+    case 'toolmark':
     case 'antenna':
     case 'enf':
       return task.options.find((o) => o.id === task.answer)?.label ?? '';
@@ -409,6 +415,18 @@ export function validateCase(c: Case): string[] {
       if (t.options.map((o) => o.id).join() !== dnaOptionIds(t.dna).join()) errors.push(`${t.id} dna options mismatch`);
       for (const e of dnaErrors(t.dna)) errors.push(`${t.id} dna: ${e}`);
       for (const o of t.options) if (!c.suspects.some((x) => x.id === o.id)) errors.push(`${t.id} dna: la referencia ${o.id} no es un sospechoso`);
+    }
+    if (t.kind === 'microscope') {
+      if (t.answer !== microAnswer(t.micro)) errors.push(`${t.id} microscope answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== microOptionIds(t.micro).join()) errors.push(`${t.id} microscope options mismatch`);
+      for (const e of microErrors(t.micro)) errors.push(`${t.id} microscope: ${e}`);
+      for (const o of t.options) if (!c.suspects.some((x) => x.id === o.id)) errors.push(`${t.id} microscope: el arma ${o.id} no es de un sospechoso`);
+    }
+    if (t.kind === 'toolmark') {
+      if (t.answer !== toolmarkAnswer(t.toolmark)) errors.push(`${t.id} toolmark answer mismatch`);
+      if (t.options.map((o) => o.id).join() !== toolmarkOptionIds(t.toolmark).join()) errors.push(`${t.id} toolmark options mismatch`);
+      for (const e of toolmarkErrors(t.toolmark)) errors.push(`${t.id} toolmark: ${e}`);
+      for (const o of t.options) if (!c.suspects.some((x) => x.id === o.id)) errors.push(`${t.id} toolmark: la herramienta ${o.id} no es de un sospechoso`);
     }
     if (t.kind === 'fibres') {
       if (t.answer !== fibreAnswer(t.fibres)) errors.push(`${t.id} fibres answer mismatch`);

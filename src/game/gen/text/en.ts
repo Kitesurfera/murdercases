@@ -6,6 +6,8 @@ import { TOX_TEXT } from '../../toxText.js';
 import { SHOE_TEXT } from '../../shoeText.js';
 import { DNA_TEXT } from '../../dnaText.js';
 import { FIBRE_TEXT } from '../../fibresText.js';
+import { MICRO_TEXT } from '../../microscopeText.js';
+import { TOOLMARK_TEXT } from '../../toolmarkText.js';
 import { ANTENNA_TEXT } from '../../antennaText.js';
 import { ENF_TEXT } from '../../enfText.js';
 import { COMPOSITE_TEXT } from '../../compositeText.js';
@@ -38,6 +40,8 @@ export const en: GenText = {
   shoe: SHOE_TEXT.en,
   dna: DNA_TEXT.en,
   fibres: FIBRE_TEXT.en,
+  micro: MICRO_TEXT.en,
+  toolmark: TOOLMARK_TEXT.en,
   antenna: ANTENNA_TEXT.en,
   enf: ENF_TEXT.en,
   composite: COMPOSITE_TEXT.en,

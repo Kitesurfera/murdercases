@@ -16,6 +16,8 @@ import { solveEnf } from './enfSolver.mjs';
 import { solveComposite } from './compositeSolver.mjs';
 import { solveDna } from './dnaSolver.mjs';
 import { solveFibres } from './fibresSolver.mjs';
+import { solveMicro } from './microSolver.mjs';
+import { solveTool } from './toolSolver.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -57,6 +59,8 @@ const ENF = await vite.ssrLoadModule('/src/game/enf.ts');
 const { usesInsects, usesTox, usesShoe, usesAntenna, usesEnf, usesComposite, buildSkeleton } = await vite.ssrLoadModule('/src/game/gen/skeleton.ts');
 const DNA = await vite.ssrLoadModule('/src/game/dna.ts');
 const FIB = await vite.ssrLoadModule('/src/game/fibres.ts');
+const MIC = await vite.ssrLoadModule('/src/game/microscope.ts');
+const TMK = await vite.ssrLoadModule('/src/game/toolmark.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
 
 const post = async (body) =>
@@ -269,12 +273,14 @@ try {
     }
     return code;
   };
-  // ADN y pelos y fibras (fase 33): un caso Leyenda v10 con cada técnica; a mano (mezcla con la víctima; trampa).
-  const techRoom = (kind, from) => {
+  // ADN y pelos y fibras (fase 33, v10) y microscopio y marcas de herramienta (fase 34, v11): un caso Leyenda con cada
+  // técnica, a mano (mezcla con la víctima; trampa; bala deformada; herramientas a un milímetro).
+  const SKEL = { dna: 'dna', fibres: 'fibres', microscope: 'micro', toolmark: 'toolmark' };
+  const techRoom = (kind, from, v = 10) => {
     let seed = from;
-    const has = (sk) => (kind === 'dna' ? sk.dna : sk.fibres);
-    while (!has(buildSkeleton({ seed, difficulty: 4, minutes: 90, v: 10 }))) seed++;
-    const ref = { id: `gen-${seed.toString(36)}`, gen: { seed, difficulty: 4, minutes: 90, v: 10 } };
+    const has = (sk) => sk[SKEL[kind]];
+    while (!has(buildSkeleton({ seed, difficulty: 4, minutes: 90, v }))) seed++;
+    const ref = { id: `gen-${seed.toString(36)}`, gen: { seed, difficulty: 4, minutes: 90, v } };
     const k = buildCase(ref, LANG);
     const task = k.tasks.find((x) => x.kind === kind);
     const open = async () => {
@@ -289,6 +295,8 @@ try {
   };
   const dnaT = techRoom('dna', 4500);
   const fibT = techRoom('fibres', 4700);
+  const micT = techRoom('microscope', 4900, 11);
+  const tmkT = techRoom('toolmark', 5100, 11);
   const tutorialCase = buildCase(tutorial, LANG);
   const legendCase = buildCase(legend, LANG);
 
@@ -597,6 +605,24 @@ try {
     await page.locator('.role-chips .chip').nth(ROLES.indexOf(fibT.task.role)).click();
     await page.locator(`.task-card.open[data-task="${fibT.task.id}"]`).click();
     await solveFibres(page, fibT.task, FIB, { label: '20i-fibras', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20i-fibras', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
+
+    // Microscopio de comparación (fase 34): el ocular partido, a mano y con la bala deformada
+    await page.goto(`${BASE}/room/${await micT.open()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(micT.task.role)).click();
+    await page.locator(`.task-card.open[data-task="${micT.task.id}"]`).click();
+    await solveMicro(page, micT.task, MIC, { label: '20j-microscopio', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20j-microscopio', 'resolutor', m) });
+    await page.locator('.sheet .icon-btn').click();
+
+    // Marcas de herramienta (fase 34): la pinza sobre el molde y la placa de plomo, a mano
+    await page.goto(`${BASE}/room/${await tmkT.open()}`);
+    await page.locator('.play-head').waitFor();
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip').nth(ROLES.indexOf(tmkT.task.role)).click();
+    await page.locator(`.task-card.open[data-task="${tmkT.task.id}"]`).click();
+    await solveTool(page, tmkT.task, TMK, { label: '20k-herramienta', shot: (p, name) => check(p, vp, name), assert: (c, m) => c || note(vp, '20k-herramienta', 'resolutor', m) });
     await page.locator('.sheet .icon-btn').click();
 
     await page.goto(`${BASE}/room/${ended}`);

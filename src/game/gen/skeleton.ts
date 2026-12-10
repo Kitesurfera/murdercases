@@ -1,6 +1,8 @@
-import type { AntennaSpec, CaseDate, DeathTimeSpec, DnaSpec, EnfSpec, FibreSpec, FlySpecies, GenParams, HairColour, InsectSpec, ShoeSpec, SignKind, SmudgeDecoy, ToxSpec, ToxSubstance } from '../types.js';
+import type { AntennaSpec, CaseDate, DeathTimeSpec, DnaSpec, EnfSpec, FibreSpec, FlySpecies, GenParams, HairColour, InsectSpec, MicroSpec, ShoeSpec, SignKind, SmudgeDecoy, ToolmarkSpec, ToxSpec, ToxSubstance } from '../types.js';
 import { dnaSpecFor } from '../dna.js';
 import { fibreSpecFor } from '../fibres.js';
+import { microSpecFor } from '../microscope.js';
+import { toolmarkSpecFor } from '../toolmark.js';
 import { shoeSpecFor } from '../shoe.js';
 import { antennaSpecFor } from '../antenna.js';
 import { enfSpecFor } from '../enf.js';
@@ -93,6 +95,10 @@ export interface Skeleton {
   dna?: DnaSpec;
   /** Versión 10: la cinta adhesiva por la ropa de la víctima levanta el pelo arrancado en el forcejeo. */
   fibres?: FibreSpec;
+  /** Versión 11: la bala sacada del cuerpo y las armas requisadas, para el microscopio de comparación. */
+  micro?: MicroSpec;
+  /** Versión 11: el molde de la marca que dejó la herramienta al forzar y las herramientas requisadas. */
+  toolmark?: ToolmarkSpec;
   /** Versión 10: las técnicas que eligió el caso (desde la 10 dependen de la historia; antes, solo de la semilla). */
   techs?: Tech[];
   wound?: { side: Hand; front: boolean };
@@ -169,15 +175,21 @@ export type NewTech = (typeof NEW_TECHS)[number];
 /** Las técnicas de la versión 10: ADN y pelos y fibras. Solo entran en el sorteo si la historia las admite. */
 export const V10_TECHS = ['dna', 'fibres'] as const;
 export type V10Tech = (typeof V10_TECHS)[number];
-export type Tech = NewTech | V10Tech;
+/** Las técnicas de la versión 11: microscopio de comparación y marcas de herramienta. También dependen de la historia. */
+export const V11_TECHS = ['microscope', 'toolmark'] as const;
+export type V11Tech = (typeof V11_TECHS)[number];
+export type Tech = NewTech | V10Tech | V11Tech;
 /** Todas las técnicas que reparte `techSet` en la versión actual. */
-export const ALL_TECHS: readonly Tech[] = [...NEW_TECHS, ...V10_TECHS];
+export const ALL_TECHS: readonly Tech[] = [...NEW_TECHS, ...V10_TECHS, ...V11_TECHS];
 
 /** Cuántas técnicas nuevas, como mucho, lleva un caso según el nivel: así ninguno se amontona de minijuegos. */
 const TECH_CAP: Record<number, number> = { 1: 1, 2: 2, 3: 2, 4: 2 };
 
 /** Métodos con forcejeo cuerpo a cuerpo: la víctima pudo arañar y arrancar pelo. Ni el veneno, ni la caída, ni el disparo. */
 export const STRUGGLE: readonly MethodId[] = ['blunt', 'stab', 'strangle'];
+/** Métodos en los que nadie forzó nada para llegar a la víctima: el veneno se sirve dentro y la caída se finge como un
+ *  accidente. En los demás, el culpable forzó una puerta, una ventana o un cajón (versión 11). */
+export const NO_FORCE: readonly MethodId[] = ['poison', 'fall'];
 
 /** Lo que la historia del caso decide antes de repartir las técnicas (versión 10). */
 export interface TechStory {
@@ -185,12 +197,15 @@ export interface TechStory {
   dims: Dim[];
 }
 
-/** Si una técnica de la versión 10 cabe en la historia: ADN y fibras, solo con forcejeo; las fibras, además, solo si
- *  el color del pelo es prueba (si no, el pelo arrancado no diría nada útil). */
-export function techFits(t: V10Tech, st: TechStory): boolean {
+/** Si una técnica de la versión 10 u 11 cabe en la historia: ADN y fibras, solo con forcejeo; las fibras, además, solo
+ *  si el color del pelo es prueba (si no, el pelo arrancado no diría nada útil). El microscopio, solo con un disparo
+ *  (hay bala que comparar); las marcas de herramienta, solo si el culpable forzó algo (ni veneno ni caída). */
+export function techFits(t: V10Tech | V11Tech, st: TechStory): boolean {
   const struggle = STRUGGLE.includes(st.method);
   if (t === 'dna') return struggle;
-  return struggle && st.dims.includes('hair');
+  if (t === 'fibres') return struggle && st.dims.includes('hair');
+  if (t === 'microscope') return st.method === 'shot';
+  return !NO_FORCE.includes(st.method);
 }
 
 /**
@@ -202,6 +217,8 @@ export function techFits(t: V10Tech, st: TechStory): boolean {
  * Versión 10: al sorteo se suman el ADN y los pelos y fibras, pero solo si la historia los admite (forcejeo y, para
  * las fibras, el pelo como prueba); el tope por nivel no cambia. Por eso, desde la 10, hace falta la historia: el
  * esqueleto la pasa; sin ella, se construye el esqueleto para sacarla.
+ * Versión 11: se suman el microscopio de comparación y las marcas de herramienta, con la misma regla (solo si caben). El
+ * sorteo de la versión 10 no cambia: sus casos salen byte a byte igual.
  * En las versiones 1 a 7 el conjunto va vacío: esos casos salen byte a byte igual que antes.
  */
 export function techSet(p: GenParams, story?: TechStory): Set<Tech> {
@@ -211,7 +228,7 @@ export function techSet(p: GenParams, story?: TechStory): Set<Tech> {
   const n = v >= 9 && p.difficulty === 4 ? 3 : TECH_CAP[p.difficulty] ?? 2;
   if (v < 10) return new Set(rng(p.seed ^ 0x7ec8).shuffle([...NEW_TECHS]).slice(0, n));
   const st = story ?? buildSkeleton(p);
-  const pool: Tech[] = [...NEW_TECHS, ...V10_TECHS.filter((t) => techFits(t, st))];
+  const pool: Tech[] = [...NEW_TECHS, ...V10_TECHS.filter((t) => techFits(t, st)), ...(v >= 11 ? V11_TECHS.filter((t) => techFits(t, st)) : [])];
   return new Set(rng(p.seed ^ 0x7ec8).shuffle(pool).slice(0, n));
 }
 
@@ -234,6 +251,12 @@ export const usesDna = (p: GenParams) => techSet(p).has('dna');
 /** Versión 10: pelos y fibras (criminalista). Solo con forcejeo y si el pelo es prueba. La app etiqueta los restos en
  *  Novato y Detective. */
 export const usesFibres = (p: GenParams) => techSet(p).has('fibres');
+/** Versión 11: microscopio de comparación (criminalista). Solo con disparo. La app tacha las armas de otra clase, mide
+ *  la concordancia y engancha la bala en Novato y Detective. */
+export const usesMicroscope = (p: GenParams) => techSet(p).has('microscope');
+/** Versión 11: marcas de herramienta (inspector). Solo si el culpable forzó algo. La app engancha la pinza, tacha las
+ *  herramientas de otra anchura y cuenta las rayas en Novato y Detective. */
+export const usesToolmark = (p: GenParams) => techSet(p).has('toolmark');
 
 /** Sustancia y semividas antes de la muerte: en los fáciles, entre hora y media y dos horas y media; en los difíciles, más. */
 const TOX_PLANS: Record<'easy' | 'hard', [ToxSubstance, number][]> = {
@@ -551,6 +574,17 @@ export function buildSkeleton(p: GenParams): Skeleton {
     fibres = fibreSpecFor(rf, { hair: killer.hair, victimHair, calc: p.difficulty >= 3 ? 'manual' : 'auto', trap: p.difficulty >= 4, seed: p.seed ^ 0xf1b });
   }
 
+  // ---- Microscopio de comparación (versión 11): la bala del cuerpo frente a las de prueba de las armas requisadas. El
+  // arma del crimen es entonces la pistola de 9 mm (deja casquillo) y no aparece: se la llevó quien disparó. ----
+  const micro = techs.has('microscope')
+    ? microSpecFor(rng(p.seed ^ 0x31c50), { ids: suspects.map((x) => x.id), match: suspects[culprit].id, calc: p.difficulty >= 3 ? 'manual' : 'auto', seed: p.seed ^ 0x31c })
+    : undefined;
+
+  // ---- Marcas de herramienta (versión 11): lo que forzó el culpable y las herramientas requisadas ----
+  const toolmark = techs.has('toolmark')
+    ? toolmarkSpecFor(rng(p.seed ^ 0x70a1c), { ids: suspects.map((x) => x.id), match: suspects[culprit].id, calc: p.difficulty >= 3 ? 'manual' : 'auto', seed: p.seed ^ 0x70a })
+    : undefined;
+
   // ---- Informática forense (versión 5), con su propia secuencia aleatoria ----
   let digital: Skeleton['digital'];
   if (usesDigital(p) && window) {
@@ -574,7 +608,8 @@ export function buildSkeleton(p: GenParams): Skeleton {
     suspects,
     culprit,
     method,
-    weapon,
+    // Con el microscopio, la pistola de 9 mm (la segunda variante del disparo en los seis idiomas). Sin tirar más dados.
+    weapon: micro ? 1 : weapon,
     decoyMotives,
     dims,
     killer,
@@ -592,6 +627,8 @@ export function buildSkeleton(p: GenParams): Skeleton {
     ...(enf ? { enf } : {}),
     ...(dna ? { dna } : {}),
     ...(fibres ? { fibres } : {}),
+    ...(micro ? { micro } : {}),
+    ...(toolmark ? { toolmark } : {}),
     ...((p.v ?? 1) >= 10 ? { techs: [...techs] } : {}),
     wound,
     heightRange,

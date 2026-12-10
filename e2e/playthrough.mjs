@@ -16,6 +16,8 @@ import { solveEnf } from './enfSolver.mjs';
 import { solveComposite } from './compositeSolver.mjs';
 import { solveDna } from './dnaSolver.mjs';
 import { solveFibres } from './fibresSolver.mjs';
+import { solveMicro } from './microSolver.mjs';
+import { solveTool } from './toolSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
 
@@ -142,6 +144,8 @@ const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
 const ENF = await vite.ssrLoadModule('/src/game/enf.ts');
 const DNA = await vite.ssrLoadModule('/src/game/dna.ts');
 const FIB = await vite.ssrLoadModule('/src/game/fibres.ts');
+const MIC = await vite.ssrLoadModule('/src/game/microscope.ts');
+const TMK = await vite.ssrLoadModule('/src/game/toolmark.ts');
 const DIG = await vite.ssrLoadModule('/src/game/digital.ts');
 const DOC = await vite.ssrLoadModule('/src/game/documents.ts');
 const { clockText } = await vite.ssrLoadModule('/src/game/forensicText.ts');
@@ -418,6 +422,14 @@ async function solveTask(page, task, label) {
     case 'fibres':
       // Pelos y fibras (fase 33): frotar la cinta, levantarla y mirar los restos al microscopio.
       await solveFibres(page, task, FIB, { label, shot, assert });
+      break;
+    case 'microscope':
+      // Microscopio de comparación (fase 34): rodar la bala de prueba hasta que las estrías casan.
+      await solveMicro(page, task, MIC, { label, shot, assert });
+      break;
+    case 'toolmark':
+      // Marcas de herramienta (fase 34): medir con la pinza y hacer marcas de prueba en el plomo.
+      await solveTool(page, task, TMK, { label, shot, assert });
       break;
     case 'pattern':
       // Informática forense (fase 20): luz rasante, manchas del patrón, un fallo y el dibujo arrastrando el dedo.

@@ -2,6 +2,8 @@ import type { ToxText } from '../../toxText.js';
 import type { ShoeText } from '../../shoeText.js';
 import type { DnaText } from '../../dnaText.js';
 import type { FibreText } from '../../fibresText.js';
+import type { MicroText } from '../../microscopeText.js';
+import type { ToolmarkText } from '../../toolmarkText.js';
 import type { AntennaText } from '../../antennaText.js';
 import type { EnfText } from '../../enfText.js';
 import type { CompositeText } from '../../compositeText.js';
@@ -68,6 +70,10 @@ export interface GenText {
   dna: DnaText;
   /** Versión 10: pelos y fibras de la ropa de la víctima. */
   fibres: FibreText;
+  /** Versión 11: microscopio de comparación (criminalista). */
+  micro: MicroText;
+  /** Versión 11: marcas de herramienta (inspector). */
+  toolmark: ToolmarkText;
   antenna: AntennaText;
   enf: EnfText;
   composite: CompositeText;

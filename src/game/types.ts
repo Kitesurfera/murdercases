@@ -621,6 +621,81 @@ export interface FibreTask extends TaskBase {
   answer: string;
 }
 
+// ---------------------------------------------------------------- Microscopio de comparación (fase 34)
+
+/** Un arma requisada y su bala de prueba: de quién es, el modelo (con sus características de clase: número de estrías
+ *  del cañón y sentido del giro), dónde caen sus campos (`phase`) y las marcas finas que su cañón graba en la bala. */
+export interface GunRef {
+  id: string;
+  /** Modelo del catálogo `GUNS`. */
+  model: string;
+  /** Ángulo (0–359) del primer campo del cañón en la bala de prueba. */
+  phase: number;
+  /** Estrías finas, por su ángulo alrededor de la bala (0–359), ordenadas. */
+  marks: number[];
+}
+
+/** La bala del cuerpo (dubitada) frente a las balas de prueba de las armas requisadas, en el microscopio de comparación. */
+export interface MicroSpec {
+  seed: number;
+  guns: GunRef[];
+  /** Id del arma que disparó la bala del cuerpo. */
+  match: string;
+  /** Giro con el que la bala dubitada quedó en la platina: la de prueba se alinea al rodarla hasta este ángulo. */
+  offset: number;
+  /** Tramos de la ventana visible de la bala dubitada que el impacto deformó (grados desde arriba): ahí no hay marcas. */
+  damage: [number, number][];
+  /** 'auto': la app descarta las armas de otra clase y mide la concordancia; 'manual': lo compara el jugador. */
+  calc: 'auto' | 'manual';
+}
+
+/** Microscopio de comparación (criminalista): rodar la bala de prueba hasta que sus estrías sigan las de la dubitada. */
+export interface MicroTask extends TaskBase {
+  kind: 'microscope';
+  prompt: string;
+  micro: MicroSpec;
+  question: string;
+  /** Las armas (id del arma = id del sospechoso, nombre); la buena es microAnswer. */
+  options: Option[];
+  answer: string;
+}
+
+// ---------------------------------------------------------------- Marcas de herramienta (fase 34)
+
+export type ToolKind = 'screwdriver' | 'chisel' | 'crowbar';
+
+/** Una herramienta requisada: de quién es, qué es, la anchura de su punta (mm) y dónde tiene las muescas del filo
+ *  (posición en % de la anchura, de izquierda a derecha). */
+export interface ToolRef {
+  id: string;
+  tool: ToolKind;
+  width: number;
+  nicks: number[];
+}
+
+/** La marca que dejó la herramienta al forzar la entrada (sacada en un molde de silicona) y las herramientas requisadas. */
+export interface ToolmarkSpec {
+  seed: number;
+  /** Qué se forzó: la puerta trasera, una ventana o el cajón del escritorio. */
+  place: 'door' | 'window' | 'drawer';
+  tools: ToolRef[];
+  /** Id de la herramienta que dejó la marca. */
+  match: string;
+  /** 'auto': la pinza se pega al borde, la app tacha las anchuras que no son y compara las muescas; 'manual': a ojo. */
+  calc: 'auto' | 'manual';
+}
+
+/** Marcas de herramienta (inspector): medir la marca con la pinza, hacer marcas de prueba y dar con la herramienta. */
+export interface ToolmarkTask extends TaskBase {
+  kind: 'toolmark';
+  prompt: string;
+  toolmark: ToolmarkSpec;
+  question: string;
+  /** Las herramientas (id = id del sospechoso, nombre); la buena es toolmarkAnswer. */
+  options: Option[];
+  answer: string;
+}
+
 // ---------------------------------------------------------------- Antenas de telefonía (fase 26)
 
 /** Una antena (estación base) en el mapa: posición, hacia dónde apunta su sector (0=N, 1=NE, … 7=NO) y el avance de
@@ -917,6 +992,8 @@ export type Task =
   | ShoeTask
   | DnaTask
   | FibreTask
+  | MicroTask
+  | ToolmarkTask
   | AntennaTask
   | EnfTask
   | CompositeTask

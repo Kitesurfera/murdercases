@@ -32,6 +32,9 @@ import { toxClue, toxTask } from '../toxText.js';
 import { shoeClue, shoeTask } from '../shoeText.js';
 import { dnaTask } from '../dnaText.js';
 import { fibreClue, fibreTask } from '../fibresText.js';
+import { microTask } from '../microscopeText.js';
+import { markTool } from '../toolmark.js';
+import { toolmarkClue, toolmarkTask } from '../toolmarkText.js';
 import { antennaTask } from '../antennaText.js';
 import { enfTask } from '../enfText.js';
 import { compositePlan } from '../composite.js';
@@ -165,6 +168,21 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     hints: [T.diorama.hint1, T.diorama.hint2],
     reveals: [add('c-seal', T.diorama.clue(seal), true)],
   });
+
+  // Versión 11: marcas de herramienta del inspector. En la escena (la maqueta) está lo que se forzó: el molde de la marca
+  // frente a las herramientas requisadas a los sospechosos.
+  if (s.toolmark) {
+    const TM = T.toolmark;
+    tasks.push(
+      toolmarkTask(TM, {
+        id: 'g-tool',
+        toolmark: s.toolmark,
+        names: Object.fromEntries(sus.map((x) => [x.id, x.name])),
+        requires: ['g-diorama'],
+        reveals: [add('c-tool', toolmarkClue(TM, s.toolmark, culprit.name, phrasing(0x70a2, 2)))],
+      }),
+    );
+  }
 
   // ---------- Forense ----------
   const ambient = 18 + (s.p.seed % 5);
@@ -446,10 +464,13 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   });
 
   const sceneRng = rng(s.p.seed ^ 0x5eed);
+  // Versión 11: con el microscopio, el arma no está (se la llevó quien disparó); en su sitio queda el casquillo.
   const items: { id: string; emoji: string; label: string; clue?: string }[] = [
-    { id: 'weapon', emoji: WEAPON_EMOJI[s.method][s.weapon], label: T.methods[s.method].item(weaponName), clue: 'c-weapon' },
+    s.micro
+      ? { id: 'weapon', emoji: '🔩', label: T.micro.casingItem, clue: 'c-weapon' }
+      : { id: 'weapon', emoji: WEAPON_EMOJI[s.method][s.weapon], label: T.methods[s.method].item(weaponName), clue: 'c-weapon' },
   ];
-  add('c-weapon', T.methods[s.method].clue(weaponName));
+  add('c-weapon', s.micro ? T.micro.casingClue : T.methods[s.method].clue(weaponName));
   // La talla suele salir de un dato suelto en la escena; en la versión 8, de la tarea de huella de calzado (abajo).
   if (s.dims.includes('shoe') && !s.shoe) items.push({ id: 'shoe', emoji: '👞', label: T.items.shoe(s.killer.shoe), clue: add('c-shoe', T.clues.shoe(s.killer.shoe, phrasing(0x5401))) });
   // En la versión 10, si hay pelos y fibras, el color del pelo sale de esa tarea (abajo), no de un dato suelto.
@@ -515,6 +536,21 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   if (s.fibres) {
     const FB = T.fibres;
     tasks.push(fibreTask(FB, { id: 'g-fibres', fibres: s.fibres, requires: ['g-locker'], reveals: [add('c-hair', fibreClue(FB, s.fibres, phrasing(0xf1b2, 2)))] }));
+  }
+
+  // Versión 11: microscopio de comparación del criminalista. La bala sale del cuerpo (examen del forense) y se compara
+  // con las de prueba de las armas requisadas; la que alinea las estrías es la del culpable.
+  if (s.micro) {
+    const MI = T.micro;
+    tasks.push(
+      microTask(MI, {
+        id: 'g-micro',
+        micro: s.micro,
+        names: Object.fromEntries(sus.map((x) => [x.id, x.name])),
+        requires: ['g-body'],
+        reveals: [add('c-micro', MI.clue(culprit.name, phrasing(0x31c2, 2)))],
+      }),
+    );
   }
 
   if (mods.has('prints')) {
@@ -1268,8 +1304,10 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       story: [
         T.motives[culprit.motive].story(culprit.name, v.name, culprit.g),
         ...(s.tox ? [T.tox.story(culprit.first, v.first, T.tox.names[s.tox.target], time(s.tod - toxDelta(s.tox)))] : []),
+        ...(s.toolmark ? [T.toolmark.story(culprit.first, markTool(s.toolmark).tool, s.toolmark.place)] : []),
         T.methods[s.method].story({ culprit: culprit.first, victim: v.first, weapon: weaponName, spot: st.spot, time: time(s.tod) }),
         ...(s.dna ? [T.dna.story(culprit.first, v.first)] : []),
+        ...(s.micro ? [T.micro.story(culprit.first)] : []),
         T.story.evidence(evidence),
       ],
     },

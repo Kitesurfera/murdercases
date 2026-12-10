@@ -18,6 +18,8 @@ import { ToxExam } from './ToxTask';
 import { ShoeExam } from './ShoeTask';
 import { DnaLab } from './DnaTask';
 import { FibreLab } from './FibresTask';
+import { MicroLab } from './MicroscopeTask';
+import { ToolLab } from './ToolmarkTask';
 import { AntennaMap } from './AntennaTask';
 import { EnfLab } from './EnfTask';
 import { CompositeKit } from './CompositeTask';
@@ -117,6 +119,8 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
         {task.kind === 'shoe' && <ShoeExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'dna' && <DnaLab task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'fibres' && <FibreLab task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'microscope' && <MicroLab task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'toolmark' && <ToolLab task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'antenna' && <AntennaMap task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'enf' && <EnfLab task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'composite' && <CompositeKit task={task} solved={solved} onSubmit={solve} />}
