@@ -4270,12 +4270,41 @@ body.with-notes-fab::after {
   color: #000;
   border: 2px dashed #888;
   border-radius: 8px;
-  padding: 10px 12px 12px;
+  padding: 0 12px 12px;
   display: grid;
   justify-items: center;
   gap: 6px;
   font-family: var(--font-mono);
   break-inside: avoid;
+  overflow: hidden;
+}
+/* Etiqueta de bolsa de pruebas: precinto rojo arriba y casillas de la cadena de custodia */
+.pc-strip {
+  width: calc(100% + 24px);
+  margin: 0 -12px 2px;
+  padding: 3px 0;
+  background: repeating-linear-gradient(-45deg, #c41e2a 0 10px, #a8151f 10px 20px);
+  color: #fff;
+  font-family: var(--font-head);
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.pc-custody {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto 3.2em;
+  align-items: end;
+  gap: 4px;
+  font-size: 0.66rem;
+}
+.pc-custody i {
+  border-bottom: 1px solid #000;
+  height: 0.9em;
 }
 .pc-top {
   width: 100%;
@@ -4283,6 +4312,7 @@ body.with-notes-fab::after {
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
+  white-space: nowrap;
   font-size: 0.78rem;
   letter-spacing: 0.08em;
 }
@@ -4334,13 +4364,21 @@ body.with-notes-fab::after {
   }
   body.printing-cards .print-card {
     height: 86mm;
+    gap: 1.4mm;
+    align-content: start;
     border-color: #000;
     border-radius: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  body.printing-cards .pc-top {
+    letter-spacing: 0.02em;
+  }
   body.printing-cards .print-qr {
-    max-width: 48mm;
+    max-width: 40mm;
+  }
+  body.printing-cards .pc-n {
+    font-size: 2.2rem;
   }
 }
 .tv-cards {
