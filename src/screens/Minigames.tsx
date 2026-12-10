@@ -512,6 +512,24 @@ function Polygraph({ levels }: { levels: number[] }) {
   );
 }
 
+/** Contador de la grabación, hh:mm:ss. */
+const tc = (sec: number) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((v) => String(v).padStart(2, '0')).join(':');
+
+/** Fecha y hora sobreimpresas en la imagen de la cámara de la sala, al segundo. */
+function CamClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const p = (v: number) => String(v).padStart(2, '0');
+  return (
+    <span className="iv-cam-clock" aria-hidden>
+      {p(now.getDate())}/{p(now.getMonth() + 1)} {p(now.getHours())}:{p(now.getMinutes())}:{p(now.getSeconds())}
+    </span>
+  );
+}
+
 export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; c: Case; solved: boolean; onSubmit: Submit<string[]> }) {
   const { s, f, lang } = useT();
   const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
@@ -554,11 +572,36 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
     }
   };
   const available = task.questions.filter((q) => !run.asked.includes(q.id) && (!q.after || run.asked.includes(q.after)));
+  // Minutos del contador de la grabación: cada pregunta y cada respuesta llevan su tiempo, siempre el mismo.
+  const surname = suspect.name.split(' ').slice(-1)[0].toUpperCase();
+  const times: number[] = [];
+  {
+    let t = 4;
+    for (const id of [...run.asked, '_end']) {
+      const h = [...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+      t += 18 + (h % 40);
+      times.push(t);
+      t += 6 + ((h >> 6) % 30);
+      times.push(t);
+    }
+  }
   const mood = nerves >= 100 ? '🤬' : nerves >= 75 ? '😰' : nerves >= 45 ? '😟' : '😐';
   return (
     <div className="interview-task">
       <div className="interview">
-        <Mugshot person={suspect} name={suspect.name} size={86} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} />
+        <div className="iv-cam-wrap">
+          <div className="iv-cam">
+            <Mugshot person={suspect} label={suspect.name} size={96} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} />
+            <span className="iv-cam-rec" aria-hidden>
+              <i className="rec-dot" /> REC
+            </span>
+            <span className="iv-cam-id" aria-hidden>
+              {s.play.camRoom}
+            </span>
+            <CamClock />
+          </div>
+          <div className="iv-cam-name">{suspect.name}</div>
+        </div>
         <div className="nerves">
           <div className="nerves-head">
             <span>{s.play.nerves}</span>
@@ -571,26 +614,37 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
         </div>
       </div>
       <Polygraph levels={run.nerves} />
+      {/* Transcripción de la grabación: hora del contador, quién habla y lo que dice, a máquina. */}
       <div className="transcript">
-        {run.asked.map((id) => {
+        <header className="tr-head">
+          <span className="tr-title">{s.play.transcript}</span>
+          <span>{suspect.name}</span>
+        </header>
+        <p className="tr-note">
+          [{tc(0)}] {s.play.recStart}
+        </p>
+        {run.asked.map((id, i) => {
           const q = task.questions.find((x) => x.id === id)!;
           return (
             <div key={id}>
               <div className="bubble out">
-                <div className="from">{s.play.you}</div>
-                {q.text}
+                <span className="tr-t">{tc(times[2 * i])}</span>
+                <span className="from">{s.play.agentLabel}</span>
+                <span className="tr-x">{q.text}</span>
               </div>
               <div className="bubble in">
-                <div className="from">{suspect.name}</div>
-                {q.reply}
+                <span className="tr-t">{tc(times[2 * i + 1])}</span>
+                <span className="from">{surname}</span>
+                <span className="tr-x">{q.reply}</span>
               </div>
             </div>
           );
         })}
         {run.failed && !solved && (
           <div className="bubble in lawyer">
-            <div className="from">{suspect.name}</div>
-            {task.lawyer}
+            <span className="tr-t">{tc(times[2 * run.asked.length])}</span>
+            <span className="from">{surname}</span>
+            <span className="tr-x">{task.lawyer}</span>
           </div>
         )}
       </div>

@@ -3413,20 +3413,152 @@ summary.mission-head::-webkit-details-marker {
 .pg-trace.card {
   stroke: #1b1b1b;
 }
+/* Cámara de la sala de interrogatorios: imagen algo verdosa y con líneas, REC, sala y hora sobreimpresas. */
+.iv-cam-wrap {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.iv-cam {
+  position: relative;
+  line-height: 0;
+  border: 3px solid #111;
+  border-radius: 4px;
+  background: #0b0d0c;
+  box-shadow: 0 6px 12px #000a;
+  overflow: hidden;
+}
+.iv-cam .mugshot {
+  border-radius: 0;
+  box-shadow: none;
+}
+.iv-cam .mugshot svg {
+  filter: saturate(0.45) contrast(1.12) brightness(0.92) sepia(0.18) hue-rotate(38deg);
+}
+.iv-cam::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, #0000 0 2px, #00000026 2px 3px),
+    radial-gradient(120% 100% at 50% 45%, transparent 55%, #000a 100%);
+}
+.iv-cam-rec,
+.iv-cam-id,
+.iv-cam-clock {
+  position: absolute;
+  z-index: 1;
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  line-height: 1;
+  color: #e8f0e8;
+  text-shadow: 0 0 2px #000, 0 0 1px #000;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.iv-cam-rec {
+  top: 4px;
+  right: 4px;
+}
+.iv-cam-rec .rec-dot {
+  width: 0.8em;
+  height: 0.8em;
+}
+.iv-cam-id {
+  bottom: 13px;
+  left: 4px;
+}
+.iv-cam-clock {
+  bottom: 4px;
+  left: 4px;
+}
+.iv-cam-name {
+  font-size: 0.8rem;
+  text-align: center;
+  max-width: 100px;
+}
+/* Transcripción de la declaración: hoja mecanografiada con el contador de la grabación, quién habla y lo que dice. */
 .transcript {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   margin: 14px 0;
+  padding: 12px 12px 14px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 1.55em, #8aa6c41f 1.55em calc(1.55em + 1px)),
+    linear-gradient(180deg, #f6f2e7, #efe9da);
+  color: #1d1b19;
+  font-family: var(--font-type);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  border-radius: 2px;
+  box-shadow: 0 6px 14px #0009;
+}
+.tr-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #1d1b1966;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #1d1b19;
+}
+.tr-title {
+  font-weight: bold;
+}
+.tr-note {
+  margin: 0;
+  color: #5a5348;
+  font-size: 0.8rem;
 }
 .transcript > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: contents;
 }
-.bubble.lawyer {
-  background: #3a1216;
-  border: 1px solid var(--red);
+.transcript .bubble {
+  max-width: none;
+  padding: 3px 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+}
+.transcript .bubble .tr-t {
+  grid-row: span 2;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #7a7264;
+  padding-top: 0.2em;
+}
+.transcript .bubble .from {
+  font-size: 0.74rem;
+  opacity: 1;
+  margin: 0;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1d1b19;
+}
+.transcript .bubble .from::after {
+  content: ':';
+}
+.transcript .bubble.in .tr-x {
+  color: #2a2722;
+}
+.transcript .bubble.lawyer {
+  border: none;
+  color: #8f1622;
+}
+.transcript .bubble.lawyer .tr-x {
+  color: #8f1622;
+  text-decoration: underline;
+  text-decoration-color: #8f162266;
+  text-underline-offset: 3px;
 }
 .questions {
   display: grid;
