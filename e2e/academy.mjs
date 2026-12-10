@@ -7,11 +7,14 @@ import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { shooter } from './shotFig.mjs';
 import { solveBlood } from './bloodSolver.mjs';
-import { solveGunshot } from './ballisticsSolver.mjs';
+import { solveGunshot, solveTrajectory } from './ballisticsSolver.mjs';
 import { solveDeathTime } from './deathSolver.mjs';
 import { solveInsects } from './insectSolver.mjs';
 import { solveTox } from './toxSolver.mjs';
 import { solveDna } from './dnaSolver.mjs';
+import { solveMicro } from './microSolver.mjs';
+import { solveAntenna } from './antennaSolver.mjs';
+import { solveEnf } from './enfSolver.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
@@ -36,6 +39,9 @@ const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
 const INS = await vite.ssrLoadModule('/src/game/insects.ts');
 const TOX = await vite.ssrLoadModule('/src/game/tox.ts');
 const DNA = await vite.ssrLoadModule('/src/game/dna.ts');
+const MICRO = await vite.ssrLoadModule('/src/game/microscope.ts');
+const ANT = await vite.ssrLoadModule('/src/game/antenna.ts');
+const ENF = await vite.ssrLoadModule('/src/game/enf.ts');
 
 // Los solucionadores buscan la tarea en la hoja de la sala (`.sheet`) y esperan las pistas nuevas (`.revealed`).
 // En la Academia la tarea está en la página y lo que aparece es el aviso de práctica o el resultado del examen.
@@ -77,6 +83,16 @@ async function solve(page, ex, label, { wrong = false } = {}) {
       return solveTox(P, task, TOX, o);
     case 'dna':
       return solveDna(P, task, DNA, o);
+    case 'trajectory': {
+      const lay = B.trajectoryLayout(task.room, task.gun);
+      return solveTrajectory(P, task, lay, B.shooterSpot(lay.holes), B, o);
+    }
+    case 'microscope':
+      return solveMicro(P, task, MICRO, o);
+    case 'antenna':
+      return solveAntenna(P, task, ANT, o);
+    case 'enf':
+      return solveEnf(P, task, ENF, o);
   }
   throw new Error(`sin solucionador para ${task.kind}`);
 }
@@ -109,12 +125,18 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text()) && errors.push(m.text()));
 
-  // 1. La pestaña: seis cursos de Forense, ninguno aprobado
+  // 1. La pestaña: los cursos de cada rol, en orden y agrupados, ninguno aprobado
   await page.goto(`${BASE}/?tab=academy`);
   await page.locator('[data-academy]').waitFor({ timeout: 20000 });
   const cards = await page.locator('.academy-card[data-course]').evaluateAll((els) => els.map((e) => e.getAttribute('data-course')));
   assert(cards.join() === COURSES.map((c) => c.id).join(), `cursos en pantalla: ${cards.join()}`);
   assert((await page.locator('.academy-seal').count()) === 0, 'sin diplomas todavía');
+  const roles = await page.locator('.academy-role[data-role]').evaluateAll((els) => els.map((e) => e.getAttribute('data-role')));
+  assert(roles.join() === [...new Set(COURSES.map((c) => c.role))].join(), `un apartado por rol: ${roles.join()}`);
+  for (const r of roles) {
+    const inRole = await page.locator(`.academy-role[data-role="${r}"] .academy-card`).evaluateAll((els) => els.map((e) => e.getAttribute('data-course')));
+    assert(inRole.join() === COURSES.filter((c) => c.role === r).map((c) => c.id).join(), `cursos de ${r}: ${inRole.join()}`);
+  }
   assert(await noOverflow(page), 'la Academia cabe a lo ancho');
   await shot(page, 'academia-inicio');
   console.log(`Academia: ${cards.length} cursos (${cards.join(', ')})`);
@@ -144,7 +166,7 @@ try {
     assert(steps === 4, `${c.id}: cuatro pasos (${steps})`);
     await page.locator('[data-act="lesson-example"]').click();
     await page.locator('[data-example] .academy-task').waitFor();
-    if (c.id === 'blood' || c.id === 'deathtime') {
+    if (['blood', 'deathtime', 'trajectory', 'antenna'].includes(c.id)) {
       await page.locator('[data-example] .academy-task').scrollIntoViewIfNeeded();
       await shot(page, `academia-${c.id}-ejemplo`);
     }
@@ -221,7 +243,7 @@ try {
     const dip = page.locator('figure.diploma[data-diploma]');
     await dip.waitFor();
     assert((await dip.textContent()).includes('Ana'), 'el diploma lleva el nombre');
-    if (c.id === 'blood' || c.id === 'dna') {
+    if (['blood', 'dna', 'microscope', 'enf'].includes(c.id)) {
       await page.waitForTimeout(900); // la animación del sello
       await elementShot(dip, `academia-diploma-${c.id}`);
     }
