@@ -251,3 +251,45 @@ describe('lente RA en 3D (fase 37C)', () => {
     expect(markDecal(kit, { emoji: '🔪', label: 'Cuchillo' })).toBeNull();
   });
 });
+
+describe('visor de la maqueta (fase 37D)', () => {
+  it('cada marcador lleva su número; cada prueba, el de su marcador; el luminol, junto al suyo', async () => {
+    const { buildRoom, buildDiorama } = await import('../src/ar/diorama');
+    const c = buildCase({ id: 'ascensor-7' }, 'es')!;
+    const search = c.tasks.find((t) => t.kind === 'search')!;
+    if (search.kind !== 'search') throw new Error();
+    const evidence = search.scene.items.map((i) => ({ emoji: i.emoji, label: i.label, uv: i.uv }));
+    const uvN = evidence.findIndex((e) => e.uv) + 1;
+    expect(uvN).toBeGreaterThan(0);
+    const sc = spec('ascensor-7');
+    const room = buildRoom(sc, undefined, undefined, { evidence });
+    room.updateMatrixWorld(true);
+    const tents = new Map<number, THREE.Vector3>();
+    room.traverse((o) => {
+      if (o.name === 'marcador') tents.set(o.userData.tent, o.getWorldPosition(new THREE.Vector3()));
+    });
+    expect([...tents.keys()].sort()).toEqual(Array.from({ length: Math.max(sc.tents, evidence.length) }, (_, i) => i + 1));
+    // Cada objeto, a menos de un metro de su marcador
+    let tagged = 0;
+    room.traverse((o) => {
+      if (o.name === 'marcador' || o.userData.tent === undefined) return;
+      tagged++;
+      expect(o.getWorldPosition(new THREE.Vector3()).distanceTo(tents.get(o.userData.tent)!)).toBeLessThan(1);
+    });
+    expect(tagged).toBeGreaterThan(0);
+    // El rastro limpiado no es un objeto: queda apuntado para el luminol del visor, cerca de su marcador.
+    const traces = room.userData.traces as { x: number; z: number; n: number }[];
+    expect(traces.map((t) => t.n)).toEqual([uvN]);
+    const t = tents.get(uvN)!;
+    expect(Math.hypot(traces[0].x - t.x, traces[0].z - t.z)).toBeLessThanOrEqual(0.31);
+    // Sin pruebas encontradas, los marcadores siguen numerados y no hay luminol.
+    const bare = buildRoom(sc, undefined, undefined, {});
+    let n = 0;
+    bare.traverse((o) => o.name === 'marcador' && n++);
+    expect(n).toBe(sc.tents);
+    expect(bare.userData.traces).toBeUndefined();
+    // En la maqueta de mesa, la habitación va dentro, a escala.
+    const d = buildDiorama(sc, { evidence });
+    expect(d.getObjectByName('escena')!.scale.x).toBeCloseTo(0.5 / 2.2, 3);
+  });
+});

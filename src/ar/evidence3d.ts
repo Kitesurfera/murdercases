@@ -1483,6 +1483,8 @@ export interface PlacedEvidence {
   marks: FloorMark[];
   /** Donde ha quedado cada prueba (para que nada más caiga encima). */
   spots: { x: number; z: number }[];
+  /** Rastros limpiados con lejía: solo brillan con luminol y luz UV (el visor de la maqueta los dibuja). */
+  traces: { x: number; z: number; n: number }[];
 }
 
 /**
@@ -1498,7 +1500,7 @@ export function placeEvidence(kit: Kit, L: RoomLayout, items: Found[], bones: Se
   const inRoom = (x: number, z: number, m: number) => x > lo + m && x < hi - m && z > lo + m && z < hi - m;
   const propDist = (x: number, z: number) => Math.min(9, ...L.props.map((p) => Math.hypot(Math.max(p.rect[0] - x, 0, x - p.rect[1]), Math.max(p.rect[2] - z, 0, z - p.rect[3]))));
   const boneDist = (x: number, z: number) => Math.min(9, ...bones.map((b) => segDist(x, z, b) - b[4]));
-  const out: PlacedEvidence = { tents: [], objects: [], marks: [], spots: [] };
+  const out: PlacedEvidence = { tents: [], objects: [], marks: [], spots: [], traces: [] };
   const taken: { x: number; z: number; r: number }[] = [];
   const freeOf = (x: number, z: number, rad: number) => taken.every((t) => Math.hypot(t.x - x, t.z - z) >= t.r + rad);
 
@@ -1540,7 +1542,15 @@ export function placeEvidence(kit: Kit, L: RoomLayout, items: Found[], bones: Se
       taken.push({ x: tent.x, z: tent.z, r: 0.07 });
     }
     // Un rastro limpiado (sin luz UV no se ve) o algo fijo de la habitación: solo el marcador.
-    if (it.uv || isFixture(it.emoji)) return;
+    if (it.uv) {
+      // El rastro, a un palmo del marcador y lejos del cuerpo (sin tocar el azar de lo demás).
+      const a = Math.atan2(tent.z - L.body.z, tent.x - L.body.x);
+      const near = [0.3, 0.2, 0].map((d) => ({ x: tent.x + Math.cos(a) * d, z: tent.z + Math.sin(a) * d })).find((p) => inRoom(p.x, p.z, 0.15));
+      const p = near ?? tent;
+      out.traces.push({ x: p.x, z: p.z, n: tent.n });
+      return;
+    }
+    if (isFixture(it.emoji)) return;
     const mark = markOf(it.emoji, it.label);
     // Dirección que se aleja del cuerpo
     const away = Math.atan2(tent.z - L.body.z, tent.x - L.body.x);
@@ -1584,6 +1594,7 @@ export function placeEvidence(kit: Kit, L: RoomLayout, items: Found[], bones: Se
           if (!ok) continue;
           obj.position.set(cx, 0.011, cz);
           obj.rotation.y = yaw;
+          obj.userData.tent = tent.n;
           for (const [x, z] of pts) taken.push({ x, z, r: wide / 2 });
           out.objects.push(obj);
           out.spots.push({ x: cx, z: cz });

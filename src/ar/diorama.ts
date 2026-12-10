@@ -639,9 +639,14 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
     tg.scale.setScalar(8);
     tg.position.set(t.x, 0.01, t.z);
     tg.rotation.y = t.rot;
+    // El visor de la maqueta (fase 37D) busca los marcadores por su nombre y su número.
+    tg.name = 'marcador';
+    tg.userData.tent = t.n;
     root.add(tg);
   }
   for (const o of ev.objects) root.add(o);
+  // Los rastros que solo se ven con luminol y luz UV: no van en el modelo de la RA, los dibuja el visor.
+  if (ev.traces.length) root.userData.traces = ev.traces;
   if (blood) addBloodstains(root, spec, blood);
   if (gun) addBallistics(root, spec, gun);
   return root;

@@ -1,0 +1,395 @@
+// Visor 3D propio de la maqueta y de la escena a tamaño real (fase 37D). Se gira con el dedo como antes, pero
+// además se puede:
+//  · tocar un marcador numerado para acercarse a su prueba;
+//  · apagar la lámpara del techo y buscar con una linterna (un foco que sale de la mano, con sombras) o con luz
+//    UV, que hace brillar el luminol donde alguien limpió;
+//  · medir con una cinta métrica (la distancia real, también en la maqueta de mesa a escala).
+// model-viewer sigue montado debajo, invisible, solo para abrir la RA (AR Quick Look o WebXR).
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { luminol } from './luminol';
+
+export type LightMode = 'day' | 'torch' | 'uv';
+
+/** Cámara inicial, como el `camera-orbit` de model-viewer: ángulos en grados y distancias en metros. */
+export interface ViewSpec {
+  theta: number;
+  phi: number;
+  r: number;
+  minR: number;
+  maxR: number;
+  fov: number;
+  /** Adónde mira (si no, al centro de la escena). */
+  target?: [number, number, number];
+}
+
+export interface Marker {
+  n: number;
+  /** Lo alto del marcador, en coordenadas del visor. */
+  top: THREE.Vector3;
+  /** Adónde acercarse: entre el marcador y su prueba, a ras de suelo. */
+  focus: THREE.Vector3;
+}
+
+const DEG = Math.PI / 180;
+/** Semiángulo del haz de la linterna, en grados. */
+const BEAM = 11;
+const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
+interface Glow {
+  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  n: number;
+}
+
+export class SceneViewer {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera: THREE.PerspectiveCamera;
+  readonly controls: OrbitControls;
+  /** Metros reales por unidad del visor: unos 7 en la maqueta de mesa (1:7; el ascensor, 1:4), 1 a tamaño real. */
+  readonly unit: number;
+  readonly markers: Marker[] = [];
+  /** Hacia dónde apunta la linterna, en coordenadas normalizadas de la pantalla (el centro, al principio). */
+  readonly aim = new THREE.Vector2();
+  private readonly k: number;
+  private readonly env: THREE.Texture;
+  private readonly lamp: THREE.SpotLight;
+  private readonly torch: THREE.SpotLight;
+  private readonly glows: Glow[] = [];
+  private readonly box: THREE.Box3;
+  private light: LightMode = 'day';
+  private dirty = true;
+  private w = 0;
+  private h = 0;
+  private fly: { t0: number; dur: number; p0: THREE.Vector3; t0v: THREE.Vector3; p1: THREE.Vector3; t1v: THREE.Vector3 } | null = null;
+  private readonly ray = new THREE.Raycaster();
+  private readonly v = new THREE.Vector3();
+  /** Marcadores tapados por una pared o un mueble (se calcula cuando la cámara se para). */
+  private hidden = new Set<number>();
+  private still = 0;
+  private checked = true;
+  private readonly start: { pos: THREE.Vector3; target: THREE.Vector3 };
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    readonly model: THREE.Object3D,
+    view: ViewSpec,
+  ) {
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    this.renderer = renderer;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const pm = new THREE.PMREMGenerator(renderer);
+    this.env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    this.scene.environment = this.env;
+
+    this.scene.add(model);
+    model.updateMatrixWorld(true);
+    const room = model.getObjectByName('escena') ?? model;
+    this.k = room.getWorldScale(this.v).x;
+    this.unit = 1 / this.k;
+    const k = this.k;
+    this.box = new THREE.Box3().setFromObject(model);
+    const center = this.box.getCenter(new THREE.Vector3());
+    const size = this.box.getSize(new THREE.Vector3());
+
+    // Sombras: solo lo opaco (las manchas y las sombras pintadas son planos transparentes).
+    model.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      m.receiveShadow = true;
+      m.castShadow = mats.every((x) => !x.transparent);
+    });
+
+    // La lámpara del techo: un foco ancho que baja del centro de la habitación.
+    const floorY = room.localToWorld(new THREE.Vector3()).y;
+    this.lamp = new THREE.SpotLight('#fff4e2', 0, 0, 62 * DEG, 0.85, 2);
+    this.lamp.position.set(center.x, floorY + 2.6 * k, center.z);
+    this.lamp.target.position.set(center.x, floorY, center.z);
+    this.lamp.castShadow = true;
+    this.lamp.shadow.mapSize.set(2048, 2048);
+    this.lamp.shadow.bias = -0.0004;
+    this.lamp.shadow.normalBias = 0.02 * k;
+    this.lamp.shadow.radius = 3;
+    this.lamp.shadow.camera.near = 0.1 * k;
+    this.lamp.shadow.camera.far = 8 * k;
+    this.scene.add(this.lamp, this.lamp.target);
+
+    // La linterna, en la mano: la cámara la lleva y apunta adonde señala el dedo.
+    this.torch = new THREE.SpotLight('#fff1d6', 0, 0, BEAM * 1.35 * DEG, 0.55, 2);
+    this.torch.castShadow = true;
+    this.torch.shadow.mapSize.set(1024, 1024);
+    this.torch.shadow.bias = -0.0004;
+    this.torch.shadow.normalBias = 0.02 * k;
+    this.torch.shadow.camera.near = 0.05 * k;
+    this.torch.shadow.camera.far = 20 * k;
+    this.torch.visible = false;
+    this.scene.add(this.torch, this.torch.target);
+
+    // Marcadores y, si la científica ya las encontró, sus pruebas.
+    const near = new Map<number, THREE.Vector3>();
+    model.traverse((o) => {
+      if (o.userData.tent === undefined) return;
+      const b = new THREE.Box3().setFromObject(o);
+      if (o.name === 'marcador') {
+        const c = b.getCenter(new THREE.Vector3());
+        this.markers.push({ n: o.userData.tent, top: new THREE.Vector3(c.x, b.max.y, c.z), focus: new THREE.Vector3(c.x, floorY, c.z) });
+      } else near.set(o.userData.tent, b.getCenter(new THREE.Vector3()));
+    });
+    this.markers.sort((a, b) => a.n - b.n);
+    for (const m of this.markers) {
+      const o = near.get(m.n);
+      if (o) m.focus.set((m.focus.x + o.x) / 2, floorY, (m.focus.z + o.z) / 2);
+    }
+
+    // El luminol donde alguien limpió: no va en el modelo de la RA, solo aquí.
+    const traces = (room.userData.traces ?? []) as { x: number; z: number; n: number }[];
+    for (const t of traces) {
+      const mesh = luminol(t.n * 977 + 13, 0.6);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.scale.setScalar(k);
+      mesh.position.copy(room.localToWorld(new THREE.Vector3(t.x, 0.014, t.z)));
+      mesh.renderOrder = 2;
+      this.scene.add(mesh);
+      this.glows.push({ mesh, n: t.n });
+    }
+
+    // Cámara y control con el dedo
+    this.camera = new THREE.PerspectiveCamera(view.fov, 1, 0.05 * k, 60 * k);
+    const target = view.target ? new THREE.Vector3(...view.target) : center;
+    this.controls = new OrbitControls(this.camera, canvas);
+    const c = this.controls;
+    c.target.copy(target);
+    c.enableDamping = true;
+    c.dampingFactor = 0.12;
+    c.minDistance = view.minR;
+    c.maxDistance = view.maxR;
+    c.maxPolarAngle = 88 * DEG;
+    c.screenSpacePanning = false;
+    c.zoomToCursor = true;
+    c.addEventListener('change', () => {
+      // Que el centro de giro no se salga de la escena
+      const lo = this.box.min;
+      const hi = this.box.max;
+      c.target.set(THREE.MathUtils.clamp(c.target.x, lo.x, hi.x), THREE.MathUtils.clamp(c.target.y, lo.y, Math.max(lo.y, hi.y - size.y * 0.3)), THREE.MathUtils.clamp(c.target.z, lo.z, hi.z));
+      this.invalidate();
+    });
+    this.orbit(view.theta, view.phi, view.r);
+    this.start = { pos: this.camera.position.clone(), target: c.target.clone() };
+    this.setLight('day');
+  }
+
+  /** Coloca la cámara alrededor del punto al que mira (grados y metros, como model-viewer). */
+  orbit(theta: number, phi: number, r: number) {
+    const t = this.controls.target;
+    const s = new THREE.Spherical(r, phi * DEG, theta * DEG);
+    this.camera.position.setFromSpherical(s).add(t);
+    this.camera.lookAt(t);
+    this.fly = null;
+    this.controls.update();
+    this.invalidate();
+  }
+
+  setLight(mode: LightMode) {
+    this.light = mode;
+    const day = mode === 'day';
+    this.scene.environmentIntensity = day ? 0.72 : 0.05;
+    // E ≈ 3 lux a 2,4 m del techo; con la escala de la maqueta, la distancia encoge y la intensidad con ella.
+    this.lamp.intensity = day ? 22 * this.k * this.k : 0;
+    this.lamp.visible = day;
+    this.torch.visible = !day;
+    this.torch.color.set(mode === 'uv' ? '#7646ff' : '#fff1d6');
+    if (mode !== 'uv') for (const g of this.glows) g.mesh.material.opacity = 0;
+    this.invalidate();
+  }
+
+  get lightMode() {
+    return this.light;
+  }
+
+  invalidate() {
+    this.dirty = true;
+    this.still = 0;
+    this.checked = false;
+  }
+
+  /** Acércate a un marcador (y a su prueba) en un vuelo corto. */
+  focus(n: number) {
+    const m = this.markers.find((x) => x.n === n);
+    if (!m) return;
+    const c = this.controls;
+    const az = Math.atan2(this.camera.position.x - c.target.x, this.camera.position.z - c.target.z);
+    const r = Math.max(c.minDistance, 1.5 * this.k);
+    const to = m.focus.clone();
+    this.flyTo(new THREE.Vector3().setFromSpherical(new THREE.Spherical(r, 52 * DEG, az)).add(to), to);
+  }
+
+  /** Vuelve a la vista de toda la escena. */
+  home() {
+    this.flyTo(this.start.pos.clone(), this.start.target.clone());
+  }
+
+  private flyTo(p1: THREE.Vector3, t1v: THREE.Vector3) {
+    const c = this.controls;
+    this.fly = { t0: performance.now(), dur: 750, p0: this.camera.position.clone(), t0v: c.target.clone(), p1, t1v };
+    c.enabled = false;
+    this.aim.set(0, 0);
+    this.invalidate();
+  }
+
+  /** Punto de la escena bajo el dedo (px relativos al lienzo), o nada. */
+  pick(x: number, y: number): THREE.Vector3 | null {
+    this.ray.setFromCamera(new THREE.Vector2((x / this.w) * 2 - 1, -(y / this.h) * 2 + 1), this.camera);
+    const hits = this.ray.intersectObject(this.model, true);
+    const hit = hits.find((h) => h.object.visible && (h.object as THREE.Mesh).isMesh);
+    return hit ? hit.point.clone() : null;
+  }
+
+  /** El marcador o la prueba que hay bajo el dedo: el más cercano en pantalla a menos de `px`. */
+  markerAt(x: number, y: number, px = 30): number | null {
+    let best: number | null = null;
+    let bd = px;
+    for (const m of this.markers) {
+      const p = this.screen(m.top);
+      if (!p.front || this.hidden.has(m.n) || this.lit(m.top) < 0.3) continue;
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < bd) {
+        bd = d;
+        best = m.n;
+      }
+    }
+    return best;
+  }
+
+  /** Posición en pantalla (px) de un punto de la escena; `front`: delante de la cámara. */
+  screen(p: THREE.Vector3): { x: number; y: number; front: boolean } {
+    const q = this.v.copy(p).project(this.camera);
+    const x = ((q.x + 1) / 2) * this.w;
+    const y = ((1 - q.y) / 2) * this.h;
+    return { x, y, front: q.z > -1 && q.z < 1 && x > 0 && x < this.w && y > 0 && y < this.h };
+  }
+
+  /** Cuánto ilumina la linterna un punto (1 con la luz encendida). */
+  lit(p: THREE.Vector3): number {
+    if (this.light === 'day') return 1;
+    const beam = this.v.copy(this.torch.target.position).sub(this.torch.position).normalize();
+    const to = p.clone().sub(this.torch.position).normalize();
+    const ang = Math.acos(THREE.MathUtils.clamp(beam.dot(to), -1, 1)) / DEG;
+    return THREE.MathUtils.clamp((BEAM + 2 - ang) / 6, 0, 1);
+  }
+
+  isHidden(n: number) {
+    return this.hidden.has(n);
+  }
+
+  /** Distancia real entre dos puntos del visor, en metros. */
+  meters(a: THREE.Vector3, b: THREE.Vector3) {
+    return a.distanceTo(b) * this.unit;
+  }
+
+  /** Un fotograma: devuelve true si ha dibujado (entonces hay que recolocar lo que va encima). */
+  frame(now: number): boolean {
+    const canvas = this.renderer.domElement;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return false;
+    if (w !== this.w || h !== this.h) {
+      this.w = w;
+      this.h = h;
+      this.renderer.setSize(w, h, false);
+      this.camera.aspect = w / h;
+      this.camera.updateProjectionMatrix();
+      this.dirty = true;
+    }
+    if (this.fly) {
+      const f = this.fly;
+      const t = Math.min(1, (now - f.t0) / f.dur);
+      const e = ease(t);
+      this.camera.position.lerpVectors(f.p0, f.p1, e);
+      this.controls.target.lerpVectors(f.t0v, f.t1v, e);
+      this.camera.lookAt(this.controls.target);
+      if (t >= 1) {
+        this.fly = null;
+        this.controls.enabled = true;
+        this.controls.update();
+      }
+      this.invalidate();
+    } else this.controls.update();
+    if (!this.dirty) {
+      // Con la cámara quieta, mira qué marcadores tapa una pared o un mueble.
+      if (!this.checked && ++this.still > 8) {
+        this.checked = true;
+        this.occlusion();
+        return true;
+      }
+      return false;
+    }
+    this.dirty = false;
+    this.camera.updateMatrixWorld();
+    if (this.light !== 'day') this.aimTorch();
+    this.renderer.render(this.scene, this.camera);
+    return true;
+  }
+
+  private aimTorch() {
+    const cam = this.camera;
+    const R = cam.position.distanceTo(this.controls.target);
+    this.ray.setFromCamera(this.aim, cam);
+    const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    // En la mano derecha, algo por debajo de los ojos: así las sombras se ven.
+    this.torch.position.copy(cam.position).addScaledVector(right, 0.07 * R).addScaledVector(up, -0.06 * R);
+    this.torch.target.position.copy(cam.position).addScaledVector(this.ray.ray.direction, R);
+    this.torch.target.updateMatrixWorld();
+    const uv = this.light === 'uv';
+    this.torch.intensity = (uv ? 2.2 : 4.5) * R * R;
+    for (const g of this.glows) g.mesh.material.opacity = uv ? 0.95 * this.lit(g.mesh.position) : 0;
+  }
+
+  private occlusion() {
+    const cam = this.camera.position;
+    const hidden = new Set<number>();
+    for (const m of this.markers) {
+      const dir = m.top.clone().sub(cam);
+      const d = dir.length();
+      this.ray.set(cam, dir.normalize());
+      this.ray.far = d - 0.03 * this.k;
+      const hit = this.ray.intersectObject(this.model, true).find((h) => {
+        let o: THREE.Object3D | null = h.object;
+        while (o && o.userData.tent === undefined) o = o.parent;
+        return h.object.visible && !(o && o.userData.tent === m.n);
+      });
+      if (hit) hidden.add(m.n);
+    }
+    this.ray.far = Infinity;
+    this.hidden = hidden;
+  }
+
+  dispose() {
+    this.controls.dispose();
+    this.scene.remove(this.model);
+    for (const g of this.glows) {
+      g.mesh.geometry.dispose();
+      g.mesh.material.map?.dispose();
+      g.mesh.material.dispose();
+    }
+    // Libera la memoria de la tarjeta gráfica (la geometría y las imágenes siguen en el modelo).
+    this.model.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.geometry.dispose();
+      for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+        for (const v of Object.values(mat)) if (v instanceof THREE.Texture) v.dispose();
+        mat.dispose();
+      }
+    });
+    this.env.dispose();
+    this.renderer.dispose();
+  }
+}

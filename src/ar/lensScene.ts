@@ -12,6 +12,7 @@ import { evidenceModel, isFixture, markDecal } from './evidence3d';
 import type { VictimPerson } from './figure';
 import { Kit } from './furniture';
 import { coveredBody } from './lensBody';
+import { luminol } from './luminol';
 import type { Basis } from './orientation';
 
 /** Altura del móvil sobre el suelo, en metros. */
@@ -212,32 +213,6 @@ function contactShadow(w: number, d: number, a = 0.45) {
   });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
   m.position.z = 0.002;
-  return m;
-}
-
-/** Rastro de luminol: manchas y gotas que brillan en azul (se suma a la imagen de la cámara). */
-function luminol(seed: number) {
-  const r = rng(seed ^ 0x1a11);
-  const tex = canvasTex(256, 256, (g) => {
-    g.filter = 'blur(3px)';
-    g.fillStyle = '#fff';
-    // Un barrido (alguien limpió) y gotas alrededor
-    g.globalAlpha = 0.75;
-    g.beginPath();
-    g.ellipse(128, 128, 70 + r.next() * 30, 26 + r.next() * 12, r.next() * 3, 0, Math.PI * 2);
-    g.fill();
-    for (let i = 0; i < 14; i++) {
-      g.globalAlpha = 0.5 + r.next() * 0.5;
-      const a = r.next() * Math.PI * 2;
-      const d = 40 + r.next() * 70;
-      g.beginPath();
-      g.arc(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 3 + r.next() * 9, 0, Math.PI * 2);
-      g.fill();
-    }
-  });
-  const mat = new THREE.MeshBasicMaterial({ map: tex, color: '#4fb8ff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), mat);
-  m.position.z = 0.004;
   return m;
 }
 

@@ -257,11 +257,37 @@ async function solveTask(page, task, label) {
           console.log(`Maqueta: USDZ para AR Quick Look generado en el navegador (${Math.round(usdz / 1024)} KB)`);
         }
         await shot(page, `${label}-maqueta`);
+        // Fase 37D: el visor propio. Tocar un marcador abre su ficha y acerca la cámara; la cinta mide en metros
+        // reales (la maqueta está a escala); la linterna apaga la habitación.
+        if (await sheet.locator('canvas[data-viewer="mesa"]').count()) {
+          const tent = sheet.locator('.dv-tent').first();
+          await tent.waitFor({ state: 'visible', timeout: 10000 });
+          const n = await tent.getAttribute('data-tent');
+          await tent.click();
+          await sheet.locator(`.dv-card[data-tent="${n}"]`).waitFor({ timeout: 5000 });
+          await page.waitForTimeout(900);
+          await shot(page, `${label}-maqueta-marcador`);
+          await sheet.locator('[data-act="close-card"]').click();
+          await sheet.locator('[data-act="tape"]').click();
+          const box = await sheet.locator('canvas[data-viewer="mesa"]').boundingBox();
+          await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.62);
+          await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.55);
+          const m = Number(await sheet.locator('[data-tape-m]').getAttribute('data-tape-m'));
+          assert(m > 0.05 && m < 6, `cinta métrica: ${m.toFixed(2)} m reales`);
+          await sheet.locator('[data-act="tape"]').click();
+          await sheet.locator('button[data-light="torch"]').click();
+          assert((await sheet.locator('.diorama-stage').getAttribute('data-light')) === 'torch', 'linterna encendida');
+          await page.waitForTimeout(600);
+          await shot(page, `${label}-maqueta-linterna`);
+          await sheet.locator('button[data-light="day"]').click();
+          console.log(`Maqueta: marcador ${n} con su ficha, cinta métrica (${m.toFixed(2)} m) y linterna`);
+        }
         // Girar la maqueta para ver la parte de atrás, donde está el precinto.
         await page.evaluate(() => {
           const mv = document.querySelector('model-viewer');
           mv.cameraOrbit = '180deg 70deg 0.8m';
           mv.jumpCameraToGoal();
+          window.__viewer?.orbit(180, 70, 0.8);
         });
         await shot(page, `${label}-maqueta-detras`);
         // Fase 14: la misma escena a tamaño real, para entrar caminando (escala fija en la RA).
