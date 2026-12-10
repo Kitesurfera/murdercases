@@ -149,7 +149,7 @@ const AMP = (PLOT - TOP) / 2 - 2;
 
 /** Registro de la operadora (línea de frecuencia minuto a minuto), la curva de la grabación enganchada y los momentos
  *  marcados en el eje del tiempo. */
-function GridChart({
+export function GridChart({
   d,
   off,
   fit,
@@ -176,6 +176,17 @@ function GridChart({
   const winX = x(off);
   const winW = x(off + REC - 1) - winX;
   const markOff = (id: string) => d.marks.find((m) => m.id === id)?.off ?? 0;
+  // Rótulos de los momentos sin pisarse: el de la hora buena se queda en su minuto y los demás se apartan a lo ancho
+  // (la rayita sigue saliendo de su minuto).
+  const labelX = new Map<string, number>();
+  {
+    const GAP_X = 12;
+    const pts = marks.map((m) => ({ id: m.id, x: x(markOff(m.id)) })).sort((a, b) => a.x - b.x);
+    const k = Math.max(0, pts.findIndex((p) => p.id === d.answer));
+    for (let i = k + 1; i < pts.length; i++) pts[i].x = Math.max(pts[i].x, pts[i - 1].x + GAP_X);
+    for (let i = k - 1; i >= 0; i--) pts[i].x = Math.min(pts[i].x, pts[i + 1].x - GAP_X);
+    pts.forEach((p) => labelX.set(p.id, Math.max(4, Math.min(96, p.x))));
+  }
 
   return (
     <svg className="enf-chart" viewBox="0 0 100 56" role="img" aria-label={label}>
@@ -217,8 +228,8 @@ function GridChart({
           const real = m.id === d.answer;
           return (
             <g key={m.id} className={`enf-mark ${real ? 'real' : ''}`} data-mark={m.id}>
-              <line x1={x(mo)} y1={PLOT} x2={x(mo)} y2={PLOT + 3} />
-              <text x={x(mo)} y={PLOT + 7.5} textAnchor="middle">
+              <polyline points={`${x(mo)},${PLOT} ${x(mo)},${PLOT + 2} ${labelX.get(m.id) ?? x(mo)},${PLOT + 4}`} fill="none" />
+              <text x={labelX.get(m.id) ?? x(mo)} y={PLOT + 7.5} textAnchor="middle">
                 {m.label}
               </text>
             </g>

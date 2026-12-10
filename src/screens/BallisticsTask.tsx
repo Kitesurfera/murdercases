@@ -359,7 +359,7 @@ export function TrajectoryExam({ task, solved, onSubmit }: { task: TrajectoryTas
 }
 
 /** Una pared vista de frente desde dentro, con los orificios, las varillas y, en la del fondo, la ventana. */
-function WallFace({
+export function WallFace({
   lay,
   wall,
   rods,
@@ -476,7 +476,7 @@ function WallFace({
 }
 
 /** Inclinómetro analógico: la aguja marca el ángulo vertical de la varilla, con la escala ampliada (cada raya, 1°). */
-function Inclinometer({ elev, title }: { elev: number; title: string }) {
+export function Inclinometer({ elev, title }: { elev: number; title: string }) {
   const K = 2.5;
   const R = 88;
   const ticks: ReactElement[] = [];
@@ -514,7 +514,7 @@ function Inclinometer({ elev, title }: { elev: number; title: string }) {
 }
 
 /** Planta: varillas, láseres hacia atrás y el aro para fijar dónde se cruzan. */
-function GunPlan({
+export function GunPlan({
   lay,
   spot,
   lasers,
@@ -652,7 +652,7 @@ function GunPlan({
 }
 
 /** Alzado: cada orificio a su distancia del tirador y su altura; la recta de la bala llega a la boca del cañón. */
-function GunSide({
+export function GunSide({
   lay,
   dist,
   h,
@@ -719,7 +719,7 @@ function GunSide({
 }
 
 /** La ventana vista desde dentro: los dos orificios y sus grietas. */
-function GlassPane({ gl, label }: { gl: GlassLayout; label: string }) {
+export function GlassPane({ gl, label }: { gl: GlassLayout; label: string }) {
   const pad = 0.05;
   return (
     <svg className="glass-pane" viewBox={`${-pad} ${-pad} ${gl.w + 2 * pad} ${gl.h + 2 * pad}`} role="img" aria-label={label}>
@@ -742,7 +742,7 @@ function GlassPane({ gl, label }: { gl: GlassLayout; label: string }) {
 }
 
 /** Las dos caras del cristal de cerca: el cráter (bisel) se abre en la cara por donde salió la bala. */
-function GlassFaces({ gl, labels }: { gl: GlassLayout; labels: { in: string; out: string } }) {
+export function GlassFaces({ gl, labels }: { gl: GlassLayout; labels: { in: string; out: string } }) {
   return (
     <div className="glass-faces">
       {(['in', 'out'] as const).map((face) => (

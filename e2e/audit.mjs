@@ -368,6 +368,14 @@ try {
     await page.locator('[data-act="exam-start"]').click();
     await page.locator('.academy-task').waitFor();
     await check(page, vp, '03e-academia-examen');
+    // Criminalista y Analista: el registro de la operadora (tabla) y el microscopio en práctica.
+    await page.goto(`${BASE}/?tab=academy&course=antenna`);
+    for (let i = 0; i < 3; i++) await page.locator('[data-act="lesson-next"]').click();
+    await page.locator('.lesson-cdr').waitFor();
+    await check(page, vp, '03f-academia-antenas');
+    await page.goto(`${BASE}/?tab=academy&course=microscope&view=practice`);
+    await page.locator('.academy-task').waitFor();
+    await check(page, vp, '03g-academia-microscopio');
     await page.goto(BASE);
     await page.locator('.folder').first().click();
     await check(page, vp, '04-ficha-caso');

@@ -6777,6 +6777,12 @@ body.with-notes-fab::after {
 .ant-tower text {
   font-size: 6px;
 }
+.ant-tower .ant-tname {
+  font-family: var(--font-mono);
+  font-size: 4.2px;
+  font-weight: 700;
+  fill: var(--paper-ink);
+}
 .ant-pin circle {
   fill: var(--paper-2);
   stroke: var(--paper-ink);
@@ -6874,7 +6880,8 @@ body.with-notes-fab::after {
 .enf-rec.fit {
   stroke: var(--blue);
 }
-.enf-mark line {
+.enf-mark line,
+.enf-mark polyline {
   stroke: var(--paper-ink);
   stroke-opacity: 0.4;
   stroke-width: 0.6;
@@ -6884,7 +6891,8 @@ body.with-notes-fab::after {
   fill-opacity: 0.7;
   font-size: 3.2px;
 }
-.enf-mark.real line {
+.enf-mark.real line,
+.enf-mark.real polyline {
   stroke: var(--red);
   stroke-opacity: 1;
   stroke-width: 1;
@@ -13494,6 +13502,55 @@ model-viewer.mv-ar-host[ar-status='object-placed'] {
 .lesson-loci {
   display: grid;
   gap: 6px;
+}
+.lesson-fig .glass-faces figcaption {
+  color: var(--ink-dim);
+}
+.lesson-fig .micro-base {
+  flex-direction: column;
+  text-align: center;
+  font-size: 0.74rem;
+}
+.lesson-fig .micro-base svg {
+  flex: 0 0 auto;
+  width: min(110px, 80%);
+  height: auto;
+}
+.lesson-micro.micro-field {
+  cursor: default;
+  touch-action: auto;
+}
+.lesson-cdr {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: #3b2f22;
+}
+.lesson-cdr caption {
+  margin-bottom: 6px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  color: #5b4b30;
+}
+.lesson-cdr th,
+.lesson-cdr td {
+  padding: 5px 6px;
+  border-bottom: 1px dashed #c8bb9c;
+  text-align: left;
+  white-space: nowrap;
+}
+.lesson-cdr th {
+  font-weight: 400;
+  color: #6b5a44;
+  font-size: 0.7rem;
+}
+.lesson-cdr tr.serving td {
+  font-weight: 700;
+  color: #1f4f6b;
+  background: #e6dcc4;
 }
 
 /* Práctica y examen */

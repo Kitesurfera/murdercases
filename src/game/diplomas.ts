@@ -22,6 +22,10 @@ export const COURSES: Course[] = [
   { id: 'insects', role: 'forensic', kind: 'insects', icon: '🪰', auto: 2, manual: 3 },
   { id: 'tox', role: 'forensic', kind: 'tox', icon: '🧪', auto: 2, manual: 3 },
   { id: 'dna', role: 'forensic', kind: 'dna', icon: '🧬', auto: 2, manual: 3 },
+  { id: 'trajectory', role: 'csi', kind: 'trajectory', icon: '📐', auto: 2, manual: 3 },
+  { id: 'microscope', role: 'csi', kind: 'microscope', icon: '🔬', auto: 2, manual: 3 },
+  { id: 'antenna', role: 'analyst', kind: 'antenna', icon: '📡', auto: 2, manual: 3 },
+  { id: 'enf', role: 'analyst', kind: 'enf', icon: '🔌', auto: 2, manual: 3 },
 ];
 
 export const COURSE_IDS: readonly CourseId[] = COURSES.map((c) => c.id);

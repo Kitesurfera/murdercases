@@ -3,23 +3,29 @@
 // resuelto, y de unas gráficas de laboratorio propias de la lección (curvas, umbrales, grados-hora).
 import { useId, useMemo, type ReactNode } from 'react';
 import { bloodLayout, convergence, impactAngle, type Stain } from '../game/blood';
-import { RANGE_LIMITS, interpolate, rangeLayout } from '../game/ballistics';
+import { RANGE_LIMITS, interpolate, muzzleHeight, planDist, rangeLayout, shooterSpot, trajectoryLayout, type Hole } from '../game/ballistics';
 import { COVERS, cfOf, crossX, nearestArc, nomogramReading, rectalAt, rulerAngle, signInterval } from '../game/deathtime';
 import { SPECIES, SPECIES_IDS, blockAdh, cumulative, oldest, sceneTemp, specimenAdh } from '../game/insects';
 import { SUBSTANCES, areaRatio, concentration, halvings } from '../game/tox';
 import { TOX_TEXT } from '../game/toxText';
 import { dnaFitCount, dnaFitsAt, dnaPeaks, dnaSample } from '../game/dna';
 import { clockText } from '../game/forensicText';
+import { GUNS, GUN_IDS, bestScore, evidenceMarks, matchGun, microAligned, microScore, sameClass } from '../game/microscope';
+import { servingTower } from '../game/antenna';
+import { enfError, maxOffset } from '../game/enf';
 import type { CourseId } from '../game/diplomas';
 import type { Exercise } from '../game/academy';
-import type { BloodTask, DeathTimeTask, DnaTask, GunshotTask, InsectsTask, ToxTask } from '../game/types';
+import type { AntennaTask, BloodTask, DeathTimeTask, DnaTask, EnfTask, GunRef, GunshotTask, InsectsTask, MicroTask, ToxTask, TrajectoryTask } from '../game/types';
 import { useT } from '../i18n';
 import { CastoffWall, PlanView, SideView, stainShape } from './BloodTask';
-import { ChartPlot, WoundPhoto } from './BallisticsTask';
+import { ChartPlot, GlassFaces, GlassPane, GunPlan, GunSide, Inclinometer, WallFace, WoundPhoto } from './BallisticsTask';
 import { CrossChart, Nomogram } from './DeathTimeTask';
 import { Fly, Lens } from './InsectsTask';
 import { CalibPlot, Chromatogram } from './ToxTask';
 import { Locus } from './DnaTask';
+import { Base, FieldArt, MICRO_VH, MICRO_VW } from './MicroscopeTask';
+import { CellMap } from './AntennaTask';
+import { GridChart } from './EnfTask';
 
 const noop = () => {};
 
@@ -38,6 +44,14 @@ export function LessonFigure({ course, n, ex }: { course: CourseId; n: number; e
       return <ToxFig task={ex.task as ToxTask} n={n} />;
     case 'dna':
       return <DnaFig task={ex.task as DnaTask} n={n} />;
+    case 'trajectory':
+      return <TrajectoryFig task={ex.task as TrajectoryTask} n={n} />;
+    case 'microscope':
+      return <MicroFig task={ex.task as MicroTask} n={n} />;
+    case 'antenna':
+      return <AntennaFig task={ex.task as AntennaTask} n={n} />;
+    case 'enf':
+      return <EnfFig task={ex.task as EnfTask} n={n} />;
     default:
       return null;
   }
@@ -630,5 +644,225 @@ function DnaFig({ task, n }: { task: DnaTask; n: number }) {
         </ul>
       </figure>
     );
+  return null;
+}
+
+// ---------------------------------------------------------------- Trayectoria de bala
+
+function TrajectoryFig({ task, n }: { task: TrajectoryTask; n: number }) {
+  const { s, f } = useT();
+  const T = s.traj;
+  const B = s.bpa;
+  const nf = useNf();
+  const lay = useMemo(() => trajectoryLayout(task.room, task.gun), [task]);
+  const spot = useMemo(() => shooterSpot(lay.holes), [lay]);
+  const nums = lay.holes.map((h) => h.n);
+  const dist = (h: Hole) => planDist(h, spot);
+  const height = (h: Hole) => muzzleHeight(h.y, dist(h), h.elev);
+  // Con ventana o sin ella: si el ejemplo no trae cristal, se dibuja el de un disparo desde fuera.
+  const glassLay = useMemo(() => lay.glass ?? trajectoryLayout({ ...task.room, kind: 'room' }, { ...task.gun, glass: { from: 'out', first: 'A' } }).glass, [lay, task]);
+  if (n === 0) {
+    // La pared con más orificios, y el inclinómetro sobre su primera varilla.
+    const wall = lay.holes.filter((h) => h.wall === 'back').length > lay.holes.filter((h) => h.wall === 'left').length ? 'back' : 'left';
+    const first = lay.holes.find((h) => h.wall === wall) ?? lay.holes[0];
+    return (
+      <>
+        <Frame>
+          <WallFace lay={lay} wall={wall} rods={nums} cur={first.n} color={task.room.palette[1]} labels={{ wall: wall === 'left' ? T.wallLeft : T.wallBack, window: T.window }} onHole={noop} />
+        </Frame>
+        <Frame caption={`${T.elev}: ${first.elev >= 0 ? '+' : '−'}${nf(Math.abs(first.elev), 1)}°`}>
+          <Inclinometer elev={first.elev} title={f(T.inclinometer, { n: first.n })} />
+        </Frame>
+      </>
+    );
+  }
+  if (n === 1)
+    return (
+      <Frame>
+        <GunPlan
+          lay={lay}
+          spot={spot}
+          lasers={nums}
+          spotOk
+          solved
+          elevator={task.room.kind === 'elevator'}
+          fmt={(d) => `${nf(d, 2)} m`}
+          onLaser={noop}
+          onFix={noop}
+          labels={{ fix: T.fix, left: '', plan: B.plan, shooter: T.shooter }}
+        />
+      </Frame>
+    );
+  if (n === 2) {
+    const muzzle = lay.holes.reduce((a, h) => a + height(h), 0) / lay.holes.length;
+    return (
+      <Frame caption={f(T.muzzleAt, { h: nf(muzzle, 2) })}>
+        <GunSide lay={lay} dist={dist} h={height} bands fmt={(v) => nf(v, 1)} label={B.side} />
+      </Frame>
+    );
+  }
+  if (n === 3 && glassLay)
+    return (
+      <>
+        <Frame caption={T.pane}>
+          <GlassPane gl={glassLay} label={T.pane} />
+        </Frame>
+        <Frame caption={`${glassLay.crater === 'out' ? T.fromIn : T.fromOut} · ${f(T.firstX, { x: glassLay.first })}`}>
+          <GlassFaces gl={glassLay} labels={{ in: T.faceIn, out: T.faceOut }} />
+        </Frame>
+      </>
+    );
+  return null;
+}
+
+// ---------------------------------------------------------------- Microscopio de comparación
+
+function MicroFig({ task, n }: { task: MicroTask; n: number }) {
+  const { s, f } = useT();
+  const T = s.micro;
+  const d = task.micro;
+  const ev = useMemo(() => matchGun(d), [d]);
+  const evMarks = useMemo(() => evidenceMarks(d), [d]);
+  const twistWord = (g: GunRef) => (GUNS[g.model].twist === 'R' ? T.twistR : T.twistL);
+  const classLine = (g: GunRef) => `${f(T.lands, { n: GUNS[g.model].lands })} · ${twistWord(g)}`;
+  const field = (gun: GunRef, roll: number, caption: string) => {
+    const aligned = microAligned(d, gun.id, roll);
+    return (
+      <Frame caption={caption}>
+        <div className="micro-heads">
+          <span>{T.evidence}</span>
+          <span>{f(T.test, { gun: GUNS[gun.model].name })}</span>
+        </div>
+        <svg className="micro-field lesson-micro" viewBox={`0 0 ${MICRO_VW} ${MICRO_VH}`} role="img" aria-label={caption}>
+          <FieldArt ev={ev} evMarks={evMarks} offset={d.offset} damage={d.damage} gun={gun} roll={roll} aligned={aligned} />
+        </svg>
+      </Frame>
+    );
+  };
+  const pct = (gun: GunRef, roll: number) => f(T.score, { n: Math.round(microScore(d, gun.id, roll) * 100) });
+  if (n === 0) {
+    const other = d.guns.find((g) => !sameClass(g, ev)) ?? { ...ev, id: 'other', model: GUN_IDS.find((m) => GUNS[m].lands !== GUNS[ev.model].lands)! };
+    return (
+      <div className="lesson-pair">
+        <Frame>
+          <Base gun={ev} turn={d.offset} label={T.evidence} show={classLine(ev)} />
+        </Frame>
+        <Frame caption={`✗ ${T.classOff}`}>
+          <Base gun={other} turn={0} label={GUNS[other.model].name} show={classLine(other)} />
+        </Frame>
+      </div>
+    );
+  }
+  if (n === 1) {
+    const roll = (d.offset + 40) % 360;
+    return field(ev, roll, `${f(T.roll, { n: roll })} · ${pct(ev, roll)}`);
+  }
+  if (n === 2) return field(ev, d.offset, `✓ ${T.aligned} · ${pct(ev, d.offset)}`);
+  if (n === 3) {
+    const twin = d.guns.find((g) => g.id !== d.match && sameClass(g, ev)) ?? d.guns.find((g) => g.id !== d.match)!;
+    const best = bestScore(d, twin.id);
+    return field(twin, best.roll, `${f(T.owner, { name: task.options.find((o) => o.id === twin.id)?.label ?? twin.id })} · ${pct(twin, best.roll)}`);
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- Antenas
+
+function AntennaFig({ task, n }: { task: AntennaTask; n: number }) {
+  const { s, lang } = useT();
+  const T = s.antenna;
+  const A = s.academy;
+  const d = task.antenna;
+  const scene = useMemo(() => d.places.find((p) => p.id === d.answer)!, [d]);
+  const serving = useMemo(() => servingTower(d), [d]);
+  // Con letras (los sitios del mapa van con números), de la más cercana a la más lejana, como en el registro de la operadora.
+  const byDist = useMemo(() => [...d.towers].sort((a, b) => a.dist - b.dist), [d]);
+  const names = useMemo(() => Object.fromEntries(byDist.map((t, i) => [t.id, 'ABCDEFGH'[i]])), [byDist]);
+  // Para explicar el sector y el anillo, la antena del medio: su anillo se ve entero sin salirse del mapa.
+  const mid = byDist[Math.min(1, byDist.length - 1)];
+  const km = (m: number) => `${(m / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+  const all = d.towers.map((t) => t.id);
+  const map = (center: string, wedges: string[], rings: string[], zone: boolean, pins: boolean, caption?: string) => (
+    <Frame caption={caption}>
+      <CellMap d={d} scene={scene} serving={center} rings={new Set(rings)} wedges={wedges} zone={zone} pins={pins ? task.options : []} label={T.map} names={names} />
+    </Frame>
+  );
+  if (n === 0) return map(mid.id, [mid.id], [], false, false, `📡 ${names[mid.id]} · ${A.figs.sector} ${T.sectors[mid.sector]}`);
+  if (n === 1) return map(mid.id, [mid.id], [mid.id], false, false, `📡 ${names[mid.id]} · ${T.ta} ${mid.ta} × ${d.step} m ≈ ${km(mid.dist)}`);
+  if (n === 2) return map(serving.id, all, all, true, true, T.crossIs);
+  if (n === 3)
+    return (
+      <figure className="lesson-fig lesson-paper">
+        <table className="lesson-cdr">
+          <caption>{A.figs.cdr}</caption>
+          <thead>
+            <tr>
+              <th>{A.figs.tower}</th>
+              <th>{A.figs.sector}</th>
+              <th>{T.ta}</th>
+              <th>{A.figs.dist}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {byDist.map((t, i) => (
+              <tr key={t.id} className={i === 0 ? 'serving' : ''} data-tower={t.id}>
+                <td>📡 {names[t.id]}</td>
+                <td>{T.sectors[t.sector]}</td>
+                <td>{t.ta}</td>
+                <td>≈ {km(t.dist)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <figcaption className="lesson-cap">{`${T.serving}: 📡 ${names[serving.id]} · ${T.sectors[serving.sector]} · ≈ ${km(serving.dist)}`}</figcaption>
+      </figure>
+    );
+  return null;
+}
+
+// ---------------------------------------------------------------- Zumbido de la red
+
+function EnfFig({ task, n }: { task: EnfTask; n: number }) {
+  const { s, f } = useT();
+  const T = s.enf;
+  const A = s.academy;
+  const d = task.enf;
+  const chart = (off: number, fit: boolean, rec: boolean, marks: boolean, caption: string) => (
+    <Frame caption={caption}>
+      <GridChart d={d} off={off} fit={fit} showRec={rec} showMarks={marks} marks={task.options} startLabel={T.startLabel} label={T.chart} />
+    </Frame>
+  );
+  if (n === 0) {
+    // Espectro de la grabación: el zumbido de la red y sus armónicos sobre el ruido de fondo.
+    const peak = (x: number, c: number, a: number) => a * Math.exp(-(((x - c) / 2.2) ** 2));
+    const pts = Array.from({ length: 201 }, (_, x) => {
+      const noise = 0.05 + 0.03 * Math.sin(x * 1.7) * Math.sin(x * 0.31);
+      return [x, noise + peak(x, d.base, 0.85) + peak(x, d.base * 2, 0.35) + peak(x, d.base * 3, 0.18)] as [number, number];
+    });
+    return (
+      <Plot
+        x={[0, 200, 50]}
+        y={[0, 1, 0.2]}
+        series={[{ pts, cls: 'main' }]}
+        marks={[{ x: d.base, y: 0.9, text: `${d.base} Hz` }]}
+        xLabel={A.axis.freq}
+        yLabel={A.axis.level}
+        label={A.figs.spectrum}
+        caption={f(T.humIs, { n: d.base, g: T.grids[d.base === 50 ? 0 : 1] })}
+      />
+    );
+  }
+  if (n === 1) return chart(d.truth, false, false, false, T.logLabel);
+  if (n === 2) {
+    // Una posición que no casa, bien separada de la buena y sin pegarse a los bordes del registro.
+    const wrong = d.truth > maxOffset() / 2 ? Math.max(2, d.truth - 10) : Math.min(maxOffset() - 2, d.truth + 10);
+    return (
+      <>
+        {chart(wrong, false, true, false, f(T.mismatch, { n: enfError(d.log, d.rec, wrong) }))}
+        {chart(d.truth, true, true, false, T.fits)}
+      </>
+    );
+  }
+  if (n === 3) return chart(d.truth, true, true, true, f(T.offIs, { n: d.truth }));
   return null;
 }

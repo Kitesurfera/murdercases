@@ -152,7 +152,7 @@ const rad = (deg: number) => (deg * Math.PI) / 180;
 const dirOf = (deg: number) => ({ x: Math.sin(rad(deg)), y: -Math.cos(rad(deg)) });
 
 /** Mapa del barrio con las antenas (gajo del sector y anillo de distancia), el cruce y los sitios marcados. */
-function CellMap({
+export function CellMap({
   d,
   scene,
   serving,
@@ -161,6 +161,7 @@ function CellMap({
   zone,
   pins,
   label,
+  names,
 }: {
   d: AntennaSpec;
   scene: { x: number; y: number };
@@ -170,6 +171,8 @@ function CellMap({
   zone: boolean;
   pins: { id: string; label: string }[];
   label: string;
+  /** Rótulo de cada antena (la Academia las numera como en el registro de la operadora). */
+  names?: Record<string, string>;
 }) {
   const L = 150;
   const srv = d.towers.find((t) => t.id === serving) ?? d.towers[0];
@@ -217,6 +220,11 @@ function CellMap({
         <g key={`t${t.id}`} className="ant-tower">
           <circle cx={t.x} cy={t.y} r={2.6} />
           <text x={t.x} y={t.y - 4} textAnchor="middle">📡</text>
+          {names?.[t.id] && (
+            <text className="ant-tname" x={t.x + 3.4} y={t.y - 0.4}>
+              {names[t.id]}
+            </text>
+          )}
         </g>
       ))}
       {/* Sitios marcados */}

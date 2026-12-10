@@ -872,7 +872,7 @@ const es = {
       xp: '+{n} de experiencia en tu Expediente',
       noName: 'Detective sin nombre',
     },
-    axis: { hours: 'Horas desde la muerte', rectal: 'Temperatura rectal (°C)', blocks: 'Bloques de 6 h hacia atrás', temp: 'Temperatura del lugar (°C)', hoursIn: 'Horas antes de morir', conc: 'Concentración (mg/L)' },
+    axis: { hours: 'Horas desde la muerte', rectal: 'Temperatura rectal (°C)', blocks: 'Bloques de 6 h hacia atrás', temp: 'Temperatura del lugar (°C)', hoursIn: 'Horas antes de morir', conc: 'Concentración (mg/L)', freq: 'Frecuencia (Hz)', level: 'Intensidad' },
     figs: {
       cooling: 'Curva de enfriamiento del cuerpo',
       adh: 'Temperaturas del lugar y umbral de la especie',
@@ -880,6 +880,11 @@ const es = {
       block: 'bloque {b}',
       half: 'Eliminación: la mitad en cada semivida',
       ref: 'Referencia de {name} sobre la muestra',
+      spectrum: 'Espectro de la grabación',
+      cdr: 'Registro de la operadora',
+      tower: 'Antena',
+      sector: 'Sector',
+      dist: 'Distancia',
     },
     courses: {
       blood: {
@@ -1011,6 +1016,94 @@ const es = {
           {
             h: 'Lo que prueba y lo que no',
             p: 'Que la piel sea de alguien prueba que hubo contacto, no cuándo ni por qué: un forcejeo deja piel bajo las uñas, pero también un contacto anterior e inocente. Por eso el ADN se cruza con el resto de pistas antes de acusar.',
+          },
+        ],
+      },
+      trajectory: {
+        name: 'Trayectoria de bala',
+        desc: 'Varillas, láser, altura del cañón y cristales.',
+        lesson: [
+          {
+            h: 'Una varilla en cada orificio',
+            p: 'A pocos metros, la bala va prácticamente recta. Por eso se mete una varilla en cada orificio de la pared: sigue el camino que hizo la bala. El inclinómetro sobre la varilla da el ángulo vertical (positivo si sube hacia el tirador) y el transportador, el ángulo con la pared.',
+          },
+          {
+            h: 'El láser hacia atrás',
+            p: 'Desde cada varilla se enciende un láser hacia el lado del que vino la bala. Vistos desde arriba, los rayos se cruzan en un punto: allí estaba el tirador. Con dos orificios ya hay cruce; con tres, si se cruzan en el mismo sitio, la reconstrucción es firme.',
+          },
+          {
+            h: 'La altura de la boca del cañón',
+            p: 'Con la cinta se mide la distancia en el suelo de cada orificio al tirador. Altura del cañón = altura del orificio + distancia × tan(ángulo vertical); con un ángulo negativo, la tangente resta. Por encima de 1,2 m disparó alguien de pie; entre 0,6 y 1,2 m, sentado o de rodillas; más abajo, tumbado.',
+          },
+          {
+            h: 'Lo que cuenta un cristal',
+            p: 'La bala arranca un cráter en forma de cono en la cara del cristal por donde sale: el bisel dice desde qué lado se disparó. Las grietas radiales de un disparo se paran al llegar a las de un disparo anterior, así que el orificio con las grietas enteras fue el primero.',
+          },
+        ],
+      },
+      microscope: {
+        name: 'Microscopio de comparación',
+        desc: 'Clase del arma, estrías finas y concordancia.',
+        lesson: [
+          {
+            h: 'La clase del arma',
+            p: 'El cañón tiene estrías en espiral que hacen girar la bala. Su número y su sentido son la clase del arma: se cuentan los campos en las muescas de la base, y la inclinación de las marcas dice el giro (subiendo hacia la derecha, giro a la derecha). Un arma de otra clase queda descartada sin mirar más.',
+          },
+          {
+            h: 'Dos balas a la vez',
+            p: 'En el laboratorio se dispara cada arma requisada contra un tanque de agua y se recupera la bala de prueba. El microscopio de comparación junta dos imágenes partidas por una raya: a un lado la bala del cuerpo (la dubitada) y al otro la de prueba, con el mismo aumento.',
+          },
+          {
+            h: 'Rodar hasta que casen',
+            p: 'Cada cañón deja además estrías finas propias, de sus imperfecciones. Se rueda la bala de prueba grado a grado: con la buena, en un giro concreto, cada marca sigue al otro lado de la raya con el mismo grosor. Las demás nunca encajan del todo.',
+          },
+          {
+            h: 'La gemela y la bala deformada',
+            p: 'Dos armas del mismo modelo tienen la misma clase: solo las separan las marcas finas. Y la bala del cuerpo suele venir aplastada en un tramo, sin marcas: allí no se compara nada. Se decide con las marcas que quedan, nunca con una sola.',
+          },
+        ],
+      },
+      antenna: {
+        name: 'Antenas de telefonía',
+        desc: 'Sector, avance de tiempo y cruce de antenas.',
+        lesson: [
+          {
+            h: 'La antena y su sector',
+            p: 'Un móvil encendido habla siempre con alguna antena. Cada antena reparte su cobertura en sectores, como gajos de un reloj, y la operadora guarda qué sector atendió al móvil: eso dice hacia qué lado de la antena estaba.',
+          },
+          {
+            h: 'El avance de tiempo',
+            p: 'La red adelanta el reloj del móvil según lo que tarda la señal en ir y volver. Ese avance de tiempo (TA) da la distancia: cada unidad son unos 550 m, así que distancia ≈ TA × 550 m. Con el sector y la distancia, el móvil queda en un trozo de anillo.',
+          },
+          {
+            h: 'El cruce de tres antenas',
+            p: 'Si a la misma hora el móvil aparece en tres antenas, sus tres trozos de anillo se cruzan en una zona pequeña. De los sitios que se comprueban (la escena, lo que dicen los sospechosos), solo el que cae en el cruce encaja.',
+          },
+          {
+            h: 'Lo que prueba y lo que no',
+            p: 'La antena sitúa el móvil, no a la persona: un teléfono prestado o dejado en casa engaña. Además las distancias son aproximadas: el cruce es una zona de cientos de metros, no un portal. Por eso se usa para comprobar coartadas, junto al resto de pistas.',
+          },
+        ],
+      },
+      enf: {
+        name: 'Zumbido de la red (ENF)',
+        desc: 'Frecuencia de la red, enganche y hora de la grabación.',
+        lesson: [
+          {
+            h: 'Las grabaciones zumban',
+            p: 'La corriente de los enchufes alterna a 50 Hz en Europa y a 60 Hz en América. Cualquier grabadora cerca de un aparato enchufado se lleva ese zumbido, aunque no se oiga. Lo primero es leerlo: dice en qué red se grabó.',
+          },
+          {
+            h: 'La frecuencia baila',
+            p: 'La red nunca va clavada: según cuánta gente enchufa o desenchufa cosas, la frecuencia sube y baja unos miliherzios. La operadora lo registra sin parar, y el dibujo de esas subidas y bajadas no se repite: es como una huella de cada minuto.',
+          },
+          {
+            h: 'El enganche',
+            p: 'De la grabación se saca su curva de frecuencia y se desliza por el registro de la operadora. En casi todas las posiciones no casa; en una sola el desajuste baja a cero. Ese es el minuto en que empezó la grabación.',
+          },
+          {
+            h: 'La hora de verdad',
+            p: 'Con el minuto del enganche se lee la hora real del registro, diga lo que diga el reloj de la grabadora. Si alguien hubiera cortado o pegado trozos, la curva daría un salto y no encajaría entera: el zumbido delata también los montajes.',
           },
         ],
       },
@@ -2674,7 +2767,7 @@ const en: Strings = {
       xp: '+{n} experience in your detective file',
       noName: 'Unnamed detective',
     },
-    axis: { hours: 'Hours since death', rectal: 'Rectal temperature (°C)', blocks: '6-hour blocks, counting back', temp: 'Temperature at the scene (°C)', hoursIn: 'Hours before death', conc: 'Concentration (mg/L)' },
+    axis: { hours: 'Hours since death', rectal: 'Rectal temperature (°C)', blocks: '6-hour blocks, counting back', temp: 'Temperature at the scene (°C)', hoursIn: 'Hours before death', conc: 'Concentration (mg/L)', freq: 'Frequency (Hz)', level: 'Level' },
     figs: {
       cooling: 'Body cooling curve',
       adh: 'Scene temperatures and the species threshold',
@@ -2682,6 +2775,11 @@ const en: Strings = {
       block: 'block {b}',
       half: 'Elimination: half gone every half-life',
       ref: "{name}'s reference over the sample",
+      spectrum: 'Spectrum of the recording',
+      cdr: 'Operator records',
+      tower: 'Tower',
+      sector: 'Sector',
+      dist: 'Distance',
     },
     courses: {
       blood: {
@@ -2813,6 +2911,94 @@ const en: Strings = {
           {
             h: 'What it proves and what it does not',
             p: 'Skin that belongs to someone proves there was contact, not when or why: a struggle leaves skin under the nails, but so can an earlier, innocent contact. That is why DNA is checked against the other clues before accusing anyone.',
+          },
+        ],
+      },
+      trajectory: {
+        name: 'Bullet trajectory',
+        desc: 'Rods, laser, muzzle height and glass.',
+        lesson: [
+          {
+            h: 'A rod in every hole',
+            p: 'Over a few metres a bullet travels practically straight. So a rod goes into each hole in the wall: it follows the path the bullet took. An inclinometer on the rod gives the vertical angle (positive if it rises towards the shooter) and a protractor, the angle with the wall.',
+          },
+          {
+            h: 'Laser backwards',
+            p: 'From each rod a laser shines back towards where the bullet came from. Seen from above, the beams cross at one point: that is where the shooter stood. Two holes already give a crossing; with three, if they all cross at the same spot, the reconstruction is solid.',
+          },
+          {
+            h: 'Muzzle height',
+            p: 'A tape gives the floor distance from each hole to the shooter. Muzzle height = hole height + distance × tan(vertical angle); with a negative angle the tangent subtracts. Above 1.2 m the shooter was standing; between 0.6 and 1.2 m, sitting or kneeling; lower than that, lying down.',
+          },
+          {
+            h: 'What glass tells you',
+            p: 'A bullet knocks a cone-shaped crater out of the face of the glass where it exits: the bevel tells you which side it was fired from. The radial cracks of a shot stop when they reach those of an earlier shot, so the hole with unbroken cracks came first.',
+          },
+        ],
+      },
+      microscope: {
+        name: 'Comparison microscope',
+        desc: 'Weapon class, fine striations and agreement.',
+        lesson: [
+          {
+            h: 'The class of the weapon',
+            p: 'A barrel has spiral grooves that spin the bullet. Their number and direction are the weapon’s class: count the lands from the notches on the base, and the slant of the marks gives the twist (rising to the right means a right twist). A weapon of another class is ruled out without looking further.',
+          },
+          {
+            h: 'Two bullets at once',
+            p: 'In the lab each seized weapon is fired into a water tank and the test bullet is recovered. The comparison microscope joins two images split by a line: on one side the bullet from the body (the questioned one), on the other the test bullet, at the same magnification.',
+          },
+          {
+            h: 'Roll until they line up',
+            p: 'Each barrel also leaves fine striations of its own, from its imperfections. The test bullet is rolled degree by degree: with the right one, at one exact turn, every mark carries on across the line with the same thickness. The others never quite fit.',
+          },
+          {
+            h: 'The twin and the damaged bullet',
+            p: 'Two weapons of the same model share the same class: only the fine marks tell them apart. And the bullet from the body is often flattened along one stretch, with no marks: nothing is compared there. The decision rests on the marks that remain, never on just one.',
+          },
+        ],
+      },
+      antenna: {
+        name: 'Cell towers',
+        desc: 'Sector, timing advance and crossing towers.',
+        lesson: [
+          {
+            h: 'the tower and its sector',
+            p: 'A phone that is switched on is always talking to some tower. Each tower splits its coverage into sectors, like slices of a clock face, and the operator records which sector served the phone: that tells you which side of the tower it was on.',
+          },
+          {
+            h: 'Timing advance',
+            p: 'The network shifts the phone’s clock according to how long the signal takes there and back. That timing advance (TA) gives the distance: each unit is about 550 m, so distance ≈ TA × 550 m. With the sector and the distance, the phone lies on a piece of a ring.',
+          },
+          {
+            h: 'Three towers crossing',
+            p: 'If at the same time the phone shows up on three towers, their three pieces of ring cross in one small area. Of the places being checked (the scene, what the suspects claim), only the one inside the crossing fits.',
+          },
+          {
+            h: 'What it proves and what it does not',
+            p: 'A tower places the phone, not the person: a borrowed phone or one left at home fools it. The distances are approximate too: the crossing is an area hundreds of metres wide, not a front door. That is why it is used to check alibis, together with the other clues.',
+          },
+        ],
+      },
+      enf: {
+        name: 'Mains hum (ENF)',
+        desc: 'Grid frequency, matching and the time of a recording.',
+        lesson: [
+          {
+            h: 'Recordings hum',
+            p: 'Mains electricity alternates at 50 Hz in Europe and 60 Hz in America. Any recorder near a plugged-in device picks up that hum, even if you cannot hear it. The first step is to read it: it tells you which grid the recording was made on.',
+          },
+          {
+            h: 'The frequency wanders',
+            p: 'The grid is never exact: as people switch things on and off, the frequency rises and falls by a few millihertz. The operator logs it all the time, and the pattern of those rises and falls never repeats: it is like a fingerprint of each minute.',
+          },
+          {
+            h: 'The match',
+            p: 'The frequency curve is extracted from the recording and slid along the operator’s log. In almost every position it does not fit; in just one the mismatch drops to zero. That is the minute the recording started.',
+          },
+          {
+            h: 'The real time',
+            p: 'From the matching minute you read the real time in the log, whatever the recorder’s clock says. If someone had cut or spliced parts, the curve would jump and would not fit as a whole: the hum gives away edits too.',
           },
         ],
       },
@@ -4474,7 +4660,7 @@ const fr: Strings = {
       xp: "+{n} d'expérience dans votre Dossier",
       noName: 'Détective sans nom',
     },
-    axis: { hours: 'Heures depuis la mort', rectal: 'Température rectale (°C)', blocks: 'Tranches de 6 h, en remontant', temp: 'Température du lieu (°C)', hoursIn: 'Heures avant la mort', conc: 'Concentration (mg/L)' },
+    axis: { hours: 'Heures depuis la mort', rectal: 'Température rectale (°C)', blocks: 'Tranches de 6 h, en remontant', temp: 'Température du lieu (°C)', hoursIn: 'Heures avant la mort', conc: 'Concentration (mg/L)', freq: 'Fréquence (Hz)', level: 'Intensité' },
     figs: {
       cooling: 'Courbe de refroidissement du corps',
       adh: "Températures du lieu et seuil de l'espèce",
@@ -4482,6 +4668,11 @@ const fr: Strings = {
       block: 'tranche {b}',
       half: 'Élimination : moitié à chaque demi-vie',
       ref: 'Référence de {name} sur l’échantillon',
+      spectrum: 'Spectre de l’enregistrement',
+      cdr: 'Relevé de l’opérateur',
+      tower: 'Antenne',
+      sector: 'Secteur',
+      dist: 'Distance',
     },
     courses: {
       blood: {
@@ -4613,6 +4804,94 @@ const fr: Strings = {
           {
             h: 'Ce que ça prouve, et ce que non',
             p: "Une peau qui appartient à quelqu'un prouve un contact, pas quand ni pourquoi : une lutte laisse de la peau sous les ongles, mais un contact antérieur et innocent aussi. C'est pourquoi on recoupe l'ADN avec les autres indices avant d'accuser.",
+          },
+        ],
+      },
+      trajectory: {
+        name: 'Trajectoire de balle',
+        desc: 'Tiges, laser, hauteur du canon et vitres.',
+        lesson: [
+          {
+            h: 'Une tige dans chaque impact',
+            p: 'Sur quelques mètres, la balle va pratiquement en ligne droite. On glisse donc une tige dans chaque trou du mur : elle suit le chemin de la balle. L’inclinomètre posé sur la tige donne l’angle vertical (positif s’il monte vers le tireur) et le rapporteur, l’angle avec le mur.',
+          },
+          {
+            h: 'Le laser vers l’arrière',
+            p: 'Depuis chaque tige, on allume un laser vers le côté d’où venait la balle. Vus d’en haut, les rayons se croisent en un point : c’est là que se tenait le tireur. Deux impacts suffisent pour un croisement ; avec trois, s’ils se croisent au même endroit, la reconstitution est solide.',
+          },
+          {
+            h: 'La hauteur de la bouche du canon',
+            p: 'Le mètre donne la distance au sol entre chaque impact et le tireur. Hauteur du canon = hauteur de l’impact + distance × tan(angle vertical) ; avec un angle négatif, la tangente se soustrait. Au-dessus de 1,2 m, le tireur était debout ; entre 0,6 et 1,2 m, assis ou à genoux ; plus bas, allongé.',
+          },
+          {
+            h: 'Ce que raconte une vitre',
+            p: 'La balle arrache un cratère en cône sur la face de la vitre par où elle sort : le biseau indique de quel côté on a tiré. Les fissures radiales d’un tir s’arrêtent en rencontrant celles d’un tir précédent ; le trou aux fissures intactes est donc le premier.',
+          },
+        ],
+      },
+      microscope: {
+        name: 'Microscope comparateur',
+        desc: 'Classe de l’arme, stries fines et concordance.',
+        lesson: [
+          {
+            h: 'La classe de l’arme',
+            p: 'Le canon a des rayures en spirale qui font tourner la balle. Leur nombre et leur sens forment la classe de l’arme : on compte les champs grâce aux encoches du culot, et l’inclinaison des marques donne le pas (montant vers la droite : pas à droite). Une arme d’une autre classe est écartée sans aller plus loin.',
+          },
+          {
+            h: 'Deux balles à la fois',
+            p: 'Au laboratoire, on tire avec chaque arme saisie dans une cuve d’eau et on récupère la balle de comparaison. Le microscope comparateur réunit deux images séparées par une ligne : d’un côté la balle du corps (la balle de question), de l’autre la balle de comparaison, au même grossissement.',
+          },
+          {
+            h: 'Tourner jusqu’à ce que ça colle',
+            p: 'Chaque canon laisse aussi des stries fines qui lui sont propres, issues de ses défauts. On tourne la balle de comparaison degré par degré : avec la bonne, à une rotation précise, chaque marque se prolonge de l’autre côté de la ligne avec la même épaisseur. Les autres ne collent jamais tout à fait.',
+          },
+          {
+            h: 'La jumelle et la balle déformée',
+            p: 'Deux armes du même modèle ont la même classe : seules les marques fines les distinguent. Et la balle du corps est souvent écrasée sur une portion, sans marques : on n’y compare rien. On décide avec les marques qui restent, jamais avec une seule.',
+          },
+        ],
+      },
+      antenna: {
+        name: 'Antennes relais',
+        desc: 'Secteur, avance temporelle et croisement d’antennes.',
+        lesson: [
+          {
+            h: 'L’antenne et son secteur',
+            p: 'Un téléphone allumé parle toujours à une antenne. Chaque antenne découpe sa couverture en secteurs, comme les parts d’un cadran, et l’opérateur garde le secteur qui a servi le téléphone : cela dit de quel côté de l’antenne il se trouvait.',
+          },
+          {
+            h: 'L’avance temporelle',
+            p: 'Le réseau avance l’horloge du téléphone selon le temps que met le signal à faire l’aller-retour. Cette avance temporelle (TA) donne la distance : chaque unité vaut environ 550 m, donc distance ≈ TA × 550 m. Avec le secteur et la distance, le téléphone se trouve sur un morceau d’anneau.',
+          },
+          {
+            h: 'Le croisement de trois antennes',
+            p: 'Si, à la même heure, le téléphone apparaît sur trois antennes, leurs trois morceaux d’anneau se croisent dans une petite zone. Parmi les lieux vérifiés (la scène, ce que disent les suspects), seul celui qui tombe dans le croisement convient.',
+          },
+          {
+            h: 'Ce que cela prouve, et ce que non',
+            p: 'L’antenne situe le téléphone, pas la personne : un téléphone prêté ou laissé à la maison trompe. Les distances sont aussi approximatives : le croisement est une zone de plusieurs centaines de mètres, pas une porte d’entrée. On s’en sert donc pour vérifier des alibis, avec les autres indices.',
+          },
+        ],
+      },
+      enf: {
+        name: 'Ronflement du réseau (ENF)',
+        desc: 'Fréquence du réseau, calage et heure de l’enregistrement.',
+        lesson: [
+          {
+            h: 'Les enregistrements ronflent',
+            p: 'Le courant des prises alterne à 50 Hz en Europe et à 60 Hz en Amérique. Tout enregistreur proche d’un appareil branché capte ce ronflement, même inaudible. On commence par le lire : il dit sur quel réseau on a enregistré.',
+          },
+          {
+            h: 'La fréquence danse',
+            p: 'Le réseau n’est jamais exact : selon ce que les gens branchent ou débranchent, la fréquence monte et descend de quelques millihertz. L’opérateur l’enregistre en continu, et le dessin de ces hausses et baisses ne se répète pas : c’est comme l’empreinte de chaque minute.',
+          },
+          {
+            h: 'Le calage',
+            p: 'On extrait de l’enregistrement sa courbe de fréquence et on la fait glisser le long du relevé de l’opérateur. Presque partout, elle ne colle pas ; à un seul endroit, l’écart tombe à zéro. C’est la minute où l’enregistrement a commencé.',
+          },
+          {
+            h: 'La vraie heure',
+            p: 'La minute du calage donne l’heure réelle dans le relevé, quoi qu’affiche l’horloge de l’enregistreur. Si quelqu’un avait coupé ou recollé des morceaux, la courbe ferait un saut et ne collerait pas en entier : le ronflement trahit aussi les montages.',
           },
         ],
       },
@@ -6274,7 +6553,7 @@ const pt: Strings = {
       xp: '+{n} de experiência no teu Processo',
       noName: 'Detetive sem nome',
     },
-    axis: { hours: 'Horas desde a morte', rectal: 'Temperatura retal (°C)', blocks: 'Blocos de 6 h para trás', temp: 'Temperatura do local (°C)', hoursIn: 'Horas antes de morrer', conc: 'Concentração (mg/L)' },
+    axis: { hours: 'Horas desde a morte', rectal: 'Temperatura retal (°C)', blocks: 'Blocos de 6 h para trás', temp: 'Temperatura do local (°C)', hoursIn: 'Horas antes de morrer', conc: 'Concentração (mg/L)', freq: 'Frequência (Hz)', level: 'Intensidade' },
     figs: {
       cooling: 'Curva de arrefecimento do corpo',
       adh: 'Temperaturas do local e limiar da espécie',
@@ -6282,6 +6561,11 @@ const pt: Strings = {
       block: 'bloco {b}',
       half: 'Eliminação: metade em cada semivida',
       ref: 'Referência de {name} sobre a amostra',
+      spectrum: 'Espetro da gravação',
+      cdr: 'Registo da operadora',
+      tower: 'Antena',
+      sector: 'Setor',
+      dist: 'Distância',
     },
     courses: {
       blood: {
@@ -6413,6 +6697,94 @@ const pt: Strings = {
           {
             h: 'O que prova e o que não prova',
             p: 'Que a pele seja de alguém prova que houve contacto, não quando nem porquê: uma luta deixa pele debaixo das unhas, mas um contacto anterior e inocente também. Por isso o ADN cruza-se com as outras pistas antes de acusar.',
+          },
+        ],
+      },
+      trajectory: {
+        name: 'Trajetória da bala',
+        desc: 'Varetas, laser, altura do cano e vidros.',
+        lesson: [
+          {
+            h: 'Uma vareta em cada orifício',
+            p: 'A poucos metros, a bala segue praticamente a direito. Por isso mete-se uma vareta em cada orifício da parede: segue o caminho que a bala fez. O inclinómetro sobre a vareta dá o ângulo vertical (positivo se sobe para o atirador) e o transferidor, o ângulo com a parede.',
+          },
+          {
+            h: 'O laser para trás',
+            p: 'De cada vareta acende-se um laser para o lado de onde veio a bala. Vistos de cima, os raios cruzam-se num ponto: era ali que estava o atirador. Com dois orifícios já há cruzamento; com três, se se cruzarem no mesmo sítio, a reconstrução é firme.',
+          },
+          {
+            h: 'A altura da boca do cano',
+            p: 'Com a fita mede-se a distância no chão de cada orifício ao atirador. Altura do cano = altura do orifício + distância × tan(ângulo vertical); com um ângulo negativo, a tangente subtrai. Acima de 1,2 m disparou alguém de pé; entre 0,6 e 1,2 m, sentado ou de joelhos; mais abaixo, deitado.',
+          },
+          {
+            h: 'O que conta um vidro',
+            p: 'A bala arranca uma cratera em forma de cone na face do vidro por onde sai: o bisel diz de que lado se disparou. As fissuras radiais de um disparo param ao chegar às de um disparo anterior, por isso o orifício com as fissuras inteiras foi o primeiro.',
+          },
+        ],
+      },
+      microscope: {
+        name: 'Microscópio de comparação',
+        desc: 'Classe da arma, estrias finas e concordância.',
+        lesson: [
+          {
+            h: 'A classe da arma',
+            p: 'O cano tem estrias em espiral que fazem a bala rodar. O seu número e o seu sentido são a classe da arma: contam-se os campos pelos entalhes da base, e a inclinação das marcas diz a rotação (a subir para a direita, rotação à direita). Uma arma de outra classe fica descartada sem olhar mais.',
+          },
+          {
+            h: 'Duas balas ao mesmo tempo',
+            p: 'No laboratório dispara-se cada arma apreendida contra um tanque de água e recupera-se a bala de teste. O microscópio de comparação junta duas imagens divididas por uma risca: de um lado a bala do corpo (a questionada) e do outro a de teste, com a mesma ampliação.',
+          },
+          {
+            h: 'Rodar até baterem certo',
+            p: 'Cada cano deixa ainda estrias finas próprias, das suas imperfeições. Roda-se a bala de teste grau a grau: com a certa, num giro concreto, cada marca continua do outro lado da risca com a mesma espessura. As outras nunca encaixam por completo.',
+          },
+          {
+            h: 'A gémea e a bala deformada',
+            p: 'Duas armas do mesmo modelo têm a mesma classe: só as separam as marcas finas. E a bala do corpo costuma vir esmagada num troço, sem marcas: ali não se compara nada. Decide-se com as marcas que restam, nunca com uma só.',
+          },
+        ],
+      },
+      antenna: {
+        name: 'Antenas de telemóvel',
+        desc: 'Setor, avanço temporal e cruzamento de antenas.',
+        lesson: [
+          {
+            h: 'A antena e o seu setor',
+            p: 'Um telemóvel ligado fala sempre com alguma antena. Cada antena reparte a cobertura em setores, como fatias de um relógio, e a operadora guarda que setor serviu o telemóvel: isso diz para que lado da antena ele estava.',
+          },
+          {
+            h: 'O avanço temporal',
+            p: 'A rede adianta o relógio do telemóvel conforme o que o sinal demora a ir e voltar. Esse avanço temporal (TA) dá a distância: cada unidade são uns 550 m, portanto distância ≈ TA × 550 m. Com o setor e a distância, o telemóvel fica num pedaço de anel.',
+          },
+          {
+            h: 'O cruzamento de três antenas',
+            p: 'Se à mesma hora o telemóvel aparece em três antenas, os seus três pedaços de anel cruzam-se numa zona pequena. Dos sítios que se verificam (a cena, o que dizem os suspeitos), só o que cai no cruzamento encaixa.',
+          },
+          {
+            h: 'O que prova e o que não',
+            p: 'A antena situa o telemóvel, não a pessoa: um telemóvel emprestado ou deixado em casa engana. Além disso, as distâncias são aproximadas: o cruzamento é uma zona de centenas de metros, não uma porta. Por isso usa-se para verificar álibis, junto com as outras pistas.',
+          },
+        ],
+      },
+      enf: {
+        name: 'Zumbido da rede (ENF)',
+        desc: 'Frequência da rede, encaixe e hora da gravação.',
+        lesson: [
+          {
+            h: 'As gravações zumbem',
+            p: 'A corrente das tomadas alterna a 50 Hz na Europa e a 60 Hz na América. Qualquer gravador perto de um aparelho ligado à corrente apanha esse zumbido, mesmo que não se ouça. O primeiro passo é lê-lo: diz em que rede se gravou.',
+          },
+          {
+            h: 'A frequência dança',
+            p: 'A rede nunca está certinha: conforme a gente liga ou desliga coisas, a frequência sobe e desce uns milihertz. A operadora regista-o sem parar, e o desenho dessas subidas e descidas não se repete: é como uma impressão digital de cada minuto.',
+          },
+          {
+            h: 'O encaixe',
+            p: 'Da gravação tira-se a sua curva de frequência e desliza-se pelo registo da operadora. Em quase todas as posições não bate certo; numa só o desajuste desce a zero. Esse é o minuto em que a gravação começou.',
+          },
+          {
+            h: 'A hora verdadeira',
+            p: 'Com o minuto do encaixe lê-se a hora real no registo, diga o que disser o relógio do gravador. Se alguém tivesse cortado ou colado bocados, a curva daria um salto e não encaixaria inteira: o zumbido também denuncia as montagens.',
           },
         ],
       },
@@ -8074,7 +8446,7 @@ const it: Strings = {
       xp: '+{n} di esperienza nel tuo Fascicolo',
       noName: 'Detective senza nome',
     },
-    axis: { hours: 'Ore dalla morte', rectal: 'Temperatura rettale (°C)', blocks: 'Blocchi di 6 h a ritroso', temp: 'Temperatura del luogo (°C)', hoursIn: 'Ore prima della morte', conc: 'Concentrazione (mg/L)' },
+    axis: { hours: 'Ore dalla morte', rectal: 'Temperatura rettale (°C)', blocks: 'Blocchi di 6 h a ritroso', temp: 'Temperatura del luogo (°C)', hoursIn: 'Ore prima della morte', conc: 'Concentrazione (mg/L)', freq: 'Frequenza (Hz)', level: 'Intensità' },
     figs: {
       cooling: 'Curva di raffreddamento del corpo',
       adh: 'Temperature del luogo e soglia della specie',
@@ -8082,6 +8454,11 @@ const it: Strings = {
       block: 'blocco {b}',
       half: "Eliminazione: la metà a ogni emivita",
       ref: 'Riferimento di {name} sul campione',
+      spectrum: 'Spettro della registrazione',
+      cdr: 'Tabulati dell’operatore',
+      tower: 'Cella',
+      sector: 'Settore',
+      dist: 'Distanza',
     },
     courses: {
       blood: {
@@ -8213,6 +8590,94 @@ const it: Strings = {
           {
             h: 'Cosa prova e cosa no',
             p: "Che la pelle sia di qualcuno prova un contatto, non quando né perché: una colluttazione lascia pelle sotto le unghie, ma anche un contatto precedente e innocente. Per questo il DNA si incrocia con gli altri indizi prima di accusare.",
+          },
+        ],
+      },
+      trajectory: {
+        name: 'Traiettoria del proiettile',
+        desc: 'Aste, laser, altezza della canna e vetri.',
+        lesson: [
+          {
+            h: 'Un’asta in ogni foro',
+            p: 'Su pochi metri il proiettile va praticamente dritto. Per questo si infila un’asta in ogni foro del muro: segue il percorso del proiettile. L’inclinometro sull’asta dà l’angolo verticale (positivo se sale verso chi ha sparato) e il goniometro, l’angolo con il muro.',
+          },
+          {
+            h: 'Il laser all’indietro',
+            p: 'Da ogni asta si accende un laser verso il lato da cui arrivava il proiettile. Visti dall’alto, i raggi si incrociano in un punto: lì c’era chi ha sparato. Con due fori c’è già un incrocio; con tre, se si incrociano nello stesso punto, la ricostruzione è solida.',
+          },
+          {
+            h: 'L’altezza della volata',
+            p: 'Con il metro si misura la distanza a terra da ogni foro a chi ha sparato. Altezza della canna = altezza del foro + distanza × tan(angolo verticale); con un angolo negativo la tangente si sottrae. Sopra 1,2 m ha sparato qualcuno in piedi; tra 0,6 e 1,2 m, seduto o in ginocchio; più in basso, sdraiato.',
+          },
+          {
+            h: 'Cosa racconta un vetro',
+            p: 'Il proiettile stacca un cratere a forma di cono sulla faccia del vetro da cui esce: lo smusso dice da che lato si è sparato. Le crepe radiali di un colpo si fermano quando arrivano a quelle di un colpo precedente, quindi il foro con le crepe intere è stato il primo.',
+          },
+        ],
+      },
+      microscope: {
+        name: 'Microscopio comparatore',
+        desc: 'Classe dell’arma, rigature fini e concordanza.',
+        lesson: [
+          {
+            h: 'La classe dell’arma',
+            p: 'La canna ha rigature a spirale che fanno girare il proiettile. Il loro numero e il loro verso sono la classe dell’arma: si contano i pieni dalle tacche del fondello, e l’inclinazione dei segni dice la rigatura (in salita verso destra: destrorsa). Un’arma di un’altra classe si scarta senza guardare oltre.',
+          },
+          {
+            h: 'Due proiettili insieme',
+            p: 'In laboratorio si spara con ogni arma sequestrata in una vasca d’acqua e si recupera il proiettile di prova. Il microscopio comparatore unisce due immagini divise da una linea: da un lato il proiettile dal corpo (quello in esame) e dall’altro quello di prova, con lo stesso ingrandimento.',
+          },
+          {
+            h: 'Ruotare finché combaciano',
+            p: 'Ogni canna lascia anche rigature fini sue, dovute alle sue imperfezioni. Si ruota il proiettile di prova grado per grado: con quello giusto, a una rotazione precisa, ogni segno prosegue dall’altra parte della linea con lo stesso spessore. Gli altri non combaciano mai del tutto.',
+          },
+          {
+            h: 'La gemella e il proiettile deformato',
+            p: 'Due armi dello stesso modello hanno la stessa classe: le separano solo i segni fini. E il proiettile dal corpo spesso è schiacciato in un tratto, senza segni: lì non si confronta niente. Si decide con i segni che restano, mai con uno solo.',
+          },
+        ],
+      },
+      antenna: {
+        name: 'Celle telefoniche',
+        desc: 'Settore, timing advance e incrocio delle celle.',
+        lesson: [
+          {
+            h: 'La cella e il suo settore',
+            p: 'Un telefono acceso parla sempre con qualche cella. Ogni cella divide la copertura in settori, come spicchi di un orologio, e l’operatore registra quale settore ha servito il telefono: questo dice da che lato della cella si trovava.',
+          },
+          {
+            h: 'Il timing advance',
+            p: 'La rete anticipa l’orologio del telefono in base a quanto ci mette il segnale ad andare e tornare. Quel timing advance (TA) dà la distanza: ogni unità vale circa 550 m, quindi distanza ≈ TA × 550 m. Con il settore e la distanza, il telefono sta su un pezzo di anello.',
+          },
+          {
+            h: 'L’incrocio di tre celle',
+            p: 'Se alla stessa ora il telefono compare su tre celle, i loro tre pezzi di anello si incrociano in una zona piccola. Dei luoghi da verificare (la scena, quello che dicono i sospettati), solo quello che cade nell’incrocio torna.',
+          },
+          {
+            h: 'Cosa prova e cosa no',
+            p: 'La cella colloca il telefono, non la persona: un telefono prestato o lasciato a casa inganna. Inoltre le distanze sono approssimative: l’incrocio è una zona di centinaia di metri, non un portone. Per questo si usa per verificare gli alibi, insieme agli altri indizi.',
+          },
+        ],
+      },
+      enf: {
+        name: 'Ronzio della rete (ENF)',
+        desc: 'Frequenza della rete, aggancio e ora della registrazione.',
+        lesson: [
+          {
+            h: 'Le registrazioni ronzano',
+            p: 'La corrente delle prese alterna a 50 Hz in Europa e a 60 Hz in America. Qualsiasi registratore vicino a un apparecchio collegato si porta dietro quel ronzio, anche se non si sente. Per prima cosa si legge: dice su quale rete si è registrato.',
+          },
+          {
+            h: 'La frequenza balla',
+            p: 'La rete non è mai precisa: a seconda di quanta gente accende o spegne cose, la frequenza sale e scende di qualche millihertz. L’operatore la registra di continuo, e il disegno di quelle salite e discese non si ripete: è come l’impronta di ogni minuto.',
+          },
+          {
+            h: 'L’aggancio',
+            p: 'Dalla registrazione si estrae la sua curva di frequenza e la si fa scorrere sul registro dell’operatore. In quasi tutte le posizioni non combacia; in una sola lo scarto scende a zero. Quello è il minuto in cui è cominciata la registrazione.',
+          },
+          {
+            h: 'L’ora vera',
+            p: 'Con il minuto dell’aggancio si legge l’ora reale nel registro, qualunque cosa dica l’orologio del registratore. Se qualcuno avesse tagliato o incollato dei pezzi, la curva farebbe un salto e non combacerebbe intera: il ronzio smaschera anche i montaggi.',
           },
         ],
       },
@@ -9874,7 +10339,7 @@ const de: Strings = {
       xp: '+{n} Erfahrung in deiner Personalakte',
       noName: 'Namenloser Detektiv',
     },
-    axis: { hours: 'Stunden seit dem Tod', rectal: 'Rektaltemperatur (°C)', blocks: '6-Stunden-Blöcke, rückwärts', temp: 'Temperatur am Fundort (°C)', hoursIn: 'Stunden vor dem Tod', conc: 'Konzentration (mg/L)' },
+    axis: { hours: 'Stunden seit dem Tod', rectal: 'Rektaltemperatur (°C)', blocks: '6-Stunden-Blöcke, rückwärts', temp: 'Temperatur am Fundort (°C)', hoursIn: 'Stunden vor dem Tod', conc: 'Konzentration (mg/L)', freq: 'Frequenz (Hz)', level: 'Pegel' },
     figs: {
       cooling: 'Abkühlungskurve des Körpers',
       adh: 'Temperaturen am Fundort und Schwelle der Art',
@@ -9882,6 +10347,11 @@ const de: Strings = {
       block: 'Block {b}',
       half: 'Abbau: die Hälfte pro Halbwertszeit',
       ref: 'Referenz von {name} über der Probe',
+      spectrum: 'Spektrum der Aufnahme',
+      cdr: 'Verbindungsdaten des Netzbetreibers',
+      tower: 'Funkmast',
+      sector: 'Sektor',
+      dist: 'Entfernung',
     },
     courses: {
       blood: {
@@ -10013,6 +10483,94 @@ const de: Strings = {
           {
             h: 'Was es beweist und was nicht',
             p: 'Dass die Haut von jemandem stammt, beweist einen Kontakt, nicht wann oder warum: Ein Kampf hinterlässt Haut unter den Nägeln, ein früherer harmloser Kontakt aber auch. Deshalb wird die DNA mit den übrigen Spuren abgeglichen, bevor man jemanden beschuldigt.',
+          },
+        ],
+      },
+      trajectory: {
+        name: 'Schussbahn',
+        desc: 'Stäbe, Laser, Mündungshöhe und Glas.',
+        lesson: [
+          {
+            h: 'Ein Stab in jedes Loch',
+            p: 'Auf wenige Meter fliegt ein Geschoss praktisch gerade. Darum steckt man in jedes Einschussloch in der Wand einen Stab: Er folgt dem Weg des Geschosses. Der Neigungsmesser auf dem Stab gibt den senkrechten Winkel (positiv, wenn er zum Schützen hin ansteigt), der Winkelmesser den Winkel zur Wand.',
+          },
+          {
+            h: 'Der Laser nach hinten',
+            p: 'Von jedem Stab aus leuchtet ein Laser zu der Seite, aus der das Geschoss kam. Von oben gesehen kreuzen sich die Strahlen in einem Punkt: Dort stand der Schütze. Zwei Löcher ergeben schon eine Kreuzung; bei drei, die sich an derselben Stelle kreuzen, ist die Rekonstruktion sicher.',
+          },
+          {
+            h: 'Die Höhe der Mündung',
+            p: 'Mit dem Maßband misst man den Abstand am Boden von jedem Loch zum Schützen. Mündungshöhe = Höhe des Lochs + Abstand × tan(senkrechter Winkel); bei negativem Winkel wird der Tangens abgezogen. Über 1,2 m schoss jemand im Stehen; zwischen 0,6 und 1,2 m im Sitzen oder Knien; darunter im Liegen.',
+          },
+          {
+            h: 'Was eine Scheibe verrät',
+            p: 'Das Geschoss sprengt auf der Seite der Scheibe, an der es austritt, einen kegelförmigen Krater heraus: Die Abschrägung zeigt, von welcher Seite geschossen wurde. Die Radialrisse eines Schusses enden an denen eines früheren Schusses, also kam das Loch mit den durchgehenden Rissen zuerst.',
+          },
+        ],
+      },
+      microscope: {
+        name: 'Vergleichsmikroskop',
+        desc: 'Waffenklasse, Feinspuren und Übereinstimmung.',
+        lesson: [
+          {
+            h: 'Die Klasse der Waffe',
+            p: 'Der Lauf hat spiralförmige Züge, die das Geschoss drehen. Ihre Zahl und ihre Richtung sind die Klasse der Waffe: Die Felder zählt man an den Kerben am Geschossboden, und die Neigung der Spuren zeigt den Drall (nach rechts ansteigend: Rechtsdrall). Eine Waffe anderer Klasse scheidet aus, ohne weiter hinzusehen.',
+          },
+          {
+            h: 'Zwei Geschosse gleichzeitig',
+            p: 'Im Labor schießt man mit jeder beschlagnahmten Waffe in einen Wassertank und holt das Vergleichsgeschoss heraus. Das Vergleichsmikroskop setzt zwei Bilder zusammen, getrennt durch eine Linie: auf der einen Seite das Geschoss aus dem Körper (das Tatgeschoss), auf der anderen das Vergleichsgeschoss, gleich stark vergrößert.',
+          },
+          {
+            h: 'Drehen, bis es passt',
+            p: 'Jeder Lauf hinterlässt außerdem eigene Feinspuren, von seinen Unebenheiten. Das Vergleichsgeschoss wird Grad um Grad gedreht: Beim richtigen setzt sich bei einer bestimmten Drehung jede Spur mit gleicher Stärke jenseits der Linie fort. Die anderen passen nie ganz.',
+          },
+          {
+            h: 'Der Zwilling und das verformte Geschoss',
+            p: 'Zwei Waffen desselben Modells haben dieselbe Klasse: Nur die Feinspuren unterscheiden sie. Und das Geschoss aus dem Körper ist oft auf einem Stück plattgedrückt, ohne Spuren: Dort vergleicht man nichts. Entschieden wird mit den Spuren, die übrig sind, nie mit einer einzigen.',
+          },
+        ],
+      },
+      antenna: {
+        name: 'Funkmasten',
+        desc: 'Sektor, Timing Advance und Kreuzung der Masten.',
+        lesson: [
+          {
+            h: 'Der Mast und sein Sektor',
+            p: 'Ein eingeschaltetes Handy spricht immer mit irgendeinem Funkmast. Jeder Mast teilt seine Abdeckung in Sektoren auf, wie Stücke eines Zifferblatts, und der Netzbetreiber speichert, welcher Sektor das Handy bedient hat: Das zeigt, auf welcher Seite des Masts es war.',
+          },
+          {
+            h: 'Das Timing Advance',
+            p: 'Das Netz stellt die Uhr des Handys vor, je nachdem, wie lange das Signal hin und zurück braucht. Dieses Timing Advance (TA) ergibt die Entfernung: Jede Einheit sind etwa 550 m, also Entfernung ≈ TA × 550 m. Mit Sektor und Entfernung liegt das Handy auf einem Stück Ring.',
+          },
+          {
+            h: 'Die Kreuzung von drei Masten',
+            p: 'Taucht das Handy zur selben Zeit an drei Masten auf, kreuzen sich ihre drei Ringstücke in einem kleinen Gebiet. Von den überprüften Orten (der Tatort, was die Verdächtigen angeben) passt nur der, der in der Kreuzung liegt.',
+          },
+          {
+            h: 'Was es beweist und was nicht',
+            p: 'Der Mast ortet das Handy, nicht die Person: Ein verliehenes oder zu Hause gelassenes Handy täuscht. Außerdem sind die Entfernungen ungefähr: Die Kreuzung ist ein Gebiet von Hunderten Metern, keine Haustür. Deshalb prüft man damit Alibis, zusammen mit den anderen Spuren.',
+          },
+        ],
+      },
+      enf: {
+        name: 'Netzbrummen (ENF)',
+        desc: 'Netzfrequenz, Abgleich und Uhrzeit der Aufnahme.',
+        lesson: [
+          {
+            h: 'Aufnahmen brummen',
+            p: 'Der Strom aus der Steckdose wechselt in Europa mit 50 Hz und in Amerika mit 60 Hz. Jedes Aufnahmegerät in der Nähe eines eingesteckten Geräts nimmt dieses Brummen mit, auch wenn man es nicht hört. Zuerst liest man es ab: Es zeigt, in welchem Netz aufgenommen wurde.',
+          },
+          {
+            h: 'Die Frequenz schwankt',
+            p: 'Das Netz läuft nie ganz genau: Je nachdem, wie viele Leute Geräte ein- oder ausschalten, steigt und fällt die Frequenz um einige Millihertz. Der Netzbetreiber zeichnet das ständig auf, und das Muster dieser Schwankungen wiederholt sich nicht: Es ist wie ein Fingerabdruck jeder Minute.',
+          },
+          {
+            h: 'Der Abgleich',
+            p: 'Aus der Aufnahme gewinnt man ihre Frequenzkurve und schiebt sie am Protokoll des Netzbetreibers entlang. Fast überall passt sie nicht; nur an einer Stelle sinkt die Abweichung auf null. Das ist die Minute, in der die Aufnahme begann.',
+          },
+          {
+            h: 'Die echte Uhrzeit',
+            p: 'Mit der Minute des Abgleichs liest man die echte Uhrzeit im Protokoll ab, egal was die Uhr des Aufnahmegeräts sagt. Hätte jemand Stücke herausgeschnitten oder eingefügt, würde die Kurve springen und nicht als Ganzes passen: Das Brummen verrät auch Schnitte.',
           },
         ],
       },

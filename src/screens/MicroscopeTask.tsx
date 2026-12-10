@@ -24,6 +24,8 @@ const R = 126;
 const PPD = 2.2;
 const TOP = CY - (WINDOW * PPD) / 2;
 const mod = (a: number) => ((a % 360) + 360) % 360;
+export const MICRO_VW = VW;
+export const MICRO_VH = VH;
 
 export function MicroLab({ task, solved, onSubmit }: { task: MicroTask; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
   const { s, f } = useT();
@@ -125,31 +127,7 @@ export function MicroLab({ task, solved, onSubmit }: { task: MicroTask; solved: 
           onPointerCancel={up}
           onKeyDown={onKey}
         >
-          <defs>
-            <clipPath id="micro-eye">
-              <circle cx={CX} cy={CY} r={R} />
-            </clipPath>
-            <linearGradient id="micro-cyl" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#3a2412" />
-              <stop offset="0.18" stopColor="#8d5a2b" />
-              <stop offset="0.5" stopColor="#d79a5c" />
-              <stop offset="0.82" stopColor="#8d5a2b" />
-              <stop offset="1" stopColor="#3a2412" />
-            </linearGradient>
-            <radialGradient id="micro-vig" cx="0.5" cy="0.5" r="0.5">
-              <stop offset="0.72" stopColor="#000" stopOpacity="0" />
-              <stop offset="1" stopColor="#000" stopOpacity="0.75" />
-            </radialGradient>
-          </defs>
-          <circle cx={CX} cy={CY} r={R + 6} className="micro-rim" />
-          <g clipPath="url(#micro-eye)">
-            <rect x={0} y={0} width={VW} height={VH} fill="#0c0a08" />
-            <Half side="L" marks={evMarks} lands={landCentres(ev, d.offset)} landsN={GUNS[ev.model].lands} twist={GUNS[ev.model].twist} damage={d.damage} />
-            <Half side="R" marks={testMarks(gun, roll)} lands={landCentres(gun, roll)} landsN={GUNS[gun.model].lands} twist={GUNS[gun.model].twist} damage={[]} />
-            <rect x={0} y={0} width={VW} height={VH} fill="url(#micro-vig)" />
-          </g>
-          <line x1={CX} x2={CX} y1={CY - R} y2={CY + R} className="micro-split" />
-          {aligned && <circle cx={CX} cy={CY} r={R - 2} className="micro-ok" />}
+          <FieldArt ev={ev} evMarks={evMarks} offset={d.offset} damage={d.damage} gun={gun} roll={roll} aligned={aligned} />
         </svg>
         <div className="micro-controls">
           <button type="button" className="btn btn-ghost micro-roll" data-act="roll-up" aria-label={T.rollUp} onClick={() => step(1)}>
@@ -216,6 +194,39 @@ export function MicroLab({ task, solved, onSubmit }: { task: MicroTask; solved: 
   );
 }
 
+/** Lo que se ve por el ocular: las dos medias balas partidas por la raya, con la viñeta del campo. */
+export function FieldArt({ ev, evMarks, offset, damage, gun, roll, aligned }: { ev: GunRef; evMarks: Stria[]; offset: number; damage: [number, number][]; gun: GunRef; roll: number; aligned: boolean }) {
+  return (
+    <>
+      <defs>
+        <clipPath id="micro-eye">
+          <circle cx={CX} cy={CY} r={R} />
+        </clipPath>
+        <linearGradient id="micro-cyl" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3a2412" />
+          <stop offset="0.18" stopColor="#8d5a2b" />
+          <stop offset="0.5" stopColor="#d79a5c" />
+          <stop offset="0.82" stopColor="#8d5a2b" />
+          <stop offset="1" stopColor="#3a2412" />
+        </linearGradient>
+        <radialGradient id="micro-vig" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0.72" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.75" />
+        </radialGradient>
+      </defs>
+      <circle cx={CX} cy={CY} r={R + 6} className="micro-rim" />
+      <g clipPath="url(#micro-eye)">
+        <rect x={0} y={0} width={VW} height={VH} fill="#0c0a08" />
+        <Half side="L" marks={evMarks} lands={landCentres(ev, offset)} landsN={GUNS[ev.model].lands} twist={GUNS[ev.model].twist} damage={damage} />
+        <Half side="R" marks={testMarks(gun, roll)} lands={landCentres(gun, roll)} landsN={GUNS[gun.model].lands} twist={GUNS[gun.model].twist} damage={[]} />
+        <rect x={0} y={0} width={VW} height={VH} fill="url(#micro-vig)" />
+      </g>
+      <line x1={CX} x2={CX} y1={CY - R} y2={CY + R} className="micro-split" />
+      {aligned && <circle cx={CX} cy={CY} r={R - 2} className="micro-ok" />}
+    </>
+  );
+}
+
 /** Media bala en el campo: el cilindro con sus campos, las estrías finas (inclinadas por el giro) y, en la dubitada, el
  *  tramo deformado por el impacto. */
 function Half({ side, marks, lands, landsN, twist, damage }: { side: 'L' | 'R'; marks: Stria[]; lands: number[]; landsN: number; twist: 'R' | 'L'; damage: [number, number][] }) {
@@ -259,7 +270,7 @@ function Half({ side, marks, lands, landsN, twist, damage }: { side: 'L' | 'R'; 
 }
 
 /** La base de la bala vista de frente: las muescas de los campos alrededor (giran con la bala). */
-function Base({ gun, turn, label, show }: { gun: GunRef; turn: number; label: string; show: string }) {
+export function Base({ gun, turn, label, show }: { gun: GunRef; turn: number; label: string; show: string }) {
   const n = GUNS[gun.model].lands;
   const notches = Array.from({ length: n }, (_, k) => ((gun.phase - turn + (k * 360) / n) * Math.PI) / 180);
   return (

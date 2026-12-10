@@ -117,7 +117,13 @@ Las chapas de antes del expediente cuentan como partidas resueltas. El expedient
 
 ### Academia
 
-La pestaña **🎓 Academia** enseña las técnicas difíciles de cada rol, una por curso. Están agrupadas por rol. De momento hay seis cursos de **Forense**: manchas de sangre, distancia de disparo, hora de la muerte, insectos, toxicología y ADN. Cada curso tiene tres partes:
+La pestaña **🎓 Academia** enseña las técnicas difíciles de cada rol, una por curso. Hay diez cursos en tres roles:
+
+- **Forense**: manchas de sangre, distancia de disparo, hora de la muerte, insectos, toxicología y ADN.
+- **Criminalista**: trayectoria de bala y microscopio de comparación.
+- **Analista digital**: antenas de telefonía y zumbido de la red (ENF).
+
+Cada curso tiene tres partes:
 
 1. **Lección.** Cuatro pasos cortos. Cada paso trae una figura dibujada con los mismos instrumentos de la partida:
    - las gotas a 90°, 60°, 35° y 18°, los hilos vistos desde arriba y desde el lado, y la pared con las proyecciones;
@@ -125,7 +131,11 @@ La pestaña **🎓 Academia** enseña las técnicas difíciles de cada rol, una 
    - las curvas de enfriamiento con su factor corrector, el nomograma de Henssge y el cruce de los signos;
    - las cuatro moscas, los espiráculos con la lupa y la suma de grados-hora;
    - el cromatograma, la recta de calibrado, los niveles en escala logarítmica y la semivida;
-   - los electroferogramas y cuántos marcadores encajan.
+   - los electroferogramas y cuántos marcadores encajan;
+   - las varillas en la pared con su inclinómetro, los láseres cruzándose en la planta, la altura del cañón en el alzado y las dos caras del cristal;
+   - la base de la bala con sus campos, el campo del microscopio sin alinear y alineado, y la gemela que no llega a casar;
+   - el mapa de antenas con el sector, el anillo del avance de tiempo y el cruce de las tres, y el registro de la operadora;
+   - el espectro de la grabación con el zumbido y sus armónicos, el registro de la red y la curva deslizando hasta engancharse.
 
    Al final, **Ver un ejemplo resuelto** enseña la tarea entera con todos los pasos hechos.
 2. **Práctica.** La tarea real de la partida, con datos nuevos cada vez. Se elige **A mano** (el nivel en que la tarea pide las cuentas) o **La app calcula**. Las pistas salen una a una y, al final, la solución. **Otro ejercicio** da datos nuevos. No hay límite.
@@ -847,7 +857,7 @@ AUDIT_LANG=de npm run audit
 `npm run e2e:toolmark` prueba las marcas de herramienta en cuatro casos generados v11: mide con la pinza arrastrando la boca móvil, hace las marcas de prueba manteniendo pulsada la placa y, en Detective y Leyenda, mide mal y entrega antes la gemela de la misma anchura (véase [Marcas de herramienta](#marcas-de-herramienta-inspector)).
 
 `npm run e2e:academy` prueba la Academia (arranca su propio servidor):
-- recorre las lecciones de los seis cursos de Forense, cada paso con su figura y el ejemplo resuelto;
+- recorre las lecciones de los diez cursos (Forense, Criminalista y Analista digital), cada paso con su figura y el ejemplo resuelto;
 - en la práctica pide las pistas hasta la solución, cambia de ejercicio y resuelve uno a mano y otro con «La app calcula»;
 - suspende un examen con un fallo;
 - aprueba el examen de cada curso con los mismos solucionadores que las partidas y comprueba que el diploma se guarda una sola vez;
@@ -1114,3 +1124,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 37C | Lente RA en 3D: la víctima bajo una sábana que cae sobre su forma, con la sangre que sale por debajo; las pruebas del suelo como objetos con sombra, apartadas del cuerpo; la linterna como un foco que las ilumina al pasar; el luminol azul con la luz UV. Solo presentación | ✅ |
 | 37D | Visor propio de la maqueta: tocar un marcador para acercarse a su prueba y ver su ficha; luz de techo, linterna y luz UV con sombras y luminol; cinta métrica en metros reales; pantalla completa. model-viewer queda debajo solo para la RA. Solo presentación | ✅ |
 | 38A | Academia, pestaña nueva con los cursos de Forense: sangre, disparo, hora de la muerte, insectos, toxicología y ADN. Cada curso tiene lección con figuras, prácticas sin límite con pistas y un examen de tres ejercicios que da un diploma. Cada diploma suma 100 de experiencia al Expediente | ✅ |
+| 38B | Academia: cursos de Criminalista (trayectoria de bala y microscopio de comparación) y de Analista digital (antenas de telefonía y zumbido de la red), con lección, prácticas y examen en los seis idiomas | ✅ |
