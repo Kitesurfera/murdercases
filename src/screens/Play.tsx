@@ -37,6 +37,7 @@ import {
 } from '../ui/Remote';
 import { isOnline } from '../game/remote';
 import { isLocalCode } from '../lib/localRoom';
+import { DiplomaChip } from '../ui/Diploma';
 
 type Act = ReturnType<typeof useRoom>['act'];
 type Tab = 'tasks' | 'board' | 'radio' | 'accuse';
@@ -797,6 +798,7 @@ function TeamSheet({ open, onClose, state, act, now }: { open: boolean; onClose:
           <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }} data-player={p.id}>
             <span className="dot" />
             <b>{p.name}</b>
+            <DiplomaChip ids={p.dipl} />
             {state.remote && p.id !== profile.playerId && (
               <span className={`rc-dot ${isOnline(p, t) ? 'on' : ''}`} title={isOnline(p, t) ? s.remote.online : s.remote.offline} aria-label={isOnline(p, t) ? s.remote.online : s.remote.offline} />
             )}

@@ -3,6 +3,7 @@
 // El jugador lleva los seis papeles; vale para jugar solo o pasándose el móvil.
 import { applyAction, freezeLevel, GameError, newRoom } from '../../server/game';
 import { ROLE_IDS, type Action, type ActionResponse, type CaseRef, type RoomState } from '../game/types';
+import type { CourseId } from '../game/diplomas';
 import { local } from './storage';
 
 const KEY = 'mc:local:';
@@ -30,7 +31,7 @@ function save(s: RoomState) {
  * Crea la sala en este móvil y la deja ya en juego, con todos los papeles para el jugador. Un capítulo de campaña
  * se adapta a su rango (si juega con cuenta y no lo quiere «como está escrito»).
  */
-export function createLocalRoom(caseRef: CaseRef, name: string, opts: { rank?: number; fixed?: boolean } = {}): string {
+export function createLocalRoom(caseRef: CaseRef, name: string, opts: { rank?: number; fixed?: boolean; dipl?: CourseId[] } = {}): string {
   let code = '';
   do code = String(1000 + Math.floor(Math.random() * 9000));
   while (loadLocalRoom(code));

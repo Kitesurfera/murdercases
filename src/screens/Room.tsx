@@ -19,7 +19,8 @@ import { musicHere, musicIntensity, useMusic } from '../lib/music';
 import { cardsUrl } from './CardSheet';
 import { CHAPTER_IDS, campaignOf, nextChapter } from '../game/campaign';
 import { averageRank, liveCase, scaleMinutes, teamLevel } from '../game/adapt';
-import { myRank } from '../lib/account';
+import { myDiplomas, myRank } from '../lib/account';
+import { DiplomaChip } from '../ui/Diploma';
 import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
 import { Letterhead, SignOff } from '../ui/Official';
@@ -145,7 +146,7 @@ function JoinGate({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
     local.setProfile({ name: n });
     setBusy(true);
     const rank = myRank();
-    const r = await act({ type: 'join', name: n, ...(rank !== undefined ? { rank } : {}) });
+    const r = await act({ type: 'join', name: n, ...(rank !== undefined ? { rank } : {}), ...myDiplomas() });
     setBusy(false);
     if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
   };
@@ -324,6 +325,7 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
             <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
               <span className="dot" />
               <b>{p.name}</b>
+              <DiplomaChip ids={p.dipl} />
               {p.id === profile.playerId && <em> ({s.lobby.you})</em>}
               <span className="player-roles">
                 {p.roles.map((r) => (

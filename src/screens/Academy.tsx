@@ -3,7 +3,7 @@
 // sin pistas que da el diploma. Los ejercicios salen de casos generados y se corrigen igual que en las partidas.
 import { useMemo, useState } from 'react';
 import { academyExercise, examSeeds, exerciseCorrect, exerciseSolution, freshSeed, type CalcMode, type Exercise } from '../game/academy';
-import { COURSES, DIPLOMA_XP, EXAM_SIZE, courseOf, type Course, type CourseId } from '../game/diplomas';
+import { COURSES, EXAM_SIZE, courseOf, type Course, type CourseId } from '../game/diplomas';
 import { ROLE_IDS, type Task } from '../game/types';
 import { formatDay, useT } from '../i18n';
 import { navigate, query, usePath } from '../lib/router';
@@ -11,6 +11,7 @@ import { local, useLocal } from '../lib/storage';
 import { SceneCase, sceneInfo } from '../ar/era';
 import { RoleIcon } from '../ui/Art';
 import { askConfirm, feedback, toast } from '../ui/Kit';
+import { DiplomaCard } from '../ui/Diploma';
 import { BloodExam } from './BloodTask';
 import { GunshotExam, TrajectoryExam } from './BallisticsTask';
 import { DeathTimeExam } from './DeathTimeTask';
@@ -406,42 +407,5 @@ function Exam({ course }: { course: Course }) {
         </div>
       )}
     </div>
-  );
-}
-
-// ---------------------------------------------------------------- Diploma
-
-export function DiplomaCard({ course, at, name, fresh }: { course: Course; at: number; name: string; fresh?: boolean }) {
-  const { s, f, lang } = useT();
-  const A = s.academy;
-  const D = A.diploma;
-  const C = A.courses[course.id as keyof typeof A.courses];
-  const no = useMemo(() => `${course.id.slice(0, 3).toUpperCase()}-${String(Math.floor(at / 1000) % 1000000).padStart(6, '0')}`, [course.id, at]);
-  return (
-    <figure className={`diploma ${fresh ? 'fresh' : ''}`} data-diploma={course.id}>
-      <div className="diploma-inner">
-        <p className="diploma-school">{D.school}</p>
-        <p className="diploma-title">{D.title}</p>
-        <p className="diploma-line">{D.certifies}</p>
-        <p className="diploma-name">{name.trim() || D.noName}</p>
-        <p className="diploma-line">{D.passed}</p>
-        <p className="diploma-course">
-          {course.icon} {C.name}
-        </p>
-        <p className="diploma-role">{f(D.role, { role: s.roles[course.role] })}</p>
-        <div className="diploma-foot">
-          <span className="diploma-date">{f(D.date, { d: formatDay(new Date(at), lang) })}</span>
-          <span className="diploma-sign">
-            <span className="sig">A. Henssge-Locard</span>
-            <span className="muted">{D.director}</span>
-          </span>
-        </div>
-        <span className="diploma-seal" aria-hidden="true">
-          🎓
-        </span>
-        <span className="diploma-no">Nº {no}</span>
-      </div>
-      {fresh && <figcaption className="diploma-xp">{f(D.xp, { n: DIPLOMA_XP })}</figcaption>}
-    </figure>
   );
 }

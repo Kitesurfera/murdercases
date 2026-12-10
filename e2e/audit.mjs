@@ -351,6 +351,10 @@ try {
     await page.locator('[data-act="dossier"]').click();
     await page.locator('.sheet [data-dossier-sheet]').waitFor();
     await check(page, vp, '02b-expediente');
+    // La pared de diplomas con el de sangre abierto entero.
+    await page.locator('.sheet [data-frame="blood"]').click();
+    await page.locator('.sheet [data-hall-view] figure.diploma').waitFor();
+    await check(page, vp, '02c-expediente-diploma');
     await page.locator('.sheet .icon-btn').click();
     await page.goto(`${BASE}/?tab=settings`);
     await check(page, vp, '03-ajustes');

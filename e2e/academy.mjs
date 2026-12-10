@@ -259,6 +259,49 @@ try {
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')).diplomas);
   assert(JSON.stringify(after) === JSON.stringify(before) && after.length === COURSES.length, 'un diploma por curso');
 
+  // 6b. El Expediente: el cuarto dato cuenta los diplomas y la pared los cuelga; cada uno se abre entero
+  await page.goto(`${BASE}/?tab=achievements`);
+  await page.locator('[data-dossier]').waitFor({ timeout: 20000 });
+  assert(Number(await page.locator('[data-dossier] [data-diplomas]').getAttribute('data-diplomas')) === COURSES.length, 'Expediente: contador de diplomas');
+  await page.locator('[data-act="dossier"]').click();
+  const hall = page.locator('[data-dossier-sheet] [data-hall]');
+  await hall.waitFor();
+  assert(Number(await hall.getAttribute('data-hall')) === COURSES.length, 'pared: todos los diplomas');
+  const frames = await hall.locator('[data-frame]').evaluateAll((els) => els.map((e) => e.getAttribute('data-frame')));
+  assert(frames.join() === COURSES.map((c) => c.id).join(), `pared: un marco por curso (${frames.join()})`);
+  assert((await hall.locator('[data-frame-empty]').count()) === 0, 'pared: sin huecos');
+  await elementShot(hall, 'expediente-pared-diplomas');
+  await hall.locator('[data-frame="antenna"]').click();
+  const opened = hall.locator('[data-hall-view="antenna"] figure.diploma[data-diploma="antenna"]');
+  await opened.waitFor();
+  assert((await opened.textContent()).includes('Ana'), 'pared: el diploma abierto lleva el nombre');
+  await elementShot(hall.locator('[data-hall-view]'), 'expediente-diploma-abierto');
+  await hall.locator('[data-act="hall-close"]').click();
+  assert((await hall.locator('[data-hall-view]').count()) === 0, 'pared: el diploma se cierra');
+  assert(await noOverflow(page), 'Expediente: cabe a lo ancho');
+  await hall.locator('[data-act="to-academy"]').click();
+  await page.locator('[data-academy]').waitFor();
+  console.log(`Expediente: ${COURSES.length} diplomas en la pared y uno abierto`);
+
+  // 6c. En la partida: 🎓 junto al nombre en el equipo; al tocarlo, los cursos
+  await page.goto(`${BASE}/`);
+  await page.locator('.folder', { hasText: 'Ascensor 7' }).click();
+  await page.locator('[data-act="solo"]').click();
+  await page.waitForURL(/\/room\/\d{4}$/);
+  await page.locator('.play-head').waitFor();
+  await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+  await page.locator('[data-act="team"]').click();
+  const chip = page.locator('.sheet .dipl-chip[data-dipl]');
+  await chip.waitFor();
+  assert(Number(await chip.getAttribute('data-dipl')) === COURSES.length, 'equipo: distintivo con todos los diplomas');
+  await chip.locator('summary').click();
+  const pop = await chip.locator('.dipl-pop li').evaluateAll((els) => els.map((e) => e.getAttribute('data-course')));
+  assert(pop.join() === COURSES.map((c) => c.id).join(), `equipo: los cursos del distintivo (${pop.join()})`);
+  await elementShot(page.locator('.sheet'), 'equipo-distintivo-diplomas');
+  await page.locator('.sheet .role-grid').click({ position: { x: 4, y: 4 } });
+  assert(!(await chip.evaluate((d) => d.open)), 'equipo: un toque fuera cierra la lista');
+  console.log('Partida: distintivo 🎓 junto al nombre');
+
   // 7. Inicio con los seis sellos; en alemán (el idioma más largo) todo cabe
   await page.goto(`${BASE}/?tab=academy`);
   await page.locator('[data-academy]').waitFor();

@@ -1,6 +1,7 @@
 // Tipos compartidos por el cliente (React) y el servidor (función de Vercel).
 // Nada de este archivo puede depender del DOM.
 import type { MicData, TypeDefect } from './documents.js';
+import type { CourseId } from './diplomas.js';
 import type { Face } from '../ui/face.js';
 
 export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
@@ -1128,6 +1129,8 @@ export interface Player {
   seenAt: number;
   /** Rango del Expediente (0 Cadete … 8 Leyenda) de quien juega con cuenta; los invitados no lo mandan. */
   rank?: number;
+  /** Cursos de la Academia aprobados (se muestran junto al nombre: prestigio, no cambian la partida). */
+  dipl?: CourseId[];
 }
 
 export type Mark = 'cleared' | 'suspect';
@@ -1347,8 +1350,8 @@ export const NOTES_MAX = 60;
 
 export type Action =
   /** `rank`: rango de quien crea la sala (con cuenta); `fixed`: capítulo «como está escrito» (Ajustes). */
-  | { type: 'create'; caseRef: CaseRef; name?: string; tv?: boolean; rank?: number; fixed?: boolean }
-  | { type: 'join'; name: string; rank?: number }
+  | { type: 'create'; caseRef: CaseRef; name?: string; tv?: boolean; rank?: number; fixed?: boolean; dipl?: CourseId[] }
+  | { type: 'join'; name: string; rank?: number; dipl?: CourseId[] }
   | { type: 'leave' }
   | { type: 'rename'; name: string }
   | { type: 'role'; role: RoleId; take: boolean }

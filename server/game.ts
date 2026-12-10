@@ -1,5 +1,6 @@
 // Lógica pura de una sala: recibe el estado y una acción, devuelve el nuevo estado.
 import { buildCase } from '../src/game/catalog.js';
+import { cleanDiplomaIds } from '../src/game/diplomas.js';
 import { CHAPTER_IDS } from '../src/game/campaign.js';
 import { applyShift, canAssist, liveCase, liveOn, paceCheck, teamLevel } from '../src/game/adapt.js';
 import {
@@ -142,7 +143,8 @@ export function newRoom(code: string, playerId: string, action: Extract<Action, 
   if (action.fixed === true) s.fixedLevel = true;
   if (!action.tv) {
     const rank = cleanRank(action.rank);
-    s.players.push({ id: playerId, name: cleanName(action.name), color: 0, roles: [], joinedAt: now, seenAt: now, ...(rank !== undefined ? { rank } : {}) });
+    const dipl = cleanDiplomaIds(action.dipl);
+    s.players.push({ id: playerId, name: cleanName(action.name), color: 0, roles: [], joinedAt: now, seenAt: now, ...(rank !== undefined ? { rank } : {}), ...(dipl ? { dipl } : {}) });
     pushLog(s, { at: now, kind: 'join', by: playerId });
   }
   return s;
@@ -172,10 +174,12 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       break;
     case 'join': {
       const rank = cleanRank(action.rank);
+      const dipl = cleanDiplomaIds(action.dipl);
       if (me) {
         me.name = cleanName(action.name);
         me.seenAt = now;
         if (rank !== undefined) me.rank = rank;
+        if (dipl) me.dipl = dipl;
         break;
       }
       if (s.players.length >= MAX_PLAYERS) fail('full');
@@ -187,6 +191,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
         joinedAt: now,
         seenAt: now,
         ...(rank !== undefined ? { rank } : {}),
+        ...(dipl ? { dipl } : {}),
       });
       pushLog(s, { at: now, kind: 'join', by: playerId });
       break;

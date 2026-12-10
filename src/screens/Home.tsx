@@ -6,7 +6,7 @@ import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollRe
 import { useT, formatDuration, campaignText, formatDay } from '../i18n';
 import { today } from '../lib/today';
 import { LANG_NAMES } from '../i18n/strings';
-import { levelOpts, logout, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
+import { levelOpts, logout, myDiplomas, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
 import { scaleMinutes } from '../game/adapt';
 import { health, sendAction, useOnline } from '../lib/api';
 import { navigate, query, usePath } from '../lib/router';
@@ -704,7 +704,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   const solo = () => {
     const n = name.trim();
     if (n) local.setProfile({ name: n });
-    const code = createLocalRoom(item.ref, n || s.offline.defaultName, levelOpts());
+    const code = createLocalRoom(item.ref, n || s.offline.defaultName, { ...levelOpts(), ...myDiplomas() });
     navigate(`/room/${code}`);
   };
   const discard = async () => {
@@ -723,7 +723,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
     setBusy(true);
     // La tele no juega: solo manda si el capítulo va «como está escrito».
     const lv = levelOpts();
-    const r = await sendAction(undefined, { type: 'create', caseRef: item.ref, name: n, tv, ...(tv ? (lv.fixed ? { fixed: true } : {}) : lv) });
+    const r = await sendAction(undefined, { type: 'create', caseRef: item.ref, name: n, tv, ...(tv ? (lv.fixed ? { fixed: true } : {}) : { ...lv, ...myDiplomas() }) });
     setBusy(false);
     if (!r.ok || !r.state) return toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
     setScreenUse(r.state.code, tv ? 'board' : 'player');

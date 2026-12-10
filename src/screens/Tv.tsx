@@ -44,6 +44,7 @@ import {
   type Stage,
 } from '../lib/tvDevice';
 import { setScreenUse } from '../ui/ScreenChoice';
+import { DiplomaChip } from '../ui/Diploma';
 
 /**
  * Pantalla compartida (tele, portátil, AirPlay, Chromecast): un escenario de 1920×1080 que se escala a
@@ -293,6 +294,7 @@ export function Tv({ code }: { code: string }) {
                   <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
                     <span className="dot" />
                     <b>{p.name}</b>
+                    <DiplomaChip ids={p.dipl} big />
                     <span className="player-roles">
                       {p.roles.map((r) => (
                         <RoleIcon key={r} role={r} />

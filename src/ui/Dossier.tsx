@@ -19,6 +19,7 @@ import { local, useLocal } from "../lib/storage";
 import { DiffPips, Mugshot, RoleIcon } from "./Art";
 import { Sheet, toast } from "./Kit";
 import { WarrantCard } from "./Official";
+import { DiplomaHall } from "./Diploma";
 
 export function useDossier(): {
   d: Dossier;
@@ -78,6 +79,10 @@ export function DossierSummary() {
           <div>
             <b>{d.streak.current}</b>
             <span>{s.dossier.streak}</span>
+          </div>
+          <div data-diplomas={d.diplomas.length}>
+            <b>{d.diplomas.length}</b>
+            <span>{s.academy.hall.stat}</span>
           </div>
         </div>
         <button
@@ -413,6 +418,15 @@ export function DossierSheet({
             ))}
           </tbody>
         </table>
+
+        <DiplomaHall
+          diplomas={d.diplomas}
+          name={name}
+          onGo={() => {
+            onClose();
+            navigate("/?tab=academy");
+          }}
+        />
 
         <h3 className="section">{s.dossier.awards}</h3>
         <div className="award-chips">

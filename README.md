@@ -109,6 +109,7 @@ En **Logros**, arriba del todo, está tu ficha: retrato, rango, experiencia y lo
 - **Especialidades.** Once, según el tipo de tareas que resuelves: autopsia, hora de la muerte, interrogatorio, huellas, escena, sangre, balística, cámaras, códigos, hilos y análisis digital (móviles, mensajes y fotos). Cada una sube de grado (I, II, III) con 5, 15 y 40 tareas.
 - **Roles.** Una tabla con las partidas, tareas, errores, ayudas y acierto de cada rol, y tu rol favorito.
 - **Récords y rachas.** Partidas, casos resueltos, estrellas, racha actual y mejor racha, y por cada caso tu mejor tiempo, estrellas y puntuación. La ficha de un caso que ya resolviste enseña **🏆 Tu récord**.
+- **Diplomas de la Academia.** Una pared con un marco por curso: los aprobados cuelgan en su marco con la fecha (al tocarlos se abre el diploma entero) y los que faltan quedan como hueco. Debajo, un botón a la Academia. La ficha de Logros cuenta los diplomas junto a casos, estrellas y racha.
 - **Distinciones** ganadas, con cuántas veces.
 - **Casos pendientes**: los que perdiste y aún no has resuelto, con **↻ Reintentar** para abrirlos.
 - **Ficha para compartir**: una imagen de 1080 × 1350 con tu retrato, rango, números, especialidades y distinciones, para guardar o compartir.
@@ -141,7 +142,9 @@ Cada curso tiene tres partes:
 2. **Práctica.** La tarea real de la partida, con datos nuevos cada vez. Se elige **A mano** (el nivel en que la tarea pide las cuentas) o **La app calcula**. Las pistas salen una a una y, al final, la solución. **Otro ejercicio** da datos nuevos. No hay límite.
 3. **Examen.** Tres ejercicios nuevos, a mano y sin pistas. Cada uno se entrega una sola vez y se corrige al momento; un fallo enseña la solución. Con los tres bien se gana el **diploma**: un certificado con tu nombre, el curso, el rol, la fecha, la firma de la dirección y el sello. Un curso solo da un diploma: repetir el examen sirve para practicar.
 
-Los ejercicios salen del mismo generador que los casos (`src/game/academy.ts`): se busca un caso con esa técnica, en el nivel de la práctica, a partir de la semilla del ejercicio. Así la tarea, la corrección, las pistas y la solución son exactamente las de una partida. Los diplomas se guardan en el perfil y, con cuenta, se sincronizan (uno por curso, se queda la fecha más antigua). Cada diploma suma 100 de experiencia al [Expediente](#expediente-del-detective). No cambian nada de las partidas.
+Los ejercicios salen del mismo generador que los casos (`src/game/academy.ts`): se busca un caso con esa técnica, en el nivel de la práctica, a partir de la semilla del ejercicio. Así la tarea, la corrección, las pistas y la solución son exactamente las de una partida. Los diplomas se guardan en el perfil y, con cuenta, se sincronizan (uno por curso, se queda la fecha más antigua). Cada diploma suma 100 de experiencia al [Expediente](#expediente-del-detective) y cuelga en su pared de diplomas.
+
+Los diplomas también se ven **junto al nombre** en la sala de espera y en el equipo de la partida: un distintivo 🎓 con cuántos tienes, que al tocarlo enseña los cursos (un toque fuera lo cierra). En la tele salen directamente los iconos de cada curso. Cada móvil manda sus diplomas al crear la sala o entrar en ella, y el servidor solo guarda los cursos que existen. No cambian nada de las partidas.
 
 ```bash
 npm run e2e:academy
@@ -861,6 +864,7 @@ AUDIT_LANG=de npm run audit
 - en la práctica pide las pistas hasta la solución, cambia de ejercicio y resuelve uno a mano y otro con «La app calcula»;
 - suspende un examen con un fallo;
 - aprueba el examen de cada curso con los mismos solucionadores que las partidas y comprueba que el diploma se guarda una sola vez;
+- abre la pared de diplomas del Expediente (todos colgados, uno abierto entero, el botón a la Academia) y el distintivo 🎓 junto al nombre en el equipo de una partida;
 - repasa las lecciones y las cinco pestañas en alemán, que no se salgan de la pantalla.
 
 `npm run e2e:levels` prueba el nivel adaptado con una cuenta de rango Leyenda: la tarjeta de la campaña y la ficha del capítulo con el nivel que le toca, la sala de espera cambiando en directo cuando entra una Cadete, el nivel fijado al empezar en el parte y «Como está escrito» en Ajustes.
@@ -1004,6 +1008,7 @@ src/game/diplomas.ts     Academia: cursos por rol, tamaño del examen, experienc
 src/game/academy.ts      Academia: ejercicio de un curso a partir de una semilla (del generador de casos), corrección y semillas del examen
 src/screens/Academy.tsx  Academia: cursos por rol, lección por pasos, práctica con pistas, examen y diploma
 src/screens/AcademyFigures.tsx Figuras de las lecciones con los instrumentos de las tareas y gráficas sobre papel
+src/ui/Diploma.tsx       Diplomas: el pergamino, el distintivo 🎓 junto al nombre (sala, equipo y tele) y la pared del Expediente
 src/game/roomLayout.ts   Medidas reales de la habitación: muebles, cuerpo y marcadores
 src/game/forensicText.ts Textos de las tareas periciales en los seis idiomas
 src/ui/Fingerprint.tsx   Huellas dactilares procedurales en SVG
@@ -1125,3 +1130,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 37D | Visor propio de la maqueta: tocar un marcador para acercarse a su prueba y ver su ficha; luz de techo, linterna y luz UV con sombras y luminol; cinta métrica en metros reales; pantalla completa. model-viewer queda debajo solo para la RA. Solo presentación | ✅ |
 | 38A | Academia, pestaña nueva con los cursos de Forense: sangre, disparo, hora de la muerte, insectos, toxicología y ADN. Cada curso tiene lección con figuras, prácticas sin límite con pistas y un examen de tres ejercicios que da un diploma. Cada diploma suma 100 de experiencia al Expediente | ✅ |
 | 38B | Academia: cursos de Criminalista (trayectoria de bala y microscopio de comparación) y de Analista digital (antenas de telefonía y zumbido de la red), con lección, prácticas y examen en los seis idiomas | ✅ |
+| 38C | Diplomas a la vista: pared de diplomas en el Expediente (marcos colgados y huecos, el diploma entero al tocarlo) y distintivo 🎓 junto al nombre en la sala de espera, el equipo de la partida y la tele | ✅ |

@@ -4,6 +4,7 @@ import type { AccountView } from '../game/account';
 import { teamLevel } from '../game/adapt';
 import { CHAPTER_IDS } from '../game/campaign';
 import { buildDossier } from '../game/dossier';
+import type { CourseId } from '../game/diplomas';
 import type { Case, Difficulty } from '../game/types';
 import { local, useLocal } from './storage';
 import { migrateKey } from './keys';
@@ -143,6 +144,13 @@ export function useLevelFor(): (c: Case) => Difficulty {
 export function levelOpts(): { rank?: number; fixed?: boolean } {
   const rank = myRank();
   return { ...(rank !== undefined ? { rank } : {}), ...(local.get().profile.campaignLevel === 'written' ? { fixed: true } : {}) };
+}
+
+/** Los cursos de la Academia aprobados que este móvil manda a la sala, para que salgan junto a su nombre (también
+ *  los invitados: el diploma se ganó en este móvil). */
+export function myDiplomas(): { dipl?: CourseId[] } {
+  const ids = local.get().diplomas.map((d) => d.id);
+  return ids.length ? { dipl: ids } : {};
 }
 
 /** Sube lo que haya cambiado en este móvil y baja lo que venga de otros (se fusiona, no se pisa). */
