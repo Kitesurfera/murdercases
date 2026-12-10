@@ -12899,6 +12899,10 @@ model-viewer.mv-ar-host[ar-status='object-placed'] {
   translate: -50% 0;
   background: #f2c230;
 }
+/* Con la cinta métrica, los toques son para medir: los aros no los recogen. */
+.diorama-stage.taping .dv-tent {
+  pointer-events: none;
+}
 .dv-tent.on span {
   background: #f2c230;
   color: #111;

@@ -184,7 +184,8 @@ export default function DioramaView({
   // Un toque (no un giro): la cinta mide; si no, abre el marcador que haya debajo.
   const down = useRef<{ x: number; y: number; t: number } | null>(null);
   function onPointerDown(e: React.PointerEvent<HTMLCanvasElement>) {
-    down.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+    // La hora del propio evento: si un fotograma tarda en dibujarse, el toque sigue siendo un toque.
+    down.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     aimAt(e);
   }
   function aimAt(e: React.PointerEvent<HTMLCanvasElement>) {
@@ -198,7 +199,7 @@ export default function DioramaView({
     const d = down.current;
     down.current = null;
     const v = viewerRef.current;
-    if (!d || !v || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || performance.now() - d.t > 600) return;
+    if (!d || !v || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8 || e.timeStamp - d.t > 600) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
@@ -224,7 +225,7 @@ export default function DioramaView({
 
   return (
     <div className="diorama">
-      <div className={`diorama-stage ${big ? 'big' : ''}`} data-light={light}>
+      <div className={`diorama-stage ${big ? 'big' : ''} ${tape ? 'taping' : ''}`} data-light={light}>
         {made && own && (
           <>
             <canvas

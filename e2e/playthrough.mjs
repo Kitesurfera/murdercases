@@ -268,6 +268,7 @@ async function solveTask(page, task, label) {
           await page.waitForTimeout(900);
           await shot(page, `${label}-maqueta-marcador`);
           await sheet.locator('[data-act="close-card"]').click();
+          await page.waitForTimeout(900); // la cámara vuelve a la vista de toda la maqueta
           await sheet.locator('[data-act="tape"]').click();
           const box = await sheet.locator('canvas[data-viewer="mesa"]').boundingBox();
           await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.62);

@@ -119,6 +119,8 @@ export class SceneViewer {
     this.lamp.shadow.radius = 3;
     this.lamp.shadow.camera.near = 0.1 * k;
     this.lamp.shadow.camera.far = 8 * k;
+    // La escena no se mueve: la sombra de la lámpara se calcula una vez (y al volver a encenderla).
+    this.lamp.shadow.autoUpdate = false;
     this.scene.add(this.lamp, this.lamp.target);
 
     // La linterna, en la mano: la cámara la lleva y apunta adonde señala el dedo.
@@ -203,6 +205,7 @@ export class SceneViewer {
     // E ≈ 3 lux a 2,4 m del techo; con la escala de la maqueta, la distancia encoge y la intensidad con ella.
     this.lamp.intensity = day ? 22 * this.k * this.k : 0;
     this.lamp.visible = day;
+    if (day) this.lamp.shadow.needsUpdate = true;
     this.torch.visible = !day;
     this.torch.color.set(mode === 'uv' ? '#7646ff' : '#fff1d6');
     if (mode !== 'uv') for (const g of this.glows) g.mesh.material.opacity = 0;
