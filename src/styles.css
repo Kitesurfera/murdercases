@@ -778,6 +778,26 @@ h4 {
 .dossier-top .mugshot {
   flex: none;
 }
+/* La foto del expediente: copia en papel con margen blanco, algo torcida y sujeta con un clip. */
+.clipped-photo {
+  position: relative;
+  flex: none;
+  padding: 5px 5px 14px;
+  background: #f4f1ea;
+  transform: rotate(-2deg);
+  box-shadow: 0 6px 14px #000a;
+}
+.clipped-photo .mugshot {
+  border-radius: 0;
+  box-shadow: none;
+}
+.paperclip {
+  position: absolute;
+  top: -16px;
+  left: 18px;
+  transform: rotate(4deg);
+  filter: drop-shadow(1px 2px 1px #0007);
+}
 .dossier-id {
   min-width: 0;
   flex: 1;
@@ -798,6 +818,182 @@ h4 {
   font-family: var(--font-mono);
   color: var(--ink-dim);
   margin-top: 2px;
+}
+.dossier-card > .dossier-xp {
+  margin: 12px 0 4px;
+}
+/* Carné profesional (fase 36): tarjeta de plástico ID-1 con fondo de seguridad, banda con el emblema,
+   sello holográfico sobre la foto y el brillo del plastificado. Todo se mide en cqw para que el carné
+   escale entero, como una tarjeta de verdad, sin recolocar nada en pantallas estrechas. */
+.warrant-wrap {
+  container-type: inline-size;
+  max-width: 360px;
+  margin: 0 auto;
+}
+.warrant {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 85.6 / 54;
+  border-radius: 3.6cqw;
+  background: linear-gradient(160deg, #f3f1e8 0%, #e6ece6 55%, #dfe6ee 100%);
+  color: #1d2430;
+  box-shadow:
+    0 1px 0 #ffffff80 inset,
+    0 -1px 0 #00000026 inset,
+    0 10px 24px #0008,
+    0 2px 4px #0006;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.wc-guilloche {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wc-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
+  padding: 1.8cqw 3.5cqw;
+  background: linear-gradient(180deg, #1c2f52, #13213d);
+  color: #e7c46a;
+  border-bottom: 0.6cqw solid #b8913f;
+}
+.wc-band svg {
+  width: 9cqw;
+  height: 9cqw;
+  flex: none;
+}
+.wc-corps {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+  min-width: 0;
+}
+.wc-corps b {
+  font-family: var(--font-head);
+  font-weight: normal;
+  letter-spacing: 0.12em;
+  font-size: 4.9cqw;
+}
+.wc-corps span {
+  font-size: 2.8cqw;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d8dde8;
+  white-space: nowrap;
+}
+.wc-kind {
+  margin-left: auto;
+  font-family: var(--font-head);
+  font-size: 3.7cqw;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: right;
+  line-height: 1.05;
+  color: #fff;
+}
+.wc-body {
+  position: relative;
+  display: flex;
+  gap: 3.5cqw;
+  padding: 2.6cqw 3.5cqw 2cqw;
+  min-height: 0;
+}
+.wc-photo {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  border: 1px solid #0003;
+  line-height: 0;
+}
+.wc-photo .mugshot {
+  width: 25cqw !important;
+  border-radius: 2px;
+  box-shadow: none;
+}
+.wc-photo .mugshot svg {
+  width: 100%;
+  height: auto;
+}
+/* Sello holográfico: un círculo iridiscente medio montado sobre la esquina de la foto. */
+.wc-holo {
+  position: absolute;
+  right: -4cqw;
+  bottom: -3cqw;
+  width: 11cqw;
+  height: 11cqw;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle at 50% 50%, #ffffff55 0 1px, transparent 1px 3px),
+    conic-gradient(from 30deg, #ff9ad5, #9ae6ff, #c5ff9a, #ffe79a, #d29aff, #ff9ad5);
+  opacity: 0.5;
+  mix-blend-mode: hard-light;
+  border: 1px solid #ffffff90;
+}
+.wc-fields {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 1.2cqw;
+}
+.wc-fields div {
+  min-width: 0;
+}
+.wc-fields dt {
+  font-size: 2.6cqw;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #4b5566;
+}
+.wc-fields dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wc-name {
+  font-family: var(--font-type);
+  font-size: 4.6cqw;
+  font-weight: bold;
+}
+.wc-rank {
+  font-family: var(--font-head);
+  font-size: 6.3cqw;
+  line-height: 1;
+  color: #8a1c1c;
+  letter-spacing: 0.04em;
+}
+.wc-no {
+  font-family: var(--font-mono);
+  font-size: 3.4cqw;
+  letter-spacing: 0.08em;
+}
+.wc-sign {
+  line-height: 0;
+}
+.wc-sign .signature {
+  display: block;
+  width: 29cqw;
+  height: auto;
+  margin-bottom: -1.6cqw;
+}
+.wc-sign dt {
+  line-height: 1.2;
+  border-top: 1px solid #1d243055;
+  display: inline-block;
+  padding-top: 1px;
+}
+/* Brillo del plastificado: una franja de luz en diagonal. */
+.wc-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, #ffffff40 42%, #ffffff10 50%, transparent 58%);
 }
 .dossier-card .rank-stats {
   justify-content: space-around;
