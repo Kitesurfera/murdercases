@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 34 terminadas**, con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective y una pasada de realismo visual por todas las tareas. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 36 terminadas**, con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective, la campaña de Difuntos «La Santa Compaña» y dos pasadas de realismo visual: por todas las tareas y por todo lo demás. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -660,6 +660,16 @@ Desde la fase 35 el ADN, las fibras, el microscopio de comparación y las marcas
 
 Las pantallas de las tareas imitan el instrumento o el papel de verdad: la carcasa de los aparatos, el papel milimetrado del cromatógrafo y del zumbido de la red, la pared de yeso con los orificios, la huella latente levantada con polvo y cinta, las fichas decadactilares entintadas, la cámara de seguridad con su ruido y su viñeta, la mesa de autopsias de acero, la tira del polígrafo en los interrogatorios, el papel con grano de los documentos, la tinta de bolígrafo y la de la cinta de la máquina de escribir, la pantalla del móvil con grasa y rayas, el visor forense de la base de datos, las fotos del móvil con grano y la regla de cartulina del cifrado.
 
+La fase 36 repasó con el mismo criterio todo lo demás, desde la fase 1:
+
+- **Papeles oficiales.** El parte y el informe final llevan el membrete del cuerpo que instruye el caso (Policía Nacional por defecto; Guardia Civil, Mossos d'Esquadra, la policía de Barcelona en 1929 o la de cada país en «Europa Express», según dónde pasa), el número de diligencias, el sello de tinta y la firma del instructor (`src/game/agency.ts`, `src/ui/Official.tsx`). El emblema es genérico: no copia el de ningún cuerpo real.
+- **Fotos.** Los sospechosos salen con foto de carné (fondo claro), la víctima con una foto de pared y solo el culpable ya detenido con la reseña policial de la regla de alturas.
+- **El tablón.** Cada pista va en el papel de quien la sacó: ficha de archivo, hoja impresa del analista, informe del laboratorio con su franja, etiqueta de cartón del criminalista, hoja de libreta del interrogador y el pósit del inspector. La chincheta lleva el color del jugador.
+- **Sin silueta de tiza**, que la policía no dibuja: en la maqueta hay un testigo métrico en L junto al cuerpo y en la lente RA el cuerpo está tapado con una sábana.
+- **Las tarjetas impresas** son etiquetas de bolsa de pruebas: precinto rojo «INDICIO · NO ABRIR» y casillas de la cadena de custodia (quién la recogió y a qué hora).
+- **El carné profesional** del detective en Logros: tarjeta de plástico con fondo de seguridad (ondas y roseta de torno), foto con sello holográfico, categoría, número y firma. En el expediente, la foto va sujeta con un clip.
+- **El interrogatorio** se ve por la cámara de la sala (REC, sala y hora al segundo; también en la tele) y lo dicho queda en la transcripción de la declaración, a máquina, con el contador de la grabación. Los chats de los móviles siguen en burbujas, porque así se ven de verdad.
+
 Es solo presentación: los casos, las pistas y las respuestas no cambian. La regla es que el realismo nunca esconde ni se inventa una pista. La regla de alturas de la cámara y los defectos de la máquina de escribir siguen nítidos, y la piel del cadáver lleva una textura neutra para que no se confunda con un hematoma.
 
 Para comparar antes y después, `node e2e/shots-tasks.mjs` hace capturas de cada tipo de tarea (`SET`, `LABEL`, `OUT`, `MAXSEED`; con `LIT=1`, la escena se ve con la luz UV y las pruebas encontradas) y `SHOTS=fig` en las pruebas e2e guarda solo la figura clave de cada paso.
@@ -668,7 +678,7 @@ Para comparar antes y después, `node e2e/shots-tasks.mjs` hace capturas de cada
 
 Es opcional: al abrir la sala, cualquiera puede activar **«Partida con tarjetas impresas»**. Entonces las pruebas de la escena no se buscan en la pantalla, sino en papel:
 
-1. **Imprimir tarjetas** abre una hoja A4 con una tarjeta por prueba y dos de despiste, cada una con un número y un código QR. No llevan nada que destripe el caso, así que da igual quién las recorte y las esconda por la habitación. Las tarjetas son del caso, no de la sala: sirven para volver a jugarlo.
+1. **Imprimir tarjetas** abre una hoja A4 con una tarjeta por prueba y dos de despiste, cada una con un número y un código QR, en forma de etiqueta de bolsa de pruebas (precinto y casillas de la cadena de custodia). No llevan nada que destripe el caso, así que da igual quién las recorte y las esconda por la habitación. Las tarjetas son del caso, no de la sala: sirven para volver a jugarlo.
 2. El criminalista toca **Escanear tarjetas** y apunta el móvil a cada tarjeta que encuentra. La prueba aparece **pegada encima de la tarjeta, en perspectiva**, y la sigue al moverla. Si es de despiste, pone «Aquí no hay nada»; si es de otro caso, lo dice.
 3. **Sin impresora**, la hoja se puede abrir en la tele, un portátil u otro móvil (trae un QR para abrirla) y escanear las tarjetas desde la pantalla. Si la cámara falla, «Jugar esta escena sin tarjetas» vuelve a la escena de siempre. La última ayuda dice en qué tarjetas están las pruebas que faltan.
 
@@ -1024,3 +1034,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 33 | ADN (forense: electroferograma y carrusel de referencias; mezcla con la víctima en los difíciles) y pelos y fibras (criminalista: cinta adhesiva, microscopio y la raíz arrancada). Generador v10: solo con forcejeo, dentro del mismo tope de técnicas por nivel | ✅ |
 | 34 | Microscopio de comparación (criminalista: el ocular partido, rodar la bala hasta que las estrías casan; bala deformada en los difíciles) y marcas de herramienta (inspector: la pinza sobre el molde y marcas de prueba en plomo). Generador v11: el microscopio solo con disparo (el arma no aparece, queda el casquillo) y las marcas solo si se forzó algo | ✅ |
 | 35 | Campaña de Difuntos «La Santa Compaña» (24 de octubre a 2 de noviembre, cuatro capítulos en Ourense, seis idiomas): las técnicas de las fases 33 y 34 en los casos escritos, cardenales de dedos en el cuerpo y su tema musical | ✅ |
+| 36 | Realismo en todo lo anterior: papeles oficiales con membrete, sello y firma; foto de carné, de pared y reseña solo del detenido; cada pista del tablón en su papel; sábana y testigo métrico en vez de tiza; tarjetas como etiquetas de bolsa de pruebas; carné profesional del detective; interrogatorio grabado y transcrito. Solo presentación | ✅ |
