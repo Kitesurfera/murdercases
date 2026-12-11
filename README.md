@@ -347,7 +347,7 @@ Las voces (`tools/voices/`):
 | Inglés | Kokoro (voz británica) | Kokoro: voces británicas y americanas |
 | Francés | Kokoro (ff_siwis, la única francesa de Kokoro: narra una mujer) | Mujeres: Kokoro y Piper; hombres: Piper (tom, pierre) y Kokoro con fonética francesa |
 | Italiano | Kokoro (im_nicola) | Kokoro: if_sara y voces latinas con fonética italiana; una de Piper |
-| Portugués | Piper (tugão, la única voz de Portugal) | Kokoro con fonética de Portugal (vocales reducidas, «s» final como «x») |
+| Portugués | Kokoro (pm_santa) con fonética de Portugal: se entiende el doble que tugão, la única voz nativa de Piper | Kokoro con fonética de Portugal (vocales reducidas, «s» final como «x») |
 | Alemán | Piper (thorsten) | Piper (kerstin, eva_k, ramona, karlsson, pavoque) y dos de Kokoro con fonética alemana |
 
 Cada sospechoso recibe una voz del grupo de su sexo, distinta de las de los demás sospechosos de su caso (y de otra voz de origen si se puede), que encaja con su edad. Además lleva un ajuste propio que sale de su nombre: se graba más lento y se acelera remuestreando, así que sube o baja a la vez el tono y el «tamaño» de la voz, sin artefactos. El reparto se guarda en `tools/voices/cast.json`: grabar otra vez no cambia la voz de nadie, y un personaje que sale en varios capítulos suena igual en todos.

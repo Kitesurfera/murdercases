@@ -144,10 +144,12 @@ POOLS: dict[str, dict] = {
             'm7': P('de_DE-pavoque-low', rate=1.02),
         },
     },
-    # Portugués de Portugal: la única voz europea es tugão (Piper, hombre), que narra. Los sospechosos son voces
-    # de Kokoro leyendo con fonética europea (espeak «pt»: vocales reducidas, «s» final como «x»).
+    # Portugués de Portugal: todas son voces de Kokoro leyendo con fonética europea (espeak «pt»: vocales
+    # reducidas, «s» final como «x»).
     'pt': {
-        'narrator': P('pt_PT-tugão-medium', speed=0.95),
+        # tugão (Piper) es la única voz nativa de Portugal, pero Whisper solo entiende la mitad de lo que dice;
+        # Kokoro con la fonética europea se entiende el doble de bien.
+        'narrator': K(('pm_santa', 1), speed=0.95),
         'f': {
             'f1': K(('pf_dora', 1)),
             'f2': K(('pf_dora', .6), ('ef_dora', .4), rate=0.94, speed=0.96, age='old'),
@@ -158,7 +160,7 @@ POOLS: dict[str, dict] = {
         },
         'm': {
             'm1': K(('pm_alex', 1)),
-            'm2': K(('pm_santa', 1), rate=0.95, speed=0.96, age='old'),
+            'm2': K(('pm_santa', .5), ('em_santa', .5), rate=0.95, speed=0.96, age='old'),
             'm3': K(('em_santa', 1)),
             'm4': K(('im_nicola', 1), rate=1.04),
             'm5': K(('em_alex', 1), rate=1.05, speed=1.03, age='young'),
