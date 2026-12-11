@@ -72,8 +72,8 @@ def hour_word(h: int, lang: str) -> str:
         w = re.sub(r'\bdois$', 'duas', w)
     elif lang == 'fr':
         w = re.sub(r'\bun$', 'une', w)
-    elif lang == 'it':
-        w = re.sub(r'uno$', 'una', w)
+    elif lang == 'it' and h == 1:
+        w = 'una'  # «l'una», pero «le ventuno»
     elif lang == 'de' and h == 1:
         w = 'ein'
     if h == 0:
