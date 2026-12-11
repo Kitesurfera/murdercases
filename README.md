@@ -343,7 +343,7 @@ Las voces (`tools/voices/`):
 
 | Idioma | Narrador | Sospechosos |
 |---|---|---|
-| Español | Kokoro (em_santa) | Kokoro: mezclas de las voces españolas con otras para tener más timbres; una de Piper |
+| Español (de España) | Kokoro (em_santa) con la «z» corregida | Kokoro: mezclas de las voces españolas con otras para tener más timbres, con la «z» corregida; una de Piper grabada en España |
 | Inglés | Kokoro (voz británica) | Kokoro: voces británicas y americanas |
 | Francés | Kokoro (ff_siwis, la única francesa de Kokoro: narra una mujer) | Mujeres: Kokoro y Piper; hombres: Piper (tom, pierre) y Kokoro con fonética francesa |
 | Italiano | Kokoro (im_nicola) | Kokoro: if_sara y voces latinas con fonética italiana; una de Piper |
@@ -360,6 +360,14 @@ node tools/voices/export.mjs es                                  # frases → to
 ```
 
 Los modelos (Kokoro 82M y las voces de Piper que hagan falta) se descargan una vez a `~/.cache/murdercase-voices`. Antes de grabar, el texto se pasa a palabras como se lee en cada idioma (`tools/voices/textnorm.py`): horas («21:50» → «veintiuna cincuenta», «21 h 50», «21:50 Uhr»), decimales, miles, euros, ordinales («1.er», «13e», «13°», «13. Stock»), meses abreviados, números romanos y siglas que se deletrean. Cada frase se recorta, se iguala de volumen por los tramos con voz (no por el pico) y se guarda en MP3 mono de 24 kHz a 40 kbps. Las frases grabadas se guardan en `tools/voices/.work/clips/`: al volver a grabar solo se generan las nuevas o cambiadas. Como no se pueden escuchar las 2.500 frases de cada idioma, `check.py` hace que Whisper transcriba cada grabación y la compara con el texto.
+
+**La «z» de España** (`tools/voices/castellano.py`). Las voces españolas de Kokoro aprendieron con hablantes de América y sesean: aunque el texto les llegue con θ, dicen «s». Medido con pares como casa/caza o coser/cocer, no separan las dos (≈0 dB en la banda de 4–11 kHz, igual que una voz mexicana), y las voces de Piper grabadas en España sí (13–19 dB). Ni darles los fonemas a mano ni mezclarlas con voces británicas lo cambia, así que se arregla sobre el audio ya grabado:
+
+1. Un reconocedor de fonemas (wav2vec2 de espeak, que distingue θ, s y f) alinea la frase con lo que debía decir y da el tramo de cada «z», «ce» y «ci».
+2. En ese tramo la «s» pasa a ser una «z»: el espectro de más de 1,2 kHz se aplana, sin el pico sibilante, y baja unos decibelios, con rampas para que no se note el empalme.
+3. Para cada «z» se prueban seis atenuaciones y se queda la que el reconocedor oye más claramente como «z», y no como «s» (poca atenuación) ni como «f» (demasiada).
+
+En el tutorial, el reconocedor oye «z» en 60 de 75 (antes, en 13), y Whisper entiende igual las frases (6 % de palabras mal reconocidas). El arreglo añade unos 5 s por frase al grabar. `render.py` lo aplica solo al español grabado con Kokoro, y el total sale al final de cada grabación.
 
 Lo que hay que saber de las voces del aparato en cada navegador:
 

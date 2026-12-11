@@ -31,6 +31,7 @@ HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 
+import castellano  # noqa: E402
 import engines  # noqa: E402
 import textnorm  # noqa: E402
 import voices  # noqa: E402
@@ -43,11 +44,27 @@ PEAK = 0.89  # ≈ -1 dBFS
 FORMAT = 2  # sube si cambia el tratamiento del audio: obliga a regrabar
 
 
+ZSTATS = {'frases': 0, 'z': 0, 'antes': 0, 'después': 0}
+
+
+def castilian_fix(v: dict, lang: str) -> bool:
+    """Español con Kokoro: lleva el arreglo de la «z» (castellano.py). La voz de Piper de España ya la dice."""
+    return lang == 'es' and v['engine'] == 'kokoro' and v.get('klang', lang) == 'es'
+
+
 def synth(text: str, v: dict, lang: str) -> tuple[np.ndarray, int]:
     """Graba más lento en proporción a rate y luego se remuestrea: tono y timbre suben juntos, ritmo final = speed."""
     speed = v['speed'] / v['rate']
     if v['engine'] == 'kokoro':
-        return engines.kokoro_say(text, v['parts'], v.get('klang', lang), max(0.5, min(2.0, speed)))
+        klang = v.get('klang', lang)
+        x, sr = engines.kokoro_say(text, v['parts'], klang, max(0.5, min(2.0, speed)))
+        if castilian_fix(v, lang):
+            x, info = castellano.fix(x, sr, engines.kokoro().tokenizer.phonemize(text, engines.KOKORO_LANG[klang]))
+            ZSTATS['frases'] += 1
+            ZSTATS['z'] += info['spans']
+            ZSTATS['antes'] += info.get('before', 0)
+            ZSTATS['después'] += info.get('after', 0)
+        return x, sr
     return engines.piper_say(text, v['model'], v.get('speaker'), speed)
 
 
@@ -107,6 +124,8 @@ def _has_soxr() -> bool:
 
 def clip_id(text: str, v: dict, lang: str) -> str:
     spec = {k: v[k] for k in sorted(v) if k not in ('id', 'age')}
+    if castilian_fix(v, lang):
+        spec['z'] = castellano.VERSION
     raw = json.dumps([FORMAT, lang, text, spec], ensure_ascii=False, sort_keys=True)
     return hashlib.sha1(raw.encode()).hexdigest()[:16]
 
@@ -174,6 +193,10 @@ def main() -> None:
             print(f'\r{lang}/{c["id"]}: {i + 1}/{len(c["lines"])}', end='', flush=True)
         n, size = pack(lang, c['id'], items, {s: v['id'] for s, v in who.items()})
         print(f'\r{lang}/{c["id"]}: {n} frases, {size / 1024:.0f} KB' + ' ' * 10, flush=True)
+    if ZSTATS['frases']:
+        z = ZSTATS
+        print(f"z castellana: {z['frases']} frases grabadas, {z['z']} zetas; el reconocedor oye θ en {z['antes']} antes "
+              f"y en {z['después']} después del arreglo", flush=True)
 
 
 if __name__ == '__main__':

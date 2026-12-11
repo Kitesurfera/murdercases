@@ -5,5 +5,10 @@ onnxruntime==1.32.0
 numpy==2.5.5
 soundfile==0.14.0
 num2words==0.5.14
+# Solo para el español: la «z» de España (castellano.py). torch para CPU:
+#   pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0
+torchaudio==2.6.0
+transformers==5.2.0
 # Solo para check.py (comprobación con Whisper)
 faster-whisper==1.2.1
