@@ -135,6 +135,8 @@ def _num(s: str, lang: str) -> str:
 
 def normalize(text: str, lang: str) -> str:
     t = ' ' + text + ' '
+    # Marcas de género de los roles («Inspector/a», «Médico(a)», «Balisticien·ne»): se lee la forma base.
+    t = re.sub(r'(?<=\w)(?:\((?:a|as|e|es|in|innen)\)|(?:/(?:a|as)|·(?:ne|e|es|nes))\b)', '', t)
     for a, b in ABBR[lang]:
         t = re.sub(r'(?<![\w.])' + re.escape(a) + r'(?=[\s,;:)]|$)', b, t)
     # Meses abreviados tras una fecha: «1 nov», «9. Nov.», «1er nov.».
