@@ -26,6 +26,7 @@ import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
 import { Letterhead, SignOff } from '../ui/Official';
 import { ListenButton } from '../ui/Listen';
 import { useVoicePack } from '../lib/voicePack';
+import { VOICE_STYLE } from '../lib/voice';
 import { PosterButton } from '../ui/PosterButton';
 import { CallSheet, ModeSwitch, RemoteInvite } from '../ui/Remote';
 import { isLocalCode } from '../lib/localRoom';
@@ -589,7 +590,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
         <div className="paper story">
           <Letterhead c={c} />
           <h3>{s.result.story}</h3>
-          {!tv && <ListenButton text={resultSpeech(c, r.solved, s)} spec={NARRATOR} />}
+          {!tv && <ListenButton text={resultSpeech(c, r.solved, s)} spec={NARRATOR} style={VOICE_STYLE.verdict} />}
           <div className="story-culprit">
             <Mugshot person={culprit} label={culprit.name} size={72} booking={state.result?.solved} />
             <div>

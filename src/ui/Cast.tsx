@@ -6,7 +6,7 @@ import { findTask, simulateInterview } from '../game/engine';
 import type { Case, InterviewTask, RoomState, Task } from '../game/types';
 import { Sheet, feedback, toast } from './Kit';
 import { Mugshot } from './Art';
-import { speak } from '../lib/voice';
+import { speak, VOICE_STYLE } from '../lib/voice';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
@@ -183,7 +183,7 @@ function LiveWatch({ c, task, asked, by, speakHere }: { c: Case; task: Interview
     end.current?.scrollIntoView({ block: 'nearest' });
     if (asked.length > heard.current && speakHere) {
       const q = task.questions.find((x) => x.id === asked[asked.length - 1]);
-      if (q) speak(run.failed ? [q.reply, task.lawyer] : q.reply, lang, { gender: suspect.gender, seed: suspect.name }, { interrupt: true });
+      if (q) speak(run.failed ? [q.reply, task.lawyer] : q.reply, lang, { gender: suspect.gender, seed: suspect.name }, { ...VOICE_STYLE.interview(nerves), interrupt: true });
     }
     heard.current = asked.length;
   }, [asked.length]);

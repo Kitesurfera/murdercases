@@ -5,6 +5,7 @@
 import { ROLE_IDS, type Case } from '../game/types';
 import { fmt, type Strings } from '../i18n/strings';
 import { briefingSpeech, clueSpeech, resultSpeech } from './narration';
+import { splitStage } from './speechText';
 import { NARRATOR_SEED, spokenText, voiceKey } from './voiceKey';
 
 export interface VoiceLine {
@@ -12,6 +13,8 @@ export interface VoiceLine {
   /** Quién lo dice: «narrador» o el nombre del sospechoso. */
   seed: string;
   text: string;
+  /** Cómo se graba: el veredicto (desenlace, votación) más lento y grave. */
+  tone?: 'verdict';
 }
 
 export interface VoiceSpeaker {
@@ -22,10 +25,15 @@ export interface VoiceSpeaker {
 }
 
 function adder(list: VoiceLine[]) {
-  return (seed: string, text: string) => {
+  return (seed: string, text: string, tone?: VoiceLine['tone']) => {
     const key = voiceKey(seed, text);
-    if (key && !list.some((l) => l.key === key)) list.push({ key, seed, text: spokenText(text) });
+    if (key && !list.some((l) => l.key === key)) list.push({ key, seed, text: spokenText(text), ...(tone ? { tone } : {}) });
   };
+}
+
+/** Lo que dice un personaje: lo suyo con su voz y las acotaciones con la del narrador (como en lib/voice). */
+function addSaid(add: ReturnType<typeof adder>, seed: string, text: string) {
+  for (const p of splitStage(text)) add(p.aside ? NARRATOR_SEED : seed, p.text);
 }
 
 /** Frases comunes del idioma: el aviso de pista nueva, el sello del desenlace, la prueba de voz y el empate. */
@@ -33,7 +41,8 @@ export function commonVoiceLines(s: Strings): VoiceLine[] {
   const lines: VoiceLine[] = [];
   const add = adder(lines);
   for (const t of clueSpeech('{x}', s).filter((x) => x !== '{x}')) add(NARRATOR_SEED, t);
-  for (const t of [`${s.result.solved}.`, `${s.result.failed}.`, s.settings.voiceSample, s.vote.speechTie, s.vote.teamSpeechTie]) add(NARRATOR_SEED, t);
+  add(NARRATOR_SEED, s.settings.voiceSample);
+  for (const t of [`${s.result.solved}.`, `${s.result.failed}.`, s.vote.speechTie, s.vote.teamSpeechTie]) add(NARRATOR_SEED, t, 'verdict');
   return lines;
 }
 
@@ -44,8 +53,8 @@ export function caseVoiceLines(c: Case, s: Strings): { lines: VoiceLine[]; speak
   for (const t of briefingSpeech(c, s)) add(NARRATOR_SEED, t);
   for (const r of ROLE_IDS) if (c.roleBriefs[r]) add(NARRATOR_SEED, `${s.roles[r]}. ${c.roleBriefs[r]}`);
   for (const k of Object.values(c.clues)) if (!k.private) for (const t of clueSpeech(k.text, s)) add(NARRATOR_SEED, t);
-  for (const solved of [true, false]) for (const t of resultSpeech(c, solved, s)) add(NARRATOR_SEED, t);
-  for (const p of c.suspects) for (const tpl of [s.vote.speech, s.vote.teamSpeech]) add(NARRATOR_SEED, fmt(tpl, { name: p.name }));
+  for (const solved of [true, false]) for (const t of resultSpeech(c, solved, s)) add(NARRATOR_SEED, t, 'verdict');
+  for (const p of c.suspects) for (const tpl of [s.vote.speech, s.vote.teamSpeech]) add(NARRATOR_SEED, fmt(tpl, { name: p.name }), 'verdict');
   const person = (p: Case['suspects'][number]): VoiceSpeaker => ({ seed: p.name, gender: p.gender, ...(p.age ? { age: p.age } : {}) });
   const speakers: VoiceSpeaker[] = [{ seed: NARRATOR_SEED, narrator: true }];
   for (const t of c.tasks) {
@@ -54,7 +63,7 @@ export function caseVoiceLines(c: Case, s: Strings): { lines: VoiceLine[]; speak
     const said = t.kind === 'interview' ? [...t.questions.map((q) => q.reply), t.lawyer] : t.kind === 'confront' ? [t.statement, t.reply] : [];
     if (!said.length) continue;
     if (!speakers.some((x) => x.seed === p.name)) speakers.push(person(p));
-    for (const x of said) add(p.name, x);
+    for (const x of said) addSaid(add, p.name, x);
   }
   // Todos los sospechosos (también los que no hablan): el reparto no repite voz dentro de un caso.
   return { lines, speakers, cast: c.suspects.map(person) };

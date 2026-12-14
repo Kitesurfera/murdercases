@@ -108,6 +108,9 @@ try {
   await waitSaid('clip', q.reply);
   const hit = (await said()).find((x) => x.text === q.reply);
   assert(hit.key === voiceKey(suspect.name, q.reply), 'la grabación es la de ese sospechoso y esa frase');
+  // Fase 39B: suena en la sala de interrogatorios, con los nervios del medidor.
+  const shown = Number(await page.locator('.nerves-bar i').first().evaluate((el) => parseFloat(el.style.width)));
+  assert(hit.fx?.space === 'room' && hit.fx.nerves === shown, `sala y nervios (${shown}): ${JSON.stringify(hit.fx)}`);
   assert(!(await page.evaluate(() => window.__spoken)).includes(q.reply), 'la respuesta no la dice el aparato');
   console.log(`✓ Interrogatorio: ${suspect.name} contesta con su voz grabada`);
 
@@ -119,6 +122,18 @@ try {
   if (BASE.includes('127.0.0.1') || BASE.includes('localhost')) {
     await waitSaid('tts', 'Esta frase no está grabada.');
     console.log('✓ Sin grabación: la voz del aparato');
+    // Una réplica con acotación: el sospechoso dice lo suyo y el narrador cuenta el gesto.
+    await page.evaluate(async ([seed, gender]) => {
+      const { speak } = await import('/src/lib/voice.ts');
+      speak('«No he salido de aquí en toda la noche.» Se mira las manos.', 'es', { seed, gender }, { interrupt: true, force: true, space: 'room', nerves: 80 });
+    }, [suspect.name, suspect.gender]);
+    await waitSaid('tts', 'Se mira las manos.');
+    const log = await said();
+    const own = log.find((x) => x.text === '«No he salido de aquí en toda la noche.»');
+    const aside = log.find((x) => x.text === 'Se mira las manos.');
+    assert(own?.seed === suspect.name && own.fx?.space === 'room' && own.fx.nerves === 80, `lo dice el sospechoso, en la sala: ${JSON.stringify(own)}`);
+    assert(aside?.seed === 'narrador' && aside.fx?.aside && !aside.fx.space, `la acotación la dice el narrador: ${JSON.stringify(aside)}`);
+    console.log('✓ Acotación: la cuenta el narrador');
   }
 
   assert(packs.every((p) => p.startsWith('200')), `paquetes servidos: ${packs.join(', ')}`);

@@ -8,7 +8,7 @@ import type { Case, RoomState, Vote } from '../game/types';
 import { useT } from '../i18n';
 import { NARRATOR } from '../lib/narration';
 import { feedback } from '../ui/Kit';
-import { speak } from '../lib/voice';
+import { speak, VOICE_STYLE } from '../lib/voice';
 import { PLAYER_COLORS } from '../ui/Art';
 import { Mugshot } from '../ui/Portrait';
 
@@ -36,7 +36,7 @@ export function TvVote({ c, state, v, now, voice }: { c: Case; state: RoomState;
     const t = setTimeout(() => {
       feedback('stamp');
       const one = team ? s.vote.teamSpeech : s.vote.speech;
-      if (voice) speak(leaders.length === 1 ? f(one, { name: leaders[0].name }) : team ? s.vote.teamSpeechTie : s.vote.speechTie, lang, NARRATOR, { interrupt: true });
+      if (voice) speak(leaders.length === 1 ? f(one, { name: leaders[0].name }) : team ? s.vote.teamSpeechTie : s.vote.speechTie, lang, NARRATOR, { ...VOICE_STYLE.verdict, interrupt: true });
     }, resultAt * 1000);
     return () => clearTimeout(t);
   }, [revealed]);

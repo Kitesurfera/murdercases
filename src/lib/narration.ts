@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { boardClues } from '../game/engine';
 import type { Case, Lang, RoomState } from '../game/types';
 import { fmt, type Strings } from '../i18n/strings';
-import { speak } from './voice';
+import { speak, VOICE_STYLE } from './voice';
 
 export const NARRATOR = { narrator: true, seed: 'narrador' } as const;
 
@@ -73,6 +73,6 @@ export function useNarrator(c: Case | undefined, state: RoomState | null | undef
     const at = state.endedAt ?? Date.now();
     if (Date.now() - at > FRESH_MS) return;
     if (!once(`mc:narr:${code}:result`)) return;
-    speak(resultSpeech(c, state.result.solved, s), lang, NARRATOR, { interrupt: true });
+    speak(resultSpeech(c, state.result.solved, s), lang, NARRATOR, { ...VOICE_STYLE.verdict, interrupt: true });
   }, [active, phase, code, !!c]);
 }

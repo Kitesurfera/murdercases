@@ -777,7 +777,8 @@ try {
     const heard = [...phoneSaid.filter(said), ...tvHeard];
     onTv += tvHeard.length;
     assert(heard.length > 0, `${who.name} habla en «${t.title}»`);
-    assert(heard.every((x) => x.voice === v.voice.name && x.pitch === v.pitch), `${who.name} tiene su propia voz`);
+    // Su voz y su tono; los nervios del interrogatorio solo lo suben (como mucho 0,12: lib/voiceFx).
+    assert(heard.every((x) => x.voice === v.voice.name && x.pitch >= v.pitch && x.pitch <= v.pitch + 0.12 + 1e-9), `${who.name} tiene su propia voz`);
     if (t.kind === 'interview') assert(tvHeard.length > 0, `con tele, «${t.title}» se oye en la tele`);
   }
   console.log(`Voz: parte, ${clueLines.length} pistas en la tele, ${onTv} frases de sospechosos en la tele y ${phoneSaid.length} en los móviles`);

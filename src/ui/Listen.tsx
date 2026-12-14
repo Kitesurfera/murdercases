@@ -1,10 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../game/types';
 import { useT } from '../i18n';
-import { onSpeaking, speak, stopSpeaking, voiceSupported, type VoiceSpec } from '../lib/voice';
+import { onSpeaking, speak, stopSpeaking, voiceSupported, type VoiceSpec, type VoiceStyle } from '../lib/voice';
 
 /** Botón «🔊 Escuchar» (y «Parar» mientras habla). Suena aunque la voz automática esté apagada. */
-export function ListenButton({ text, spec, lang, label, className = 'btn btn-ghost' }: { text: string[] | string; spec: VoiceSpec; lang?: Lang; label?: string; className?: string }) {
+export function ListenButton({
+  text,
+  spec,
+  lang,
+  label,
+  style,
+  className = 'btn btn-ghost',
+}: {
+  text: string[] | string;
+  spec: VoiceSpec;
+  lang?: Lang;
+  label?: string;
+  /** Nervios, sala o cinta, veredicto (como cuando suena sola). */
+  style?: VoiceStyle;
+  className?: string;
+}) {
   const { s, lang: uiLang } = useT();
   const [on, setOn] = useState(false);
   const mine = useRef(false);
@@ -37,7 +52,7 @@ export function ListenButton({ text, spec, lang, label, className = 'btn btn-gho
           stopSpeaking();
           return;
         }
-        if (!speak(text, lang ?? uiLang, spec, { interrupt: true, force: true })) return;
+        if (!speak(text, lang ?? uiLang, spec, { ...style, interrupt: true, force: true })) return;
         mine.current = true;
         setOn(true);
       }}

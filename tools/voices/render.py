@@ -180,7 +180,7 @@ def main() -> None:
     only = [x for x in a.case.split(',') if x]
     narrator = voices.voice_for(lang, {'narrator': True}, cast)
     if not a.no_common:
-        items = [(l['key'], render_line(l['text'], narrator, lang)) for l in data['common']]
+        items = [(l['key'], render_line(l['text'], voices.toned(narrator, l.get('tone')), lang)) for l in data['common']]
         n, size = pack(lang, '_common', items, {'narrador': 'narrator'})
         print(f'{lang}/_common: {n} frases, {size / 1024:.0f} KB', flush=True)
     for c in data['cases']:
@@ -189,7 +189,7 @@ def main() -> None:
         who = {s['seed']: voices.voice_for(lang, s, cast) for s in c['speakers']}
         items = []
         for i, l in enumerate(c['lines']):
-            items.append((l['key'], render_line(l['text'], who[l['seed']], lang)))
+            items.append((l['key'], render_line(l['text'], voices.toned(who[l['seed']], l.get('tone')), lang)))
             print(f'\r{lang}/{c["id"]}: {i + 1}/{len(c["lines"])}', end='', flush=True)
         n, size = pack(lang, c['id'], items, {s: v['id'] for s, v in who.items()})
         print(f'\r{lang}/{c["id"]}: {n} frases, {size / 1024:.0f} KB' + ' ' * 10, flush=True)

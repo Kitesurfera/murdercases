@@ -10,12 +10,16 @@
 //   suena igual en todos los móviles.
 // - El narrador (tele, o el móvil que haga de narrador) usa una voz grave y algo más lenta.
 // - Chrome corta las frases de más de unos 15 s: el texto se trocea por frases y se encola.
+//
+// Interpretación y ambiente (Fase 39B, lib/voiceFx): los nervios del interrogatorio, la sala, la cinta del careo
+// y el tono del veredicto. Las acotaciones de una réplica («…se lo juro.» Se sube el cuello…) las dice el narrador.
 // - iPhone: la voz solo arranca después de un toque (se «despierta» con una frase muda en el primer gesto) y,
 //   a diferencia de Web Audio, el interruptor de silencio la apaga: no hay forma web de saltárselo.
 import type { Lang } from '../game/types';
 import { audio, audioPrefs } from './sfx';
 import { clipBuffer, findClip, type Clip } from './voicePack';
-import { cleanForSpeech } from './speechText';
+import { cleanForSpeech, splitStage } from './speechText';
+import { ttsTone, voiceChain, type VoiceChain, type VoiceFx, type VoiceSpace } from './voiceFx';
 import { NARRATOR_SEED } from './voiceKey';
 import { local } from './storage';
 
@@ -173,7 +177,30 @@ export interface SpeakOptions {
   interrupt?: boolean;
   /** Habla aunque la voz esté apagada en Ajustes (botón «Escuchar», prueba de voz). */
   force?: boolean;
+  /** Nervios del sospechoso (0–100, el medidor del interrogatorio): la voz se acelera y tiembla. */
+  nerves?: number;
+  /** Dónde suena: la sala de interrogatorios o la cinta de la declaración del careo. */
+  space?: VoiceSpace;
+  /** El veredicto (desenlace y votación): el narrador más lento y grave. */
+  tone?: 'verdict';
 }
+
+/** Lo que cambia la voz en `speak()`. */
+export type VoiceStyle = Pick<SpeakOptions, 'nerves' | 'space' | 'tone'>;
+
+const NARRATOR_SPEC: VoiceSpec = { narrator: true, seed: NARRATOR_SEED };
+
+/** Cómo suena cada momento de la partida. */
+export const VOICE_STYLE = {
+  /** El interrogatorio: en la sala, con los nervios del medidor. */
+  interview: (nerves: number): VoiceStyle => ({ space: 'room', nerves }),
+  /** La declaración del careo: una grabación en cinta. */
+  statement: { space: 'tape' } as VoiceStyle,
+  /** La réplica del careo al presentarle la prueba: en la sala, pillado. */
+  caught: { space: 'room', nerves: 72 } as VoiceStyle,
+  /** El desenlace y la votación. */
+  verdict: { tone: 'verdict' } as VoiceStyle,
+};
 
 // ---------------------------------------------------------------- Cola de frases
 
@@ -183,6 +210,7 @@ interface Job {
   clip: Clip | null;
   lang: Lang;
   spec: VoiceSpec;
+  fx: VoiceFx;
 }
 
 /** Lo que ha sonado (para las pruebas: window.__voice). */
@@ -190,6 +218,9 @@ export interface VoiceLogEntry {
   via: 'clip' | 'tts';
   text: string;
   key?: string;
+  /** Quién lo dice (la semilla de su voz). */
+  seed?: string;
+  fx?: VoiceFx;
 }
 const log: VoiceLogEntry[] = [];
 if (typeof window !== 'undefined') (window as any).__voice = { log };
@@ -198,7 +229,7 @@ const queue: Job[] = [];
 let busy = false;
 // Cada «interrupt» abre una generación nueva: lo que estaba en marcha deja de contar.
 let generation = 0;
-let source: AudioBufferSourceNode | null = null;
+let source: { node: AudioBufferSourceNode; chain: VoiceChain } | null = null;
 // Se cumple al cortar: lo que se estaba esperando (descarga, final de una frase) deja de esperar.
 let abortNow: () => void = () => {};
 let aborted: Promise<false> = newAbort();
@@ -213,11 +244,16 @@ function realVoices(): boolean {
 /** Dice un texto con la voz de un personaje (o del narrador). Devuelve si hay algo que decir. */
 export function speak(text: string | string[], lang: Lang, spec: VoiceSpec, opts: SpeakOptions = {}): boolean {
   if (!opts.force && !voiceOn()) return false;
-  const seed = spec.narrator ? NARRATOR_SEED : spec.seed;
   const real = realVoices() && webAudio();
+  const fx: VoiceFx = {};
+  if (opts.nerves !== undefined) fx.nerves = opts.nerves;
+  if (opts.space) fx.space = opts.space;
+  if (opts.tone) fx.tone = opts.tone;
+  const job = (t: string, who: VoiceSpec, f: VoiceFx): Job => ({ text: t, clip: real ? findClip(who.narrator ? NARRATOR_SEED : who.seed, t) : null, lang, spec: who, fx: f });
   const jobs: Job[] = (Array.isArray(text) ? text : [text])
     .filter((t) => cleanForSpeech(t))
-    .map((t) => ({ text: t, clip: real ? findClip(seed, t) : null, lang, spec }));
+    // Un personaje no lee sus acotaciones: las dice el narrador, fuera de la sala.
+    .flatMap((t) => (spec.narrator ? [job(t, spec, fx)] : splitStage(t).map((p) => (p.aside ? job(p.text, NARRATOR_SPEC, { aside: true }) : job(p.text, spec, fx)))));
   // Sin voz del sistema solo se puede decir lo grabado.
   const usable = synth() ? jobs : jobs.filter((j) => j.clip);
   if (!usable.length) return false;
@@ -253,24 +289,27 @@ async function playClip(job: Job, gen: number): Promise<boolean> {
     await ctx.resume().catch(() => {});
     if ((ctx.state as string) !== 'running' || gen !== generation) return false;
   }
-  log.push({ via: 'clip', text: job.text, key: clip.key });
+  log.push({ via: 'clip', text: job.text, key: clip.key, seed: job.spec.narrator ? NARRATOR_SEED : job.spec.seed, fx: job.fx });
   if (log.length > 60) log.shift();
   return new Promise<boolean>((res) => {
     const node = ctx.createBufferSource();
     node.buffer = buf;
-    node.connect(ctx.destination);
+    const chain = voiceChain(ctx, node, job.fx);
+    const me = { node, chain };
     let done = false;
     const end = () => {
       if (done) return;
       done = true;
-      if (source === node) source = null;
+      if (source === me) source = null;
+      // La cola de la sala (o el soplido de la cinta) se apaga sola; luego se desconecta.
+      setTimeout(() => chain.dispose(), chain.tail * 1000 + 300);
       res(true);
     };
     node.onended = end;
-    source = node;
-    node.start();
+    source = me;
+    chain.start();
     // Por si «ended» no llega (pestaña en segundo plano): se sigue al acabar la duración.
-    setTimeout(end, buf.duration * 1000 + 1500);
+    setTimeout(end, (chain.lead + buf.duration / chain.rate) * 1000 + 1500);
   });
 }
 
@@ -279,17 +318,19 @@ function sayTts(job: Job, gen: number): Promise<void> {
   const s = synth();
   const parts = splitForSpeech(job.text);
   if (!s || !parts.length) return Promise.resolve();
-  log.push({ via: 'tts', text: job.text });
+  log.push({ via: 'tts', text: job.text, seed: job.spec.narrator ? NARRATOR_SEED : job.spec.seed, fx: job.fx });
   if (log.length > 60) log.shift();
   const pick = pickVoice(voices(), job.lang, job.spec);
+  const tone = ttsTone(pick, job.fx);
   return new Promise<void>((res) => {
     let left = parts.length;
     for (const p of parts) {
       const u = new SpeechSynthesisUtterance(p);
       u.lang = pick.lang;
       if (pick.voice) u.voice = pick.voice;
-      u.pitch = pick.pitch;
-      u.rate = pick.rate;
+      u.pitch = tone.pitch;
+      u.rate = tone.rate;
+      u.volume = tone.volume;
       let done = false;
       const end = () => {
         if (done) return;
@@ -312,13 +353,14 @@ export function stopSpeaking() {
   abortNow();
   aborted = newAbort();
   queue.length = 0;
-  const node = source;
+  const playing = source;
   source = null;
   try {
-    node?.stop();
+    playing?.node.stop();
   } catch {
     /* ya parado */
   }
+  playing?.chain.dispose();
   synth()?.cancel();
   setPending(0);
 }

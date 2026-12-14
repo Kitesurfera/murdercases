@@ -8,6 +8,8 @@
 //   del tablón, el desenlace y el resultado de la votación con cada sospechoso.
 // - Sospechosos: sus respuestas en el interrogatorio, la negativa final («sin mi abogado») y el careo.
 // - Comunes del idioma: «Nueva pista:», «Caso resuelto», la prueba de voz de Ajustes y el empate en la votación.
+// - Las acotaciones de una réplica («…se lo juro.» Se sube el cuello…) las dice el narrador.
+// - El desenlace y la votación llevan tone: 'verdict' (render.py los graba más lentos y graves).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

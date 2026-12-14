@@ -324,7 +324,7 @@ Lo que hace falta para que suene bien en el iPhone (Safari y app añadida a la p
 
 Los casos escritos y las campañas suenan con **voces grabadas con IA** (Fase 39): el narrador y una voz propia para cada sospechoso, grabadas de antemano con modelos de voz neuronal libres y guardadas como archivos. Los casos generados, y cualquier frase que no esté grabada, usan las voces que trae el aparato (Web Speech API, `speechSynthesis`). En Ajustes, **Voces realistas** permite volver a la voz del aparato también en los casos escritos.
 
-- **Interrogatorios y careos**: cada respuesta del sospechoso suena en el móvil de quien interroga. En un careo, el sospechoso dice su declaración al abrirlo y su réplica al presentarle la prueba buena. **🔊 Repetir** la vuelve a decir.
+- **Interrogatorios y careos**: cada respuesta del sospechoso suena en el móvil de quien interroga, en la sala de interrogatorios y más nerviosa cuanto más sube el medidor. En un careo, la declaración suena como una grabación en cinta al abrirlo, y la réplica, al presentarle la prueba buena. **🔊 Repetir** la vuelve a decir.
 - **Narrador en la tele**: lee el parte al empezar, cada **pista nueva** del tablón («Nueva pista: …») y el **desenlace**. Mientras habla, el ambiente baja.
 - **Sin tele**: en Ajustes, **Narrador en este móvil** hace que un móvil lea lo mismo que la tele. Basta con uno.
 - **🔊 Escuchar** en el parte y en el desenlace de cada móvil, aunque la voz automática esté apagada.
@@ -368,6 +368,20 @@ Los modelos (Kokoro 82M y las voces de Piper que hagan falta) se descargan una v
 3. Para cada «z» se prueban seis atenuaciones y se queda la que el reconocedor oye más claramente como «z», y no como «s» (poca atenuación) ni como «f» (demasiada).
 
 En el tutorial, el reconocedor oye «z» en 60 de 75 (antes, en 13), y Whisper entiende igual las frases (6 % de palabras mal reconocidas). El arreglo añade unos 5 s por frase al grabar. `render.py` lo aplica solo al español grabado con Kokoro, y el total sale al final de cada grabación.
+
+### Interpretación y ambiente
+
+Las grabaciones son siempre las mismas; lo que cambia según el momento se pone al sonar, con Web Audio (`src/lib/voiceFx.ts`):
+
+| Momento | Cómo suena |
+|---|---|
+| Interrogatorio | En la sala de interrogatorios: un eco corto de sala pequeña de paredes duras (≈0,4 s, unos 11 dB por debajo de la voz, que pierde los agudos antes que los graves). Con los **nervios** del medidor, la voz sube y se acelera hasta un 3 % y tiembla a 6–7 Hz (hasta ±28 centésimas de tono y ±7 % de volumen). Por debajo de 30 de nervios no se nota |
+| Careo: la declaración | Es una **grabación en cinta**: el «clac» del play, el soplido de la cinta, banda estrecha (240 Hz–4,3 kHz, con filtros de 24 dB/octava), los picos algo saturados y el vaivén de la cinta (±6 centésimas) |
+| Careo: la réplica | En la sala, ya pillado (nervios 72) |
+| Desenlace y votación | El narrador **más lento y grave**: estas frases se graban así (`tone: 'verdict'` en `voiceLines.ts`, `TONES` en `tools/voices/voices.py`) |
+| Acotaciones | En una réplica como «…se lo juro.» *Se sube el cuello de la bata: tiene un arañazo fresco*, lo de dentro de las comillas lo dice el sospechoso y el gesto lo cuenta el narrador, tras una pausa, fuera de la sala y algo más bajo (`splitStage` en `src/lib/speechText.ts`; las grabaciones se separan igual) |
+
+Con la voz del aparato (que no pasa por Web Audio) solo se cambian el tono y la velocidad con los nervios y el veredicto, y el volumen de las acotaciones. Todo esto se comprobó pasando las grabaciones por la cadena real de Chromium (`OfflineAudioContext`): Whisper las entiende igual con nervios y en cinta que sin efectos.
 
 Lo que hay que saber de las voces del aparato en cada navegador:
 

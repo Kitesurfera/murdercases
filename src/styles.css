@@ -3511,15 +3511,17 @@ summary.mission-head::-webkit-details-marker {
   border-radius: 2px;
   box-shadow: 0 6px 14px #0009;
 }
-.tr-head {
+/* Solo la cabecera de la transcripción: el walkie también usa .tr-head (y no va en mayúsculas). */
+.transcript .tr-head {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  align-items: baseline;
+  gap: 2px 8px;
   flex-wrap: wrap;
   border-bottom: 1px solid #1d1b1966;
   padding-bottom: 4px;
   margin-bottom: 6px;
-  font-size: 0.74rem;
+  font-size: 0.82rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #1d1b19;

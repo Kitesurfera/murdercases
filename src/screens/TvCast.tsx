@@ -6,7 +6,7 @@ import { findTask, simulateInterview } from '../game/engine';
 import type { Case, Cast, ConfrontTask, InterviewTask, RoomState, Task } from '../game/types';
 import { useT } from '../i18n';
 import { fitText, onFontsReady } from '../lib/tvDevice';
-import { speak } from '../lib/voice';
+import { speak, VOICE_STYLE } from '../lib/voice';
 import { Mugshot, RoleIcon } from '../ui/Art';
 import { Corpse } from '../ui/Corpse';
 import { DocView } from '../ui/Doc';
@@ -198,14 +198,14 @@ function Recording({ c, task, cast, voice, solved }: { c: Case; task: ConfrontTa
   const played = useRef<number | null>(null);
   useEffect(() => {
     const n = cast.play ?? 0;
-    if (played.current !== null && n > played.current && voice && !solved) speak(task.statement, lang, who, { interrupt: true });
+    if (played.current !== null && n > played.current && voice && !solved) speak(task.statement, lang, who, { ...VOICE_STYLE.statement, interrupt: true });
     // Al aparecer en la tele por primera vez también se oye (si se pidió hace un momento).
-    if (played.current === null && n > 0 && voice && !solved && Date.now() - cast.at < 15_000) speak(task.statement, lang, who, { interrupt: true });
+    if (played.current === null && n > 0 && voice && !solved && Date.now() - cast.at < 15_000) speak(task.statement, lang, who, { ...VOICE_STYLE.statement, interrupt: true });
     played.current = n;
   }, [cast.play]);
   const wasSolved = useRef(solved);
   useEffect(() => {
-    if (solved && !wasSolved.current && voice) speak(task.reply, lang, who, { interrupt: true });
+    if (solved && !wasSolved.current && voice) speak(task.reply, lang, who, { ...VOICE_STYLE.caught, interrupt: true });
     wasSolved.current = solved;
   }, [solved]);
   return (
@@ -246,11 +246,11 @@ function LiveInterview({ c, state, task, cast, voice }: { c: Case; state: RoomSt
   // Si la tele ve el interrogatorio con preguntas ya hechas justo al enviarlo, también dice la última respuesta.
   const heard = useRef(Date.now() - cast.at < 15_000 ? 0 : asked.length);
   useEffect(() => {
-    if (heard.current === 0 && asked.length > 0 && lastQ && voice) speak(run.failed ? [lastQ.reply, task.lawyer] : lastQ.reply, lang, who, { interrupt: true });
+    if (heard.current === 0 && asked.length > 0 && lastQ && voice) speak(run.failed ? [lastQ.reply, task.lawyer] : lastQ.reply, lang, who, { ...VOICE_STYLE.interview(nerves), interrupt: true });
     heard.current = asked.length;
   }, []);
   useEffect(() => {
-    if (asked.length > heard.current && lastQ && voice) speak(run.failed ? [lastQ.reply, task.lawyer] : lastQ.reply, lang, who, { interrupt: true });
+    if (asked.length > heard.current && lastQ && voice) speak(run.failed ? [lastQ.reply, task.lawyer] : lastQ.reply, lang, who, { ...VOICE_STYLE.interview(nerves), interrupt: true });
     heard.current = asked.length;
   }, [asked.length]);
   const mood = nerves >= 100 ? '🤬' : nerves >= 75 ? '😰' : nerves >= 45 ? '😟' : '😐';

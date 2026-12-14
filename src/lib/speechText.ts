@@ -40,3 +40,33 @@ export function splitForSpeech(text: string, max = 200): string[] {
   }
   return out;
 }
+
+/** Comillas de apertura y su cierre: «…» (es, fr, pt, it, de), “…” (en), „…“ y »…« (de). */
+const QUOTES: Record<string, string> = { '«': '»', '“': '”', '„': '“', '»': '«', '"': '"' };
+
+export interface StagePart {
+  text: string;
+  /** Acotación: la cuenta el narrador, no el personaje. */
+  aside: boolean;
+}
+
+/**
+ * Una réplica con acotación detrás: «…no subí a la sala 12, se lo juro.» Se sube el cuello de la bata…
+ * Lo que va entre las comillas lo dice el personaje; lo de después, el narrador. Una réplica sin acotación es
+ * toda del personaje (las comillas de dentro, «a revisar la linterna», no cuentan: se busca el último cierre).
+ */
+export function splitStage(text: string): StagePart[] {
+  const t = text.trim();
+  if (!t) return [];
+  const close = QUOTES[t[0]];
+  const end = close ? t.lastIndexOf(close) : -1;
+  const rest = end > 0 ? t.slice(end + 1) : '';
+  const aside = rest.replace(/^[\s.,;:!?…]+/, '').trim();
+  if (!/\p{L}/u.test(aside)) return [{ text: t, aside: false }];
+  // La frase dicha acaba en punto aunque el punto se quede fuera de las comillas («…no había nadie».).
+  const said = t.slice(0, end + 1) + (/[.!?…]\s*$/.test(t.slice(1, end)) ? '' : '.');
+  return [
+    { text: said, aside: false },
+    { text: aside, aside: true },
+  ];
+}

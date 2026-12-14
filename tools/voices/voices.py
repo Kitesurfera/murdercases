@@ -249,6 +249,18 @@ def assign(lang: str, cases: list[dict], cast: dict) -> dict:
     return mine
 
 
+# Tonos de una frase (src/lib/voiceLines.ts): el veredicto (el desenlace, la votación) va más lento y algo más grave.
+TONES = {'verdict': {'speed': 0.9, 'rate': 0.97}}
+
+
+def toned(v: dict, tone: str | None) -> dict:
+    """La voz con el tono de la frase (otra grabación: el tono entra en la huella del clip)."""
+    if not tone:
+        return v
+    t = TONES[tone]
+    return {**v, 'speed': round(v['speed'] * t['speed'], 3), 'rate': round(v['rate'] * t['rate'], 3), 'tone': tone}
+
+
 def voice_for(lang: str, speaker: dict, cast: dict) -> dict:
     """La voz final de un hablante (narrador o sospechoso), con su ajuste propio ya aplicado."""
     pool = POOLS[lang]

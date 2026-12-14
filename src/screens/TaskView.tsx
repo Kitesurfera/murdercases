@@ -28,7 +28,7 @@ import { ExifExam, PatternExam, RecoverExam } from './DigitalTask';
 import { PrintDotsExam, SignatureExam, TypewriterExam, UvExam } from './DocumentTask';
 import { ListenButton } from '../ui/Listen';
 import { CastScope, useCast } from '../ui/Cast';
-import { speak, stopSpeaking } from '../lib/voice';
+import { speak, stopSpeaking, VOICE_STYLE } from '../lib/voice';
 import { ArLens } from '../ar/ArLens';
 import { Loading } from '../ui/Kit';
 import { TutTip } from '../ui/Guide';
@@ -302,14 +302,14 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
     if (!auto.current) {
       auto.current = true;
       if (cast.tv && !solved) cast.push({ play: true }, true);
-      else if (!solved) spoke.current = speak(task.statement, lang, who, { interrupt: true }) || spoke.current;
+      else if (!solved) spoke.current = speak(task.statement, lang, who, { ...VOICE_STYLE.statement, interrupt: true }) || spoke.current;
     }
     return () => {
       if (spoke.current) stopSpeaking();
     };
   }, []);
   useEffect(() => {
-    if (solved && !wasSolved.current && !cast.live) spoke.current = speak(task.reply, lang, who, { interrupt: true }) || spoke.current;
+    if (solved && !wasSolved.current && !cast.live) spoke.current = speak(task.reply, lang, who, { ...VOICE_STYLE.caught, interrupt: true }) || spoke.current;
     wasSolved.current = solved;
   }, [solved]);
   const evidence = boardClues(c, state);
@@ -330,7 +330,13 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
           ▶ {s.cast.playOnTv}
         </button>
       ) : (
-        <ListenButton text={solved ? task.reply : task.statement} spec={who} label={s.voice.repeat} className="btn btn-ghost voice-repeat" />
+        <ListenButton
+          text={solved ? task.reply : task.statement}
+          spec={who}
+          style={solved ? VOICE_STYLE.caught : VOICE_STYLE.statement}
+          label={s.voice.repeat}
+          className="btn btn-ghost voice-repeat"
+        />
       )}
       {solved ? (
         <div className="speech reply">

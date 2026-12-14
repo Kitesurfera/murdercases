@@ -9,7 +9,7 @@ import { Corpse, corpseZones } from '../ui/Corpse';
 import { Fingerprint } from '../ui/Fingerprint';
 import { feedback } from '../ui/Kit';
 import { ListenButton } from '../ui/Listen';
-import { speak, stopSpeaking } from '../lib/voice';
+import { speak, stopSpeaking, VOICE_STYLE } from '../lib/voice';
 import { useCast } from '../ui/Cast';
 
 type Submit<T> = (a: T) => Promise<boolean>;
@@ -584,7 +584,7 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
     if (cast.live) cast.push({ asked: next });
     // Con tele, la respuesta suena allí; emitido al equipo sin tele, suena en este móvil.
     if (!cast.live || !cast.screen)
-      spoke.current = speak(r.failed ? [reply, task.lawyer] : reply, lang, who, { interrupt: true }) || spoke.current;
+      spoke.current = speak(r.failed ? [reply, task.lawyer] : reply, lang, who, { ...VOICE_STYLE.interview(r.nerves[r.nerves.length - 1]), interrupt: true }) || spoke.current;
     if (r.ok || r.failed) {
       if (r.ok) feedback('success', [30, 40, 60]);
       else feedback('error', [200, 80, 200]);
@@ -660,6 +660,7 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
         <ListenButton
           text={run.failed && !solved ? task.lawyer : (task.questions.find((q) => q.id === run.asked[run.asked.length - 1])?.reply ?? '')}
           spec={who}
+          style={VOICE_STYLE.interview(nerves)}
           label={s.voice.repeat}
           className="btn btn-ghost voice-repeat"
         />
