@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.parse
 import urllib.request
 from functools import lru_cache
@@ -60,8 +61,11 @@ def kokoro():
     return Kokoro(str(model), str(npz))
 
 
-def kokoro_say(text: str, parts: list[tuple[str, float]], lang: str, speed: float = 1.0) -> tuple[np.ndarray, int]:
-    audio, sr = kokoro().create(text, voice=blend(parts), speed=speed, lang=KOKORO_LANG[lang])
+def kokoro_say(text: str, parts: list[tuple[str, float]], lang: str, speed: float = 1.0, phonemes: str | None = None) -> tuple[np.ndarray, int]:
+    if phonemes:
+        audio, sr = kokoro().create(phonemes, voice=blend(parts), speed=speed, lang=KOKORO_LANG[lang], is_phonemes=True)
+    else:
+        audio, sr = kokoro().create(text, voice=blend(parts), speed=speed, lang=KOKORO_LANG[lang])
     return audio.astype(np.float32), sr
 
 
@@ -104,3 +108,43 @@ def piper_say(text: str, model: str, speaker: str | None = None, speed: float = 
             parts.append(gap)
         parts.append(c.audio_float_array.astype(np.float32))
     return (np.concatenate(parts) if parts else np.zeros(1, dtype=np.float32)), sr
+
+
+# --- Nombres que el fonetizador lee mal (solo Kokoro) -------------------------------------------------------
+# La «x» gallega es /ʃ/ (Xoán, Uxía, Abaixo) y el «-ig» catalán final es /tʃ/ (Puig, Roig): espeak los lee como
+# en castellano («Soán», «Uksía», «Puig»). Estas palabras se fonetizan a mano y el resto de la frase, con espeak.
+LEXICON = {
+    'es': {
+        'Xoán': 'ʃoˈan', 'Xaime': 'ʃˈaɪme', 'Xosé': 'ʃosˈe', 'Uxía': 'uʃˈia', 'Anxo': 'ˈanʃo', 'Feixó': 'feɪʃˈo',
+        'Abaixo': 'aβˈaɪʃo', 'Igrexa': 'iɣɾˈeʃa', 'conxuro': 'konʃˈuɾo', 'fixo': 'fˈiʃo',
+        'Puig': 'pˈutʃ', 'Roig': 'rˈotʃ', 'Passeig': 'pasˈetʃ', 'Roux': 'rˈu',
+    },
+}
+
+
+def _lex_re(lang: str) -> re.Pattern:
+    return re.compile(r'(?<!\w)(' + '|'.join(map(re.escape, sorted(LEXICON[lang], key=len, reverse=True))) + r')(?!\w)')
+
+
+def lexicon_hits(text: str, lang: str) -> dict[str, str]:
+    """Las palabras de la frase que se fonetizan a mano, con su pronunciación (entra en el id de la grabación)."""
+    if lang not in LEXICON:
+        return {}
+    return {w: LEXICON[lang][w] for w in sorted({m[1] for m in _lex_re(lang).finditer(text)})}
+
+
+def kokoro_phonemes(text: str, lang: str) -> str:
+    """Fonemas para Kokoro: espeak para la frase y el léxico para los nombres que lee mal."""
+    tok = kokoro().tokenizer
+    code = KOKORO_LANG[lang]
+    if not lexicon_hits(text, lang):
+        return tok.phonemize(text, code)
+    parts, last = [], 0
+    for m in _lex_re(lang).finditer(text):
+        if text[last:m.start()].strip():
+            parts.append(tok.phonemize(text[last:m.start()], code))
+        parts.append(LEXICON[lang][m[1]])
+        last = m.end()
+    if text[last:].strip():
+        parts.append(tok.phonemize(text[last:], code))
+    return re.sub(r'\s+([,.;:!?…])', r'\1', ' '.join(p.strip() for p in parts if p.strip()))

@@ -57,9 +57,10 @@ def synth(text: str, v: dict, lang: str) -> tuple[np.ndarray, int]:
     speed = v['speed'] / v['rate']
     if v['engine'] == 'kokoro':
         klang = v.get('klang', lang)
-        x, sr = engines.kokoro_say(text, v['parts'], klang, max(0.5, min(2.0, speed)))
+        ph = engines.kokoro_phonemes(text, klang) if klang == lang and engines.lexicon_hits(text, lang) else None
+        x, sr = engines.kokoro_say(text, v['parts'], klang, max(0.5, min(2.0, speed)), phonemes=ph)
         if castilian_fix(v, lang):
-            x, info = castellano.fix(x, sr, engines.kokoro().tokenizer.phonemize(text, engines.KOKORO_LANG[klang]))
+            x, info = castellano.fix(x, sr, ph or engines.kokoro().tokenizer.phonemize(text, engines.KOKORO_LANG[klang]))
             ZSTATS['frases'] += 1
             ZSTATS['z'] += info['spans']
             ZSTATS['antes'] += info.get('before', 0)
@@ -126,6 +127,8 @@ def clip_id(text: str, v: dict, lang: str) -> str:
     spec = {k: v[k] for k in sorted(v) if k not in ('id', 'age')}
     if castilian_fix(v, lang):
         spec['z'] = castellano.VERSION
+    if v['engine'] == 'kokoro' and v.get('klang', lang) == lang and (lex := engines.lexicon_hits(text, lang)):
+        spec['lex'] = lex
     raw = json.dumps([FORMAT, lang, text, spec], ensure_ascii=False, sort_keys=True)
     return hashlib.sha1(raw.encode()).hexdigest()[:16]
 
