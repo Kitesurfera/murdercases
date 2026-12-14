@@ -18,6 +18,8 @@ POINT = {'es': 'coma', 'en': 'point', 'fr': 'virgule', 'pt': 'vírgula', 'it': '
 TO = {'es': 'a', 'en': 'to', 'fr': 'à', 'pt': 'a', 'it': 'a', 'de': 'bis'}
 PERCENT = {'es': 'por ciento', 'en': 'per cent', 'fr': 'pour cent', 'pt': 'por cento', 'it': 'per cento', 'de': 'Prozent'}
 EURO = {'es': ('euro', 'euros'), 'en': ('euro', 'euros'), 'fr': ('euro', 'euros'), 'pt': ('euro', 'euros'), 'it': ('euro', 'euro'), 'de': ('Euro', 'Euro')}
+AND = {'es': 'y', 'en': 'and', 'fr': 'et', 'pt': 'e', 'it': 'e', 'de': 'und'}
+AT = {'es': 'arroba', 'en': 'at', 'fr': 'arobase', 'pt': 'arroba', 'it': 'chiocciola', 'de': 'at'}
 DEGREE = {'es': ('grado', 'grados'), 'en': ('degree', 'degrees'), 'fr': ('degré', 'degrés'), 'pt': ('grau', 'graus'), 'it': ('grado', 'gradi'), 'de': ('Grad', 'Grad')}
 
 MONTHS = {
@@ -28,6 +30,33 @@ MONTHS = {
     'it': {'gen': 'gennaio', 'feb': 'febbraio', 'mar': 'marzo', 'apr': 'aprile', 'mag': 'maggio', 'giu': 'giugno', 'lug': 'luglio', 'ago': 'agosto', 'set': 'settembre', 'ott': 'ottobre', 'nov': 'novembre', 'dic': 'dicembre'},
     'de': {'Jan': 'Januar', 'Feb': 'Februar', 'Mär': 'März', 'Apr': 'April', 'Jun': 'Juni', 'Jul': 'Juli', 'Aug': 'August', 'Sep': 'September', 'Sept': 'September', 'Okt': 'Oktober', 'Nov': 'November', 'Dez': 'Dezember'},
 }
+
+# Topónimos con abreviatura que cada idioma dice a su manera.
+PLACES = {'St. Moritz': {'es': 'San Moritz', 'en': 'Saint Moritz', 'fr': 'Saint-Moritz', 'pt': 'Saint Moritz', 'it': 'Saint Moritz', 'de': 'Sankt Moritz'}}
+# Letras de otros alfabetos latinos que el fonetizador lee mal («Kovač» → «Kovak»).
+FOREIGN = {'es': {'č': 'ch', 'ć': 'ch', 'š': 'sh', 'ž': 'z'}}
+MORSE = {'.-': 'A', '-...': 'B', '-.-.': 'C', '-..': 'D', '.': 'E', '..-.': 'F', '--.': 'G', '....': 'H', '..': 'I', '.---': 'J', '-.-': 'K', '.-..': 'L', '--': 'M', '-.': 'N', '---': 'O', '.--.': 'P', '--.-': 'Q', '.-.': 'R', '...': 'S', '-': 'T', '..-': 'U', '...-': 'V', '.--': 'W', '-..-': 'X', '-.--': 'Y', '--..': 'Z'}
+
+# Concordancia de los números en español: «treinta y una familias», «quinientas pesetas», «veintiún años».
+ES_FEM = r'(?:familias|pesetas|participaciones|personas|horas|veces|páginas|plantas|libras|toneladas|cartas|botellas|semanas|noches|monedas|fotos|llamadas|balas|víctimas|mujeres|cámaras|puertas|habitaciones|casas|fincas|tarjetas|copias|cajas|firmas|huellas|muestras|piezas|letras|líneas|cifras|cosas|vidas|décimas|pistas|llaves|plazas|mesas|velas|botas|gotas|cuentas|deudas|facturas|entradas|acciones)'
+ES_MASC = r'(?:años|euros|metros|kilos|kilómetros|centímetros|milímetros|kilogramos|gramos|miligramos|litros|mililitros|minutos|segundos|días|meses|grados|francos|dólares|hombres|décimos|invitados|testigos|puntos|nudos|pisos|coches|billetes|sobres|hercios)'
+
+
+def es_masc(t: str) -> str:
+    """«veintiuno mil» → «veintiún mil»; «treinta y uno años» → «treinta y un años»."""
+    t = re.sub(r'\bveintiuno(?= (?:mil|millones|' + ES_MASC[3:] + r'\b)', 'veintiún', t)
+    return re.sub(r'\buno(?= (?:mil|millones|' + ES_MASC[3:] + r'\b)', 'un', t)
+
+
+def es_fem(w: str) -> str:
+    """Una cifra ya en palabras, en femenino: «treinta y una», «quinientas mil»."""
+    w = re.sub(r'\b(veinti)?(?:uno|ún)\b', lambda x: (x[1] or '') + 'una', es_masc(w))
+    return re.sub(r'ientos\b', 'ientas', w)
+
+
+def morse(m: re.Match) -> str:
+    return ', '.join(MORSE.get(c, c) for c in m[0].split()) + ','
+
 
 # Siglas que se deletrean (las demás mayúsculas se leen como palabra: PIN, CANFRANC, IDA…).
 SPELL = {'ADN', 'DNA', 'GPS', 'VHS', 'VPN', 'UV', 'GHB', 'CEO', 'CTO', 'CFO', 'IA', 'AI', 'KI', 'CSI', 'UK', 'HQ', 'HR', 'IPO', 'TV', 'VIP', 'PDG', 'RH', 'WC', 'CPR', 'DNI', 'SMS', 'USB', 'PC', 'ID'}
@@ -46,7 +75,7 @@ UNITS = {
 }
 
 ABBR = {
-    'es': [('Sr.', 'señor'), ('Sra.', 'señora'), ('Srta.', 'señorita'), ('Dr.', 'doctor'), ('Dra.', 'doctora'), ('Avda.', 'avenida'), ('n.º', 'número'), ('nº', 'número'), ('Nº', 'número'), ('p. ej.', 'por ejemplo'), ('aprox.', 'aproximadamente'), ('etc.', 'etcétera')],
+    'es': [('Sr.', 'señor'), ('Sra.', 'señora'), ('Srta.', 'señorita'), ('Dr.', 'doctor'), ('Dra.', 'doctora'), ('Avda.', 'avenida'), ('n.º', 'número'), ('nº', 'número'), ('Nº', 'número'), ('p. ej.', 'por ejemplo'), ('aprox.', 'aproximadamente'), ('etc.', 'etcétera'), ('ptas.', 'pesetas'), ('pts.', 'pesetas'), ('pta.', 'peseta')],
     'en': [('Mr.', 'Mister'), ('Mrs.', 'Missus'), ('Ms.', 'Miz'), ('Dr.', 'Doctor'), ('No.', 'number'), ('approx.', 'approximately'), ('etc.', 'etcetera'), ('e.g.', 'for example'), ('vs.', 'versus')],
     'fr': [('M.', 'Monsieur'), ('Mme', 'Madame'), ('Mlle', 'Mademoiselle'), ('Dr', 'docteur'), ('n°', 'numéro'), ('etc.', 'et cetera'), ('env.', 'environ')],
     'pt': [('Sr.', 'senhor'), ('Sra.', 'senhora'), ('Dr.', 'doutor'), ('Dra.', 'doutora'), ('n.º', 'número'), ('nº', 'número'), ('etc.', 'etcétera'), ('aprox.', 'aproximadamente')],
@@ -135,10 +164,23 @@ def _num(s: str, lang: str) -> str:
 
 def normalize(text: str, lang: str) -> str:
     t = ' ' + text + ' '
+    for a, b in PLACES.items():
+        t = t.replace(a, b[lang])
+    for a, b in FOREIGN.get(lang, {}).items():
+        t = t.replace(a, b)
+    # Morse («-... .. . .. - ---»): se deletrea lo que dice; «=», «→», «&» y «@» en palabras.
+    t = re.sub(r'(?<!\S)[.-]{1,5}(?: [.-]{1,5}){2,}(?!\S)', morse, t)
+    t = re.sub(r',?\s=\s', ': ', t)
+    t = re.sub(r'\s→\s', f' {TO[lang] if lang != "de" else "nach"} ', t)
+    t = re.sub(r'\s&\s', f' {AND[lang]} ', t)
+    t = re.sub(r'(?<=\w)@', f' {AT[lang]}', t)
+    # Calibres («un .38»), y guiones entre palabras («Madrid–París»): pausa breve.
+    t = re.sub(r'(?<![\w.])\.(\d{2,3})\b', r'\1', t)
+    t = re.sub(r'(?<=[^\W\d_])[–—](?=[^\W\d_])', ', ', t)
     # Marcas de género de los roles («Inspector/a», «Médico(a)», «Balisticien·ne»): se lee la forma base.
     t = re.sub(r'(?<=\w)(?:\((?:a|as|e|es|in|innen)\)|(?:/(?:a|as)|·(?:ne|e|es|nes))\b)', '', t)
     for a, b in ABBR[lang]:
-        t = re.sub(r'(?<![\w.])' + re.escape(a) + r'(?=[\s,;:)]|$)', b, t)
+        t = re.sub(r'(?<![\w.])' + re.escape(a) + r'(?=[\s,;:).]|$)', b, t)
     # Meses abreviados tras una fecha: «1 nov», «9. Nov.», «1er nov.».
     link = {'es': 'de ', 'pt': 'de '}.get(lang, '')
     for a, b in MONTHS[lang].items():
@@ -147,6 +189,8 @@ def normalize(text: str, lang: str) -> str:
         t = re.sub(r'\b1 (?=(?:' + '|'.join(MONTHS['it'].values()) + r')\b)', 'primo ', t)
     # Siglas y números romanos.
     t = re.sub(r'\b[A-Z]{2,4}\b', lambda m: ' '.join(m[0]) if m[0] in SPELL else WORDS.get(m[0], {}).get(lang, m[0]), t)
+    # Palabras en mayúsculas que no son siglas («PIN», «CANFRANC», «BIEITO»): como palabra, no letra a letra.
+    t = re.sub(r'\b[A-ZÁÉÍÓÚÑÀÈÌÒÙÇÄÖÜ]{3,}\b', lambda m: m[0] if re.fullmatch(r'(X{0,3})(IX|IV|V?I{0,3})', m[0]) else m[0].capitalize(), t)
     if lang == 'fr':
         t = re.sub(r'\b([IVX]{1,5})e (siècle)', lambda m: f'{n2w(roman(m[1]), lang, to="ordinal")} {m[2]}', t)
     if lang == 'it':
@@ -200,9 +244,13 @@ def normalize(text: str, lang: str) -> str:
         t = re.sub(r'([\d.,]*\d)[\s-]?' + re.escape(u) + r'(?=[\s,.;:)-]|$)', lambda m, u=u: f'{_num(m[1], lang)} {units[u]}', t)
     # «3D», «4K»: la cifra y la letra.
     t = re.sub(r'\b(\d)([A-Z])\b', lambda m: f'{n2w(int(m[1]), lang)} {m[2]}', t)
+    if lang == 'es':
+        t = re.sub(r'(?<![\d.,:])(\d{1,3}(?:\.\d{3})+|\d+)(?= ' + ES_FEM + r'\b)', lambda m: es_fem(_num(m[1], lang)), t)
     # El resto de cifras (con miles y decimales del idioma).
     sep = re.escape(THOU[lang]) if THOU[lang] != ' ' else '[   ]'
     t = re.sub(r'\d{1,3}(?:%s\d{3})+(?:%s\d+)?|\d+(?:%s\d+)?' % (sep, re.escape(DEC[lang]), re.escape(DEC[lang])), lambda m: _num(m[0], lang), t)
+    if lang == 'es':
+        t = es_masc(t)
     t = re.sub(r'\s+', ' ', t).strip()
     return t
 
