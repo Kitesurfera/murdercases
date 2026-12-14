@@ -55,7 +55,7 @@ def es_fem(w: str) -> str:
 
 
 def morse(m: re.Match) -> str:
-    return ', '.join(MORSE.get(c, c) for c in m[0].split()) + ','
+    return '. '.join(MORSE.get(c, c) for c in m[0].split()) + '.'  # «B. I. E…»: con comas, Whisper ya no oía todas
 
 
 # Siglas que se deletrean (las demás mayúsculas se leen como palabra: PIN, CANFRANC, IDA…).
@@ -170,6 +170,7 @@ def normalize(text: str, lang: str) -> str:
         t = t.replace(a, b)
     # Morse («-... .. . .. - ---»): se deletrea lo que dice; «=», «→», «&» y «@» en palabras.
     t = re.sub(r'(?<!\S)[.-]{1,5}(?: [.-]{1,5}){2,}(?!\S)', morse, t)
+    t = re.sub(r'\.\s=\s', '. ', t)
     t = re.sub(r',?\s=\s', ': ', t)
     t = re.sub(r'\s→\s', f' {TO[lang] if lang != "de" else "nach"} ', t)
     t = re.sub(r'\s&\s', f' {AND[lang]} ', t)
