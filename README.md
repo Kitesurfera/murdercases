@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 36 terminadas**, con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective, la campaña de Difuntos «La Santa Compaña» y dos pasadas de realismo visual: por todas las tareas y por todo lo demás. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 38 terminadas**, y voces grabadas con IA en todos los casos escritos en español (Fase 39, falta grabar los demás idiomas), con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective, la campaña de Difuntos «La Santa Compaña» y dos pasadas de realismo visual: por todas las tareas y por todo lo demás. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -367,7 +367,7 @@ Los modelos (Kokoro 82M y las voces de Piper que hagan falta) se descargan una v
 2. En ese tramo la «s» pasa a ser una «z»: el espectro de más de 1,2 kHz se aplana, sin el pico sibilante, y baja unos decibelios, con rampas para que no se note el empalme.
 3. Para cada «z» se prueban seis atenuaciones y se queda la que el reconocedor oye más claramente como «z», y no como «s» (poca atenuación) ni como «f» (demasiada).
 
-En el tutorial, el reconocedor oye «z» en 60 de 75 (antes, en 13), y Whisper entiende igual las frases (6 % de palabras mal reconocidas). El arreglo añade unos 5 s por frase al grabar. `render.py` lo aplica solo al español grabado con Kokoro, y el total sale al final de cada grabación.
+En el tutorial, el reconocedor oye «z» en 60 de 75 (antes, en 13), y Whisper entiende igual las frases (6 % de palabras mal reconocidas). En todos los casos y campañas en español (2.425 frases y 3.850 «z»), la oye en el 79 % (antes, en el 19 %), y Whisper se equivoca en el 6,6 % de las palabras, casi siempre en nombres propios y en cómo escribe las horas («21 a 15»). El arreglo añade unos 5 s por frase al grabar. `render.py` lo aplica solo al español grabado con Kokoro, y el total sale al final de cada grabación.
 
 ### Interpretación y ambiente
 
@@ -1189,3 +1189,5 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 38B | Academia: cursos de Criminalista (trayectoria de bala y microscopio de comparación) y de Analista digital (antenas de telefonía y zumbido de la red), con lección, prácticas y examen en los seis idiomas | ✅ |
 | 38C | Diplomas a la vista: pared de diplomas en el Expediente (marcos colgados y huecos, el diploma entero al tocarlo) y distintivo 🎓 junto al nombre en la sala de espera, el equipo de la partida y la tele | ✅ |
 | 39A | Voces grabadas con IA en los casos escritos: motor de grabación (Kokoro y Piper, el mejor en cada idioma), reparto con una voz propia por sospechoso, paquetes por caso que se guardan para jugar sin conexión, reproductor por Web Audio con la voz del aparato de reserva y «Voces realistas» en Ajustes. Piloto: el tutorial «Ascensor 7» en los seis idiomas | ✅ |
+| 39B | Interpretación y ambiente de las voces: nervios en la voz del interrogado (temblor y más prisa según el medidor), eco de la sala de interrogatorios, declaraciones de los careos como cinta grabada, acotaciones contadas por el narrador y tono más grave en el veredicto | ✅ |
+| 39C | Todos los casos escritos y campañas grabados en español (38 casos, 2.425 frases, unas 4 h de grabación), comprobados con Whisper (6,6 % de palabras mal reconocidas); lectura de Morse, símbolos, mayúsculas y concordancia de números, y nombres gallegos y catalanes con su pronunciación | ✅ |
