@@ -22,10 +22,14 @@ const { STRINGS } = await vite.ssrLoadModule('/src/i18n/strings.ts');
 const { voiceKey } = await vite.ssrLoadModule('/src/lib/voiceKey.ts');
 await vite.close();
 const S = STRINGS.es;
-const c = buildCase({ id: 'ascensor-7' }, 'es');
-const iv = c.tasks.find((t) => t.kind === 'interview');
-const suspect = c.suspects.find((p) => p.id === iv.suspectId);
-const q = iv.questions.find((x) => !x.after);
+// El tutorial y un caso escrito (Fase 39C: todos los casos y campañas en español están grabados).
+const interviewOf = (id) => {
+  const c = buildCase({ id }, 'es');
+  const iv = c.tasks.find((t) => t.kind === 'interview');
+  return { id, iv, suspect: c.suspects.find((p) => p.id === iv.suspectId), q: iv.questions.find((x) => !x.after) };
+};
+const { iv, suspect, q } = interviewOf('ascensor-7');
+const written = interviewOf('punta-negra');
 
 // Voz del aparato simulada: apunta lo que dice en window.__spoken.
 const fakeSpeech = () => {
@@ -113,6 +117,28 @@ try {
   assert(hit.fx?.space === 'room' && hit.fx.nerves === shown, `sala y nervios (${shown}): ${JSON.stringify(hit.fx)}`);
   assert(!(await page.evaluate(() => window.__spoken)).includes(q.reply), 'la respuesta no la dice el aparato');
   console.log(`✓ Interrogatorio: ${suspect.name} contesta con su voz grabada`);
+
+  // 2b. Un caso escrito: también se descarga su paquete y el sospechoso contesta con su voz.
+  {
+    const { id, iv, suspect, q } = written;
+    const code = (await post({ playerId: A, action: { type: 'create', caseRef: { id }, name: 'Ana' } })).state.code;
+    await post({ code, playerId: `${A}-b`, action: { type: 'join', name: 'Bea' } });
+    for (const r of ['inspector', 'forensic', 'interrogator']) await post({ code, playerId: A, action: { type: 'role', role: r, take: true } });
+    for (const r of ['csi', 'analyst', 'archivist']) await post({ code, playerId: `${A}-b`, action: { type: 'role', role: r, take: true } });
+    await post({ code, playerId: A, action: { type: 'start' } });
+    const pack = page.waitForResponse((r) => new RegExp(`/voice/es/${id}\\.[0-9a-f]+\\.mp3$`).test(r.url()) && r.status() === 200);
+    await page.goto(`${BASE}/room/${code}`);
+    await page.locator('.play-head').waitFor();
+    await pack;
+    await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
+    await page.locator('.role-chips .chip', { hasText: S.roles.interrogator }).click();
+    await page.locator(`.task-card[data-task="${iv.id}"]`).click();
+    await page.locator(`[data-q="${q.id}"]`).click();
+    await waitSaid('clip', q.reply);
+    const hit = (await said()).find((x) => x.text === q.reply);
+    assert(hit.key === voiceKey(suspect.name, q.reply), `${id}: la grabación es la de ${suspect.name}`);
+    console.log(`✓ Caso escrito (${id}): ${suspect.name} contesta con su voz grabada`);
+  }
 
   // 3. Lo que no está grabado lo dice el aparato (aquí, una frase cualquiera con la voz del sospechoso).
   await page.evaluate(async ([seed, gender]) => {
