@@ -16,9 +16,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const [cmd = 'voices', ...rest] = process.argv.slice(2);
 const KEY = process.env.AZURE_SPEECH_KEY;
-const REGION = process.env.AZURE_SPEECH_REGION ?? 'westeurope';
+const REGION = process.env.AZURE_SPEECH_REGION ?? 'swedencentral';
 if (!KEY) {
-  console.error('Falta AZURE_SPEECH_KEY (y AZURE_SPEECH_REGION, por defecto westeurope).');
+  console.error('Falta AZURE_SPEECH_KEY (y AZURE_SPEECH_REGION, por defecto swedencentral).');
   process.exit(1);
 }
 const HOST = `https://${REGION}.tts.speech.microsoft.com`;

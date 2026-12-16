@@ -401,7 +401,7 @@ Para activarlas, en Vercel → Settings → Environment Variables:
 | Variable | Valor |
 |---|---|
 | `AZURE_SPEECH_KEY` | La «KEY 1» del recurso Speech de Azure (plan Free F0) |
-| `AZURE_SPEECH_REGION` | Su región, p. ej. `westeurope` |
+| `AZURE_SPEECH_REGION` | Su región: `swedencentral` (Suecia Central, donde está el nuestro) |
 | `AZURE_TTS_MONTHLY_CHARS` | Opcional: tope de caracteres al mes (480000) |
 | `AZURE_TTS_NARRATOR` | Opcional: la voz del narrador (`es-ES-AlvaroNeural`) |
 
