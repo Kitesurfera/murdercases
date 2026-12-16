@@ -9,12 +9,14 @@ export interface Store {
   /** Compare-and-set: escribe `next` solo si el valor actual es exactamente `prev`. */
   cas(key: string, prev: string, next: string, ttlSec: number): Promise<boolean>;
   del(key: string): Promise<void>;
-  /** Suma 1 y devuelve el total; la cuenta caduca a los `ttlSec` del primer incremento. */
-  incr(key: string, ttlSec: number): Promise<number>;
+  /** Suma `by` (1 si no se dice) y devuelve el total; la cuenta caduca a los `ttlSec` del primer incremento. */
+  incr(key: string, ttlSec: number, by?: number): Promise<number>;
+  /** Varias claves de una vez (null las que no hay). */
+  mget(keys: string[]): Promise<(string | null)[]>;
 }
 
 const CAS_LUA = `if redis.call('GET', KEYS[1]) == ARGV[1] then if tonumber(ARGV[3]) > 0 then redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3])) else redis.call('SET', KEYS[1], ARGV[2]) end return 1 else return 0 end`;
-const INCR_LUA = `local n = redis.call('INCR', KEYS[1]) if n == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end return n`;
+const INCR_LUA = `local by = tonumber(ARGV[2]) local n = redis.call('INCRBY', KEYS[1], by) if n == by then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end return n`;
 
 function redisStore(url: string, token: string): Store {
   const call = async (args: (string | number)[]) => {
@@ -42,8 +44,13 @@ function redisStore(url: string, token: string): Store {
     async del(key) {
       await call(['DEL', key]);
     },
-    async incr(key, ttl) {
-      return Number(await call(['EVAL', INCR_LUA, 1, key, ttl]));
+    async incr(key, ttl, by = 1) {
+      return Number(await call(['EVAL', INCR_LUA, 1, key, ttl, by]));
+    },
+    async mget(keys) {
+      if (!keys.length) return [];
+      const r = (await call(['MGET', ...keys])) as unknown[];
+      return r.map((x) => (typeof x === 'string' ? x : null));
     },
   };
 }
@@ -81,11 +88,14 @@ function memoryStore(): Store {
     async del(key) {
       map.delete(key);
     },
-    async incr(key, ttl) {
+    async incr(key, ttl, by = 1) {
       const e = alive(key);
-      const n = (e ? Number(e.value) : 0) + 1;
+      const n = (e ? Number(e.value) : 0) + by;
       map.set(key, { value: String(n), expires: e ? e.expires : Date.now() + ttl * 1000 });
       return n;
+    },
+    async mget(keys) {
+      return keys.map((k) => alive(k)?.value ?? null);
     },
   };
 }

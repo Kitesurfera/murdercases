@@ -2,11 +2,11 @@
 // Lo usan tools/voices/export.mjs (qué hay que grabar) y las pruebas (que los paquetes grabados siguen al día).
 // Tiene que coincidir con lo que pasan a speak() las pantallas: el narrador (lib/narration), el «Escuchar» del
 // parte (Play), las votaciones (TvVote), los interrogatorios (Minigames, TvCast) y los careos (TaskView, TvCast).
-import { ROLE_IDS, type Case } from '../game/types';
-import { fmt, type Strings } from '../i18n/strings';
-import { briefingSpeech, clueSpeech, resultSpeech } from './narration';
-import { splitStage } from './speechText';
-import { NARRATOR_SEED, spokenText, voiceKey } from './voiceKey';
+import { ROLE_IDS, type Case } from '../game/types.js';
+import { fmt, type Strings } from '../i18n/strings.js';
+import { briefingSpeech, clueSpeech, resultSpeech } from './speechLines.js';
+import { splitStage } from './speechText.js';
+import { NARRATOR_SEED, spokenText, voiceKey } from './voiceKey.js';
 
 export interface VoiceLine {
   key: string;
@@ -15,7 +15,11 @@ export interface VoiceLine {
   text: string;
   /** Cómo se graba: el veredicto (desenlace, votación) más lento y grave. */
   tone?: 'verdict';
+  /** Cuándo suena: el parte, las pistas, los interrogatorios o el final (Fase 40: se graba antes lo que antes se oye). */
+  part?: VoicePart;
 }
+
+export type VoicePart = 'brief' | 'clue' | 'talk' | 'end';
 
 export interface VoiceSpeaker {
   seed: string;
@@ -24,10 +28,11 @@ export interface VoiceSpeaker {
   age?: number;
 }
 
-function adder(list: VoiceLine[]) {
+function adder(list: VoiceLine[], part?: () => VoicePart) {
   return (seed: string, text: string, tone?: VoiceLine['tone']) => {
     const key = voiceKey(seed, text);
-    if (key && !list.some((l) => l.key === key)) list.push({ key, seed, text: spokenText(text), ...(tone ? { tone } : {}) });
+    const p = part?.();
+    if (key && !list.some((l) => l.key === key)) list.push({ key, seed, text: spokenText(text), ...(tone ? { tone } : {}), ...(p ? { part: p } : {}) });
   };
 }
 
@@ -47,16 +52,20 @@ export function commonVoiceLines(s: Strings): VoiceLine[] {
 }
 
 /** Frases de un caso: las del narrador y las de cada sospechoso que habla, y quién habla. */
-export function caseVoiceLines(c: Case, s: Strings): { lines: VoiceLine[]; speakers: VoiceSpeaker[]; cast: VoiceSpeaker[] } {
+export function caseVoiceLines(c: Case, s: Strings, parts = false): { lines: VoiceLine[]; speakers: VoiceSpeaker[]; cast: VoiceSpeaker[] } {
   const lines: VoiceLine[] = [];
-  const add = adder(lines);
+  let part: VoicePart = 'brief';
+  const add = adder(lines, parts ? () => part : undefined);
   for (const t of briefingSpeech(c, s)) add(NARRATOR_SEED, t);
   for (const r of ROLE_IDS) if (c.roleBriefs[r]) add(NARRATOR_SEED, `${s.roles[r]}. ${c.roleBriefs[r]}`);
+  part = 'clue';
   for (const k of Object.values(c.clues)) if (!k.private) for (const t of clueSpeech(k.text, s)) add(NARRATOR_SEED, t);
+  part = 'end';
   for (const solved of [true, false]) for (const t of resultSpeech(c, solved, s)) add(NARRATOR_SEED, t, 'verdict');
   for (const p of c.suspects) for (const tpl of [s.vote.speech, s.vote.teamSpeech]) add(NARRATOR_SEED, fmt(tpl, { name: p.name }), 'verdict');
   const person = (p: Case['suspects'][number]): VoiceSpeaker => ({ seed: p.name, gender: p.gender, ...(p.age ? { age: p.age } : {}) });
   const speakers: VoiceSpeaker[] = [{ seed: NARRATOR_SEED, narrator: true }];
+  part = 'talk';
   for (const t of c.tasks) {
     const p = 'suspectId' in t ? c.suspects.find((x) => x.id === t.suspectId) : undefined;
     if (!p) continue;

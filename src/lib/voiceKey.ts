@@ -1,7 +1,7 @@
 // Clave de una frase grabada (fase 39): quién la dice y el texto exacto que se lee en voz alta.
 // La calcula tools/voices al grabar y la app al hablar: si el texto cambia, la clave cambia y suena la voz del
 // sistema en vez de una grabación que ya no corresponde.
-import { cleanForSpeech } from './speechText';
+import { cleanForSpeech } from './speechText.js';
 
 /** Quién habla en las grabaciones: el narrador o un personaje (por su nombre, como la semilla de su voz). */
 export const NARRATOR_SEED = 'narrador';
