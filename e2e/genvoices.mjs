@@ -102,7 +102,7 @@ try {
   const { STRINGS } = await vite.ssrLoadModule('/src/i18n/strings.ts');
   const { voiceKey } = await vite.ssrLoadModule('/src/lib/voiceKey.ts');
   const { caseVoiceLines, commonVoiceLines } = await vite.ssrLoadModule('/src/lib/voiceLines.ts');
-  const { planCase } = await vite.ssrLoadModule('/server/tts.ts');
+  const { planCase, sayEs } = await vite.ssrLoadModule('/server/tts.ts');
   const S = STRINGS.es;
   const gen = pickParams(1, 20, new Set(), Math.random);
   const ref = { id: `gen-${gen.seed}`, gen };
@@ -111,7 +111,7 @@ try {
   const suspect = c.suspects.find((p) => p.id === iv.suspectId);
   const q = iv.questions.find((x) => !x.after);
   const plan = planCase(ref, 'es');
-  const allowed = new Set([...caseVoiceLines(c, S).lines, ...commonVoiceLines(S)].map((l) => l.text));
+  const allowed = new Set([...caseVoiceLines(c, S).lines, ...commonVoiceLines(S)].map((l) => sayEs(l.text)));
 
   const A = `gv-${Date.now().toString(36)}`;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'es-ES' });

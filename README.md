@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 38 terminadas**, voces grabadas con IA en todos los casos escritos en español (Fase 39; en los demás idiomas, solo el tutorial), con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective, la campaña de Difuntos «La Santa Compaña» y dos pasadas de realismo visual: por todas las tareas y por todo lo demás. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 40 terminadas**, voces grabadas con IA en todos los casos escritos en español (Fase 39; en los demás idiomas, solo el tutorial) y voces de Azure en los casos generados en español (Fase 40), con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective, la campaña de Difuntos «La Santa Compaña» y dos pasadas de realismo visual: por todas las tareas y por todo lo demás. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -394,7 +394,20 @@ Los casos generados no se pueden grabar de antemano: el generador escribe sus fr
 - **En orden**: primero el parte, luego los interrogatorios, las pistas y el final. Cada llamada graba hasta dos tandas; cada aparato de la sala pregunta hasta tenerlas todas y, si hay varios, cada uno graba una distinta (un cerrojo en Redis). Lo que aún no esté lo dice la voz del aparato.
 - **Reparto**: cada sospechoso tiene una voz de su sexo, distinta de las demás y del narrador, elegida por su nombre. Los mayores de 65 hablan algo más despacio y el veredicto suena más lento y grave. El narrador de Azure dice también «Nueva pista:» y las demás frases comunes, para no mezclar dos narradores.
 - **Guardado**: cada tanda se guarda 7 días en Redis, con una clave que sale de su contenido (las frases comunes se graban una sola vez para todos los casos), y el service worker la guarda para jugar sin conexión (las 60 últimas).
-- **Cuota**: se cuentan los caracteres que Azure cobra (todo el SSML menos `<speak>` y `<voice>`) y se para en 480.000 al mes, antes de los 500.000 gratuitos: el plan gratuito no cobra nunca. Un caso generado son entre 4.500 y 9.000 caracteres, así que da para unos 65 casos al mes. Ajustes dice cuántos quedan.
+- **Texto para Azure** (`sayEs`): lo que se lee mal tal cual se arregla antes de mandarlo, como hace `textnorm.py` para Kokoro: las horas en palabras y de 24 («15:10» → «quince diez», no «las tres y diez»), sin marcas de género («Interrogador/a» → «Interrogador», no «barra a»), los rangos («17:30–18:15» → «… a …») y «≈ 45 cm» → «unos 45 cm».
+- **Cuota**: se cuentan los caracteres que Azure cobra (todo el SSML menos `<speak>` y `<voice>`) y se para en 480.000 al mes, antes de los 500.000 gratuitos: el plan gratuito no cobra nunca. Un caso generado son entre 4.500 y 11.000 caracteres según el nivel, así que da para unos 60 casos al mes. Ajustes dice cuántos quedan (a 8.000 por caso).
+
+Medido en producción con el Azure de verdad (Suecia Central, 16-12-2026), con `node tools/voices/azure.mjs prod <nivel>`, que crea un caso y lo pide a `/api/voice` como un móvil en partida:
+
+| | Nivel 3 (*Vía muerta*) | Nivel 4 (*Las Adelfas*) |
+|---|---|---|
+| Tandas / frases | 10 / 92 | 12 / 111 |
+| Caracteres | 8.581 | 11.026 |
+| Primer parte listo | 9,4 s | 8,5 s |
+| Caso entero | 40 s | 53 s |
+| Whisper (WER medio) | 0,071 (antes de `sayEs`) | 0,050 |
+
+La «z»: con el mismo reconocedor de fonemas que mide `castellano.py`, en las 230 «z/ce/ci» de los dos casos se oye θ en el 86 %; las mismas frases con Kokoro sin el arreglo, en el 28 %. Las voces de Azure de España no sesean y no necesitan el arreglo.
 
 Para activarlas, en Vercel → Settings → Environment Variables:
 
@@ -403,9 +416,9 @@ Para activarlas, en Vercel → Settings → Environment Variables:
 | `AZURE_SPEECH_KEY` | La «KEY 1» del recurso Speech de Azure (plan Free F0) |
 | `AZURE_SPEECH_REGION` | Su región: `swedencentral` (Suecia Central, donde está el nuestro) |
 | `AZURE_TTS_MONTHLY_CHARS` | Opcional: tope de caracteres al mes (480000) |
-| `AZURE_TTS_NARRATOR` | Opcional: la voz del narrador (`es-ES-AlvaroNeural`) |
+| `AZURE_TTS_NARRATOR` | Opcional: la voz del narrador (`es-ES-AlvaroNeural`; cualquiera de las de España, p. ej. `es-ES-EliasNeural`) |
 
-Sin la clave, `/api/voice` contesta «apagado» y todo sigue con la voz del aparato. Con la clave, `node tools/voices/azure.mjs voices | samples | case` lista las voces de España, graba el mismo parte con cada una y graba un caso generado entero como en producción, para pasarlo por Whisper (`python tools/voices/check.py es --root=<carpeta>`).
+Sin la clave, `/api/voice` contesta «apagado» y todo sigue con la voz del aparato. Con la clave en el entorno, `node tools/voices/azure.mjs voices | samples | case` lista las voces de España, graba el mismo parte con cada una y graba un caso generado entero como en producción; sin clave, `node tools/voices/azure.mjs prod [nivel]` hace lo mismo a través de la web desplegada. Todo queda listo para Whisper (`python tools/voices/check.py es --root=<carpeta>`).
 
 Lo que hay que saber de las voces del aparato en cada navegador:
 
@@ -1216,4 +1229,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 39B | Interpretación y ambiente de las voces: nervios en la voz del interrogado (temblor y más prisa según el medidor), eco de la sala de interrogatorios, declaraciones de los careos como cinta grabada, acotaciones contadas por el narrador y tono más grave en el veredicto | ✅ |
 | 39C | Todos los casos escritos y campañas grabados en español (38 casos, 2.425 frases, unas 4 h de grabación), comprobados con Whisper (6,6 % de palabras mal reconocidas); lectura de Morse, símbolos, mayúsculas y concordancia de números, y nombres gallegos y catalanes con su pronunciación | ✅ |
 | 39D | Los demás idiomas se quedan sin grabar: en inglés, francés, portugués, italiano y alemán solo suena grabado el tutorial, y el resto de los casos usa la voz del aparato (el texto de Ajustes lo dice en cada idioma) | ✅ |
-| 40 | Voces de Azure (plan gratuito) en los casos generados en español: se graban al crear el caso, por tandas y en orden, solo con frases del caso, con tope de cuota mensual; servidor y móviles listos y probados con un Azure de mentira. Falta la clave de Azure para elegir el narrador y probarlas de verdad | 🔄 |
+| 40 | Voces de Azure (plan gratuito) en los casos generados en español: se graban al crear el caso, por tandas y en orden, solo con frases del caso, con tope de cuota mensual. Probadas en producción: el parte está listo en unos 9 s y el caso entero en menos de un minuto; dicen la «z» de España | ✅ |

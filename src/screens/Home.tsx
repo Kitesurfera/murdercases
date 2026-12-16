@@ -1157,7 +1157,7 @@ function GenVoiceQuota({ s }: { s: Strings }) {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
     let alive = true;
-    genVoiceQuota().then((q) => alive && q && setLeft(Math.max(0, Math.floor((q.cap - q.used) / 7000))));
+    genVoiceQuota().then((q) => alive && q && setLeft(Math.max(0, Math.floor((q.cap - q.used) / 8000))));
     return () => {
       alive = false;
     };
