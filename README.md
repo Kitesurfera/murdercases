@@ -385,6 +385,28 @@ Las grabaciones son siempre las mismas; lo que cambia según el momento se pone 
 
 Con la voz del aparato (que no pasa por Web Audio) solo se cambian el tono y la velocidad con los nervios y el veredicto, y el volumen de las acotaciones. Todo esto se comprobó pasando las grabaciones por la cadena real de Chromium (`OfflineAudioContext`): Whisper las entiende igual con nervios y en cinta que sin efectos.
 
+### Voces de Azure en los casos generados (Fase 40)
+
+Los casos generados no se pueden grabar de antemano: el generador escribe sus frases al crear el caso, con millones de combinaciones. En español se graban **al momento** con las voces neuronales de España de **Azure AI Speech** (plan gratuito F0: dicen la «z» de serie), mientras el equipo elige roles y lee el parte. En los demás idiomas habla la voz del aparato.
+
+- **Solo frases de casos de verdad**: el móvil manda la referencia del caso (semilla, nivel, duración y versión del generador) y el servidor lo rehace y saca sus frases con `caseVoiceLines`, igual que para los casos escritos (`server/tts.ts`, `/api/voice`). No acepta textos sueltos, así que nadie puede gastar la cuota con frases inventadas.
+- **Por tandas**: el plan gratuito admite 20 peticiones por minuto, así que las frases de cada voz van juntas en una petición (máximo unos 1.800 caracteres y 30 frases), separadas por 1,5 s de silencio. El audio se corta por esos silencios (los n−1 más largos, y cada frase tiene que durar lo que le toca por su texto) y cada frase queda como un MP3 aparte, como en los paquetes de los casos escritos. Un caso son entre 7 y 12 peticiones. Si una tanda no se puede cortar, esas frases las dice el aparato.
+- **En orden**: primero el parte, luego los interrogatorios, las pistas y el final. Cada llamada graba hasta dos tandas; cada aparato de la sala pregunta hasta tenerlas todas y, si hay varios, cada uno graba una distinta (un cerrojo en Redis). Lo que aún no esté lo dice la voz del aparato.
+- **Reparto**: cada sospechoso tiene una voz de su sexo, distinta de las demás y del narrador, elegida por su nombre. Los mayores de 65 hablan algo más despacio y el veredicto suena más lento y grave. El narrador de Azure dice también «Nueva pista:» y las demás frases comunes, para no mezclar dos narradores.
+- **Guardado**: cada tanda se guarda 7 días en Redis, con una clave que sale de su contenido (las frases comunes se graban una sola vez para todos los casos), y el service worker la guarda para jugar sin conexión (las 60 últimas).
+- **Cuota**: se cuentan los caracteres que Azure cobra (todo el SSML menos `<speak>` y `<voice>`) y se para en 480.000 al mes, antes de los 500.000 gratuitos: el plan gratuito no cobra nunca. Un caso generado son entre 4.500 y 9.000 caracteres, así que da para unos 65 casos al mes. Ajustes dice cuántos quedan.
+
+Para activarlas, en Vercel → Settings → Environment Variables:
+
+| Variable | Valor |
+|---|---|
+| `AZURE_SPEECH_KEY` | La «KEY 1» del recurso Speech de Azure (plan Free F0) |
+| `AZURE_SPEECH_REGION` | Su región, p. ej. `westeurope` |
+| `AZURE_TTS_MONTHLY_CHARS` | Opcional: tope de caracteres al mes (480000) |
+| `AZURE_TTS_NARRATOR` | Opcional: la voz del narrador (`es-ES-AlvaroNeural`) |
+
+Sin la clave, `/api/voice` contesta «apagado» y todo sigue con la voz del aparato. Con la clave, `node tools/voices/azure.mjs voices | samples | case` lista las voces de España, graba el mismo parte con cada una y graba un caso generado entero como en producción, para pasarlo por Whisper (`python tools/voices/check.py es --root=<carpeta>`).
+
 Lo que hay que saber de las voces del aparato en cada navegador:
 
 | Problema | Solución |
@@ -920,7 +942,7 @@ AUDIT_LANG=de npm run audit
 - abre la pared de diplomas del Expediente (todos colgados, uno abierto entero, el botón a la Academia) y el distintivo 🎓 junto al nombre en el equipo de una partida;
 - repasa las lecciones y las cinco pestañas en alemán, que no se salgan de la pantalla.
 
-`npm run e2e:voices` prueba las voces grabadas: en Ajustes, «Voces realistas» activadas y la prueba de voz con la grabación del narrador (y con la voz del aparato al quitarlas); en una partida del tutorial, el paquete del caso se descarga al entrar y el sospechoso contesta en el interrogatorio con su grabación; una frase sin grabar la dice el aparato. `npm run e2e` (partida completa) comprueba la voz del aparato con las voces realistas quitadas.
+`npm run e2e:genvoices` prueba las voces de Azure de los casos generados con un Azure de mentira (arranca su propio servidor de desarrollo): al entrar en la sala se descargan las tandas, el sospechoso contesta con su voz grabada, Azure solo recibe frases del caso, un segundo móvil no vuelve a grabar nada y Ajustes dice cuántos casos quedan. `npm run e2e:voices` prueba las voces grabadas: en Ajustes, «Voces realistas» activadas y la prueba de voz con la grabación del narrador (y con la voz del aparato al quitarlas); en una partida del tutorial, el paquete del caso se descarga al entrar y el sospechoso contesta en el interrogatorio con su grabación; una frase sin grabar la dice el aparato. `npm run e2e` (partida completa) comprueba la voz del aparato con las voces realistas quitadas.
 
 `npm run e2e:levels` prueba el nivel adaptado con una cuenta de rango Leyenda: la tarjeta de la campaña y la ficha del capítulo con el nivel que le toca, la sala de espera cambiando en directo cuando entra una Cadete, el nivel fijado al empezar en el parte y «Como está escrito» en Ajustes.
 
@@ -1194,3 +1216,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 39B | Interpretación y ambiente de las voces: nervios en la voz del interrogado (temblor y más prisa según el medidor), eco de la sala de interrogatorios, declaraciones de los careos como cinta grabada, acotaciones contadas por el narrador y tono más grave en el veredicto | ✅ |
 | 39C | Todos los casos escritos y campañas grabados en español (38 casos, 2.425 frases, unas 4 h de grabación), comprobados con Whisper (6,6 % de palabras mal reconocidas); lectura de Morse, símbolos, mayúsculas y concordancia de números, y nombres gallegos y catalanes con su pronunciación | ✅ |
 | 39D | Los demás idiomas se quedan sin grabar: en inglés, francés, portugués, italiano y alemán solo suena grabado el tutorial, y el resto de los casos usa la voz del aparato (el texto de Ajustes lo dice en cada idioma) | ✅ |
+| 40 | Voces de Azure (plan gratuito) en los casos generados en español: se graban al crear el caso, por tandas y en orden, solo con frases del caso, con tope de cuota mensual; servidor y móviles listos y probados con un Azure de mentira. Falta la clave de Azure para elegir el narrador y probarlas de verdad | 🔄 |
