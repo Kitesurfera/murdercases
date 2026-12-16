@@ -409,6 +409,8 @@ Medido en producción con el Azure de verdad (Suecia Central, 16-12-2026), con `
 
 La «z»: con el mismo reconocedor de fonemas que mide `castellano.py`, en las 230 «z/ce/ci» de los dos casos se oye θ en el 86 %; las mismas frases con Kokoro sin el arreglo, en el 28 %. Las voces de Azure de España no sesean y no necesitan el arreglo.
 
+**Muestras para elegir narrador**: `POST /api/voice {sample, kbps?}` graba un parte fijo (con «z», «ce» y «ci») con una de las 20 voces de España: las 16 de siempre y las 4 «Multilingual» (Tristán, Arabella, Isidora y Ximena), más nuevas y expresivas y también gratis. Las HD no entran en el plan gratuito. Cada muestra se graba una vez (unos 300 caracteres de la cuota) y se sirve como una tanda más; `node tools/voices/azure.mjs prod-samples` las descarga todas. Medidas el 16-12-2026, las 20 dicen la «z» (5 o 6 de 6) y Whisper las entiende igual (WER 0–0,08).
+
 Para activarlas, en Vercel → Settings → Environment Variables:
 
 | Variable | Valor |
