@@ -7,6 +7,8 @@
 //        python tools/voices/check.py es --root=<carpeta>
 //   node tools/voices/azure.mjs prod [nivel] [carpeta] [web] → lo mismo, pero lo graba la web desplegada
 //        (por defecto https://murdercases.vercel.app) por /api/voice, como un móvil en partida: no necesita la clave
+//   node tools/voices/azure.mjs prod-samples [carpeta] [web] → el parte de muestra con cada voz de España, grabado por la
+//        web desplegada (unos 300 caracteres por voz, una sola vez); Álvaro y Tristán también a 64 kbps
 //
 // Respeta las 20 peticiones por minuto del plan gratuito y cuenta los caracteres que gasta.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -19,7 +21,7 @@ const ROOT = join(HERE, '..', '..');
 const [cmd = 'voices', ...rest] = process.argv.slice(2);
 const KEY = process.env.AZURE_SPEECH_KEY;
 const REGION = process.env.AZURE_SPEECH_REGION ?? 'swedencentral';
-if (!KEY && cmd !== 'prod') {
+if (!KEY && !cmd.startsWith('prod')) {
   console.error('Falta AZURE_SPEECH_KEY (y AZURE_SPEECH_REGION, por defecto swedencentral).');
   process.exit(1);
 }
@@ -145,6 +147,29 @@ try {
     writeFileSync(join(out, 'lines.json'), JSON.stringify({ lang: 'es', common: [], cases: [{ id: ref.id, title: c.title, lines, cast: caseVoiceLines(c, STRINGS.es).cast }] }, null, 1));
     writeFileSync(join(out, 'ref.json'), JSON.stringify(ref));
     console.log(`Listo en ${((Date.now() - t0) / 1000).toFixed(1)} s, ${(off / 1e6).toFixed(2)} MB → ${out}\nWhisper: python tools/voices/check.py es --root=${out}`);
+  } else if (cmd === 'prod-samples') {
+    const out = rest[0] ?? join(HERE, '.work', 'azure-prod-samples');
+    const web = (rest[1] ?? 'https://murdercases.vercel.app').replace(/\/$/, '');
+    mkdirSync(out, { recursive: true });
+    const jobs = [...tts.SAMPLE_VOICES.map((v) => [v, 40]), ['es-ES-AlvaroNeural', 64], ['es-ES-TristanMultilingualNeural', 64]];
+    for (const [voice, kbps] of jobs) {
+      let st;
+      for (let i = 0; i < 40; i++) {
+        const res = await fetch(`${web}/api/voice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sample: voice, kbps }) });
+        st = await res.json();
+        if (!res.ok || st.state !== 'working') break;
+        await sleep(3500);
+      }
+      const name = voice.replace(/^es-ES-|Neural$/g, '');
+      if (st.state !== 'ready') {
+        console.log(`${name} (${kbps} kbps): ${st.state ?? st.error}`);
+        continue;
+      }
+      const f = join(out, `${name}-${kbps}.mp3`);
+      writeFileSync(f, Buffer.from(await (await fetch(new URL(st.pack, web))).arrayBuffer()));
+      console.log(`${name} (${kbps} kbps) → ${f}`);
+    }
+    writeFileSync(join(out, 'texto.txt'), tts.SAMPLE_TEXT + '\n');
   } else {
     console.error(`No sé hacer «${cmd}».`);
     process.exitCode = 1;

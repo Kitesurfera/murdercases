@@ -17,6 +17,8 @@ import {
   handleVoice,
   planCase,
   sayEs,
+  SAMPLE_TEXT,
+  SAMPLE_VOICES,
   splitPcm,
   ttsConfig,
   type TtsConfig,
@@ -269,5 +271,28 @@ describe('/api/voice', { timeout: 60_000 }, () => {
     const q = await (await handleVoice(new Request('http://x/api/voice?quota'))).json();
     expect(q.on).toBe(true);
     expect(q.used).toBeGreaterThan(0);
+  });
+  it('muestras para elegir voz: solo voces de España de la lista y un texto fijo, grabadas una vez', async () => {
+    vi.stubEnv('AZURE_SPEECH_KEY', 'secreto');
+    vi.stubEnv('AZURE_SPEECH_REGION', 'westeurope');
+    const r = await (await post({ sample: 'es-ES-TristanMultilingualNeural' })).json();
+    expect(r).toMatchObject({ ok: true, state: 'ready' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain('<voice name="es-ES-TristanMultilingualNeural">');
+    expect(textsOf(calls[0])).toEqual([sayEs(SAMPLE_TEXT)]);
+    const audio = new Uint8Array(await (await handleVoice(new Request(`http://x${r.pack}`))).arrayBuffer());
+    expect(audio[0]).toBe(0xff);
+    // Otra vez la misma: ya está guardada. A 64 kbps es otra grabación, más grande.
+    expect((await (await post({ sample: 'es-ES-TristanMultilingualNeural' })).json()).pack).toBe(r.pack);
+    expect(calls).toHaveLength(1);
+    const hq = await (await post({ sample: 'es-ES-TristanMultilingualNeural', kbps: 64 })).json();
+    const audio64 = new Uint8Array(await (await handleVoice(new Request(`http://x${hq.pack}`))).arrayBuffer());
+    expect(audio64.length).toBeGreaterThan(audio.length * 1.4);
+    // Voces de fuera de la lista, textos o calidades inventadas: nada.
+    expect((await post({ sample: 'en-US-AvaNeural' })).status).toBe(400);
+    expect((await post({ sample: 'es-ES-Ximena:DragonHDLatestNeural' })).status).toBe(400);
+    expect((await post({ sample: 'es-ES-AlvaroNeural', kbps: 320 })).status).toBe(400);
+    expect((await post({ sample: { text: 'hola' } })).status).toBe(400);
+    expect(SAMPLE_VOICES).toHaveLength(ES_VOICES.f.length + ES_VOICES.m.length + 4);
   });
 });

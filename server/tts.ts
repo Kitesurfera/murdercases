@@ -121,6 +121,8 @@ export interface TtsGroup {
   ssml: string;
   /** Lo que Azure cobra: todo el SSML menos las etiquetas <speak> y <voice>. */
   billable: number;
+  /** Calidad del MP3 si no es la de siempre (solo las muestras para elegir voz). */
+  kbps?: number;
 }
 
 const PART_ORDER: Record<VoicePart, number> = { brief: 0, talk: 1, clue: 2, end: 3 };
@@ -258,8 +260,8 @@ export function splitPcm(pcm: Int16Array, texts: readonly string[], sr = SAMPLE_
   return spans.map(([a, b]) => [Math.max(0, a * win - Math.round(sr * 0.08)), Math.min(pcm.length, b * win + Math.round(sr * 0.15))]);
 }
 
-export function encodeMp3(pcm: Int16Array, sr = SAMPLE_RATE): Uint8Array {
-  const enc = new Mp3Encoder(1, sr, KBPS);
+export function encodeMp3(pcm: Int16Array, sr = SAMPLE_RATE, kbps = KBPS): Uint8Array {
+  const enc = new Mp3Encoder(1, sr, kbps);
   const parts: Uint8Array[] = [];
   for (let i = 0; i < pcm.length; i += 1152) {
     const b = enc.encodeBuffer(pcm.subarray(i, i + 1152));
@@ -375,7 +377,7 @@ export async function recordGroup(store: Store, cfg: TtsConfig, g: TtsGroup): Pr
       await store.create(K.fail(g.id), 'split', FAIL_SEC);
       return 'fail';
     }
-    const clips = spans.map(([a, b]) => encodeMp3(r.pcm.subarray(a, b)));
+    const clips = spans.map(([a, b]) => encodeMp3(r.pcm.subarray(a, b), SAMPLE_RATE, g.kbps ?? KBPS));
     const bytes = clips.reduce((t, c) => t + c.length, 0);
     const all = new Uint8Array(bytes);
     const l: StoredManifest['l'] = {};
@@ -436,6 +438,49 @@ export async function caseVoices(store: Store, cfg: TtsConfig | null, ref: CaseR
   return { ok: true, state, packs, left, voices };
 }
 
+// ── Muestras para elegir voz ────────────────────────────────────────────────────────────────────────────────────
+// Un parte fijo (con «z», «ce» y «ci» para oír si sesean) leído por una voz de España de la lista. Se graba una vez y se
+// guarda como una tanda más: unos 300 caracteres por voz, contados en la cuota del mes.
+
+/** Las voces «Multilingual» de España: más nuevas y expresivas, y dentro del plan gratuito (las HD no lo están). */
+export const ES_MULTI: readonly string[] = ['es-ES-TristanMultilingualNeural', 'es-ES-ArabellaMultilingualNeural', 'es-ES-IsidoraMultilingualNeural', 'es-ES-XimenaMultilingualNeural'];
+export const SAMPLE_VOICES: readonly string[] = [...ES_VOICES.m, ...ES_VOICES.f, ...ES_MULTI];
+export const SAMPLE_KBPS: readonly number[] = [KBPS, 64];
+export const SAMPLE_TEXT =
+  'Madrid, 23 de noviembre. A las 23:40, el portero del hotel Cervantes encontró al señor Zamora muerto en la cocina, junto a una taza de café todavía caliente. Nadie oyó nada. ¿Quién cierra una puerta por dentro y desaparece? Repartíos el trabajo: la verdad está en los detalles.';
+
+export function sampleGroup(voice: string, kbps = KBPS): TtsGroup | null {
+  if (!SAMPLE_VOICES.includes(voice) || !SAMPLE_KBPS.includes(kbps)) return null;
+  const ssml = buildSsml(voice, [SAMPLE_TEXT]);
+  return {
+    id: hashId(`${TTS_V}|${SAMPLE_RATE}|${kbps}|${ssml}`),
+    voice,
+    part: 'brief',
+    lines: [{ key: 'muestra', seed: NARRATOR_SEED, text: SAMPLE_TEXT }],
+    ssml,
+    billable: billableChars(ssml),
+    kbps,
+  };
+}
+
+export interface SampleStatus {
+  ok: true;
+  state: VoiceState | 'failed';
+  pack?: string;
+}
+
+/** La muestra de una voz: lista, o la graba ahora si se puede. */
+export async function voiceSample(store: Store, cfg: TtsConfig | null, g: TtsGroup): Promise<SampleStatus> {
+  if (!cfg) return { ok: true, state: 'off' };
+  const ready = (): SampleStatus => ({ ok: true, state: 'ready', pack: `/api/voice?pack=${g.id}` });
+  if (await store.get(K.man(g.id))) return ready();
+  if (await store.get(K.fail(g.id))) return { ok: true, state: 'failed' };
+  const out = await recordGroup(store, cfg, g);
+  if (out === 'done') return ready();
+  if (out === 'off' || out === 'quota') return { ok: true, state: out };
+  return { ok: true, state: out === 'fail' ? 'failed' : 'working' };
+}
+
 /** El MP3 de una tanda, entero. */
 export async function packAudio(store: Store, id: string): Promise<Uint8Array | null> {
   const m = await store.get(K.man(id));
@@ -455,6 +500,7 @@ export async function quota(store: Store, cfg: TtsConfig | null) {
 // POST /api/voice { ref, lang, work? }   → estado y tandas listas (y graba las siguientes)
 // GET  /api/voice?pack=<id>              → el MP3 de una tanda (no cambia nunca: se puede guardar para siempre)
 // GET  /api/voice?quota                  → caracteres gastados este mes
+// POST /api/voice { sample, kbps? }      → la muestra de una voz de España (SAMPLE_VOICES) para elegir narrador
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -478,7 +524,12 @@ export async function handleVoice(request: Request): Promise<Response> {
       return json({ ok: false, error: 'bad-request' }, 400);
     }
     if (request.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
-    const body = (await request.json().catch(() => null)) as { ref?: unknown; lang?: unknown; work?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as { ref?: unknown; lang?: unknown; work?: unknown; sample?: unknown; kbps?: unknown } | null;
+    if (body && body.sample !== undefined) {
+      const g = typeof body.sample === 'string' ? sampleGroup(body.sample, body.kbps === undefined ? KBPS : Number(body.kbps)) : null;
+      if (!g) return json({ ok: false, error: 'bad-request' }, 400);
+      return json(await voiceSample(store, cfg, g));
+    }
     const lang = body?.lang as Lang;
     if (!body || typeof lang !== 'string' || !(lang in STRINGS)) return json({ ok: false, error: 'bad-request' }, 400);
     const ref = validCaseRef(body.ref);
