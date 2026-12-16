@@ -5,6 +5,8 @@
 //   node tools/voices/azure.mjs case [nivel] [carpeta] → graba un caso generado entero como en producción (tandas,
 //        cortes, MP3), mide cuánto tarda y lo deja listo para Whisper:
 //        python tools/voices/check.py es --root=<carpeta>
+//   node tools/voices/azure.mjs prod [nivel] [carpeta] [web] → lo mismo, pero lo graba la web desplegada
+//        (por defecto https://murdercases.vercel.app) por /api/voice, como un móvil en partida: no necesita la clave
 //
 // Respeta las 20 peticiones por minuto del plan gratuito y cuenta los caracteres que gasta.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -17,7 +19,7 @@ const ROOT = join(HERE, '..', '..');
 const [cmd = 'voices', ...rest] = process.argv.slice(2);
 const KEY = process.env.AZURE_SPEECH_KEY;
 const REGION = process.env.AZURE_SPEECH_REGION ?? 'swedencentral';
-if (!KEY) {
+if (!KEY && cmd !== 'prod') {
   console.error('Falta AZURE_SPEECH_KEY (y AZURE_SPEECH_REGION, por defecto swedencentral).');
   process.exit(1);
 }
@@ -108,6 +110,41 @@ try {
     const lines = plan.groups.flatMap((g) => g.lines);
     writeFileSync(join(out, 'lines.json'), JSON.stringify({ lang: 'es', common: [], cases: [{ id: ref.id, title: c.title, lines, cast: caseVoiceLines(c, STRINGS.es).cast }] }, null, 1));
     console.log(`Listo en ${((Date.now() - t0) / 1000).toFixed(1)} s → ${out}\nWhisper: python tools/voices/check.py es --root=${out}`);
+  } else if (cmd === 'prod') {
+    const difficulty = Number(rest[0] ?? 3);
+    const out = rest[1] ?? join(HERE, '.work', 'azure-prod');
+    const web = (rest[2] ?? 'https://murdercases.vercel.app').replace(/\/$/, '');
+    mkdirSync(out, { recursive: true });
+    const ref = genRef(difficulty);
+    const plan = tts.planCase(ref, 'es', tts.ES_NARRATOR);
+    console.log(`${ref.id}: ${plan.groups.length} tandas, ${plan.groups.reduce((t, g) => t + g.lines.length, 0)} frases, ${plan.groups.reduce((t, g) => t + g.billable, 0)} caracteres → ${web}`);
+    const t0 = Date.now();
+    let st;
+    for (let i = 0; i < 120; i++) {
+      const res = await fetch(`${web}/api/voice`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref, lang: 'es' }) });
+      st = await res.json();
+      console.log(`  ${((Date.now() - t0) / 1000).toFixed(1)} s: ${st.packs?.length ?? 0} tandas listas, faltan ${st.left ?? '?'} (${st.state ?? res.status})`);
+      if (!res.ok || st.state !== 'working') break;
+      await sleep(1200);
+    }
+    if (st.state !== 'ready') console.log(`  ¡Ojo! termina en «${st.state}»`);
+    const blobs = [];
+    const l = {};
+    let off = 0;
+    for (const p of st.packs ?? []) {
+      const data = Buffer.from(await (await fetch(new URL(p.pack, web))).arrayBuffer());
+      if (data.length !== p.bytes) console.log(`  ${p.id}: ${data.length} bytes, esperaba ${p.bytes}`);
+      blobs.push(data);
+      for (const [k, [o, n]] of Object.entries(p.l)) l[k] = [off + o, n];
+      off += data.length;
+    }
+    writeFileSync(join(out, `${ref.id}.mp3`), Buffer.concat(blobs));
+    writeFileSync(join(out, `${ref.id}.json`), JSON.stringify({ v: 1, pack: `${ref.id}.mp3`, bytes: off, voices: st.voices ?? plan.voices, l }));
+    const c = buildCase(ref, 'es');
+    const lines = plan.groups.flatMap((g) => g.lines);
+    writeFileSync(join(out, 'lines.json'), JSON.stringify({ lang: 'es', common: [], cases: [{ id: ref.id, title: c.title, lines, cast: caseVoiceLines(c, STRINGS.es).cast }] }, null, 1));
+    writeFileSync(join(out, 'ref.json'), JSON.stringify(ref));
+    console.log(`Listo en ${((Date.now() - t0) / 1000).toFixed(1)} s, ${(off / 1e6).toFixed(2)} MB → ${out}\nWhisper: python tools/voices/check.py es --root=${out}`);
   } else {
     console.error(`No sé hacer «${cmd}».`);
     process.exitCode = 1;

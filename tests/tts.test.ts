@@ -16,6 +16,7 @@ import {
   encodeMp3,
   handleVoice,
   planCase,
+  sayEs,
   splitPcm,
   ttsConfig,
   type TtsConfig,
@@ -129,6 +130,16 @@ describe('qué se graba', () => {
     const ssml = buildSsml('es-ES-ElviraNeural', ['«A & B» <x>', 'Dos.'], 'rate="-10%"');
     expect(ssml).toContain('«A &amp; B» &lt;x&gt;');
     expect(billableChars(ssml)).toBe('<prosody rate="-10%">«A &amp; B» &lt;x&gt;<break time="1500ms"/>Dos.</prosody>'.length);
+  });
+
+  it('a Azure le llegan las horas en palabras (de 24, como en los escritos) y sin «/a»', () => {
+    expect(sayEs('Interrogador/a. Hablas con los sospechosos.')).toBe('Interrogador. Hablas con los sospechosos.');
+    expect(sayEs('Inspector(a) de guardia')).toBe('Inspector de guardia');
+    expect(sayEs('entre las 15:10 y las 20:10')).toBe('entre las quince diez y las veinte diez');
+    expect(sayEs('a las 21:05, a las 1:00 y a las 00:45')).toBe('a las veintiuna y cinco, a las una en punto y a las cero cuarenta y cinco');
+    expect(sayEs('de 17:30–18:15, talla 40–42')).toBe('de diecisiete treinta a dieciocho quince, talla 40 a 42');
+    expect(sayEs('y/o 3/4 de 1,5 cm')).toBe('y/o 3/4 de 1,5 cm');
+    expect(buildSsml('es-ES-AlvaroNeural', ['Hora: 17:25.'])).toContain('Hora: diecisiete veinticinco.');
   });
 });
 

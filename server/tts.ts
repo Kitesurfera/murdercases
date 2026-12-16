@@ -134,8 +134,27 @@ function prosody(line: VoiceLine, who: VoiceSpeaker | undefined): string {
   return '';
 }
 
+// Lo que Azure lee mal tal cual (lo mismo que hace tools/voices/textnorm.py para Kokoro en los casos escritos).
+const ES_N = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
+const ES_TENS = ['', '', '', 'treinta', 'cuarenta', 'cincuenta'];
+const esNum = (n: number) => (n < 30 ? ES_N[n] : ES_TENS[Math.floor(n / 10)] + (n % 10 ? ` y ${ES_N[n % 10]}` : ''));
+
+/** «15:10» → «quince diez», «21:05» → «veintiuna y cinco», «9:00» → «nueve en punto»: horas de 24, como en los casos escritos. */
+function esTime(h: number, m: number): string {
+  const H = h === 0 ? 'cero' : esNum(h).replace(/uno$/, 'una');
+  return !m ? `${H} en punto` : m < 10 ? `${H} y ${esNum(m)}` : `${H} ${esNum(m)}`;
+}
+
+/** El texto tal como se manda a Azure: sin marcas de género («Interrogador/a»), con rangos y horas en palabras. */
+export function sayEs(text: string): string {
+  return text
+    .replace(/(?<=\p{L})(?:\((?:a|as)\)|\/(?:a|as))(?!\p{L})/gu, '')
+    .replace(/(?<=\d)\s*[–—]\s*(?=\d)/g, ' a ')
+    .replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g, (_, h: string, m: string) => esTime(Number(h), Number(m)));
+}
+
 export function buildSsml(voice: string, texts: readonly string[], pros = ''): string {
-  const body = texts.map(esc).join(`<break time="${SEP_MS}ms"/>`);
+  const body = texts.map((t) => esc(sayEs(t))).join(`<break time="${SEP_MS}ms"/>`);
   const inner = pros ? `<prosody ${pros}>${body}</prosody>` : body;
   return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="es-ES"><voice name="${voice}">${inner}</voice></speak>`;
 }
@@ -349,7 +368,7 @@ export async function recordGroup(store: Store, cfg: TtsConfig, g: TtsGroup): Pr
       await store.create(K.fail(g.id), r.why, FAIL_SEC);
       return 'fail';
     }
-    const spans = splitPcm(r.pcm, g.lines.map((l) => l.text));
+    const spans = splitPcm(r.pcm, g.lines.map((l) => sayEs(l.text)));
     if (!spans) {
       console.warn(`tts: no se pudo cortar la tanda ${g.id} (${g.lines.length} frases)`);
       await store.create(K.fail(g.id), 'split', FAIL_SEC);
