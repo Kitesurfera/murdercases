@@ -145,11 +145,12 @@ function esTime(h: number, m: number): string {
   return !m ? `${H} en punto` : m < 10 ? `${H} y ${esNum(m)}` : `${H} ${esNum(m)}`;
 }
 
-/** El texto tal como se manda a Azure: sin marcas de género («Interrogador/a»), con rangos y horas en palabras. */
+/** El texto tal como se manda a Azure: sin marcas de género («Interrogador/a»), con rangos, «≈» y horas en palabras. */
 export function sayEs(text: string): string {
   return text
     .replace(/(?<=\p{L})(?:\((?:a|as)\)|\/(?:a|as))(?!\p{L})/gu, '')
     .replace(/(?<=\d)\s*[–—]\s*(?=\d)/g, ' a ')
+    .replace(/[≈~]\s*(?=\d)/g, 'unos ')
     .replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g, (_, h: string, m: string) => esTime(Number(h), Number(m)));
 }
 

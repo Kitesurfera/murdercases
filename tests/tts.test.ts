@@ -139,6 +139,7 @@ describe('qué se graba', () => {
     expect(sayEs('a las 21:05, a las 1:00 y a las 00:45')).toBe('a las veintiuna y cinco, a las una en punto y a las cero cuarenta y cinco');
     expect(sayEs('de 17:30–18:15, talla 40–42')).toBe('de diecisiete treinta a dieciocho quince, talla 40 a 42');
     expect(sayEs('y/o 3/4 de 1,5 cm')).toBe('y/o 3/4 de 1,5 cm');
+    expect(sayEs('Distancia de disparo: ≈ 45 cm.')).toBe('Distancia de disparo: unos 45 cm.');
     expect(buildSsml('es-ES-AlvaroNeural', ['Hora: 17:25.'])).toContain('Hora: diecisiete veinticinco.');
   });
 });
