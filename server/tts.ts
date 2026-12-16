@@ -54,6 +54,8 @@ export interface TtsConfig {
   /** Peticiones a Azure por minuto (el plan gratuito admite 20). */
   perMin: number;
   narrator: string;
+  /** Solo para pruebas y desarrollo: otro servidor que hace de Azure. */
+  url?: string;
 }
 
 export function ttsConfig(env: Record<string, string | undefined> = (globalThis as any).process?.env ?? {}): TtsConfig | null {
@@ -67,6 +69,7 @@ export function ttsConfig(env: Record<string, string | undefined> = (globalThis 
     cap: num(env.AZURE_TTS_MONTHLY_CHARS, 480_000),
     perMin: num(env.AZURE_TTS_PER_MINUTE, 18),
     narrator: env.AZURE_TTS_NARRATOR?.trim() || ES_NARRATOR,
+    ...(env.AZURE_TTS_URL ? { url: env.AZURE_TTS_URL } : {}),
   };
 }
 
@@ -259,7 +262,7 @@ export type SynthResult = { ok: true; pcm: Int16Array } | { ok: false; why: 'bus
 
 export async function azureSynth(cfg: TtsConfig, ssml: string): Promise<SynthResult> {
   try {
-    const res = await fetch(`https://${cfg.region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    const res = await fetch(cfg.url ?? `https://${cfg.region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: 'POST',
       headers: {
         'Ocp-Apim-Subscription-Key': cfg.key,

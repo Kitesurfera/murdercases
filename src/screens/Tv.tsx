@@ -14,7 +14,7 @@ import { musicIntensity, useMusic } from '../lib/music';
 import { audioState, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
 import { useNarrator } from '../lib/narration';
 import { unlockSpeechNow, voiceSupported } from '../lib/voice';
-import { useVoicePack } from '../lib/voicePack';
+import { useGenVoices, useVoicePack } from '../lib/voicePack';
 import { useLocal } from '../lib/storage';
 import { cardsUrl } from './CardSheet';
 import { TvHelp } from '../ui/TvHelp';
@@ -78,6 +78,7 @@ export function Tv({ code }: { code: string }) {
   useMusic(state?.phase === 'playing' && c ? state.caseRef.id : null, state && c ? musicIntensity(state, c.tasks.length) : 0, 1);
   const voice = profile.sound && prefs.voice && voiceSupported();
   useVoicePack(state && !state.caseRef.gen ? state.caseRef.id : undefined, lang, voice && prefs.realVoice);
+  useGenVoices(state?.caseRef, lang, voice && prefs.realVoice);
   useNarrator(c, state, lang, s, voice);
   // Chrome no deja hablar hasta que alguien toca la página: el botón de sonido también sirve para eso.
   const activated = (navigator as any).userActivation?.hasBeenActive ?? true;

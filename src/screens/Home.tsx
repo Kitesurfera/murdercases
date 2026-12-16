@@ -5,7 +5,7 @@ import { CAMPAIGNS, CHAPTER_IDS, campaignOpen, chapterStatuses, seasonInfo, type
 import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
 import { useT, formatDuration, campaignText, formatDay } from '../i18n';
 import { today } from '../lib/today';
-import { LANG_NAMES } from '../i18n/strings';
+import { LANG_NAMES, fmt, type Strings } from '../i18n/strings';
 import { levelOpts, logout, myDiplomas, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
 import { scaleMinutes } from '../game/adapt';
 import { health, sendAction, useOnline } from '../lib/api';
@@ -17,7 +17,7 @@ import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
 import { Loading, Overlays, Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { audioState, isIOS, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
 import { hasVoiceFor, speak, voiceSupported } from '../lib/voice';
-import { COMMON, findClip, loadPack } from '../lib/voicePack';
+import { COMMON, findClip, genVoiceQuota, loadPack } from '../lib/voicePack';
 import { NARRATOR } from '../lib/narration';
 import { createLocalRoom, isLocalCode, loadLocalRoom } from '../lib/localRoom';
 import { ensureCaseLang } from '../lib/caseDicts';
@@ -998,6 +998,7 @@ function AudioSettings() {
             </button>
           </div>
           <p className="muted small">{s.settings.realVoiceHint}</p>
+          {prefs.realVoice && lang === 'es' && <GenVoiceQuota s={s} />}
         </section>
       )}
       {speech && prefs.voice && (
@@ -1148,5 +1149,23 @@ function SettingsTab() {
         {s.brand} · {s.settings.about}
       </p>
     </div>
+  );
+}
+
+/** Fase 40: cuánto queda de las voces de Azure de los casos generados este mes (unos 7.000 caracteres por caso). */
+function GenVoiceQuota({ s }: { s: Strings }) {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    genVoiceQuota().then((q) => alive && q && setLeft(Math.max(0, Math.floor((q.cap - q.used) / 7000))));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (left === null) return null;
+  return (
+    <p className="muted small" data-test="gen-voice-quota">
+      {fmt(s.settings.genVoiceQuota, { n: left })}
+    </p>
   );
 }

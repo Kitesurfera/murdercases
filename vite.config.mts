@@ -58,6 +58,7 @@ const MUSIC = 'murdercase-music';
 const MUSIC_FILES = ${JSON.stringify(music)};
 // Las voces grabadas: los paquetes llevan huella (lo guardado primero); los índices, la red primero.
 const VOICE = 'murdercase-voice';
+const GEN_VOICE = 'murdercase-gen-voice';
 const VOICE_FILES = ${JSON.stringify(voice)};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -78,6 +79,24 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Voces de Azure de un caso generado (Fase 40): una tanda no cambia nunca, así que se guarda para jugar sin
+  // conexión, en su propio almacén (el de las voces escritas se limpia en cada versión) y solo las 60 últimas.
+  if (url.origin === location.origin && url.pathname === '/api/voice' && url.searchParams.has('pack')) {
+    e.respondWith(
+      caches.open(GEN_VOICE).then((c) =>
+        c.match(req, { ignoreVary: true }).then(
+          (hit) =>
+            hit ||
+            fetch(req).then((res) => {
+              if (res.status === 200)
+                c.put(req, res.clone()).then(() => c.keys()).then((ks) => Promise.all(ks.slice(0, Math.max(0, ks.length - 60)).map((k) => c.delete(k))));
+              return res;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
   // La API siempre va a la red: las salas son en vivo.
   if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (url.pathname.startsWith('/music/')) {
@@ -161,7 +180,7 @@ self.addEventListener('fetch', (e) => {
 `;
 }
 
-// En `npm run dev`, sirve /api/game desde el propio servidor de Vite (sin Vercel CLI).
+// En `npm run dev`, sirve /api/game, /api/voice y /api/account desde el propio servidor de Vite (sin Vercel CLI).
 function apiDevPlugin(): Plugin {
   return {
     name: 'murdercase-api-dev',
@@ -170,6 +189,16 @@ function apiDevPlugin(): Plugin {
         try {
           const mod = await server.ssrLoadModule('/server/handler.ts');
           await send(res, await mod.handleGame(await toRequest(req)));
+        } catch (e) {
+          console.error(e);
+          res.statusCode = 500;
+          res.end('dev api error');
+        }
+      });
+      server.middlewares.use('/api/voice', async (req, res) => {
+        try {
+          const mod = await server.ssrLoadModule('/server/tts.ts');
+          await send(res, await mod.handleVoice(await toRequest(req)));
         } catch (e) {
           console.error(e);
           res.statusCode = 500;

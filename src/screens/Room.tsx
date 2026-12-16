@@ -25,7 +25,7 @@ import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
 import { Letterhead, SignOff } from '../ui/Official';
 import { ListenButton } from '../ui/Listen';
-import { useVoicePack } from '../lib/voicePack';
+import { useGenVoices, useVoicePack } from '../lib/voicePack';
 import { VOICE_STYLE } from '../lib/voice';
 import { PosterButton } from '../ui/PosterButton';
 import { CallSheet, ModeSwitch, RemoteInvite } from '../ui/Remote';
@@ -56,6 +56,7 @@ export function Room({ code }: { code: string }) {
   useNarrator(c, state, lang, s, !!me && profile.sound && prefs.voice && prefs.narrator);
   // Voces grabadas del caso (si es escrito): se descargan al entrar en la sala y quedan para jugar sin red.
   useVoicePack(state && !state.caseRef.gen ? state.caseRef.id : undefined, lang, !!me && profile.sound && prefs.voice && prefs.realVoice);
+  useGenVoices(state?.caseRef, lang, !!me && profile.sound && prefs.voice && prefs.realVoice);
 
   // Recordar la sala para poder volver desde el inicio (y olvidarla cuando termina).
   useEffect(() => {

@@ -6,7 +6,7 @@
 // Una frase se busca por su clave (src/lib/voiceKey.ts: quién la dice y qué dice). Si el texto cambia, la clave
 // ya no está y se usa la voz del aparato: nunca suena una grabación que no corresponde.
 import { useEffect } from 'react';
-import type { Lang } from '../game/types';
+import type { CaseRef, Lang } from '../game/types';
 import { audio } from './sfx';
 import { voiceKey } from './voiceKey';
 
@@ -39,6 +39,10 @@ const loading = new Map<string, Promise<Pack | null>>();
 
 /** Las frases comunes del idioma («Nueva pista:», «Caso resuelto»…). */
 export const COMMON = '_common';
+/** Tandas de voces de Azure de un caso generado (Fase 40): se llaman así en `packs`. */
+const GEN = 'gen:';
+/** Hay voces de Azure en este caso: su narrador dice también las frases comunes (no se mezclan dos narradores). */
+let azureNarrator = false;
 
 function url(lang: Lang, file: string) {
   return `/voice/${lang}/${file}`;
@@ -69,7 +73,7 @@ export function loadPack(lang: Lang, name: string, prefetch = false): Promise<Pa
 
 function packData(p: Pack): Promise<ArrayBuffer | null> {
   if (!p.data) {
-    p.data = fetch(url(p.lang, p.m.pack))
+    p.data = fetch(p.m.pack.startsWith('/') ? p.m.pack : url(p.lang, p.m.pack))
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .catch(() => null);
     p.data.then((d) => {
@@ -89,7 +93,7 @@ export function findClip(seed: string, text: string): Clip | null {
     if (!hit) continue;
     const clip = { pack, key, off: hit[0], len: hit[1] };
     if (pack.name !== COMMON) return clip;
-    common = clip;
+    if (!azureNarrator) common = clip;
   }
   return common;
 }
@@ -143,7 +147,81 @@ export function useVoicePack(caseId: string | undefined, lang: Lang, enabled: bo
   }, [caseId, lang, enabled]);
 }
 
+interface GenStatus {
+  ok: boolean;
+  state: 'off' | 'quota' | 'working' | 'ready';
+  packs: { id: string; pack: string; bytes: number; l: Manifest['l'] }[];
+  left: number;
+}
+
+/** Una tanda que ya está grabada: se apunta y se empieza a descargar. */
+function addPack(lang: Lang, name: string, m: Manifest) {
+  const id = `${lang}/${name}`;
+  if (packs.has(id)) return;
+  const pack: Pack = { lang, name, m };
+  packs.set(id, pack);
+  void packData(pack);
+}
+
+function dropGenPacks() {
+  for (const [id, p] of packs) if (p.name.startsWith(GEN)) packs.delete(id);
+  azureNarrator = false;
+}
+
+/** Cuántas veces se reintenta si /api/voice no contesta (después, la voz del aparato). */
+const GEN_RETRIES = 5;
+
+/**
+ * Fase 40: en un caso generado en español, las voces que graba el servidor con Azure (/api/voice), según van
+ * estando. Cada llamada graba alguna tanda más (si hay varios móviles, cada uno graba una distinta) y devuelve las
+ * que ya están; se sigue preguntando hasta tenerlas todas. Lo que falte lo dice la voz del aparato.
+ */
+export function useGenVoices(ref: CaseRef | undefined, lang: Lang, enabled: boolean) {
+  const key = ref?.gen ? JSON.stringify({ id: ref.id, gen: ref.gen }) : '';
+  useEffect(() => {
+    if (!enabled || !key || lang !== 'es') return;
+    const caseRef = JSON.parse(key) as CaseRef;
+    let alive = true;
+    let errors = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      const r = (await fetch('/api/voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: caseRef, lang }),
+      })
+        .then((x) => (x.ok ? x.json() : null))
+        .catch(() => null)) as GenStatus | null;
+      if (!alive) return;
+      if (!r?.ok) {
+        if (++errors <= GEN_RETRIES) timer = setTimeout(tick, 4000 * errors);
+        return;
+      }
+      errors = 0;
+      if (r.state === 'working' || r.state === 'ready' || r.packs.length) azureNarrator = true;
+      for (const p of r.packs) addPack(lang, `${GEN}${p.id}`, { v: 1, pack: p.pack, bytes: p.bytes, voices: {}, l: p.l });
+      if (r.state === 'working') timer = setTimeout(tick, 1200);
+    };
+    void tick();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+      dropGenPacks();
+    };
+  }, [key, lang, enabled]);
+}
+
+/** Lo que queda de la cuota de voces de Azure este mes (Ajustes). null si no hay voces de Azure. */
+export async function genVoiceQuota(): Promise<{ used: number; cap: number } | null> {
+  const r = (await fetch('/api/voice?quota')
+    .then((x) => (x.ok ? x.json() : null))
+    .catch(() => null)) as { ok?: boolean; on?: boolean; used?: number; cap?: number } | null;
+  return r?.ok && r.on && r.cap ? { used: r.used ?? 0, cap: r.cap } : null;
+}
+
 /** Para las pruebas: qué paquetes hay cargados. */
 export function loadedPacks(): string[] {
   return [...packs.keys()];
 }
+
+if (typeof window !== 'undefined') (window as any).__voicePacks = loadedPacks;
