@@ -4,6 +4,8 @@ import { lengthOptions, pickParams, settingOf } from '../game/gen';
 import { CAMPAIGNS, CHAPTER_IDS, campaignOpen, chapterStatuses, seasonInfo, type CampaignDef, type ChapterStatus } from '../game/campaign';
 import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
 import { useT, formatDuration, campaignText, formatDay } from '../i18n';
+import { lastReport } from '../lib/reports';
+import { ReportView } from '../ui/ReportView';
 import { today } from '../lib/today';
 import { LANG_NAMES, fmt, type Strings } from '../i18n/strings';
 import { levelOpts, logout, myDiplomas, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
@@ -695,6 +697,9 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   useEffect(() => setName(local.get().profile.name), [item]);
   const online = useOnline();
   const myLevel = useChapterLevel(item?.c);
+  // Informe de la última partida de este caso en este dispositivo (fase 42).
+  const saved = useMemo(() => (item ? lastReport(item.ref) : undefined), [item]);
+  const savedCase = useMemo(() => (saved ? buildCase(saved.input.caseRef, lang) : undefined), [saved, lang]);
   if (!item) return null;
   const c = item.c;
   // Capítulo de campaña adaptado a tu rango (en la sala se ajusta a la media del equipo).
@@ -752,6 +757,14 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
             {best.bestScore !== undefined && ` · ${best.bestScore.toLocaleString(lang)}`} · {'★'.repeat(best.bestStars)}
             {'☆'.repeat(3 - best.bestStars)}
           </p>
+        )}
+        {saved && savedCase && (
+          <details className="case-report" data-case-report>
+            <summary>
+              📋 {s.report.archive} <span className="muted small">· {formatDay(new Date(saved.at), lang)}</span>
+            </summary>
+            <ReportView c={savedCase} input={saved.input} />
+          </details>
         )}
         {c.onlyLang && c.onlyLang !== lang && <p className="muted small">🇪🇸 {s.cases.onlyEs}</p>}
         {fromTitle && <p className="muted small">↳ {f(s.cases.fromCase, { title: fromTitle })}</p>}

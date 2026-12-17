@@ -161,7 +161,7 @@ export function Tv({ code }: { code: string }) {
               {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
             </span>
           </header>
-          <TvFinale c={c} state={state} lite={lite} />
+          <TvFinale c={c} state={state} lite={lite} stage={stage} />
           <Tape text={s.brand.toUpperCase()} />
         </div>
       </TvFrame>

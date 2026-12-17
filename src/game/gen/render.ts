@@ -6,6 +6,7 @@ import {
   type BodyZone,
   type Carved,
   type Case,
+  type CaseReportData,
   type Clue,
   type DioramaSpec,
   type ExifPhoto,
@@ -42,7 +43,7 @@ import { compositeClue, compositeKeys, compositeTask } from '../compositeText.js
 import { caesar, plainLetters } from '../engine.js';
 import { rng } from '../rng.js';
 import { FEMALE, MALE, SURNAMES, lengthBucket, methodsFor, SETTING_AMBIENCE, SETTING_DIORAMA, SETTING_META, SETTING_OUTFITS, WEAPON_EMOJI, type Dim, type MethodId } from './data.js';
-import { usesComposite, usesDocuments, type Skeleton, type SSuspect } from './skeleton.js';
+import { matches, usesComposite, usesDocuments, type Skeleton, type SSuspect } from './skeleton.js';
 import type { GenText } from './text/types.js';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -83,6 +84,10 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     clues[cid] = { id: cid, text, ...(priv ? { private: true } : {}), ...extra };
     return cid;
   };
+  // Informe final (fase 42): señuelos y testigos que dejan libre a alguien. Solo se anota: no tira dados.
+  const decoys: Record<string, string> = {};
+  const vouch = new Map<string, string[]>();
+  const vouchFor = (sid: string, cid: string) => vouch.set(sid, [...(vouch.get(sid) ?? []), cid]);
   // Variedad de redacción (versión 8): elige una de varias redacciones por semilla, con un hash propio por tipo de pista
   // para que no vayan siempre a la par. En las versiones 1 a 7 devuelve siempre 0: esos casos salen byte a byte como antes.
   const phrasing = (salt: number, n = 3) => ((s.p.v ?? 1) >= 8 ? rng(s.p.seed ^ salt).int(n) : 0);
@@ -486,6 +491,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     const innocents = sus.filter((x) => x.id !== culprit.id);
     const who = rng(s.p.seed ^ 0x5be1).pick(innocents);
     items.push({ id: 'herring-note', emoji: '📄', label: T.items.herring, clue: add('c-herring', T.herringClue(who.name, phrasing(0x5be2, 3))) });
+    decoys['c-herring'] = who.id;
     // Versión 9, solo Leyenda: una segunda nota-señuelo sobre otro inocente, para espesar el ruido arriba. Solo si queda
     // hueco en la rejilla de la escena (12 casillas); como las anteriores, no toca la unicidad de la solución.
     if ((s.p.v ?? 1) >= 9 && s.p.difficulty >= 4 && items.length < 12) {
@@ -493,6 +499,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       if (rest.length > 0) {
         const who2 = rng(s.p.seed ^ 0x5be3).pick(rest);
         items.push({ id: 'herring-note-2', emoji: '📄', label: T.items.herring, clue: add('c-herring-2', T.herringClue(who2.name, phrasing(0x5be4, 3))) });
+        decoys['c-herring-2'] = who2.id;
       }
     }
   }
@@ -697,6 +704,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         ...(lure ? { software: 'Lumafilter 3.1', modified: sentAt - 1 } : {}),
       });
       photoReveals.push(add(`c-photo-${x.id}`, D.cluePhotoTrue(x.name, placeOf(seen.place), time(taken))));
+      if (seen.kind === 'alibi') vouchFor(x.id, `c-photo-${x.id}`);
     });
     photos.sort((a, b) => a.sentAt - b.sentAt);
     tasks.push(exifTask(D, { id: 'g-photo', date: dig.date, photos, requires: ['g-phone'], reveals: photoReveals }));
@@ -804,6 +812,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         const hk = phrasing(0x4e11, 3);
         rows.push({ at: seen.from, text: T.cctv.rowHerring(x.name, st.spotCam, hk) });
         cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueHerring(x.name, st.spot, time(seen.from), hk), false, { time: seen.from }));
+        decoys[`c-cam-${x.id}`] = x.id;
         events.push({ at: seen.from, label: T.timeline.ev.herring(x.name, st.spot, hk), req: 'g-cctv' });
         break;
       }
@@ -1172,6 +1181,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
           reply: T.interview.heard(st.spot, time(heardAt)),
           clue: add(`c-heard-${x.id}`, T.interview.clueHeard(x.name, st.spot, time(heardAt)), false, { time: heardAt }),
         };
+    if (witness?.seen?.kind === 'alibi') vouchFor(witness.id, keyQ.clue);
     tasks.push({
       id: `g-int-${x.id}`,
       role: 'interrogator',
@@ -1275,6 +1285,45 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     bio: '',
   }));
 
+  // ---------- Informe final (fase 42): qué señala al culpable, qué deja libre a cada inocente, qué despista ----------
+  // Solo lee lo ya generado (no tira dados): los casos salen igual que antes, con el informe además.
+  const have = (...ids: string[]) => ids.filter((x) => x in clues);
+  const DIM_CLUE: Record<Dim, string[]> = { hand: ['c-hand'], shoe: ['c-shoe'], blood: ['c-blood'], hair: ['c-hair'], height: ['c-figure', 'c-composite'], smoker: ['c-smoker'] };
+  const DIM_SOURCE: Record<Dim, string> = { hand: 'c-records', shoe: 'c-records', blood: 'c-records', height: 'c-records', hair: 'c-notes', smoker: 'c-notes' };
+  const clears: Record<string, string[]> = {};
+  for (const x of sus) {
+    if (x.culprit) continue;
+    const ids = x.alibi ? have(`c-cam-${x.id}`, `c-conf-${x.id}`, ...(vouch.get(x.id) ?? [])) : [];
+    for (const d of s.dims) {
+      if (matches(d, x.attrs, s.killer, s.heightRange)) continue;
+      const dc = have(...DIM_CLUE[d])[0];
+      if (dc) ids.push(dc, ...have(DIM_SOURCE[d]));
+    }
+    if ('c-print' in clues && prints.get(x.id) !== prints.get(culprit.id)) ids.push(...have('c-print', 'c-notes'));
+    clears[x.id] = [...new Set(ids)];
+    if (`c-mot-${x.id}` in clues && !decoys[`c-mot-${x.id}`]) decoys[`c-mot-${x.id}`] = x.id;
+  }
+  const report: CaseReportData = {
+    key: have(
+      `c-conf-${culprit.id}`,
+      'c-dna',
+      'c-micro',
+      'c-tool',
+      'c-antenna',
+      'c-enf',
+      'c-sig',
+      'c-type',
+      'c-uv',
+      `c-photo-${culprit.id}`,
+      `c-cam-${culprit.id}`,
+      'c-composite',
+      'c-print',
+      ...s.dims.flatMap((d) => DIM_CLUE[d]),
+    ),
+    clears,
+    decoys,
+  };
+
   return {
     id,
     generated: true,
@@ -1313,6 +1362,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     },
     tasks,
     clues,
+    report,
   };
 }
 

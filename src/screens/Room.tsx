@@ -30,6 +30,8 @@ import { VOICE_STYLE } from '../lib/voice';
 import { PosterButton } from '../ui/PosterButton';
 import { CallSheet, ModeSwitch, RemoteInvite } from '../ui/Remote';
 import { isLocalCode } from '../lib/localRoom';
+import { saveReport } from '../lib/reports';
+import { ReportView } from '../ui/ReportView';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -508,6 +510,8 @@ export function useRewards(state: RoomState, c: Case, withBadge: boolean) {
     // Expediente: la partida cuenta, resuelta o no.
     const rec = withBadge ? recordFrom(state, c, profile.playerId) : null;
     if (rec) local.addRecord(rec);
+    // Informe final (fase 42): se guarda en este dispositivo para verlo luego desde el archivo de casos.
+    if (withBadge) saveReport(state);
     if (!state.result.solved) return;
     const me = state.players.find((p) => p.id === profile.playerId);
     if (withBadge && me) {
@@ -587,6 +591,8 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
         )}
 
         {r.score && <ScorePanel score={r.score} />}
+
+        <ReportView c={c} input={state} />
 
         <div className="paper story">
           <Letterhead c={c} />

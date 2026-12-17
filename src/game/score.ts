@@ -1,6 +1,6 @@
 import { ROLE_IDS, type AwardId, type Case, type RoleId, type RoomState, type ScoreBreakdown, type Task } from './types.js';
 
-const TASK_POINTS: Record<Task['kind'], number> = {
+export const TASK_POINTS: Record<Task['kind'], number> = {
   read: 20,
   code: 100,
   choice: 100,

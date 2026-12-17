@@ -1,5 +1,6 @@
 // El final en la tele (Tele 3): primero la reconstrucción (lo que pasó, como subtítulos mientras el narrador
-// lo lee, y la rueda de reconocimiento en la que el sello «CULPABLE» cae sobre quien fue), y luego las
+// lo lee, y la rueda de reconocimiento en la que el sello «CULPABLE» cae sobre quien fue), después el informe
+// de la partida (la investigación repetida, dónde os equivocasteis y un premio para cada uno) y luego las
 // puntuaciones en el escenario de la tele, con el cartel para guardar.
 import { useEffect, useMemo, useState } from 'react';
 import { buildCase } from '../game/catalog';
@@ -7,10 +8,13 @@ import { nextChapter } from '../game/campaign';
 import type { Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { makePoster } from '../lib/poster';
-import { oncePerRoom } from '../lib/tvDevice';
+import { oncePerRoom, type Stage } from '../lib/tvDevice';
+import { buildReport } from '../game/report';
 import { Chapa, DiffPips, PLAYER_COLORS, RoleIcon, Stamp } from '../ui/Art';
 import { feedback } from '../ui/Kit';
 import { Mugshot } from '../ui/Portrait';
+import { AWARD_ICON, useAwardText } from '../ui/ReportView';
+import { TvReport } from './TvReport';
 
 type Scene = { k: 'title'; ms: number } | { k: 'story'; i: number; ms: number } | { k: 'lineup'; ms: number };
 
@@ -32,14 +36,25 @@ const stampAt = (c: Case) => 1.2 + LINEUP_STEP * (c.suspects.length - 1) + 1.4;
 const recon = new Map<string, boolean>();
 const FRESH_MS = 3 * 60_000;
 
-export function TvFinale({ c, state, lite }: { c: Case; state: RoomState; lite: boolean }) {
+export function TvFinale({ c, state, lite, stage }: { c: Case; state: RoomState; lite: boolean; stage: Stage }) {
   const { s } = useT();
   if (!recon.has(state.code)) recon.set(state.code, Date.now() - (state.endedAt ?? 0) < FRESH_MS && oncePerRoom(`mc:finale:${state.code}`));
-  const [view, setView] = useState<'recon' | 'scores'>(recon.get(state.code) ? 'recon' : 'scores');
-  return view === 'recon' ? (
-    <Reconstruction c={c} state={state} lite={lite} onDone={() => setView('scores')} />
-  ) : (
-    <Scores c={c} state={state} onReplay={() => setView('recon')} skipLabel={s.finale.replay} />
+  const [view, setView] = useState<'recon' | 'report' | 'scores'>(recon.get(state.code) ? 'recon' : 'scores');
+  // La primera vez, tras la reconstrucción viene el informe; si se vuelve a ver desde las puntuaciones, se vuelve a ellas.
+  const [again, setAgain] = useState(false);
+  if (view === 'recon') return <Reconstruction c={c} state={state} lite={lite} onDone={() => setView(again ? 'scores' : 'report')} />;
+  if (view === 'report') return <TvReport c={c} state={state} stage={stage} lite={lite} onDone={() => setView('scores')} />;
+  return (
+    <Scores
+      c={c}
+      state={state}
+      onReplay={() => {
+        setAgain(true);
+        setView('recon');
+      }}
+      onReport={() => setView('report')}
+      skipLabel={s.finale.replay}
+    />
   );
 }
 
@@ -150,9 +165,12 @@ function Reconstruction({ c, state, lite, onDone }: { c: Case; state: RoomState;
   );
 }
 
-function Scores({ c, state, onReplay, skipLabel }: { c: Case; state: RoomState; onReplay: () => void; skipLabel: string }) {
+function Scores({ c, state, onReplay, onReport, skipLabel }: { c: Case; state: RoomState; onReplay: () => void; onReport: () => void; skipLabel: string }) {
   const { s, f, lang } = useT();
   const r = state.result!;
+  // El premio de cada jugador, el mismo que en el informe.
+  const awards = useMemo(() => buildReport(c, state).awards, [c, state]);
+  const awardText = useAwardText(c);
   const culprit = c.suspects.find((x) => x.id === c.solution.suspectId)!;
   const label = (list: { id: string; label: string }[], id: string) => list.find((x) => x.id === id)?.label ?? '—';
   const tasksBy = (id: string) => Object.values(state.solved).filter((x) => x.by === id).length;
@@ -222,9 +240,14 @@ function Scores({ c, state, onReplay, skipLabel }: { c: Case; state: RoomState; 
             📕 {nextCh.emoji} {nextCh.title} <DiffPips level={nextCh.difficulty} />
           </p>
         )}
-        <button className="tv-ctl tv-fs-replay" data-act="replay-finale" data-tvnav onClick={onReplay}>
-          🎬 {skipLabel}
-        </button>
+        <div className="tv-fs-again">
+          <button className="tv-ctl tv-fs-replay" data-act="replay-finale" data-tvnav onClick={onReplay}>
+            🎬 {skipLabel}
+          </button>
+          <button className="tv-ctl tv-fs-report" data-act="replay-report" data-tvnav onClick={onReport}>
+            🎞️ {s.report.steps}
+          </button>
+        </div>
       </section>
       <section className="tv-fs-team">
         <h3>{s.finale.team}</h3>
@@ -239,6 +262,16 @@ function Scores({ c, state, onReplay, skipLabel }: { c: Case; state: RoomState; 
                 ))}
               </span>
               <span className="muted">{f(s.finale.tasks, { n: tasksBy(p.id) })}</span>
+              {(() => {
+                const a = awards.find((x) => x.player === p.id);
+                return (
+                  a && (
+                    <span className="tv-fs-award" data-award={a.id}>
+                      {a.id === 'role' && a.role ? <RoleIcon role={a.role} /> : AWARD_ICON[a.id]} {awardText(a)[0]}
+                    </span>
+                  )
+                );
+              })()}
             </li>
           ))}
         </ul>

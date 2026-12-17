@@ -1116,6 +1116,19 @@ export interface Case {
   timelineTask?: string;
   tasks: Task[];
   clues: Record<string, Clue>;
+  /** Informe final (fase 42): qué pistas señalan al culpable, cuáles dejan libre a cada inocente y cuáles despistan.
+   *  Los generados lo traen de serie; los escritos lo sacan de `cases/report.ts`. */
+  report?: CaseReportData;
+}
+
+/** Lo que el informe final necesita saber de las pistas de un caso (solo ids: vale para todos los idiomas). */
+export interface CaseReportData {
+  /** Las pistas decisivas contra el culpable. */
+  key: string[];
+  /** Por cada inocente, las pistas que lo dejaban libre. */
+  clears: Record<string, string[]>;
+  /** Pistas-señuelo: pista → inocente al que apuntan sin probar nada. */
+  decoys?: Record<string, string>;
 }
 
 // ---------- Estado de una sala (vive en Redis / memoria) ----------
