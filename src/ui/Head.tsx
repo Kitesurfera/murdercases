@@ -183,7 +183,7 @@ function Nose({ f }: { f: Face }) {
   );
 }
 
-function Mouth({ f, kind, lipColor }: { f: Face; kind: Face['mouth']; lipColor: string }) {
+function Mouth({ f, kind, lipColor, live }: { f: Face; kind: Face['mouth']; lipColor: string; live?: boolean }) {
   const my = f.noseY + 5.6;
   const w = f.mouthW;
   const line =
@@ -194,20 +194,43 @@ function Mouth({ f, kind, lipColor }: { f: Face; kind: Face['mouth']; lipColor: 
         : d`M${50 - w} ${my} Q50 ${my + 0.7} ${50 + w} ${my}`;
   const full = kind === 'full' || f.lipstick;
   const thin = kind === 'thin';
+  const upper = !thin && (
+    <path
+      d={d`M${50 - w} ${my} Q${50 - w * 0.5} ${my - (full ? 1.8 : 1.2)} ${50 - 0.6} ${my - (full ? 1.4 : 1)} Q50 ${my - 0.8} ${50 + 0.6} ${my - (full ? 1.4 : 1)} Q${50 + w * 0.5} ${my - (full ? 1.8 : 1.2)} ${50 + w} ${my} Q50 ${my + 0.3} ${50 - w} ${my} Z`}
+      fill={lipColor}
+      opacity={f.lipstick ? 0.95 : 0.75}
+    />
+  );
+  const lower = !thin && (
+    <path d={d`M${50 - w * 0.82} ${my + 0.3} Q50 ${my + (full ? 3 : 2.3)} ${50 + w * 0.82} ${my + 0.3} Q50 ${my + 0.9} ${50 - w * 0.82} ${my + 0.3} Z`} fill={lipColor} opacity={f.lipstick ? 0.85 : 0.55} />
+  );
+  const seam = <path d={line} stroke="#41251f" strokeWidth={0.85} fill="none" strokeLinecap="round" />;
+  const chin = <ellipse cx={50} cy={my + 3.4} rx={w * 0.6} ry={0.9} fill={f.shade} opacity={0.28} />;
+  if (!live)
+    return (
+      <g>
+        {upper}
+        {lower}
+        {seam}
+        {chin}
+      </g>
+    );
+  // Fase 41B: la boca que habla. `--open` (0–1) abre la boca: el labio de abajo y la barbilla bajan, se ve el hueco
+  // oscuro y los dientes de arriba; `--mw` la estira (e, i, s) o la redondea (o, u). Cerrada, igual que la quieta.
   return (
-    <g>
-      {!thin && (
-        <>
-          <path
-            d={d`M${50 - w} ${my} Q${50 - w * 0.5} ${my - (full ? 1.8 : 1.2)} ${50 - 0.6} ${my - (full ? 1.4 : 1)} Q50 ${my - 0.8} ${50 + 0.6} ${my - (full ? 1.4 : 1)} Q${50 + w * 0.5} ${my - (full ? 1.8 : 1.2)} ${50 + w} ${my} Q50 ${my + 0.3} ${50 - w} ${my} Z`}
-            fill={lipColor}
-            opacity={f.lipstick ? 0.95 : 0.75}
-          />
-          <path d={d`M${50 - w * 0.82} ${my + 0.3} Q50 ${my + (full ? 3 : 2.3)} ${50 + w * 0.82} ${my + 0.3} Q50 ${my + 0.9} ${50 - w * 0.82} ${my + 0.3} Z`} fill={lipColor} opacity={f.lipstick ? 0.85 : 0.55} />
-        </>
-      )}
-      <path d={line} stroke="#41251f" strokeWidth={0.85} fill="none" strokeLinecap="round" />
-      <ellipse cx={50} cy={my + 3.4} rx={w * 0.6} ry={0.9} fill={f.shade} opacity={0.28} />
+    <g className="lf-lips" style={{ transformOrigin: `50px ${my}px` }}>
+      <path className="lf-cavity" style={{ transformOrigin: `50px ${my - 0.2}px` }} d={d`M${50 - w * 0.86} ${my - 0.1} Q50 ${my - 0.9} ${50 + w * 0.86} ${my - 0.1} Q${50 + w * 0.7} ${my + 3.3} 50 ${my + 3.5} Q${50 - w * 0.7} ${my + 3.3} ${50 - w * 0.86} ${my - 0.1} Z`} fill="#2a0e0e" />
+      <path className="lf-teeth" d={d`M${50 - w * 0.6} ${my - 0.3} Q50 ${my - 0.7} ${50 + w * 0.6} ${my - 0.3} L${50 + w * 0.55} ${my + 0.55} Q50 ${my + 0.8} ${50 - w * 0.55} ${my + 0.55} Z`} fill="#e6dfd2" />
+      <g className="lf-upper">
+        {upper}
+        {thin && <path d={line} stroke="#41251f" strokeWidth={0.85} fill="none" strokeLinecap="round" />}
+      </g>
+      <g className="lf-seam">{!thin && seam}</g>
+      <g className="lf-jaw">
+        {lower}
+        {thin && <path className="lf-seam-low" d={line} stroke="#41251f" strokeWidth={0.75} fill="none" strokeLinecap="round" />}
+        {chin}
+      </g>
     </g>
   );
 }
@@ -251,7 +274,7 @@ function Wrinkles({ f }: { f: Face }) {
   );
 }
 
-function Beard({ f, clip }: { f: Face; clip: string }) {
+function Beard({ f, clip, live }: { f: Face; clip: string; live?: boolean }) {
   if (f.beard === 'none') return null;
   const my = f.noseY + 5.6;
   const w = f.mouthW;
@@ -262,7 +285,10 @@ function Beard({ f, clip }: { f: Face; clip: string }) {
       {f.beard === 'stubble' && <path d={area} opacity={0.22} />}
       {f.beard === 'beard' && <path d={area} opacity={0.94} />}
       {(f.beard === 'mustache' || f.beard === 'goatee' || f.beard === 'beard') && <path d={mustache} />}
-      {f.beard === 'goatee' && <path d={d`M${50 - 3.4} ${my + 2} Q50 ${my + 1.2} ${50 + 3.4} ${my + 2} L${50 + 2.8} ${f.chinY + 0.5} Q50 ${f.chinY + 1.5} ${50 - 2.8} ${f.chinY + 0.5} Z`} />}
+      {f.beard === 'goatee' && (
+        // La perilla baja con la mandíbula al hablar (fase 41B).
+        <path className={live ? 'lf-jaw' : undefined} d={d`M${50 - 3.4} ${my + 2} Q50 ${my + 1.2} ${50 + 3.4} ${my + 2} L${50 + 2.8} ${f.chinY + 0.5} Q50 ${f.chinY + 1.5} ${50 - 2.8} ${f.chinY + 0.5} Z`} />
+      )}
     </g>
   );
 }
@@ -507,10 +533,10 @@ export function Head({ f, uid, closed, mood = 'calm', lips, skin, petechiae, liv
         </>
       )}
       <Nose f={fc} />
-      <Beard f={f} clip={`${uid}-face`} />
+      <Beard f={f} clip={`${uid}-face`} live={!!alive} />
       {alive ? (
         <g className="lf-mouth" style={{ transformOrigin: `50px ${Math.round((f.noseY + 5.8) * 100) / 100}px` }}>
-          <Mouth f={fc} kind={mouth} lipColor={lipColor} />
+          <Mouth f={fc} kind={mouth} lipColor={lipColor} live />
         </g>
       ) : (
         <Mouth f={fc} kind={mouth} lipColor={lipColor} />

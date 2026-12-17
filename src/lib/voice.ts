@@ -19,6 +19,7 @@ import type { Lang } from '../game/types';
 import { audio, audioPrefs } from './sfx';
 import { clipBuffer, findClip, type Clip } from './voicePack';
 import { cleanForSpeech, splitStage } from './speechText';
+import { audioTrack, sampleTrack, textTrack, TextMouth, type Mouth, type MouthTrack } from './lipsync';
 import { ttsTone, voiceChain, type VoiceChain, type VoiceFx, type VoiceSpace } from './voiceFx';
 import { NARRATOR_SEED } from './voiceKey';
 import { local } from './storage';
@@ -179,12 +180,34 @@ export interface SpeechEvent {
   on: boolean;
   via: 'clip' | 'tts';
   text: string;
+  /** Fase 41B: la boca en este instante (de la grabación que suena o, con la voz del aparato, del texto). */
+  mouth?: () => Mouth;
 }
 const speechListeners = new Set<(e: SpeechEvent) => void>();
 export function onSpeech(l: (e: SpeechEvent) => void) {
   speechListeners.add(l);
   return () => void speechListeners.delete(l);
 }
+/** Letras por segundo de la voz del aparato a velocidad 1 (para la boca, que luego ajustan los avisos de palabra). */
+const TTS_CPS = 14;
+/** Cuánto se adelantan los labios al sonido (s). */
+const LIPS_AHEAD = 0.06;
+const nowS = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+function outputLatency(ctx: AudioContext): number {
+  const c = ctx as AudioContext & { outputLatency?: number };
+  return c.outputLatency || c.baseLatency || 0;
+}
+// La boca de cada grabación se calcula una vez (al sonar por primera vez) y se guarda con el audio.
+const mouths = new WeakMap<AudioBuffer, MouthTrack>();
+function clipMouth(buf: AudioBuffer): MouthTrack {
+  let t = mouths.get(buf);
+  if (!t) {
+    t = audioTrack(buf.getChannelData(0), buf.sampleRate);
+    mouths.set(buf, t);
+  }
+  return t;
+}
+
 function emitSpeech(e: SpeechEvent) {
   speechListeners.forEach((l) => {
     try {
@@ -332,8 +355,18 @@ async function playClip(job: Job, gen: number): Promise<boolean> {
     };
     node.onended = end;
     source = me;
-    chain.start();
-    emitSpeech({ seed, on: true, via: 'clip', text: job.text });
+    const t0 = ctx.currentTime;
+    chain.start(t0);
+    const track = clipMouth(buf);
+    emitSpeech({
+      seed,
+      on: true,
+      via: 'clip',
+      text: job.text,
+      // El segundo de la grabación que se oye ahora (lo que tarda el audio en salir, descontado), un pelín por delante:
+      // los labios se adelantan al sonido.
+      mouth: () => sampleTrack(track, (ctx.currentTime - outputLatency(ctx) - t0 - chain.lead) * chain.rate + LIPS_AHEAD),
+    });
     // Por si «ended» no llega (pestaña en segundo plano): se sigue al acabar la duración.
     setTimeout(end, (chain.lead + buf.duration / chain.rate) * 1000 + 1500);
   });
@@ -349,6 +382,11 @@ function sayTts(job: Job, gen: number): Promise<void> {
   const pick = pickVoice(voices(), job.lang, job.spec);
   const tone = ttsTone(pick, job.fx);
   const seed = job.spec.narrator ? NARRATOR_SEED : job.spec.seed;
+  // La boca sale del texto, al ritmo de la voz, y se pone en hora con cada aviso de palabra.
+  const offsets: number[] = [];
+  parts.reduce((at, p) => (offsets.push(at), at + p.length + 1), 0);
+  const words = textTrack(parts.join(' '), TTS_CPS * tone.rate);
+  const lips = new TextMouth(words.track, words.charTimes, nowS());
   return new Promise<void>((resolve) => {
     let finished = false;
     const res = () => {
@@ -357,10 +395,12 @@ function sayTts(job: Job, gen: number): Promise<void> {
       emitSpeech({ seed, on: false, via: 'tts', text: job.text });
       resolve();
     };
-    emitSpeech({ seed, on: true, via: 'tts', text: job.text });
+    emitSpeech({ seed, on: true, via: 'tts', text: job.text, mouth: () => lips.at(nowS()) });
     let left = parts.length;
-    for (const p of parts) {
+    for (const [i, p] of parts.entries()) {
       const u = new SpeechSynthesisUtterance(p);
+      u.onstart = () => lips.boundary(offsets[i], nowS());
+      u.onboundary = (e) => lips.boundary(offsets[i] + e.charIndex, nowS());
       u.lang = pick.lang;
       if (pick.voice) u.voice = pick.voice;
       u.pitch = tone.pitch;

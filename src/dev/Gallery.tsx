@@ -2,6 +2,12 @@
 import type { BodyMark, Outfit, Person } from '../game/types';
 import { Corpse } from '../ui/Corpse';
 import { useState } from 'react';
+import { buildCase } from '../game/catalog';
+import type { ConfrontTask, InterviewTask } from '../game/types';
+import { simulateInterview } from '../game/engine';
+import { speak, VOICE_STYLE, unlockSpeechNow } from '../lib/voice';
+import { loadPack } from '../lib/voicePack';
+import { confrontFace } from '../ui/faceMotion';
 import { Mugshot } from '../ui/Portrait';
 
 const OUTFITS: Outfit[] = ['suit', 'evening', 'casual', 'chef', 'uniform', 'sailor', 'butler', 'doctor', 'artist', 'worker', 'sport', 'press', 'guard', 'photo', 'smock'];
@@ -10,6 +16,7 @@ export default function Gallery() {
   const q = new URLSearchParams(location.search);
   const start = Number(q.get('from') ?? 0);
   if (q.get('corpse')) return <Corpses />;
+  if (q.get('talk') !== null) return <TalkingFaces q={q} />;
   if (q.get('live') !== null) return <LiveFaces q={q} />;
   const people: (Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'> & { k: string })[] = [];
   OUTFITS.forEach((o, i) =>
@@ -99,6 +106,55 @@ function LiveFaces({ q }: { q: URLSearchParams }) {
           nervios {p.n}
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Fase 41B: el interrogatorio y el careo del tutorial con sus voces grabadas (?talk; ?talk&confront; ?talk&lvl=3).
+ * «Hablar» dice la siguiente respuesta (o la declaración del careo) y la cara mueve los labios con la grabación.
+ */
+function TalkingFaces({ q }: { q: URLSearchParams }) {
+  const lvl = Number(q.get('lvl') ?? 1) as 1 | 2 | 3 | 4;
+  const c = buildCase({ id: 'ascensor-7', lvl }, 'es')!;
+  const size = Number(q.get('size') ?? 300);
+  const confront = q.get('confront') !== null;
+  const iv = c.tasks.find((t) => t.kind === 'interview') as InterviewTask;
+  const cf = c.tasks.find((t) => t.kind === 'confront') as ConfrontTask;
+  const task = confront ? cf : iv;
+  const suspect = c.suspects.find((x) => x.id === task.suspectId)!;
+  const who = { gender: suspect.gender, seed: suspect.name };
+  const [asked, setAsked] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
+  const nerves = confront ? 0 : simulateInterview(iv, asked).nerves.slice(-1)[0];
+  const say = async () => {
+    unlockSpeechNow();
+    if (!ready) {
+      await loadPack('es', 'ascensor-7', true);
+      setReady(true);
+    }
+    if (confront) return void speak(cf.statement, 'es', who, { ...VOICE_STYLE.statement, interrupt: true, force: true });
+    const next = iv.questions.find((x) => !asked.includes(x.id) && (!x.after || asked.includes(x.after)));
+    if (!next) return;
+    const now = [...asked, next.id];
+    setAsked(now);
+    speak(next.reply, 'es', who, { ...VOICE_STYLE.interview(simulateInterview(iv, now).nerves.slice(-1)[0]), interrupt: true, force: true });
+  };
+  return (
+    <div style={{ padding: 12, background: '#0b0d10', display: 'inline-block', color: '#999', fontSize: 12 }}>
+      <div data-face>
+        <Mugshot
+          person={suspect}
+          size={size}
+          mood={confront ? 'calm' : nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'}
+          photo="photo"
+          live={confront ? confrontFace(c, suspect.name, false) : { nerves, seed: suspect.name }}
+        />
+      </div>
+      <button data-act="say" onClick={() => void say()}>
+        hablar
+      </button>{' '}
+      {suspect.name} · nervios {nerves}
     </div>
   );
 }

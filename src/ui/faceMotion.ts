@@ -124,6 +124,27 @@ export function tellBeats(side: 1 | -1): Beat[] {
   ];
 }
 
+/**
+ * El gesto de la mentira cuando suena su voz: mientras habla, solo la mirada (abajo y a un lado) y los parpadeos;
+ * los labios apretados y el tragar saliva, al acabar la frase (`tellEndBeats`), que con la boca hablando no se ven.
+ */
+export function tellSpeakBeats(side: 1 | -1): Beat[] {
+  return tellBeats(side).filter((b) => !b.press && !b.swallow);
+}
+
+/** Al acabar de decir la mentira: aprieta los labios y traga saliva. */
+export function tellEndBeats(): Beat[] {
+  return [
+    { at: 120, press: 650 },
+    { at: 650, swallow: true },
+  ];
+}
+
+/** La boca al hablar, en variables CSS: `--open` (0–1) y `--mw` (ancho: redonda 0,88, estirada 1,12). */
+export function mouthVars(open: number, wide: number): { open: number; mw: number } {
+  return { open: round(clamp(open)), mw: round(0.88 + 0.24 * clamp(wide)) };
+}
+
 /** El respingo cuando una pregunta le aprieta (los nervios suben de golpe): en todos los niveles. */
 export function startleBeats(side: 1 | -1, jump: number): Beat[] {
   const beats: Beat[] = [

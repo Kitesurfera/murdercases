@@ -1900,8 +1900,35 @@ summary.mission-head::-webkit-details-marker {
 .live-face .lf-mouth {
   transition: transform 0.15s ease-out;
 }
-.live-face.lf-press .lf-mouth {
+.live-face.lf-press:not(.lf-talk) .lf-mouth {
   transform: scale(0.9, 0.5);
+}
+/* Fase 41B: la boca que habla (--open 0–1, --mw ancho). Los fotogramas los pone useLiveFace; al callar, se cierra suave. */
+.live-face .lf-lips {
+  transform: scaleX(var(--mw, 1));
+}
+.live-face .lf-cavity {
+  transform: scaleY(var(--open, 0));
+}
+.live-face .lf-teeth {
+  opacity: clamp(0, calc(var(--open, 0) * 4 - 0.2), 0.95);
+}
+.live-face .lf-upper {
+  transform: translateY(calc(var(--open, 0) * -0.3px));
+}
+.live-face .lf-jaw {
+  transform: translateY(calc(var(--open, 0) * 2.6px));
+}
+.live-face .lf-seam {
+  opacity: clamp(0, calc(1 - var(--open, 0) * 5), 1);
+}
+.live-face .lf-seam-low {
+  opacity: clamp(0, calc(var(--open, 0) * 5), 1);
+}
+.live-face:not(.lf-talk) :is(.lf-lips, .lf-cavity, .lf-teeth, .lf-upper, .lf-jaw, .lf-seam, .lf-seam-low) {
+  transition:
+    transform 0.14s ease-out,
+    opacity 0.14s ease-out;
 }
 .live-face .lf-flush {
   opacity: var(--flush, 0);

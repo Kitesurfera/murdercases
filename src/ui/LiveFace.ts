@@ -1,8 +1,24 @@
-// Fase 41A: lo que mueve la cara viva. Temporizadores (no un bucle por fotograma) que cambian variables CSS y
-// clases del <svg> del retrato; la respiración y el balanceo son animaciones CSS. Los números, en faceMotion.ts.
+// Fases 41A y 41B: lo que mueve la cara viva. Temporizadores (no un bucle por fotograma) que cambian variables CSS y
+// clases del <svg> del retrato; la respiración y el balanceo son animaciones CSS. Solo mientras habla hay un bucle por
+// fotograma: el de los labios, que lee la boca de la voz que suena (lib/lipsync). Los números, en faceMotion.ts.
 import { useEffect, useRef, type RefObject } from 'react';
+import type { Mouth } from '../lib/lipsync';
 import { onSpeech } from '../lib/voice';
-import { doubleBlink, nextBlink, nextGaze, nextSwallow, startleBeats, STARTLE_JUMP, tellBeats, type Beat, type LiveSpec, type Rnd } from './faceMotion';
+import {
+  doubleBlink,
+  mouthVars,
+  nextBlink,
+  nextGaze,
+  nextSwallow,
+  startleBeats,
+  STARTLE_JUMP,
+  tellBeats,
+  tellEndBeats,
+  tellSpeakBeats,
+  type Beat,
+  type LiveSpec,
+  type Rnd,
+} from './faceMotion';
 
 function reducedMotion(): boolean {
   try {
@@ -12,7 +28,18 @@ function reducedMotion(): boolean {
   }
 }
 
-/** Lo que mueve una cara: párpados, pupilas, tragar saliva y los gestos de un momento. */
+type Frame = (cb: () => void) => () => void;
+/** Un fotograma: requestAnimationFrame donde lo hay (y en las pruebas, un temporizador de 16 ms). */
+const nextFrame: Frame = (cb) => {
+  if (typeof requestAnimationFrame === 'function') {
+    const id = requestAnimationFrame(() => cb());
+    return () => cancelAnimationFrame(id);
+  }
+  const id = setTimeout(cb, 16);
+  return () => clearTimeout(id);
+};
+
+/** Lo que mueve una cara: párpados, pupilas, tragar saliva, los gestos de un momento y los labios al hablar. */
 export class FaceRig {
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private alive = true;
@@ -20,12 +47,17 @@ export class FaceRig {
   private holdUntil = 0;
   /** Lo que baja el párpado al mirar abajo (al acabar un parpadeo vuelve aquí). */
   private lidBase = 0;
+  /** La boca de la voz que suena, mientras habla. */
+  private mouth: (() => Mouth) | null = null;
+  private cancelFrame: (() => void) | null = null;
+  private last = { open: -1, mw: -1 };
 
   constructor(
     private el: SVGSVGElement,
     private nerves: () => number,
     private angry: () => boolean,
     private rnd: Rnd = Math.random,
+    private frame: Frame = nextFrame,
   ) {}
 
   start() {
@@ -39,11 +71,30 @@ export class FaceRig {
     this.alive = false;
     this.timers.forEach(clearTimeout);
     this.timers.clear();
+    this.cancelFrame?.();
+    this.cancelFrame = null;
+  }
+
+  get talking() {
+    return this.mouth !== null;
+  }
+
+  /** Empieza a hablar (con la boca de su voz) o deja de hablar (null). */
+  talk(mouth: (() => Mouth) | null) {
+    if (!this.alive) return;
+    this.mouth = mouth;
+    this.el.classList.toggle('lf-talk', !!mouth);
+    if (mouth && !this.cancelFrame) this.lips();
+    if (!mouth) {
+      this.cancelFrame?.();
+      this.cancelFrame = null;
+      this.setMouth(0, 0.5);
+    }
   }
 
   /** Un gesto: sus pasos a su hora. */
   play(beats: Beat[]) {
-    if (!this.alive) return;
+    if (!this.alive || !beats.length) return;
     const release = beats.find((b) => b.gaze === null)?.at ?? Math.max(...beats.map((b) => b.at));
     this.holdUntil = Math.max(this.holdUntil, Date.now() + release + 600);
     for (const b of beats)
@@ -51,11 +102,28 @@ export class FaceRig {
         if (b.gaze) this.look(...b.gaze);
         if (b.gaze === null) this.look(0, 0, 0);
         if (b.blink) this.blink();
-        if (b.swallow) this.swallow();
-        if (b.press) this.flash('lf-press', b.press);
+        if (b.swallow && !this.talking) this.swallow();
+        if (b.press && !this.talking) this.flash('lf-press', b.press);
         if (b.flinch) this.flash('lf-flinch', b.flinch);
         if (b.brows) this.flash('lf-brow-up', b.brows);
       });
+  }
+
+  /** Los labios: cada fotograma, la boca de la voz en ese instante. */
+  private lips = () => {
+    this.cancelFrame = null;
+    if (!this.alive || !this.mouth) return;
+    const m = this.mouth();
+    this.setMouth(m.open, m.wide);
+    this.cancelFrame = this.frame(this.lips);
+  };
+
+  private setMouth(open: number, wide: number) {
+    const v = mouthVars(open, wide);
+    // Solo se toca el estilo si cambia (menos repintados).
+    if (v.open !== this.last.open) this.set('--open', v.open);
+    if (v.mw !== this.last.mw) this.set('--mw', v.mw);
+    this.last = v;
   }
 
   private later(ms: number, fn: () => void) {
@@ -102,7 +170,8 @@ export class FaceRig {
   private gazeLoop = () => {
     const wait = this.holdUntil - Date.now();
     if (wait > 0) return this.later(wait + 50, this.gazeLoop);
-    const g = nextGaze(this.nerves(), this.rnd, this.angry());
+    // Al hablar mira más a quien le escucha (salvo muy nervioso).
+    const g = this.talking && this.nerves() < 75 && this.rnd() < 0.5 ? { gx: 0, gy: 0, lid: 0, hold: 900 + this.rnd() * 900 } : nextGaze(this.nerves(), this.rnd, this.angry());
     this.look(g.gx, g.gy, g.lid);
     this.later(g.hold, this.gazeLoop);
   };
@@ -112,7 +181,7 @@ export class FaceRig {
   }
 
   private swallowLoop = () => {
-    if (Date.now() >= this.holdUntil) this.swallow();
+    if (Date.now() >= this.holdUntil && !this.talking) this.swallow();
     this.later(nextSwallow(this.nerves(), this.rnd), this.swallowLoop);
   };
 }
@@ -153,34 +222,40 @@ export function useLiveFace(ref: RefObject<SVGSVGElement | null>, live: LiveSpec
     if (nerves !== undefined && p !== undefined && nerves - p >= STARTLE_JUMP) rig.current?.play(startleBeats(Math.random() < 0.5 ? -1 : 1, nerves - p));
   }, [nerves]);
 
-  // El gesto de la mentira (niveles fáciles): cada vez que suena su voz y, sin voz, una vez al poco de abrir.
-  const tells = !!live?.tells;
+  // Cuando suena su voz: los labios (41B) y, en los niveles fáciles, el gesto de la mentira (41A). Sin voz, el gesto
+  // sale una vez al poco de abrir.
   const seed = live?.seed;
+  const tells = !!live?.tells;
   useEffect(() => {
-    if (!tells) return;
+    if (!on || !seed) return;
     let told = false;
-    const tell = () => {
-      told = true;
-      rig.current?.play(tellBeats(Math.random() < 0.5 ? -1 : 1));
-    };
-    const first = setTimeout(() => {
-      if (!told) tell();
-    }, 1800);
+    const first = tells
+      ? setTimeout(() => {
+          if (!told && !rig.current?.talking) {
+            told = true;
+            rig.current?.play(tellBeats(Math.random() < 0.5 ? -1 : 1));
+          }
+        }, 1800)
+      : undefined;
     const off = onSpeech((e) => {
-      if (e.on && seed && e.seed === seed && spec.current?.tells) tell();
+      if (e.seed !== seed) return;
+      const r = rig.current;
+      const lying = !!spec.current?.tells;
+      if (e.on) {
+        r?.talk(e.mouth ?? null);
+        if (lying) {
+          told = true;
+          r?.play(tellSpeakBeats(Math.random() < 0.5 ? -1 : 1));
+        }
+      } else {
+        r?.talk(null);
+        if (lying) r?.play(tellEndBeats());
+      }
     });
     return () => {
       clearTimeout(first);
       off();
+      rig.current?.talk(null);
     };
-  }, [tells, seed]);
-
-  // Mientras habla (para los labios de la fase 41B y para que mire más a la cámara).
-  useEffect(() => {
-    const el = ref.current;
-    if (!on || !seed || !el) return;
-    return onSpeech((e) => {
-      if (e.seed === seed) el.classList.toggle('lf-talk', e.on);
-    });
-  }, [on, seed]);
+  }, [on, seed, tells]);
 }
