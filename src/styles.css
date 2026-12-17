@@ -1868,6 +1868,170 @@ summary.mission-head::-webkit-details-marker {
 .mugshot svg {
   display: block;
 }
+/* Fase 41A: la cara viva del interrogatorio y el careo. Variables que pone useLiveFace: --gx, --gy (pupilas),
+   --lid (párpado, 0–1); y el retrato: --breath, --sway, --sweat, --flush. Unidades px = unidades del retrato. */
+.mug-grain {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 100 / 110;
+  pointer-events: none;
+  will-change: transform;
+}
+.live-face .lf-pupils {
+  transform: translate(calc(var(--gx, 0) * 1px), calc(var(--gy, 0) * 1px));
+  transition: transform 0.09s ease-out;
+}
+.live-face .lf-lid {
+  transform: translateY(calc(var(--lid, 0) * var(--lt, 2.5) * 1px));
+  transition: transform 0.07s ease-in;
+}
+.live-face .lf-brows {
+  transition: transform 0.18s ease-out;
+}
+.live-face.lf-brow-up .lf-brows {
+  transform: translateY(-0.9px);
+}
+.live-face.lf-talk .lf-brows {
+  animation: lf-brow-talk 2.6s ease-in-out infinite;
+}
+.live-face .lf-mouth {
+  transition: transform 0.15s ease-out;
+}
+.live-face.lf-press .lf-mouth {
+  transform: scale(0.9, 0.5);
+}
+.live-face .lf-flush {
+  opacity: var(--flush, 0);
+  transition: opacity 1.2s;
+}
+.live-face .lf-sweat {
+  opacity: var(--sweat, 0);
+  transition: opacity 1.5s;
+}
+.live-face .lf-drip {
+  animation: lf-drip 6s ease-in infinite;
+}
+.live-face .lf-chest {
+  transform-origin: 50px 112px;
+  animation: lf-chest var(--breath, 4s) ease-in-out infinite;
+}
+.live-face .lf-breathe {
+  animation: lf-breathe var(--breath, 4s) ease-in-out infinite;
+}
+.live-face .lf-sway {
+  transform-origin: 50px 68px;
+  animation: lf-sway 7.3s ease-in-out infinite;
+}
+.live-face .lf-nod {
+  transform-origin: 50px 68px;
+}
+.live-face .lf-throat {
+  opacity: 0;
+}
+.live-face.lf-swallow .lf-throat {
+  animation: lf-throat 0.75s ease-in-out;
+}
+.live-face.lf-swallow .lf-nod {
+  animation: lf-nod 0.75s ease-in-out;
+}
+.live-face.lf-flinch .lf-nod {
+  animation: lf-flinch 0.42s ease-out;
+}
+@keyframes lf-chest {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  42% {
+    transform: scaleY(1.009);
+  }
+}
+@keyframes lf-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  42% {
+    transform: translateY(-0.45px);
+  }
+}
+@keyframes lf-sway {
+  0%,
+  100% {
+    transform: rotate(calc(var(--sway, 0.5) * -1deg)) translateX(-0.15px);
+  }
+  50% {
+    transform: rotate(calc(var(--sway, 0.5) * 1deg)) translateX(0.15px);
+  }
+}
+@keyframes lf-throat {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-2.2px);
+  }
+  70% {
+    opacity: 0.8;
+    transform: translateY(-0.4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+@keyframes lf-nod {
+  35% {
+    transform: translateY(0.35px);
+  }
+}
+@keyframes lf-flinch {
+  25% {
+    transform: translateY(-0.7px) rotate(-1.2deg);
+  }
+}
+@keyframes lf-drip {
+  0%,
+  55% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  90% {
+    transform: translateY(3.6px);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(4.2px);
+    opacity: 0;
+  }
+}
+@keyframes lf-brow-talk {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  20% {
+    transform: translateY(-0.5px);
+  }
+  32% {
+    transform: translateY(0);
+  }
+  65% {
+    transform: translateY(-0.3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-face,
+  .live-face * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 .mugshot-name {
   font-size: 0.8rem;
   text-align: center;

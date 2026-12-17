@@ -531,12 +531,13 @@ function CamClock() {
 }
 
 /** El sospechoso visto por la cámara de la sala de interrogatorios (en el móvil y en la tele). */
-export function RoomCam({ suspect, size, mood }: { suspect: Person; size: number; mood: 'calm' | 'nervous' | 'angry' }) {
+export function RoomCam({ suspect, size, mood, nerves }: { suspect: Person; size: number; mood: 'calm' | 'nervous' | 'angry'; nerves?: number }) {
   const { s } = useT();
   return (
     <div className="iv-cam-wrap">
       <div className="iv-cam">
-        <Mugshot person={suspect} label={suspect.name} size={size} mood={mood} photo="photo" />
+        {/* Fase 41A: con los nervios del medidor, la cara está viva (y la sigue; un testigo no tiene mentiras que delatar). */}
+        <Mugshot person={suspect} label={suspect.name} size={size} mood={mood} photo="photo" live={nerves === undefined ? undefined : { nerves, seed: suspect.name }} />
         <span className="iv-cam-rec" aria-hidden>
           <i className="rec-dot" /> REC
         </span>
@@ -609,7 +610,7 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
   return (
     <div className="interview-task">
       <div className="interview">
-        <RoomCam suspect={suspect} size={96} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} />
+        <RoomCam suspect={suspect} size={96} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} nerves={nerves} />
         <div className="nerves">
           <div className="nerves-head">
             <span>{s.play.nerves}</span>

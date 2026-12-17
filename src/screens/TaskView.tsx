@@ -8,6 +8,7 @@ import { SceneCase, sceneInfo } from '../ar/era';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { Mugshot } from '../ui/Art';
+import { confrontFace } from '../ui/faceMotion';
 import { DocView } from '../ui/Doc';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
@@ -319,7 +320,7 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
   return (
     <div className="confront">
       <div className="interview">
-        <Mugshot person={suspect} name={suspect.name} size={96} />
+        <Mugshot person={suspect} name={suspect.name} size={96} mood={solved ? 'nervous' : 'calm'} live={confrontFace(c, suspect.name, solved)} />
         <div className="speech">
           <div className="muted small">{s.play.statement}</div>
           <p>{task.statement}</p>

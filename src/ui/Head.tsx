@@ -81,7 +81,7 @@ export function HeadBack({ f }: { f: Face }) {
   return <g fill={HAIR_INK}>{shape}</g>;
 }
 
-function Eye({ f, s, closed }: { f: Face; s: 1 | -1; closed?: boolean }) {
+function Eye({ f, s, closed, live }: { f: Face; s: 1 | -1; closed?: boolean; live?: string }) {
   const cx = 50 + s * f.eyeSp;
   const cy = f.eyeY;
   const el = f.eye === 'narrow' ? 3.4 : 3.2;
@@ -99,13 +99,38 @@ function Eye({ f, s, closed }: { f: Face; s: 1 | -1; closed?: boolean }) {
       </g>
     );
   const lx = cx + f.look;
-  return (
-    <g>
-      {socket}
-      <path d={d`M${cx - el} ${cy} Q${cx} ${cy - h1} ${cx + el} ${cy} Q${cx} ${cy + h2} ${cx - el} ${cy} Z`} fill="#e7e1d4" />
+  const white = d`M${cx - el} ${cy} Q${cx} ${cy - h1} ${cx + el} ${cy} Q${cx} ${cy + h2} ${cx - el} ${cy} Z`;
+  const pupil = (
+    <>
       <circle cx={lx} cy={cy + 0.15} r={1.5} fill="#30271f" />
       <circle cx={lx} cy={cy + 0.15} r={0.68} fill="#0b0b0c" />
       <circle cx={lx + 0.5} cy={cy - 0.45} r={0.36} fill="#fff" opacity={0.85} />
+    </>
+  );
+  // Fase 41A: con la cara viva, las pupilas se mueven dentro del ojo y el párpado baja al parpadear.
+  // `--lt`: lo que baja el párpado para cerrar el ojo del todo (del borde de arriba al de abajo).
+  const top = cy - h1 / 2;
+  const lidTravel = Math.round(((h1 + h2) / 2 + 0.9) * 100) / 100;
+  return (
+    <g>
+      {socket}
+      <path d={white} fill="#e7e1d4" />
+      {live ? (
+        <>
+          <clipPath id={`${live}-eye${s}`}>
+            <path d={white} />
+          </clipPath>
+          <g clipPath={`url(#${live}-eye${s})`}>
+            <g className="lf-pupils">{pupil}</g>
+            <g className="lf-lid" style={{ '--lt': lidTravel } as React.CSSProperties}>
+              <path d={d`M${cx - el - 1} ${top - 6} H${cx + el + 1} V${top - 0.8} Q${cx} ${top + 0.6} ${cx - el - 1} ${top - 0.8} Z`} fill={f.skin} />
+              <path d={d`M${cx - el - 1} ${top - 0.8} Q${cx} ${top + 0.6} ${cx + el + 1} ${top - 0.8}`} stroke="#2a1f1a" strokeWidth={f.female ? 1 : 0.8} fill="none" />
+            </g>
+          </g>
+        </>
+      ) : (
+        pupil
+      )}
       {f.eye === 'hooded' && <path d={d`M${cx - el - 0.4} ${cy - 0.2} Q${cx} ${cy - h1 - 0.8} ${cx + el + 0.4} ${cy - 0.2} Q${cx} ${cy - 1} ${cx - el - 0.4} ${cy - 0.2} Z`} fill={f.skin} />}
       <path
         d={d`M${cx - el} ${cy} Q${cx} ${cy - (f.eye === 'hooded' ? 1 : h1)} ${cx + el} ${cy}`}
@@ -365,6 +390,47 @@ function Glasses({ f }: { f: Face }) {
   );
 }
 
+/** Rubor de los nervios: mejillas, frente y nariz. Su fuerza la pone la variable CSS `--flush` (0–1). */
+function Flush({ f, uid }: { f: Face; uid: string }) {
+  const y = (f.eyeY + f.noseY) / 2 + 2.2;
+  const g = `url(#${uid}-blush)`;
+  return (
+    <g className="lf-flush">
+      <defs>
+        <radialGradient id={`${uid}-blush`}>
+          <stop offset="0" stopColor="#c2413c" stopOpacity="0.4" />
+          <stop offset="0.55" stopColor="#c2413c" stopOpacity="0.2" />
+          <stop offset="1" stopColor="#c2413c" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx={50 - f.eyeSp - 1} cy={y} rx={5.6} ry={4} fill={g} />
+      <ellipse cx={50 + f.eyeSp + 1} cy={y} rx={5.6} ry={4} fill={g} />
+      <ellipse cx={50} cy={f.topY + 9} rx={f.fw * 0.7} ry={3.2} fill={g} opacity={0.4} />
+      <ellipse cx={50} cy={f.noseY + 0.4} rx={2.8} ry={2} fill={g} opacity={0.45} />
+    </g>
+  );
+}
+
+/** Sudor: brillo en la frente y gotas que resbalan. Su fuerza la pone la variable CSS `--sweat` (0–1). */
+function Sweat({ f }: { f: Face }) {
+  const x = 50 + f.light * (f.fw - 2.2);
+  const x2 = 50 + f.light * (f.fw - 3.6);
+  const x3 = 50 - f.light * (f.fw - 3);
+  return (
+    <g className="lf-sweat">
+      <ellipse cx={50 + f.light * 2} cy={f.topY + 9.5} rx={f.fw * 0.42} ry={1.4} fill="#fff" opacity={0.12} />
+      <ellipse cx={50 + f.light * 2.4} cy={f.topY + 9.3} rx={f.fw * 0.24} ry={0.7} fill="#fff" opacity={0.14} />
+      <g fill="#cfe6ff" opacity={0.85}>
+        <path d={d`M${x} ${f.topY + 10} q-1 2.2 0 2.9 q1 -0.7 0 -2.9 Z`} />
+        <g className="lf-drip">
+          <path d={d`M${x2} ${f.topY + 14.5} q-0.8 1.8 0 2.4 q0.8 -0.6 0 -2.4 Z`} />
+        </g>
+        <path d={d`M${x3} ${f.topY + 12.5} q-0.6 1.4 0 1.9 q0.6 -0.5 0 -1.9 Z`} opacity={0.7} />
+      </g>
+    </g>
+  );
+}
+
 export interface HeadOpts {
   closed?: boolean;
   mood?: Mood;
@@ -373,10 +439,12 @@ export interface HeadOpts {
   /** Piel forzada (palidez del cadáver). */
   skin?: string;
   petechiae?: boolean;
+  /** Fase 41A: cara viva (párpados, pupilas, cejas, boca, rubor y sudor movidos por `useLiveFace`). */
+  live?: boolean;
 }
 
 /** Orejas, cara, rasgos, barba, pelo y gafas. `uid` debe ser único en la página. */
-export function Head({ f, uid, closed, mood = 'calm', lips, skin, petechiae }: HeadOpts & { f: Face; uid: string }) {
+export function Head({ f, uid, closed, mood = 'calm', lips, skin, petechiae, live }: HeadOpts & { f: Face; uid: string }) {
   const face = facePath(f);
   const skinC = skin ?? f.skin;
   const fc = { ...f, skin: skinC };
@@ -384,6 +452,7 @@ export function Head({ f, uid, closed, mood = 'calm', lips, skin, petechiae }: H
   const mouth = mood === 'angry' ? 'frown' : mood === 'nervous' ? (f.mouth === 'smirk' ? 'thin' : f.mouth === 'full' ? 'full' : 'thin') : f.mouth;
   const lipColor = lips ?? (f.lipstick ? '#8a3a3c' : f.lip);
   const ls = -f.light;
+  const alive = live && !closed;
   return (
     <g>
       <defs>
@@ -414,8 +483,9 @@ export function Head({ f, uid, closed, mood = 'calm', lips, skin, petechiae }: H
         <path d={d`M${50 + ls * (f.fw - 1)} 50 Q${50 + ls * (f.fw - 4.5)} 54 ${50 + ls * (f.jaw - 1)} 60`} stroke={f.shade} strokeWidth={1.4} fill="none" opacity={0.3} />
       </g>
       <Wrinkles f={fc} />
-      <Eye f={fc} s={-1} closed={closed} />
-      <Eye f={fc} s={1} closed={closed} />
+      {alive && <Flush f={fc} uid={uid} />}
+      <Eye f={fc} s={-1} closed={closed} live={alive ? uid : undefined} />
+      <Eye f={fc} s={1} closed={closed} live={alive ? uid : undefined} />
       {petechiae &&
         [
           [-1, -2.2, 2.6],
@@ -425,18 +495,34 @@ export function Head({ f, uid, closed, mood = 'calm', lips, skin, petechiae }: H
           [1, 2, 2.7],
           [1, 0.4, 3.2],
         ].map(([s, dx, dy], i) => <circle key={i} cx={50 + s * f.eyeSp + dx} cy={f.eyeY + dy} r={0.32} fill="#b0262c" />)}
-      <Brow f={f} s={-1} kind={brow} />
-      <Brow f={f} s={1} kind={brow} />
+      {alive ? (
+        <g className="lf-brows">
+          <Brow f={f} s={-1} kind={brow} />
+          <Brow f={f} s={1} kind={brow} />
+        </g>
+      ) : (
+        <>
+          <Brow f={f} s={-1} kind={brow} />
+          <Brow f={f} s={1} kind={brow} />
+        </>
+      )}
       <Nose f={fc} />
       <Beard f={f} clip={`${uid}-face`} />
-      <Mouth f={fc} kind={mouth} lipColor={lipColor} />
+      {alive ? (
+        <g className="lf-mouth" style={{ transformOrigin: `50px ${Math.round((f.noseY + 5.8) * 100) / 100}px` }}>
+          <Mouth f={fc} kind={mouth} lipColor={lipColor} />
+        </g>
+      ) : (
+        <Mouth f={fc} kind={mouth} lipColor={lipColor} />
+      )}
       <HairFront f={f} />
       {f.earrings &&
         ([-1, 1] as const).map((s) => (
           <circle key={s} cx={50 + s * (f.fw + 0.7)} cy={54.6} r={0.95} fill={f.earrings === 'gold' ? '#d6b25a' : '#ece6da'} stroke="#0006" strokeWidth={0.2} />
         ))}
       {!closed && <Glasses f={f} />}
-      {mood === 'nervous' && !closed && (
+      {alive && <Sweat f={f} />}
+      {mood === 'nervous' && !closed && !alive && (
         <g fill="#cfe6ff" opacity={0.85}>
           <path d={d`M${50 + f.light * (f.fw - 2.2)} ${f.topY + 10} q-1 2.2 0 2.9 q1 -0.7 0 -2.9 Z`} />
           <path d={d`M${50 + f.light * (f.fw - 3.6)} ${f.topY + 14.5} q-0.8 1.8 0 2.4 q0.8 -0.6 0 -2.4 Z`} />

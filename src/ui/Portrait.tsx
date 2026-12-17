@@ -1,8 +1,10 @@
 // Retratos procedurales: foto de carné de los sospechosos, foto de la víctima y reseña del detenido.
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import type { Person } from '../game/types';
 import { faceOf, type Face, type Mood } from './face';
 import { Head, HeadBack } from './Head';
+import { useLiveFace } from './LiveFace';
+import { liveLook, type LiveSpec } from './faceMotion';
 
 const d = (s: TemplateStringsArray, ...v: number[]) => s.reduce((a, x, i) => a + x + (i < v.length ? Math.round(v[i] * 100) / 100 : ''), '');
 
@@ -305,6 +307,32 @@ function Hat({ f }: { f: Face }) {
   return null;
 }
 
+/** Los grupos que mueven la cabeza de la cara viva; sin ella, los hijos tal cual. */
+function HeadRig({ live, children }: { live?: boolean; children: React.ReactNode }) {
+  if (!live) return <>{children}</>;
+  return (
+    <g className="lf-breathe">
+      <g className="lf-sway">
+        <g className="lf-nod">{children}</g>
+      </g>
+    </g>
+  );
+}
+
+/** El grano de la foto, en una capa aparte encima de la cara viva. */
+export function Grain({ seed, light }: { seed: number; light: boolean }) {
+  const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
+  return (
+    <svg className="mug-grain" viewBox="0 0 100 110" aria-hidden>
+      <filter id={`${uid}-g`} x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed={seed} stitchTiles="stitch" />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100" height="110" filter={`url(#${uid}-g)`} opacity={light ? 0.05 : 0.09} />
+    </svg>
+  );
+}
+
 /**
  * Tipo de foto (fase 36, realismo): «id», la foto de carné de un sospechoso (fondo claro y liso, luz de frente);
  * «photo», la foto de la víctima que da la familia; «booking», la reseña policial del detenido (regla de estatura y
@@ -312,7 +340,22 @@ function Hat({ f }: { f: Face }) {
  */
 export type PhotoKind = 'id' | 'photo' | 'booking';
 
-export function Portrait({ f, mood, uid, placard, kind = 'booking' }: { f: Face; mood?: Mood; uid: string; placard?: string; kind?: PhotoKind }) {
+export function Portrait({
+  f,
+  mood,
+  uid,
+  placard,
+  kind = 'booking',
+  live,
+}: {
+  f: Face;
+  mood?: Mood;
+  uid: string;
+  placard?: string;
+  kind?: PhotoKind;
+  /** Fase 41A: cara viva. El grano va entonces en una capa aparte (no se repinta con cada respiración). */
+  live?: boolean;
+}) {
   const light = kind === 'id';
   const sw = (f.female ? 30 : 34) * f.build;
   const nw = f.female ? 5.6 : 7.2;
@@ -379,19 +422,34 @@ export function Portrait({ f, mood, uid, placard, kind = 'booking' }: { f: Face;
           </g>
         ))}
       <g transform="translate(50 64) scale(1.15) translate(-50 -64)">
-      <HeadBack f={f} />
-      <path d={d`M${50 - nw} 58 C${50 - nw} 66 ${50 - nw - 0.6} 74 ${50 - nw - 1.8} 80 L${50 + nw + 1.8} 80 C${50 + nw + 0.6} 74 ${50 + nw} 66 ${50 + nw} 58 Z`} fill={`url(#${uid}-neck)`} />
-      <path d={torso} fill={f.tone} />
-      <Outfit f={f} sw={sw} nw={nw} uid={uid} />
-      <path d={torso} fill={`url(#${uid}-cloth)`} />
-      <Head f={f} uid={uid} mood={mood} />
-      <Hat f={f} />
-      {f.outfit === 'guard' && (
-        <path d={d`M${50 - f.fw - 0.4} 52 c-1.2 3 1.2 4 0 7 c-1.2 3 1.2 4 0 7 L${50 - f.fw - 2} 80`} stroke="#d6dde4" strokeWidth={0.45} fill="none" opacity={0.75} />
-      )}
+        {/* Con la cara viva, la cabeza respira, se balancea y da respingos (lf-breathe, lf-sway, lf-nod) y el pecho
+            sube y baja (lf-chest); el pelo de detrás va con la cabeza aunque se pinte antes que el cuello. */}
+        <HeadRig live={live}>
+          <HeadBack f={f} />
+        </HeadRig>
+        <g className={live ? 'lf-chest' : undefined}>
+          <path d={d`M${50 - nw} 58 C${50 - nw} 66 ${50 - nw - 0.6} 74 ${50 - nw - 1.8} 80 L${50 + nw + 1.8} 80 C${50 + nw + 0.6} 74 ${50 + nw} 66 ${50 + nw} 58 Z`} fill={`url(#${uid}-neck)`} />
+          {live && (
+            // La nuez que sube y baja al tragar saliva (lf-swallow).
+            <g className="lf-throat">
+              <ellipse cx={50} cy={71.5} rx={f.female ? 1.1 : 1.5} ry={f.female ? 0.7 : 1} fill={f.shade} opacity={0.75} />
+              <ellipse cx={50 + f.light * 0.3} cy={70.8} rx={f.female ? 0.7 : 1} ry={0.35} fill="#fff" opacity={0.22} />
+            </g>
+          )}
+          <path d={torso} fill={f.tone} />
+          <Outfit f={f} sw={sw} nw={nw} uid={uid} />
+          <path d={torso} fill={`url(#${uid}-cloth)`} />
+        </g>
+        <HeadRig live={live}>
+          <Head f={f} uid={uid} mood={mood} live={live} />
+          <Hat f={f} />
+          {f.outfit === 'guard' && (
+            <path d={d`M${50 - f.fw - 0.4} 52 c-1.2 3 1.2 4 0 7 c-1.2 3 1.2 4 0 7 L${50 - f.fw - 2} 80`} stroke="#d6dde4" strokeWidth={0.45} fill="none" opacity={0.75} />
+          )}
+        </HeadRig>
       </g>
       <rect width="100" height="110" fill={`url(#${uid}-vig)`} />
-      <rect width="100" height="110" filter={`url(#${uid}-grain)`} opacity={light ? 0.05 : 0.09} />
+      {!live && <rect width="100" height="110" filter={`url(#${uid}-grain)`} opacity={light ? 0.05 : 0.09} />}
       {placard && kind === 'booking' && (
         <>
           <rect x="31" y="95" width="38" height="11" rx="1.2" fill="#d8d2c2" />
@@ -415,6 +473,7 @@ export function Mugshot({
   victim,
   booking,
   photo,
+  live,
 }: {
   person: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>;
   name?: string;
@@ -427,15 +486,30 @@ export function Mugshot({
   booking?: boolean;
   /** Fuerza el fondo: «photo» es una pared, para la cámara de la sala de interrogatorios. */
   photo?: PhotoKind;
+  /** Fase 41A: la cara viva del interrogatorio y el careo (respira, parpadea, mira, suda con los nervios). */
+  live?: LiveSpec;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
   const f = faceOf(person);
   const kind: PhotoKind = photo ?? (booking ? 'booking' : victim ? 'photo' : 'id');
+  const svg = useRef<SVGSVGElement>(null);
+  useLiveFace(svg, live, mood === 'angry');
+  const look = live ? liveLook(live.nerves) : null;
+  const vars = look ? ({ '--breath': `${look.breath}s`, '--sway': look.sway, '--sweat': look.sweat, '--flush': look.flush } as React.CSSProperties) : undefined;
   return (
-    <div className={`mugshot ${marked ?? ''} ${victim ? 'victim' : ''}`} data-photo={kind} style={{ width: size }}>
-      <svg viewBox="0 0 100 110" width={size} height={size * 1.1} {...(name || label ? { role: 'img', 'aria-label': name ?? label } : { 'aria-hidden': true })}>
-        <Portrait f={f} uid={uid} mood={mood} kind={kind} placard={String((person.avatar % 9000) + 1000)} />
+    <div className={`mugshot ${marked ?? ''} ${victim ? 'victim' : ''}`} data-photo={kind} data-live={live ? Math.round(live.nerves) : undefined} style={{ width: size }}>
+      <svg
+        ref={svg}
+        className={live ? 'live-face' : undefined}
+        style={vars}
+        viewBox="0 0 100 110"
+        width={size}
+        height={size * 1.1}
+        {...(name || label ? { role: 'img', 'aria-label': name ?? label } : { 'aria-hidden': true })}
+      >
+        <Portrait f={f} uid={uid} mood={mood} kind={kind} placard={String((person.avatar % 9000) + 1000)} live={!!live} />
       </svg>
+      {live && <Grain seed={Math.round(f.fw * 7)} light={kind === 'id'} />}
       {name && <div className="mugshot-name">{name}</div>}
       {marked === 'cleared' && <div className="mug-x" aria-hidden />}
       {marked === 'suspect' && <div className="mug-ring" aria-hidden />}

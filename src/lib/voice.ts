@@ -172,6 +172,29 @@ function setPending(n: number) {
   if (was !== pending > 0) speakingListeners.forEach((l) => l(pending > 0));
 }
 
+/** Alguien empieza o deja de hablar (fase 41: la cara del sospechoso reacciona cuando suena su voz). */
+export interface SpeechEvent {
+  /** La semilla de la voz (el nombre del personaje) o la del narrador. */
+  seed: string;
+  on: boolean;
+  via: 'clip' | 'tts';
+  text: string;
+}
+const speechListeners = new Set<(e: SpeechEvent) => void>();
+export function onSpeech(l: (e: SpeechEvent) => void) {
+  speechListeners.add(l);
+  return () => void speechListeners.delete(l);
+}
+function emitSpeech(e: SpeechEvent) {
+  speechListeners.forEach((l) => {
+    try {
+      l(e);
+    } catch {
+      /* una cara que falla no para la voz */
+    }
+  });
+}
+
 export interface SpeakOptions {
   /** Corta lo que se esté diciendo (interrogatorios). Por defecto se encola (narrador). */
   interrupt?: boolean;
@@ -296,10 +319,12 @@ async function playClip(job: Job, gen: number): Promise<boolean> {
     node.buffer = buf;
     const chain = voiceChain(ctx, node, job.fx);
     const me = { node, chain };
+    const seed = job.spec.narrator ? NARRATOR_SEED : job.spec.seed;
     let done = false;
     const end = () => {
       if (done) return;
       done = true;
+      emitSpeech({ seed, on: false, via: 'clip', text: job.text });
       if (source === me) source = null;
       // La cola de la sala (o el soplido de la cinta) se apaga sola; luego se desconecta.
       setTimeout(() => chain.dispose(), chain.tail * 1000 + 300);
@@ -308,6 +333,7 @@ async function playClip(job: Job, gen: number): Promise<boolean> {
     node.onended = end;
     source = me;
     chain.start();
+    emitSpeech({ seed, on: true, via: 'clip', text: job.text });
     // Por si «ended» no llega (pestaña en segundo plano): se sigue al acabar la duración.
     setTimeout(end, (chain.lead + buf.duration / chain.rate) * 1000 + 1500);
   });
@@ -322,7 +348,16 @@ function sayTts(job: Job, gen: number): Promise<void> {
   if (log.length > 60) log.shift();
   const pick = pickVoice(voices(), job.lang, job.spec);
   const tone = ttsTone(pick, job.fx);
-  return new Promise<void>((res) => {
+  const seed = job.spec.narrator ? NARRATOR_SEED : job.spec.seed;
+  return new Promise<void>((resolve) => {
+    let finished = false;
+    const res = () => {
+      if (finished) return;
+      finished = true;
+      emitSpeech({ seed, on: false, via: 'tts', text: job.text });
+      resolve();
+    };
+    emitSpeech({ seed, on: true, via: 'tts', text: job.text });
     let left = parts.length;
     for (const p of parts) {
       const u = new SpeechSynthesisUtterance(p);
