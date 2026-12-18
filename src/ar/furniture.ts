@@ -949,3 +949,196 @@ export function wallpaper(kit: Kit) {
     g.fillRect(254, 0, 2, 256);
   });
 }
+
+// ——— Lo que suena (fase 43) ———
+
+/** Esfera del reloj: números romanos en las épocas antiguas, rayas en las modernas. */
+function clockFace(era: Era) {
+  const old = era === 'old' || era === 'rustic';
+  return canvasTex(512, 512, (g) => {
+    const c = 256;
+    const face = g.createRadialGradient(c, c, 40, c, c, 256);
+    face.addColorStop(0, old ? '#f1e6cc' : '#fbfaf6');
+    face.addColorStop(1, old ? '#d9c79f' : '#ecebe6');
+    g.fillStyle = face;
+    g.fillRect(0, 0, 512, 512);
+    g.fillStyle = old ? '#2a1d12' : '#16171a';
+    g.strokeStyle = g.fillStyle;
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const big = i % 5 === 0;
+      const r0 = big ? (old ? 214 : 196) : 222;
+      g.lineWidth = big ? (old ? 5 : 11) : 3;
+      g.beginPath();
+      g.moveTo(c + Math.sin(a) * r0, c - Math.cos(a) * r0);
+      g.lineTo(c + Math.sin(a) * 236, c - Math.cos(a) * 236);
+      g.stroke();
+    }
+    if (old) {
+      const R = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+      g.font = 'bold 44px Georgia, "Times New Roman", serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      R.forEach((t, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        g.save();
+        g.translate(c + Math.sin(a) * 170, c - Math.cos(a) * 170);
+        g.rotate(a);
+        g.fillText(t, 0, 0);
+        g.restore();
+      });
+      if (era === 'old') {
+        g.font = 'italic 22px Georgia, serif';
+        g.fillText('Barcelona', c, c + 82);
+      }
+    } else {
+      g.font = '600 30px Helvetica, Arial, sans-serif';
+      g.textAlign = 'center';
+      g.fillText('QUARTZ', c, c + 96);
+    }
+  });
+}
+
+/**
+ * Reloj de pared de 30 cm, mirando a +z. Las agujas van sueltas (`aguja-h`, `aguja-m`, `aguja-s`) para que el
+ * visor las mueva con cada tic que suena.
+ */
+export function wallClock(kit: Kit): THREE.Group {
+  const old = kit.era === 'old' || kit.era === 'rustic';
+  const R = 0.15;
+  const P = new Parts();
+  const rim = old ? kit.darkWood() : kit.era === '80s' ? kit.plain('#4a3524', 0.5) : kit.plain('#1c1d20', 0.4, 0.2);
+  P.add(new THREE.TorusGeometry(R - 0.012, 0.016, 10, 48), rim, 0, 0, 0.028);
+  P.add(cyl(R, R, 0.03, 48), rim, 0, 0, 0.015, [Math.PI / 2, 0, 0]);
+  if (old) P.add(new THREE.TorusGeometry(R - 0.03, 0.005, 8, 48), kit.metal(), 0, 0, 0.034);
+  const g = P.build('reloj');
+  const face = new THREE.Mesh(new THREE.CircleGeometry(R - 0.024, 48), new THREE.MeshStandardMaterial({ map: clockFace(kit.era), roughness: 0.5 }));
+  face.position.z = 0.031;
+  g.add(face);
+  const ink = new THREE.MeshStandardMaterial({ color: old ? '#20160e' : '#121316', roughness: 0.45, metalness: old ? 0.4 : 0.1 });
+  const red = new THREE.MeshStandardMaterial({ color: old ? '#20160e' : '#c22a1e', roughness: 0.45 });
+  const hand = (name: string, len: number, w: number, tail: number, z: number, m: THREE.Material) => {
+    const pivot = new THREE.Group();
+    pivot.name = name;
+    pivot.position.z = z;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(w, len + tail, 0.003), m);
+    blade.position.y = (len - tail) / 2;
+    pivot.add(blade);
+    g.add(pivot);
+  };
+  hand('aguja-h', R * 0.52, 0.011, 0.018, 0.036, ink);
+  hand('aguja-m', R * 0.76, 0.007, 0.022, 0.04, ink);
+  hand('aguja-s', R * 0.82, 0.0025, 0.032, 0.044, red);
+  const cap = new THREE.Mesh(cyl(0.008, 0.008, 0.012, 16), old ? kit.metal() : ink);
+  cap.rotation.x = Math.PI / 2;
+  cap.position.z = 0.046;
+  g.add(cap);
+  g.userData.clock = true;
+  return g;
+}
+
+/** Llamas tras el cristal de la estufa. */
+function fireTexture() {
+  return canvasTex(256, 192, (g) => {
+    // El hogar por dentro: ladrillo refractario ennegrecido, más claro abajo por el resplandor
+    const back = g.createLinearGradient(0, 0, 0, 192);
+    back.addColorStop(0, '#0b0503');
+    back.addColorStop(0.6, '#2a0e05');
+    back.addColorStop(1, '#5a1a06');
+    g.fillStyle = back;
+    g.fillRect(0, 0, 256, 192);
+    // Lecho de brasas
+    const bed = g.createRadialGradient(128, 186, 6, 128, 186, 120);
+    bed.addColorStop(0, '#ffb347');
+    bed.addColorStop(0.3, '#e0520f');
+    bed.addColorStop(0.7, 'rgba(120,24,4,0.6)');
+    bed.addColorStop(1, 'rgba(40,8,2,0)');
+    g.fillStyle = bed;
+    g.fillRect(0, 100, 256, 92);
+    // Lenguas de fuego (se suman: el centro de cada una, casi blanco)
+    g.globalCompositeOperation = 'lighter';
+    const tongue = (x: number, h: number, w: number, lean: number, a: number) => {
+      const f = g.createLinearGradient(x, 172, x + lean, 172 - h);
+      f.addColorStop(0, `rgba(255,214,120,${a})`);
+      f.addColorStop(0.35, `rgba(255,140,30,${a * 0.85})`);
+      f.addColorStop(0.75, `rgba(200,50,8,${a * 0.45})`);
+      f.addColorStop(1, 'rgba(120,20,0,0)');
+      g.fillStyle = f;
+      g.beginPath();
+      g.moveTo(x - w, 172);
+      g.bezierCurveTo(x - w * 0.9, 172 - h * 0.45, x + lean - w * 0.25, 172 - h * 0.7, x + lean, 172 - h);
+      g.bezierCurveTo(x + lean + w * 0.2, 172 - h * 0.65, x + w * 0.9, 172 - h * 0.4, x + w, 172);
+      g.fill();
+    };
+    for (let i = 0; i < 7; i++) {
+      const x = 52 + i * 26 + Math.sin(i * 7.3) * 7;
+      tongue(x, 60 + Math.abs(Math.sin(i * 3.1)) * 80, 15 + (i % 3) * 3, Math.sin(i * 2.3) * 14, 0.75);
+    }
+    for (let i = 0; i < 5; i++) tongue(70 + i * 30, 30 + (i % 2) * 18, 9, Math.sin(i * 1.7) * 6, 0.9);
+    g.globalCompositeOperation = 'source-over';
+    // Dos troncos cruzados, con la corteza tostada y el borde al rojo
+    const log = (x0: number, y0: number, x1: number, y1: number) => {
+      g.lineCap = 'round';
+      g.strokeStyle = '#1a0c06';
+      g.lineWidth = 17;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
+      g.stroke();
+      g.strokeStyle = 'rgba(255,110,30,0.55)';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(x0, y0 + 7);
+      g.lineTo(x1, y1 + 7);
+      g.stroke();
+    };
+    log(34, 178, 200, 164);
+    log(84, 162, 226, 180);
+    // Ascuas sueltas
+    for (let i = 0; i < 46; i++) {
+      g.fillStyle = i % 3 ? '#ff7a1a' : '#ffd08a';
+      g.fillRect(26 + ((i * 37) % 206), 180 + ((i * 13) % 10), 2 + (i % 2), 2);
+    }
+  });
+}
+
+/**
+ * Estufa de leña de hierro colado (casas de piedra y el refugio): 50 × 42 cm, con el cristal encendido y el tubo
+ * hasta el techo. Mira a +z; la trasera, a 21 cm del centro. Las llamas (`llamas`) titilan en el visor.
+ */
+export function woodStove(kit: Kit, ceiling: number): Built {
+  const P = new Parts();
+  const iron = kit.plain('#24221f', 0.62, 0.55);
+  const brass = kit.metal();
+  const W = 0.5;
+  const D = 0.42;
+  const y0 = 0.14;
+  const H = 0.58;
+  P.add(rb(W, H, D, 0.02), iron, 0, y0 + H / 2, 0);
+  P.add(rb(W + 0.04, 0.03, D + 0.04, 0.008), iron, 0, y0 + H + 0.015, 0);
+  P.add(rb(W + 0.02, 0.025, D + 0.02, 0.006), iron, 0, y0 - 0.0125, 0);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) P.add(cyl(0.018, 0.026, y0, 10), iron, x * (W / 2 - 0.04), y0 / 2, z * (D / 2 - 0.04));
+  // Puerta con su marco, bisagras y la maneta
+  P.add(rb(0.36, 0.34, 0.02, 0.006), iron, 0, y0 + 0.33, D / 2 + 0.008);
+  P.add(cyl(0.01, 0.01, 0.07, 10), brass, 0.21, y0 + 0.33, D / 2 + 0.03, [0, 0, Math.PI / 2]);
+  for (const y of [0.22, 0.44]) P.add(cyl(0.008, 0.008, 0.04, 8), iron, -0.19, y0 + y, D / 2 + 0.012);
+  // Cajón de la ceniza
+  P.add(rb(0.3, 0.06, 0.015, 0.004), iron, 0, y0 + 0.07, D / 2 + 0.004);
+  P.add(cyl(0.007, 0.007, 0.06, 8), brass, 0, y0 + 0.07, D / 2 + 0.018, [0, 0, Math.PI / 2]);
+  // Tubo: sube del techo de la estufa hasta el techo de la habitación, con su collarín
+  const top = y0 + H + 0.03;
+  P.add(cyl(0.066, 0.066, ceiling - top, 20), iron, 0, (top + ceiling) / 2, -0.06);
+  P.add(cyl(0.08, 0.08, 0.04, 20), iron, 0, top + 0.02, -0.06);
+  P.add(cyl(0.075, 0.075, 0.02, 20), iron, 0, top + 0.9, -0.06);
+  const g = P.build('estufa');
+  const ft = fireTexture();
+  const fire = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.26, 0.22),
+    new THREE.MeshStandardMaterial({ map: ft, emissive: '#ffffff', emissiveMap: ft, emissiveIntensity: 0.8, roughness: 0.15, metalness: 0.2 }),
+  );
+  fire.name = 'llamas';
+  fire.position.set(0, y0 + 0.33, D / 2 + 0.019);
+  g.add(fire);
+  g.userData.stove = true;
+  return { g, shadows: [{ x: 0, z: 0, w: W + 0.06, d: D + 0.06, a: 0.55, blur: 0.08 }] };
+}

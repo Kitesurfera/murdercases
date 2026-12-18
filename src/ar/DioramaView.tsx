@@ -9,9 +9,16 @@ import type { BloodSpec, DioramaSpec, TrajectorySpec } from '../game/types';
 import { bloodLayout, convergence } from '../game/blood';
 import { trajectoryLayout } from '../game/ballistics';
 import { useT } from '../i18n';
+import { REAL_SIZE } from '../game/roomLayout';
+import { useAudioPrefs } from '../lib/sfx';
+import { useLocal } from '../lib/storage';
 import { dioramaUrl } from './diorama';
 import { SceneCase } from './era';
+import { SceneSound, type Vec3, prefetchScene } from './sceneSound';
 import { type LightMode, SceneViewer, type ViewSpec } from './sceneViewer';
+
+/** La maqueta (50 cm) vista a un metro queda, a escala, a 8 m de la habitación: el oído se pone a menos de la mitad. */
+const TABLE_EAR = 0.45;
 
 type ModelViewerEl = HTMLElement & { activateAR(): Promise<void>; canActivateAR: boolean };
 
@@ -56,6 +63,11 @@ export default function DioramaView({
   const tapeEl = useRef<SVGSVGElement>(null);
   const ptsRef = useRef<THREE.Vector3[]>([]);
   ptsRef.current = pts;
+  const soundRef = useRef<SceneSound | null>(null);
+  /** El visor se ve en pantalla (al menos un cuarto) y la pestaña está delante. */
+  const seen = useRef(false);
+  const prefs = useAudioPrefs();
+  const { profile } = useLocal();
 
   useEffect(() => {
     let alive = true;
@@ -102,19 +114,60 @@ export default function DioramaView({
     (window as any).__viewer = v; // para las pruebas
     setMarkers(v.markers.map((m) => m.n));
     setLight('day');
+    // Sonido 3D (fase 43): cada cosa suena desde su sitio; el oído va con la cámara.
+    let snd: SceneSound | null = null;
+    if (v.sound) {
+      const spots: Partial<Record<keyof typeof v.sound.spots, Vec3>> = {};
+      for (const [k, p] of Object.entries(v.sound.spots)) if (p) spots[k as keyof typeof spots] = v.meterPoint(p);
+      snd = new SceneSound(v.sound.plan, spots, real, REAL_SIZE[spec.kind] / 2, !!v.sound.blind);
+      prefetchScene(snd.ids());
+      v.clockTime = () => snd!.clockSeconds();
+      soundRef.current = snd;
+      (window as any).__sceneSound = snd; // para las pruebas
+    }
+    const hear = () => {
+      if (!snd) return;
+      const e = v.ear();
+      // En la maqueta la cámara está, en metros de la habitación, muy lejos: el oído se acerca (como quien se
+      // asoma a la puerta) y conserva la dirección, para que se oiga a qué lado queda cada cosa.
+      const pos = real ? e.pos : (e.pos.map((x) => x * TABLE_EAR) as Vec3);
+      snd.listen(pos, e.fwd, e.up);
+    };
+    const show = (on: boolean) => {
+      seen.current = on;
+      v.live = on;
+      snd?.setActive(on);
+      hear();
+    };
+    let inView = false;
+    const update = () => show(inView && document.visibilityState === 'visible');
+    const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => ((inView = e.isIntersecting), update()), { threshold: 0.25 }) : null;
+    if (io) io.observe(canvas);
+    else ((inView = true), update());
+    document.addEventListener('visibilitychange', update);
     let raf = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (v.frame(now)) place(v);
+      if (v.frame(now)) {
+        place(v);
+        hear();
+      }
     };
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', update);
+      snd?.dispose();
+      if (soundRef.current === snd) soundRef.current = null;
+      if ((window as any).__sceneSound === snd) (window as any).__sceneSound = null;
       v.dispose();
       viewerRef.current = null;
       if ((window as any).__viewer === v) (window as any).__viewer = null;
     };
   }, [made, fallback, view]);
+  // Si cambian las preferencias de sonido, vuelve a mirar si debe sonar.
+  useEffect(() => soundRef.current?.refresh(seen.current), [prefs.ambient, profile.sound]);
 
   /** Recoloca lo que va encima del lienzo: los marcadores que se pueden tocar y la cinta métrica. */
   function place(v: SceneViewer) {

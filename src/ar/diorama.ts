@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { rng } from '../game/rng';
-import type { BloodSpec, DioramaSpec, TrajectorySpec } from '../game/types';
+import type { Ambience, BloodSpec, DioramaSpec, TrajectorySpec } from '../game/types';
 import { bloodLayout, convergence } from '../game/blood';
 import { trajectoryLayout } from '../game/ballistics';
 import { REAL_SIZE, WALL_T, bodyPoint, roomLayout, type PlacedProp, type RoomLayout } from '../game/roomLayout';
@@ -14,7 +14,8 @@ import type { Era, SceneInfo } from './era';
 import { type Bleed, FEET_X, HEAD_X, type VictimPerson, buildVictim } from './figure';
 import { type Found, type FloorMark, drawMark, placeEvidence } from './evidence3d';
 import { type Pool, poolMesh, poolOf } from './pool';
-import { Kit, Parts, brushedSteel, bx, canvasTex, curtain, cyl, floorLamp, furniture, mix, nightTexture, nightstand, picture, rb, rug, softShadow, wallpaper, type Shadow } from './furniture';
+import { Kit, Parts, brushedSteel, bx, canvasTex, curtain, cyl, floorLamp, furniture, mix, nightTexture, nightstand, picture, rb, rug, softShadow, wallClock, wallpaper, woodStove, type Shadow } from './furniture';
+import { type SoundPlan, soundPlan } from './soundPlan';
 import { TEX_TILE, loadTextures, type TexImages, type TexKey } from './textures';
 
 /** Lado de la maqueta de mesa, en metros. */
@@ -42,6 +43,19 @@ export interface SceneOpts {
   bleed?: Bleed;
   /** Pruebas que la científica ya ha encontrado: cada una junto a su marcador numerado. */
   evidence?: Found[];
+  /** El ambiente del caso: decide lo que se oye (y si hay reloj de pared o estufa). */
+  ambience?: Ambience;
+}
+
+/** Punto de la habitación (en metros, coordenadas de la escena) de donde sale un sonido. */
+export type SoundSpots = Partial<Record<'window' | 'door' | 'clock' | 'stove' | 'ceiling' | 'room', [number, number, number]>>;
+
+/** Lo que la habitación deja en `userData.sound` para el visor (sceneSound.ts). */
+export interface RoomSound {
+  plan: SoundPlan;
+  spots: SoundSpots;
+  /** No hay ventana: lo de fuera llega a través de la pared. */
+  blind?: boolean;
 }
 
 function tentTexture(n: number) {
@@ -366,6 +380,11 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   const shadows: FloorShadow[] = [];
   const floor = new Floor(L);
   const shell = new Parts();
+  // Lo que se oye (fase 43) y desde dónde: lo anota la habitación según va poniendo puerta, ventana y demás.
+  const plan = soundPlan({ ambience: opts.ambience, era, kind: spec.kind, seed: spec.seed });
+  const spots: SoundSpots = { room: [0, 1.4, 0], ceiling: [0, wallH + 0.4, 0] };
+  /** Lo que cuelga de las paredes y se puede cambiar de sitio (el cuadro y el reloj), por si estorba a la estufa. */
+  const decor: { wall: 'back' | 'left'; iv: Iv; obj: THREE.Object3D; y: number; w: number; depth: number; clock?: boolean }[] = [];
 
   // Lo que ya está en las paredes por la sangre o los disparos (para no taparlo con una puerta o un cuadro).
   const use: Record<'back' | 'left', WallUse> = { back: { all: [], floor: [], tall: [] }, left: { all: [], floor: [], tall: [] } };
@@ -528,7 +547,10 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
         g.rotation.y = Math.PI / 2;
       } else g.position.set(doorOnBack!, 0, -inner);
       root.add(g);
-    }
+      // Lo de detrás de la puerta suena un poco más allá, en el pasillo
+      spots.door = doorSpot !== null ? [-half - 0.7, 1.2, doorSpot] : [doorOnBack!, 1.2, -half - 0.7];
+    } else spots.door = [0, 1.2, -half - 0.7];
+    if (glay?.glass) spots.window = [glay.glass.u, glay.glass.y0 + glay.glass.h / 2, -inner];
     // Ventana con cortinas (si la balística no ha puesto ya la suya): en el fondo o, si no cabe, a la izquierda;
     // más estrecha si hace falta. Con un mueble debajo, las cortinas llegan solo al alféizar.
     if (!glay?.glass) {
@@ -548,6 +570,7 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
             win.rotation.y = Math.PI / 2;
           }
           root.add(win);
+          spots.window = wall === 'back' ? [spot, 1.6, -inner] : [-inner, 1.6, spot];
           u.all.push([spot - span / 2, spot + span / 2]);
           if (!low && era !== 'rustic') {
             const at = wall === 'back' ? { x: spot, z: -inner + 0.06 } : { x: -inner + 0.06, z: spot };
@@ -559,6 +582,8 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
         if (done) break;
       }
     }
+    // Sin ventana, lo de fuera se oye a través de la pared del fondo (más apagado).
+    if (!spots.window) spots.window = [0, 1.6, -half - 0.4];
     // Cuadro, encima de lo que haya debajo (sofá, cama, escritorio) o en una pared libre
     for (const wall of ['back', 'left'] as const) {
       const u = use[wall];
@@ -573,7 +598,31 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
         pic.rotation.y = Math.PI / 2;
       }
       root.add(pic);
+      const iv: Iv = [spot - 0.42, spot + 0.42];
+      u.all.push(iv);
+      decor.push({ wall, iv, obj: pic, y: 1.6, w: 0.85, depth: 0.02 });
       break;
+    }
+    // Reloj de pared (fase 43): se ve y hace tic-tac. Por encima de los muebles bajos, lejos del cuadro.
+    if (plan.clock) {
+      for (const wall of ['back', 'left'] as const) {
+        const u = use[wall];
+        const spot = freeSpot([...u.all, ...u.tall], -inner + 0.1, (wall === 'back' ? inner : half) - 0.1, 0.42, wall === 'back' ? 0.7 : 0.2);
+        if (spot === null) continue;
+        const clk = wallClock(kit);
+        const y = 1.95;
+        if (wall === 'back') clk.position.set(spot, y, -inner);
+        else {
+          clk.position.set(-inner, y, spot);
+          clk.rotation.y = Math.PI / 2;
+        }
+        root.add(clk);
+        const iv: Iv = [spot - 0.25, spot + 0.25];
+        u.all.push(iv);
+        decor.push({ wall, iv, obj: clk, y, w: 0.5, depth: 0, clock: true });
+        spots.clock = wall === 'back' ? [spot, y, -inner + 0.05] : [-inner + 0.05, y, spot];
+        break;
+      }
     }
     // Placa con un número señuelo en la pared del fondo (por dentro), sobre su tablilla
     const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.2), new THREE.MeshStandardMaterial({ map: plateTexture(spec.plate), roughness: 0.35, metalness: 0.6 }));
@@ -614,6 +663,65 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   const ev = placeEvidence(kit, L, opts.evidence ?? [], bones, spec.seed);
   for (const p of ev.spots) floor.pts.push({ x: p.x, z: p.z, r: 0.22 });
   if (!elevator) addExtras(kit, L, floor, place, root);
+  if (!elevator && plan.stove) {
+    // Estufa de leña (casas de piedra y el refugio): pegada a una pared o algo separada, con el tubo hasta el
+    // techo, como en las cabañas. No tapa la puerta, la ventana ni nada del caso; el cuadro o el reloj, si
+    // estorban, se cambian de sitio.
+    const depth = 0.42;
+    const hard = (w: 'back' | 'left') => use[w].all.filter((iv) => !decor.some((d) => d.iv === iv));
+    done: for (const off of [0.15, 0.32, 0.5]) {
+      for (const wall of ['back', 'left'] as const) {
+        const hi = (wall === 'back' ? inner : half) - 0.36;
+        const cands: number[] = [];
+        for (let c = -inner + 0.36; c <= hi; c += 0.05) cands.push(c);
+        cands.sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5));
+        for (const c of cands) {
+          if (hard(wall).some(([a, b]) => c - 0.4 < b && c + 0.4 > a)) continue;
+          const d0 = -inner + off - 0.02;
+          const d1 = -inner + off + depth + 0.1;
+          const r: Rect = wall === 'back' ? [c - 0.32, c + 0.32, d0, d1] : [d0, d1, c - 0.32, c + 0.32];
+          if (!floor.free(r)) continue;
+          const along = -inner + off + depth / 2;
+          const pl = wall === 'back' ? { x: c, z: along, rot: 0 } : { x: along, z: c, rot: Math.PI / 2 };
+          place(pl, woodStove(kit, wallH));
+          floor.rects.push(r);
+          const siv: Iv = [c - 0.42, c + 0.42];
+          use[wall].all.push(siv);
+          spots.stove = [pl.x, 0.5, pl.z];
+          // Lo que cuelga detrás del tubo, a otro sitio (o fuera, si no cabe en ninguno)
+          for (const d of decor) {
+            if (d.wall !== wall || !(d.iv[0] < siv[1] && d.iv[1] > siv[0])) continue;
+            let moved = false;
+            for (const w2 of [wall, wall === 'back' ? 'left' : 'back'] as const) {
+              const busy = [...use[w2].all.filter((iv) => iv !== d.iv), ...use[w2].tall];
+              const spot = freeSpot(busy, -inner + 0.1, (w2 === 'back' ? inner : half) - 0.1, d.w, 0);
+              if (spot === null) continue;
+              if (w2 === 'back') {
+                d.obj.position.set(spot, d.y, -inner + d.depth);
+                d.obj.rotation.y = 0;
+              } else {
+                d.obj.position.set(-inner + d.depth, d.y, spot);
+                d.obj.rotation.y = Math.PI / 2;
+              }
+              use[wall].all.splice(use[wall].all.indexOf(d.iv), 1);
+              d.iv[0] = spot - d.w / 2;
+              d.iv[1] = spot + d.w / 2;
+              use[w2].all.push(d.iv);
+              d.wall = w2;
+              if (d.clock) spots.clock = w2 === 'back' ? [spot, d.y, -inner + 0.05] : [-inner + 0.05, d.y, spot];
+              moved = true;
+              break;
+            }
+            if (!moved) {
+              root.remove(d.obj);
+              if (d.clock) delete spots.clock;
+            }
+          }
+          break done;
+        }
+      }
+    }
+  }
 
   // Suelo, con las sombras ya conocidas
   const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(size, 0.01, size), [
@@ -649,6 +757,8 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   if (ev.traces.length) root.userData.traces = ev.traces;
   if (blood) addBloodstains(root, spec, blood);
   if (gun) addBallistics(root, spec, gun);
+  const sound: RoomSound = { plan, spots, blind: !elevator && !glay?.glass && !root.getObjectByName('ventana') };
+  root.userData.sound = sound;
   return root;
 }
 

@@ -43,13 +43,15 @@ function serviceWorkerPlugin(): Plugin {
       const voice = existsSync('public/voice')
         ? readdirSync('public/voice').flatMap((l) => (existsSync(`public/voice/${l}`) ? readdirSync(`public/voice/${l}`).map((f) => `/voice/${l}/${f}`) : []))
         : [];
-      const version = createHash('sha256').update([...list, ...music, ...voice].join('|')).digest('hex').slice(0, 12);
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: swSource(version, list, music, voice) });
+      // Los sonidos de la escena 3D (fase 43, unos 2 MB): se guardan aparte al entrar en un caso (ver ar/sceneSound).
+      const scene = existsSync('public/scene') ? readdirSync('public/scene').filter((f) => f.endsWith('.mp3')).map((f) => `/scene/${f}`) : [];
+      const version = createHash('sha256').update([...list, ...music, ...voice, ...scene].join('|')).digest('hex').slice(0, 12);
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: swSource(version, list, music, voice, scene) });
     },
   };
 }
 
-function swSource(version: string, list: string[], music: string[], voice: string[]) {
+function swSource(version: string, list: string[], music: string[], voice: string[], scene: string[]) {
   return `// Generado al compilar (vite.config.mts). Versión ${version}.
 const CACHE = 'mc-${version}';
 const PRECACHE = ${JSON.stringify(list)};
@@ -60,6 +62,9 @@ const MUSIC_FILES = ${JSON.stringify(music)};
 const VOICE = 'murdercase-voice';
 const GEN_VOICE = 'murdercase-gen-voice';
 const VOICE_FILES = ${JSON.stringify(voice)};
+// Las grabaciones de la escena 3D: su propio almacén, como la música.
+const SCENE = 'murdercase-scene';
+const SCENE_FILES = ${JSON.stringify(scene)};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
@@ -72,6 +77,8 @@ self.addEventListener('activate', (e) => {
       .then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => !MUSIC_FILES.includes(new URL(r.url).pathname)).map((r) => c.delete(r)))))
       .then(() => caches.open(VOICE))
       .then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => !VOICE_FILES.includes(new URL(r.url).pathname)).map((r) => c.delete(r)))))
+      .then(() => caches.open(SCENE))
+      .then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => !SCENE_FILES.includes(new URL(r.url).pathname)).map((r) => c.delete(r)))))
       .then(() => self.clients.claim()),
   );
 });
@@ -99,11 +106,12 @@ self.addEventListener('fetch', (e) => {
   }
   // La API siempre va a la red: las salas son en vivo.
   if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  if (url.pathname.startsWith('/music/')) {
-    // Música: lo guardado primero; si no, se descarga entera y se guarda. Las peticiones parciales van a la red.
+  if (url.pathname.startsWith('/music/') || url.pathname.startsWith('/scene/')) {
+    // Música y sonidos de la escena: lo guardado primero; si no, se descarga entero y se guarda. Las peticiones
+    // parciales van a la red.
     if (req.headers.has('range')) return;
     e.respondWith(
-      caches.open(MUSIC).then((c) =>
+      caches.open(url.pathname.startsWith('/scene/') ? SCENE : MUSIC).then((c) =>
         c.match(req, { ignoreVary: true }).then(
           (hit) =>
             hit ||

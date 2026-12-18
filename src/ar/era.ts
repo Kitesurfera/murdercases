@@ -1,7 +1,7 @@
 // Época de la escena, para vestir la habitación 3D (suelo, paredes, muebles y lo que hay encima del
 // escritorio). Va fuera de los casos: solo cambia el aspecto de la maqueta, no el caso.
 import { createContext } from 'react';
-import type { BodyMark, Case, SearchTask, Task } from '../game/types';
+import type { Ambience, BodyMark, Case, SearchTask, Task } from '../game/types';
 
 export type Era = 'old' | '80s' | 'rustic' | 'modern';
 
@@ -46,6 +46,8 @@ export interface SceneInfo {
   victim?: { gender: 'f' | 'm'; avatar: number; age?: number; outfit?: Case['victim']['outfit'] };
   bleed?: Bleed;
   evidence?: { emoji: string; label: string; uv?: boolean }[];
+  /** El ambiente del caso: lo que se oye en la habitación 3D (fase 43). */
+  ambience?: Ambience;
 }
 
 /** Casos con más de una búsqueda: cuál es la de la habitación de la maqueta (por defecto, la primera). */
@@ -72,6 +74,7 @@ export function sceneInfo(c: Case, isSolved: (t: Task) => boolean): SceneInfo {
     victim: c.victim,
     bleed: bleedOf(body?.kind === 'body' ? body.marks : undefined),
     evidence: found ? search.scene.items.map((i) => ({ emoji: i.emoji, label: i.label, uv: i.uv })) : undefined,
+    ambience: c.ambience,
   };
   byKey.set(key, info);
   return info;

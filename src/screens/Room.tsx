@@ -32,6 +32,9 @@ import { CallSheet, ModeSwitch, RemoteInvite } from '../ui/Remote';
 import { isLocalCode } from '../lib/localRoom';
 import { saveReport } from '../lib/reports';
 import { ReportView } from '../ui/ReportView';
+import { prefetchScene } from '../ar/sceneSound';
+import { caseSounds } from '../ar/soundPlan';
+import { era } from '../ar/era';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -59,6 +62,10 @@ export function Room({ code }: { code: string }) {
   // Voces grabadas del caso (si es escrito): se descargan al entrar en la sala y quedan para jugar sin red.
   useVoicePack(state && !state.caseRef.gen ? state.caseRef.id : undefined, lang, !!me && profile.sound && prefs.voice && prefs.realVoice);
   useGenVoices(state?.caseRef, lang, !!me && profile.sound && prefs.voice && prefs.realVoice);
+  // Grabaciones de las habitaciones 3D (fase 43): también al entrar, para que suenen sin red.
+  useEffect(() => {
+    if (c && me && profile.sound && prefs.ambient) prefetchScene(caseSounds(c, era(c.id)));
+  }, [c, !!me, profile.sound, prefs.ambient]);
 
   // Recordar la sala para poder volver desde el inicio (y olvidarla cuando termina).
   useEffect(() => {

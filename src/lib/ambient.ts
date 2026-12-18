@@ -36,16 +36,32 @@ export function useAmbience(kind: Ambience | null | undefined, level = 1) {
 
 // Mientras habla una voz, el ambiente baja para que se entienda (y vuelve poco a poco).
 let duck = 1;
-onSpeaking((on) => {
-  duck = on ? 0.35 : 1;
+// Con el visor 3D abierto suenan las grabaciones de la habitación (ar/sceneSound): el sintetizado se aparta.
+let scene = 1;
+const target = () => (want ? VOLUME * TRIM[want.kind] * want.level * duck * scene : 0);
+
+function retarget(tc: number) {
   const a = out ? audio() : null;
   if (!out || !a || !want) return;
   try {
-    out.gain.setTargetAtTime(VOLUME * TRIM[want.kind] * want.level * duck, a.currentTime, on ? 0.15 : 0.8);
+    out.gain.setTargetAtTime(target(), a.currentTime, tc);
   } catch {
     /* nada */
   }
+}
+
+onSpeaking((on) => {
+  duck = on ? 0.35 : 1;
+  retarget(on ? 0.15 : 0.8);
 });
+
+/** El visor 3D está sonando con grabaciones de verdad: el ambiente sintetizado baja casi del todo. */
+export function setSceneAmbience(on: boolean) {
+  const k = on ? 0.18 : 1;
+  if (k === scene) return;
+  scene = k;
+  retarget(on ? 0.6 : 1.5);
+}
 
 // Si iOS obliga a rehacer el contexto, las capas viejas mueren con él: se montan de nuevo.
 onAudioRebuild(() => {
@@ -92,7 +108,7 @@ function restart() {
   out = a.createGain();
   out.gain.value = 0.0001;
   out.connect(a.destination);
-  out.gain.setTargetAtTime(VOLUME * TRIM[want!.kind] * want!.level * duck, a.currentTime + 0.1, 1.2);
+  out.gain.setTargetAtTime(target(), a.currentTime + 0.1, 1.2);
   const add: Add = (s) => stops.push(s);
   LAYERS[want!.kind](a, out, add);
   pad(a, out, add);

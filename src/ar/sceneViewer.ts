@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { luminol } from './luminol';
+import type { RoomSound } from './diorama';
+import type { Vec3 } from './sceneSound';
 
 export type LightMode = 'day' | 'torch' | 'uv';
 
@@ -70,6 +72,21 @@ export class SceneViewer {
   private still = 0;
   private checked = true;
   private readonly start: { pos: THREE.Vector3; target: THREE.Vector3 };
+  /** Lo que la habitación dejó para el sonido 3D (fase 43): el plan y los puntos de donde sale cada cosa. */
+  readonly sound: RoomSound | null;
+  private readonly room: THREE.Object3D;
+  /** Agujas de los relojes de pared, y la estufa (sus llamas y la luz que da). */
+  private readonly hands: { h: THREE.Object3D; m: THREE.Object3D; s: THREE.Object3D }[] = [];
+  private stove: { mat: THREE.MeshStandardMaterial; light: THREE.PointLight } | null = null;
+  private shownSec = -1;
+  private nextFlicker = 0;
+  /** Se ve en pantalla: solo entonces se mueven las agujas y titila el fuego (cada cambio es un fotograma). */
+  live = true;
+  /** La hora del reloj de pared (segundos desde medianoche). El sonido la pone al ritmo de sus tics. */
+  clockTime: () => number = () => {
+    const d = new Date();
+    return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+  };
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -91,6 +108,8 @@ export class SceneViewer {
     this.scene.add(model);
     model.updateMatrixWorld(true);
     const room = model.getObjectByName('escena') ?? model;
+    this.room = room;
+    this.sound = (room.userData.sound as RoomSound | undefined) ?? null;
     this.k = room.getWorldScale(this.v).x;
     this.unit = 1 / this.k;
     const k = this.k;
@@ -161,6 +180,26 @@ export class SceneViewer {
       this.scene.add(mesh);
       this.glows.push({ mesh, n: t.n });
     }
+
+    // Relojes de pared y estufa (fase 43)
+    model.traverse((o) => {
+      if (o.userData.clock) {
+        const h = o.getObjectByName('aguja-h');
+        const m = o.getObjectByName('aguja-m');
+        const sec = o.getObjectByName('aguja-s');
+        if (h && m && sec) this.hands.push({ h, m, s: sec });
+      }
+      if (o.userData.stove && !this.stove) {
+        const fire = o.getObjectByName('llamas') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
+        if (!fire) return;
+        // Una luz cálida que sale del cristal: se nota sobre todo con la lámpara apagada.
+        const light = new THREE.PointLight('#ff8a3a', 0, 3.2 * k, 2);
+        fire.updateWorldMatrix(true, false);
+        light.position.copy(fire.localToWorld(new THREE.Vector3(0, 0, 0.12)));
+        this.scene.add(light);
+        this.stove = { mat: fire.material, light };
+      }
+    });
 
     // Cámara y control con el dedo
     this.camera = new THREE.PerspectiveCamera(view.fov, 1, 0.05 * k, 60 * k);
@@ -296,6 +335,50 @@ export class SceneViewer {
     return a.distanceTo(b) * this.unit;
   }
 
+  /** Punto de la escena (metros, coordenadas de la habitación) → metros del visor, para el sonido 3D. */
+  meterPoint(p: Vec3): Vec3 {
+    const w = this.room.localToWorld(new THREE.Vector3(...p)).sub(this.room.localToWorld(new THREE.Vector3()));
+    return [w.x / this.k, w.y / this.k, w.z / this.k];
+  }
+
+  /** El oído: dónde está la cámara (en metros), hacia dónde mira y su arriba. */
+  ear(): { pos: Vec3; fwd: Vec3; up: Vec3 } {
+    const c = this.camera;
+    const f = c.getWorldDirection(new THREE.Vector3());
+    const u = new THREE.Vector3(0, 1, 0).applyQuaternion(c.quaternion);
+    // La habitación: su centro, a ras de suelo, es el origen
+    const o = this.room.localToWorld(new THREE.Vector3());
+    const p = c.position.clone().sub(o).divideScalar(this.k);
+    return { pos: [p.x, p.y, p.z], fwd: [f.x, f.y, f.z], up: [u.x, u.y, u.z] };
+  }
+
+  /** Agujas del reloj y llamas de la estufa: true si han cambiado. */
+  private animate(now: number): boolean {
+    if (!this.live) return false;
+    let changed = false;
+    if (this.hands.length) {
+      const t = this.clockTime();
+      const sec = Math.floor(t);
+      if (sec !== this.shownSec) {
+        this.shownSec = sec;
+        for (const h of this.hands) {
+          h.s.rotation.z = -(sec % 60) * 6 * DEG;
+          h.m.rotation.z = -((sec / 60) % 60) * 6 * DEG;
+          h.h.rotation.z = -((sec / 3600) % 12) * 30 * DEG;
+        }
+        changed = true;
+      }
+    }
+    if (this.stove && now >= this.nextFlicker) {
+      this.nextFlicker = now + 70 + Math.random() * 60;
+      const f = 0.75 + 0.25 * Math.sin(now / 170) * Math.sin(now / 53) + Math.random() * 0.2;
+      this.stove.mat.emissiveIntensity = 0.55 + 0.3 * f;
+      this.stove.light.intensity = (this.light === 'day' ? 0.35 : 1.1) * f * this.k * this.k;
+      changed = true;
+    }
+    return changed;
+  }
+
   /** Un fotograma: devuelve true si ha dibujado (entonces hay que recolocar lo que va encima). */
   frame(now: number): boolean {
     const canvas = this.renderer.domElement;
@@ -324,6 +407,7 @@ export class SceneViewer {
       }
       this.invalidate();
     } else this.controls.update();
+    if (this.animate(now)) this.dirty = true;
     if (!this.dirty) {
       // Con la cámara quieta, mira qué marcadores tapa una pared o un mueble.
       if (!this.checked && ++this.still > 8) {
