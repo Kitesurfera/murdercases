@@ -13268,6 +13268,334 @@ model-viewer.mv-ar-host[ar-status='object-placed'] {
   font-size: 15px;
 }
 
+/* ---------- Fase 45A: cámara forense ---------- */
+/* Por el visor, los aros de los marcadores y la cinta estorban: la foto es lo que se ve en el lienzo. */
+.diorama-stage.shooting .dv-tent,
+.diorama-stage.shooting .dv-tape,
+.diorama-stage.shooting .dv-tape-label {
+  display: none;
+}
+.diorama-stage.shooting .dv-canvas {
+  cursor: crosshair;
+}
+.dv-finder {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid #ffffffb3;
+  /* Fuera del encuadre, más oscuro: lo que no sale en la foto */
+  box-shadow: 0 0 0 100vmax #0000008a;
+  will-change: transform;
+}
+.dv-thirds::before,
+.dv-thirds::after {
+  content: '';
+  position: absolute;
+}
+.dv-thirds::before {
+  left: 33.333%;
+  right: 33.333%;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #ffffff38;
+  border-right: 1px solid #ffffff38;
+}
+.dv-thirds::after {
+  top: 33.333%;
+  bottom: 33.333%;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #ffffff38;
+  border-bottom: 1px solid #ffffff38;
+}
+.dv-cross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  translate: -50% -50%;
+  border: 2px solid #ffffffcc;
+  border-radius: 50%;
+  box-shadow: 0 0 2px #000c;
+}
+.dv-cross::before,
+.dv-cross::after {
+  content: '';
+  position: absolute;
+  background: #ffffffcc;
+}
+.dv-cross::before {
+  left: 50%;
+  top: -9px;
+  bottom: -9px;
+  width: 1px;
+}
+.dv-cross::after {
+  top: 50%;
+  left: -9px;
+  right: -9px;
+  height: 1px;
+}
+/* El nivel: con la cámara perpendicular al suelo, la mira se pone verde */
+.dv-finder[data-level='1'] .dv-cross {
+  border-color: #46d17a;
+}
+.dv-kind,
+.dv-read {
+  position: absolute;
+  left: 6px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #0d0f12c2;
+  font: 600 12px/1.25 var(--font-mono, monospace);
+  white-space: nowrap;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dv-kind {
+  top: 6px;
+  color: #f2c230;
+}
+.dv-kind:empty,
+.dv-read:empty {
+  display: none;
+}
+.dv-read {
+  bottom: 6px;
+  color: #e9eef3;
+  white-space: normal;
+}
+.dv-blink {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #fff;
+  pointer-events: none;
+  animation: dv-blink 0.32s ease-out forwards;
+}
+@keyframes dv-blink {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.dv-cam {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  translate: -50% 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 40px;
+  background: #0d0f12d9;
+  border: 1px solid #ffffff2b;
+  max-width: calc(100% - 16px);
+}
+.diorama-stage.big .dv-cam {
+  bottom: calc(10px + env(safe-area-inset-bottom));
+}
+.dv-zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #f2c230;
+  font: 700 12px/1 var(--font-mono, monospace);
+  min-width: 0;
+}
+.dv-zoom input {
+  width: clamp(90px, 28vw, 170px);
+  min-height: 0;
+  margin: 0;
+  accent-color: #f2c230;
+}
+.dv-shutter {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 4px solid #0d0f12;
+  background: #f4f4f2;
+  box-shadow: 0 0 0 3px #f4f4f2;
+  margin-left: 4px;
+}
+.dv-shutter:active {
+  background: #c9c9c6;
+  transform: scale(0.95);
+}
+.dv-cam-hint {
+  bottom: 136px;
+  pointer-events: auto;
+}
+.diorama-stage.big .dv-cam-hint {
+  bottom: calc(136px + env(safe-area-inset-bottom));
+}
+.dv-link {
+  display: block;
+  margin: 4px auto 0;
+  min-height: 0;
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-decoration: underline;
+  font-size: 13px;
+}
+.dv-roll {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 84px;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+.diorama-stage.big .dv-roll {
+  bottom: calc(84px + env(safe-area-inset-bottom));
+}
+.dv-roll button {
+  flex: none;
+  width: 54px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 2px solid #e5484d;
+  background: #000;
+}
+.dv-roll button[data-ok='1'] {
+  border-color: #46d17a;
+}
+.dv-roll img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dv-verdict {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  translate: -50% 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  min-height: 0;
+  padding: 6px 12px 6px 6px;
+  border-radius: 10px;
+  border: 1px solid #e5484d;
+  background: #0d0f12ee;
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 4px 16px #000a;
+  animation: dv-pop 0.25s ease-out;
+}
+.dv-verdict[data-ok='1'] {
+  border-color: #46d17a;
+}
+.diorama-stage.big .dv-verdict {
+  top: calc(58px + env(safe-area-inset-top));
+}
+.dv-verdict img {
+  width: 66px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex: none;
+}
+.dv-verdict span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dv-verdict strong {
+  font-size: 14px;
+  color: #e5484d;
+}
+.dv-verdict[data-ok='1'] strong {
+  color: #46d17a;
+}
+.dv-verdict small {
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+@keyframes dv-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.dv-photo {
+  position: absolute;
+  inset: 8px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #0b0d10f5;
+  border: 1px solid #e5484d88;
+  overflow: auto;
+}
+.dv-photo[data-ok='1'] {
+  border-color: #46d17a88;
+}
+.diorama-stage.big .dv-photo {
+  inset: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+}
+.dv-photo img {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 72%;
+  width: 100%;
+  object-fit: contain;
+  background: #000;
+  border-radius: 6px;
+}
+.dv-photo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 44px;
+}
+.dv-photo-body strong {
+  color: #e5484d;
+  font-size: 16px;
+}
+.dv-photo[data-ok='1'] .dv-photo-body strong {
+  color: #46d17a;
+}
+.dv-photo-body ul {
+  margin: 2px 0;
+  padding-left: 18px;
+  color: #ffd2d2;
+}
+.dv-photo > .dv-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+
 /* ---------- Fase 38: Academia ---------- */
 /* Con cinco pestañas, los nombres largos (Einstellungen, Campagnes…) tienen que caber en un móvil estrecho. */
 .tabbar button {

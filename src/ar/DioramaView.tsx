@@ -10,7 +10,8 @@ import { bloodLayout, convergence } from '../game/blood';
 import { trajectoryLayout } from '../game/ballistics';
 import { useT } from '../i18n';
 import { REAL_SIZE } from '../game/roomLayout';
-import { useAudioPrefs } from '../lib/sfx';
+import { sfx, useAudioPrefs } from '../lib/sfx';
+import { FOCAL_MAX, FOCAL_MIN, type PhotoVerdict, type ScenePhoto, judgePhoto, photoId } from '../game/photo';
 import { useLocal } from '../lib/storage';
 import { dioramaUrl } from './diorama';
 import { SceneCase } from './era';
@@ -21,6 +22,13 @@ import { type LightMode, SceneViewer, type ViewSpec } from './sceneViewer';
 const TABLE_EAR = 0.45;
 
 type ModelViewerEl = HTMLElement & { activateAR(): Promise<void>; canActivateAR: boolean };
+
+/** Una foto del carrete: lo que hizo la cámara, su imagen y lo que dice el instructor. */
+export interface Shot {
+  photo: ScenePhoto;
+  image: string;
+  verdict: PhotoVerdict;
+}
 
 const LIGHTS: [LightMode, string][] = [
   ['day', '💡'],
@@ -36,6 +44,7 @@ export default function DioramaView({
   real = false,
   blood,
   gun,
+  onPhoto,
 }: {
   spec: DioramaSpec;
   arLabel: string;
@@ -43,6 +52,8 @@ export default function DioramaView({
   real?: boolean;
   blood?: BloodSpec;
   gun?: TrajectorySpec;
+  /** Cada foto que se hace con la cámara (fase 45): la tarea de fotografía la recoge. */
+  onPhoto?: (shot: Shot) => void;
 }) {
   const { s, f, lang } = useT();
   const [made, setMade] = useState<{ url: string; scene: THREE.Group } | null>(null);
@@ -56,6 +67,20 @@ export default function DioramaView({
   const [sel, setSel] = useState<number | null>(null);
   const [big, setBig] = useState(false);
   const [markers, setMarkers] = useState<number[]>([]);
+  // La cámara de fotos (fase 45A): solo a tamaño real, que es donde se puede entrar con ella.
+  const [cam, setCam] = useState(false);
+  const [mm, setMm] = useState(35);
+  const [flash, setFlash] = useState(false);
+  const [scaling, setScaling] = useState(false);
+  const [roll, setRoll] = useState<Shot[]>([]);
+  const [shown, setShown] = useState<string | null>(null);
+  const [last, setLast] = useState<Shot | null>(null);
+  const [blink, setBlink] = useState(0);
+  const [scaleBad, setScaleBad] = useState(false);
+  const finderRef = useRef<HTMLDivElement>(null);
+  const readAt = useRef(0);
+  const flashRef = useRef(flash);
+  flashRef.current = flash;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mvRef = useRef<ModelViewerEl | null>(null);
   const viewerRef = useRef<SceneViewer | null>(null);
@@ -114,6 +139,8 @@ export default function DioramaView({
     (window as any).__viewer = v; // para las pruebas
     setMarkers(v.markers.map((m) => m.n));
     setLight('day');
+    setCam(false);
+    setScaling(false);
     // Sonido 3D (fase 43): cada cosa suena desde su sitio; el oído va con la cámara.
     let snd: SceneSound | null = null;
     if (v.sound) {
@@ -173,6 +200,7 @@ export default function DioramaView({
 
   /** Recoloca lo que va encima del lienzo: los marcadores que se pueden tocar y la cinta métrica. */
   function place(v: SceneViewer) {
+    placeFinder(v);
     for (const m of v.markers) {
       const el = tentEls.current.get(m.n);
       if (!el) continue;
@@ -206,9 +234,56 @@ export default function DioramaView({
     }
   }
 
+  /** El visor de la cámara: el encuadre encima del lienzo, la altura, la distancia, la inclinación y el plano. */
+  function placeFinder(v: SceneViewer) {
+    const el = finderRef.current;
+    const rect = v.frameRect();
+    if (!el || !rect) return;
+    const c = v.renderer.domElement;
+    el.style.transform = `translate(${(c.offsetLeft + rect.x).toFixed(1)}px, ${(c.offsetTop + rect.y).toFixed(1)}px)`;
+    el.style.width = `${rect.w.toFixed(1)}px`;
+    el.style.height = `${rect.h.toFixed(1)}px`;
+    // Las lecturas cuestan un rayo por la escena: unas pocas veces por segundo basta.
+    const now = performance.now();
+    if (now - readAt.current < 160) return;
+    readAt.current = now;
+    const info = v.lensInfo();
+    const m1 = (x: number) => new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
+    const parts = [`${info.mm} mm`, f(s.cam.height, { m: `${m1(info.height)} m` })];
+    if (info.dist !== null) parts.push(f(s.cam.dist, { m: `${m1(info.dist)} m` }));
+    parts.push(f(s.cam.tilt, { d: Math.round(info.tilt) }));
+    const read = el.querySelector<HTMLElement>('.dv-read');
+    if (read) read.textContent = parts.join(' · ');
+    const spec0 = v.photoSpec(flashRef.current, false);
+    const kind = el.querySelector<HTMLElement>('.dv-kind');
+    if (kind && spec0) {
+      const j = judgePhoto({ ...spec0, id: 'live' }, REAL_SIZE[spec.kind] / 2);
+      kind.textContent = j.n === null ? '—' : j.kind === 'general' ? s.cam.general : f(s.cam.ofMarker, { kind: s.cam[j.kind], n: j.n });
+      kind.dataset.kind = j.kind;
+      // Perpendicular: la burbuja del nivel se pone verde
+      el.dataset.level = info.tilt <= 15 ? '1' : '0';
+    }
+  }
+
   useEffect(() => {
     viewerRef.current?.setLight(light);
   }, [light]);
+  useEffect(() => {
+    const v = viewerRef.current;
+    if (!v) return;
+    if (cam !== v.cameraOn) v.setCamera(cam, mm);
+    else v.setFocal(mm);
+  }, [cam, mm, made]);
+  useEffect(() => {
+    if (!scaleBad) return;
+    const id = window.setTimeout(() => setScaleBad(false), 2200);
+    return () => window.clearTimeout(id);
+  }, [scaleBad]);
+  useEffect(() => {
+    if (!last) return;
+    const id = window.setTimeout(() => setLast(null), 4500);
+    return () => window.clearTimeout(id);
+  }, [last]);
   useEffect(() => {
     const v = viewerRef.current;
     if (v) {
@@ -258,6 +333,13 @@ export default function DioramaView({
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
     const y = e.clientY - r.top;
+    if (cam) {
+      if (scaling) {
+        if (v.placeScale(x, y)) setScaling(false);
+        else setScaleBad(true);
+      }
+      return;
+    }
     if (tape) {
       const p = v.pick(x, y);
       if (p) setPts((old) => (old.length >= 2 ? [p] : [...old, p]));
@@ -271,16 +353,50 @@ export default function DioramaView({
     viewerRef.current?.focus(n);
   }
 
+  function toggleCamera() {
+    const on = !cam;
+    setCam(on);
+    setScaling(false);
+    setTape(false);
+    setPts([]);
+    setSel(null);
+    // Por el visor se mira mejor a pantalla completa
+    if (on) setBig(true);
+  }
+
+  /** Dispara: la foto va al carrete con lo que dice el instructor (y a la tarea, si la hay). */
+  function shoot() {
+    const v = viewerRef.current;
+    if (!v) return;
+    const r = v.shoot(flash);
+    if (!r) return;
+    const photo: ScenePhoto = { ...r.spec, id: photoId() };
+    const shot: Shot = { photo, image: r.image, verdict: judgePhoto(photo, REAL_SIZE[spec.kind] / 2) };
+    sfx('shutter');
+    setBlink((b) => b + 1);
+    setRoll((old) => [...old, shot].slice(-24));
+    setLast(shot);
+    onPhoto?.(shot);
+    (window as any).__lastShot = shot; // para las pruebas
+  }
+
+  /** Lo que dice el instructor de una foto, en una línea. */
+  function verdictLine(v: PhotoVerdict) {
+    const what = v.n === null ? '' : v.kind === 'general' ? `${s.cam.general} · ${f(s.cam.covers, { list: v.covers.join(', ') })}` : f(s.cam.ofMarker, { kind: s.cam[v.kind], n: v.n });
+    return what;
+  }
+
   const v = viewerRef.current;
   const dist = v && pts.length === 2 ? v.meters(pts[0], pts[1]) : null;
   const fmt = (m: number) => (m < 1 ? `${new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(m * 100)} cm` : `${new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(m)} m`);
   const item = sel !== null ? info.evidence?.[sel - 1] : undefined;
   const own = !fallback;
   const key = gun ? 'balistica' : blood ? 'sangre' : real ? 'real' : 'mesa';
+  const shownShot = shown ? roll.find((r) => r.photo.id === shown) : undefined;
 
   return (
     <div className="diorama">
-      <div className={`diorama-stage ${big ? 'big' : ''} ${tape ? 'taping' : ''}`} data-light={light}>
+      <div className={`diorama-stage ${big ? 'big' : ''} ${tape ? 'taping' : ''} ${cam ? 'shooting' : ''}`} data-light={light}>
         {made && own && (
           <>
             <canvas
@@ -335,6 +451,7 @@ export default function DioramaView({
                 className="dv-btn"
                 data-act="tape"
                 aria-pressed={tape}
+                hidden={cam}
                 aria-label={s.dv.tape}
                 title={s.dv.tape}
                 onClick={() => {
@@ -345,7 +462,103 @@ export default function DioramaView({
               >
                 📏
               </button>
+              {real && (
+                <button type="button" className="dv-btn" data-act="camera" aria-pressed={cam} aria-label={s.cam.camera} title={s.cam.camera} onClick={toggleCamera}>
+                  📷
+                </button>
+              )}
             </div>
+            {cam && (
+              <>
+                <div ref={finderRef} className="dv-finder" aria-hidden="true">
+                  <i className="dv-thirds" />
+                  <i className="dv-cross" />
+                  <span className="dv-kind" />
+                  <span className="dv-read" />
+                </div>
+                {blink > 0 && <div key={blink} className="dv-blink" aria-hidden="true" />}
+                <div className="dv-cam" role="group" aria-label={s.cam.camera}>
+                  <label className="dv-zoom">
+                    <span>{mm} mm</span>
+                    <input type="range" min={FOCAL_MIN} max={FOCAL_MAX} step={1} value={mm} aria-label={s.cam.zoom} onChange={(e) => setMm(Number(e.target.value))} />
+                  </label>
+                  <button type="button" className="dv-btn" data-act="flash" aria-pressed={flash} aria-label={s.cam.flash} title={s.cam.flash} onClick={() => setFlash((x) => !x)}>
+                    ⚡
+                  </button>
+                  <button
+                    type="button"
+                    className="dv-btn"
+                    data-act="scale"
+                    aria-pressed={scaling}
+                    aria-label={s.cam.scale}
+                    title={s.cam.scale}
+                    onClick={() => setScaling((x) => !x)}
+                  >
+                    📐
+                  </button>
+                  <button type="button" className="dv-shutter" data-act="shutter" aria-label={s.cam.shutter} title={s.cam.shutter} onClick={shoot} />
+                </div>
+                {(scaling || scaleBad) && (
+                  <p className="dv-hint dv-cam-hint">
+                    {scaleBad ? s.cam.scaleBad : s.cam.scaleHint}
+                    {scaling && viewerRef.current?.scale && (
+                      <button
+                        type="button"
+                        className="dv-link"
+                        data-act="scale-off"
+                        onClick={() => {
+                          viewerRef.current?.setScale(null);
+                          setScaling(false);
+                        }}
+                      >
+                        {s.cam.scaleOff}
+                      </button>
+                    )}
+                  </p>
+                )}
+                {roll.length > 0 && (
+                  <div className="dv-roll" role="list" aria-label={s.cam.roll}>
+                    {roll.map((r, i) => (
+                      <button key={r.photo.id} type="button" role="listitem" data-ok={r.verdict.ok ? '1' : '0'} aria-label={f(s.cam.photo, { n: i + 1 })} onClick={() => setShown(r.photo.id)}>
+                        <img src={r.image} alt="" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {last && !shownShot && (
+                  <button type="button" className="dv-verdict" data-ok={last.verdict.ok ? '1' : '0'} role="status" onClick={() => setShown(last.photo.id)}>
+                    <img src={last.image} alt="" />
+                    <span>
+                      <strong>{last.verdict.ok ? `✓ ${s.cam.ok}` : `✗ ${s.cam.bad}`}</strong>
+                      <small>{last.verdict.ok ? verdictLine(last.verdict) : s.cam.problems[last.verdict.problems[0]]}</small>
+                    </span>
+                  </button>
+                )}
+              </>
+            )}
+            {shownShot && (
+              <div className="dv-photo" role="dialog" aria-label={f(s.cam.photo, { n: roll.indexOf(shownShot) + 1 })} data-ok={shownShot.verdict.ok ? '1' : '0'}>
+                <img src={shownShot.image} alt={verdictLine(shownShot.verdict)} />
+                <div className="dv-photo-body">
+                  <strong>{shownShot.verdict.ok ? `✓ ${s.cam.ok}` : `✗ ${s.cam.bad}`}</strong>
+                  <span>{verdictLine(shownShot.verdict) || s.cam.problems.empty}</span>
+                  {shownShot.verdict.problems.length > 0 && (
+                    <ul>
+                      {shownShot.verdict.problems.map((p) => (
+                        <li key={p}>{s.cam.problems[p]}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <span className="muted small">
+                    {shownShot.photo.mm} mm{shownShot.photo.flash ? ' · ⚡' : ''}
+                    {shownShot.photo.scale ? ' · 📐' : ''}
+                  </span>
+                </div>
+                <button type="button" className="dv-btn" data-act="close-photo" aria-label={s.dv.close} onClick={() => setShown(null)}>
+                  ✕
+                </button>
+              </div>
+            )}
             <button type="button" className="dv-btn dv-expand" data-act="expand" aria-pressed={big} aria-label={big ? s.dv.shrink : s.dv.expand} title={big ? s.dv.shrink : s.dv.expand} onClick={() => setBig((b) => !b)}>
               {big ? '✕' : '⛶'}
             </button>
@@ -382,7 +595,7 @@ export default function DioramaView({
                 </button>
               </div>
             )}
-            {canAR && sel === null && (
+            {canAR && sel === null && !cam && (
               <button type="button" className="btn btn-primary ar-diorama-btn" data-act="ar-diorama" onClick={() => mvRef.current?.activateAR()}>
                 📱 {arLabel}
               </button>

@@ -11,6 +11,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { luminol } from './luminol';
 import { Dust, Shaft } from './dust';
 import { type RainGlass, rainGlass } from './rainGlass';
+import { scaleBar } from './scaleBar';
+import { type PhotoScale, type ScenePhoto, type V3, frameFov } from '../game/photo';
 import type { RoomSky, RoomSound } from './diorama';
 import type { Vec3 } from './sceneSound';
 
@@ -98,6 +100,13 @@ export class SceneViewer {
   onStrike: ((delay: number, near: boolean) => void) | null = null;
   private shownSec = -1;
   private nextFlicker = 0;
+  /** La cámara de fotos (fase 45A): el flash va siempre en la escena, apagado (así no hay que recompilar nada). */
+  private readonly flash: THREE.PointLight;
+  private lens: { mm: number; portrait: boolean; fw: number; fh: number } | null = null;
+  private readonly baseFov: number;
+  private scaleMesh: THREE.Mesh | null = null;
+  private scaleAt: PhotoScale | null = null;
+  private readonly inside: THREE.Object3D[] = [];
   /** Se ve en pantalla: solo entonces se mueven las agujas y titila el fuego (cada cambio es un fotograma). */
   live = true;
   /** La hora del reloj de pared (segundos desde medianoche). El sonido la pone al ritmo de sus tics. */
@@ -135,6 +144,13 @@ export class SceneViewer {
     const center = this.box.getCenter(new THREE.Vector3());
     const size = this.box.getSize(new THREE.Vector3());
 
+    // Las paredes que la maqueta deja abiertas y el techo: solo se ven desde dentro (fase 45).
+    model.traverse((o) => {
+      if (o.userData.inside) {
+        o.visible = true;
+        this.inside.push(o);
+      }
+    });
     // Sombras: solo lo opaco (las manchas y las sombras pintadas son planos transparentes).
     model.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -295,7 +311,12 @@ export class SceneViewer {
       if (rs.rain) this.storm = { next: performance.now() + 4000 + Math.random() * 5000, t0: -1e9, near: false, f: 0, strikes: 0 };
     }
 
+    // El flash de la cámara de fotos: sin sombra (como uno en la zapata, casi en el eje del objetivo).
+    this.flash = new THREE.PointLight('#fffaf2', 0, 0, 2);
+    this.scene.add(this.flash);
+
     // Cámara y control con el dedo
+    this.baseFov = view.fov;
     this.camera = new THREE.PerspectiveCamera(view.fov, 1, 0.05 * k, 60 * k);
     const target = view.target ? new THREE.Vector3(...view.target) : center;
     this.controls = new OrbitControls(this.camera, canvas);
@@ -555,6 +576,7 @@ export class SceneViewer {
       this.h = h;
       this.renderer.setSize(w, h, false);
       this.camera.aspect = w / h;
+      this.applyLens();
       this.camera.updateProjectionMatrix();
       this.dirty = true;
     }
@@ -650,9 +672,241 @@ export class SceneViewer {
     this.hidden = hidden;
   }
 
+  // ——— Fotografía forense (fase 45A) ———
+
+  /** Mira por el visor de la cámara (o deja de mirar): el encuadre es 3:2, vertical si la pantalla lo es. */
+  setCamera(on: boolean, mm = 35) {
+    this.lens = on ? { mm, portrait: false, fw: 0, fh: 0 } : null;
+    this.applyLens();
+  }
+
+  /** La distancia focal (mm): el zoom del objetivo. */
+  setFocal(mm: number) {
+    if (!this.lens) return;
+    this.lens.mm = mm;
+    this.applyLens();
+  }
+
+  get cameraOn() {
+    return !!this.lens;
+  }
+
+  /** El encuadre en el lienzo (px), centrado; nada si no se mira por la cámara. */
+  frameRect(): { x: number; y: number; w: number; h: number } | null {
+    const l = this.lens;
+    if (!l || !this.w) return null;
+    return { x: (this.w - l.fw) / 2, y: (this.h - l.fh) / 2, w: l.fw, h: l.fh };
+  }
+
+  private applyLens() {
+    const l = this.lens;
+    const cam = this.camera;
+    if (!l) {
+      cam.fov = this.baseFov;
+    } else if (this.w && this.h) {
+      // Lo más grande que quepa, con margen para los mandos de alrededor
+      l.portrait = this.h > this.w * 1.05;
+      const a = l.portrait ? 2 / 3 : 3 / 2;
+      l.fh = Math.min(this.h * 0.8, (this.w * 0.9) / a);
+      l.fw = l.fh * a;
+      const fv = frameFov(l.mm, l.portrait).v * DEG;
+      cam.fov = (2 * Math.atan((Math.tan(fv / 2) * this.h) / l.fh)) / DEG;
+    }
+    cam.updateProjectionMatrix();
+    this.invalidate();
+  }
+
+  /** Lo que marca el visor: altura de la cámara, distancia a lo que hay en el centro e inclinación (m y grados). */
+  lensInfo(): { mm: number; height: number; dist: number | null; tilt: number } {
+    const cam = this.camera;
+    const p = this.room.worldToLocal(cam.position.clone());
+    const f = cam.getWorldDirection(new THREE.Vector3());
+    return { mm: this.lens?.mm ?? 0, height: p.y, dist: this.centerDepth() * this.unit || null, tilt: Math.acos(THREE.MathUtils.clamp(-f.y, -1, 1)) / DEG };
+  }
+
+  /** Distancia (unidades del visor) a lo que hay en el centro del encuadre; 0 si no hay nada. */
+  private centerDepth(): number {
+    this.ray.setFromCamera(new THREE.Vector2(0, 0), this.camera);
+    const hit = this.ray.intersectObject(this.model, true).find((h) => h.object.visible && (h.object as THREE.Mesh).isMesh);
+    return hit ? hit.distance : 0;
+  }
+
+  /** Pon la escala en el suelo bajo el dedo, con los números hacia el fotógrafo. false si ahí no hay suelo. */
+  placeScale(x: number, y: number): boolean {
+    const hit = this.pick(x, y);
+    if (!hit) return false;
+    const p = this.room.worldToLocal(hit.clone());
+    if (p.y > 0.04) return false;
+    const c = this.room.worldToLocal(this.camera.position.clone());
+    this.setScale({ x: p.x, z: p.z, rot: Math.atan2(c.x - p.x, c.z - p.z) });
+    return true;
+  }
+
+  /** La escala en un sitio (metros de la habitación), o fuera. */
+  setScale(at: PhotoScale | null) {
+    this.scaleAt = at;
+    if (!at) {
+      if (this.scaleMesh) this.scaleMesh.visible = false;
+      this.invalidate();
+      return;
+    }
+    if (!this.scaleMesh) {
+      this.scaleMesh = scaleBar();
+      this.scene.add(this.scaleMesh);
+    }
+    const m = this.scaleMesh;
+    m.visible = true;
+    m.position.copy(this.room.localToWorld(new THREE.Vector3(at.x, 0.0125, at.z)));
+    m.quaternion.copy(this.room.getWorldQuaternion(new THREE.Quaternion())).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), at.rot));
+    m.scale.setScalar(this.k);
+    this.invalidate();
+  }
+
+  get scale(): PhotoScale | null {
+    return this.scaleAt;
+  }
+
+  /**
+   * Lo que haría la foto ahora: la cámara y los marcadores en metros de la habitación. `fresh`: mira otra vez qué
+   * tapa cada marcador (si no, vale lo último que se miró con la cámara quieta).
+   */
+  photoSpec(flash: boolean, fresh = true): Omit<ScenePhoto, 'id'> | null {
+    const l = this.lens;
+    if (!l) return null;
+    const cam = this.camera;
+    cam.updateMatrixWorld();
+    if (fresh) this.occlusion();
+    const room = this.room;
+    const inv = room.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const v3 = (v: THREE.Vector3): V3 => [v.x, v.y, v.z];
+    const fwd = cam.getWorldDirection(new THREE.Vector3()).applyQuaternion(inv);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion).applyQuaternion(inv);
+    const near = this.centerDepth() * this.unit;
+    return {
+      pos: v3(room.worldToLocal(cam.position.clone())),
+      fwd: v3(fwd),
+      up: v3(up),
+      mm: l.mm,
+      portrait: l.portrait,
+      flash,
+      light: this.light,
+      scale: this.scaleAt ? { ...this.scaleAt } : null,
+      marks: this.markers.map((m) => {
+        const f = room.worldToLocal(m.focus.clone());
+        return { n: m.n, top: v3(room.worldToLocal(m.top.clone())), focus: [f.x, f.z] as [number, number], ...(this.hidden.has(m.n) ? { hid: true } : {}) };
+      }),
+      ...(near > 0 ? { near } : {}),
+    };
+  }
+
+  /** Enciende el flash para este fotograma: tanta luz como pide lo que hay a esa distancia (flash automático). */
+  private fire(on: boolean) {
+    if (!on) {
+      this.flash.intensity = 0;
+      return;
+    }
+    const cam = this.camera;
+    const d = Math.max(this.centerDepth() || cam.position.distanceTo(this.controls.target), 0.4 * this.k);
+    const up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    this.flash.position.copy(cam.position).addScaledVector(up, 0.07 * this.k);
+    // A oscuras, la exposición la hace el flash; con luz, solo rellena
+    this.flash.intensity = (this.light === 'day' ? 2.4 : 5.5) * d * d;
+  }
+
+  /** Dibuja ya y recorta el encuadre del lienzo (JPEG); hay que llamarla justo después de dibujar. */
+  private grab(rect: { x: number; y: number; w: number; h: number }, long: number): { image: string; lum: number } {
+    const src = this.renderer.domElement;
+    const s = src.width / (this.w || src.width);
+    const a = rect.w / rect.h;
+    const out = document.createElement('canvas');
+    out.width = Math.round(a >= 1 ? long : long * a);
+    out.height = Math.round(a >= 1 ? long / a : long);
+    const g = out.getContext('2d')!;
+    g.drawImage(src, rect.x * s, rect.y * s, rect.w * s, rect.h * s, 0, 0, out.width, out.height);
+    // El fotómetro: el brillo medio, en pequeño
+    const m = document.createElement('canvas');
+    m.width = 24;
+    m.height = 16;
+    const mg = m.getContext('2d', { willReadFrequently: true })!;
+    mg.drawImage(out, 0, 0, 24, 16);
+    const d = mg.getImageData(0, 0, 24, 16).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    return { image: out.toDataURL('image/jpeg', 0.86), lum: sum / (d.length / 4) / 255 };
+  }
+
+  /** Dispara: la foto (lo que vio la cámara) y su imagen. El destello se ve un instante en la pantalla. */
+  shoot(flash: boolean, long = 960): { spec: Omit<ScenePhoto, 'id'>; image: string } | null {
+    const rect = this.frameRect();
+    const spec = this.photoSpec(flash);
+    if (!rect || !spec) return null;
+    this.camera.updateMatrixWorld();
+    if (this.light !== 'day') this.aimTorch();
+    this.fire(flash);
+    this.lightDust(performance.now());
+    this.renderer.render(this.scene, this.camera);
+    const { image, lum } = this.grab(rect, long);
+    this.fire(false);
+    this.invalidate();
+    return { spec: { ...spec, lum }, image };
+  }
+
+  /**
+   * Vuelve a hacer una foto guardada (para el tablón y la tele): la misma cámara, la misma luz, el flash y la
+   * escala, en un lienzo de `long` px de lado largo. Después deja el visor como estaba.
+   */
+  develop(p: ScenePhoto, long = 640): string {
+    const cam = this.camera;
+    const room = this.room;
+    const saved = { pos: cam.position.clone(), q: cam.quaternion.clone(), up: cam.up.clone(), fov: cam.fov, aspect: cam.aspect, target: this.controls.target.clone(), light: this.light, scale: this.scaleAt, aim: this.aim.clone(), w: this.w, h: this.h };
+    const a = p.portrait ? 2 / 3 : 3 / 2;
+    const W = Math.round(a >= 1 ? long : long * a);
+    const H = Math.round(a >= 1 ? long / a : long);
+    const q = room.getWorldQuaternion(new THREE.Quaternion());
+    const pos = room.localToWorld(new THREE.Vector3(...p.pos));
+    const fwd = new THREE.Vector3(...p.fwd).applyQuaternion(q);
+    cam.position.copy(pos);
+    cam.up.copy(new THREE.Vector3(...p.up).applyQuaternion(q));
+    cam.lookAt(pos.clone().add(fwd));
+    cam.fov = frameFov(p.mm, p.portrait).v;
+    cam.aspect = a;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    this.renderer.setSize(W, H, false);
+    this.w = W;
+    this.h = H;
+    this.controls.target.copy(pos).addScaledVector(fwd, Math.max(this.centerDepth(), 0.5 * this.k));
+    if (p.light !== this.light) this.setLight(p.light);
+    this.setScale(p.scale);
+    this.aim.set(0, 0);
+    if (this.light !== 'day') this.aimTorch();
+    this.fire(p.flash);
+    this.lightDust(performance.now());
+    this.renderer.render(this.scene, cam);
+    const { image } = this.grab({ x: 0, y: 0, w: W, h: H }, long);
+    // Como estaba
+    this.fire(false);
+    cam.position.copy(saved.pos);
+    cam.quaternion.copy(saved.q);
+    cam.up.copy(saved.up);
+    cam.fov = saved.fov;
+    cam.aspect = saved.aspect;
+    cam.updateProjectionMatrix();
+    this.controls.target.copy(saved.target);
+    this.aim.copy(saved.aim);
+    if (saved.light !== this.light) this.setLight(saved.light);
+    this.setScale(saved.scale);
+    // El lienzo vuelve a su tamaño en el siguiente fotograma
+    this.w = 0;
+    this.h = 0;
+    this.invalidate();
+    return image;
+  }
+
   dispose() {
     this.controls.dispose();
     this.scene.remove(this.model);
+    for (const o of this.inside) o.visible = false;
     // El modelo vuelve a tener su cristal de siempre (se puede volver a abrir o exportar)
     if (this.glass) {
       this.glass.mesh.material = this.glass.orig;
@@ -676,6 +930,10 @@ export class SceneViewer {
     });
     this.dust?.dispose();
     this.shaft?.dispose();
+    if (this.scaleMesh) {
+      this.scaleMesh.geometry.dispose();
+      (this.scaleMesh.material as THREE.Material).dispose();
+    }
     this.env.dispose();
     this.renderer.dispose();
   }

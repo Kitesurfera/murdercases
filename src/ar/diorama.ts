@@ -675,6 +675,25 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   wallRun('left', -half + t, half);
   root.add(shell.build('paredes'));
 
+  // Las paredes que la maqueta deja abiertas (delante y, en la habitación, a la derecha) y el techo, para quien
+  // entra con la cámara de fotos (fase 45): son caras que miran hacia dentro, así que desde fuera no se ven y la
+  // escena sigue abierta como una maqueta. Van invisibles: ni el GLB de la RA ni la lente las llevan; el visor las
+  // enciende. No hacen sombra (la lámpara y el sol entran como siempre).
+  const inside = new Parts();
+  const plane = (w: number, h: number) => new THREE.PlaneGeometry(w, h);
+  inside.add(plane(size, wallH), wallM, 0, wallH / 2, half, [0, Math.PI, 0]);
+  if (!elevator) inside.add(plane(size, wallH), wallM, half, wallH / 2, 0, [0, -Math.PI / 2, 0]);
+  inside.add(plane(size, size), kit.plain(elevator ? '#c9cdd2' : mix(wallC, '#f4f2ec', 0.85), elevator ? 0.35 : 0.95, elevator ? 0.6 : 0), 0, wallH, 0, [Math.PI / 2, 0, 0]);
+  // Rodapié, para que no parezca un decorado de cartón
+  const skirt = kit.plain(elevator ? '#3a3f45' : mix(wallC, '#2a2522', 0.55), 0.6);
+  inside.add(plane(size, 0.08), skirt, 0, 0.04, half - 0.004, [0, Math.PI, 0]);
+  if (!elevator) inside.add(plane(size, 0.08), skirt, half - 0.004, 0.04, 0, [0, -Math.PI / 2, 0]);
+  const insideG = inside.build('paredes-dentro');
+  insideG.visible = false;
+  insideG.userData.inside = true;
+  insideG.traverse((o) => (o.userData.noShadow = true));
+  root.add(insideG);
+
   // Precinto: la cinta policial va por fuera de la pared del fondo. Hay que salir y rodearla.
   const tape = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 0.28), new THREE.MeshStandardMaterial({ map: sealTexture(spec.seal), roughness: 0.5, side: THREE.FrontSide }));
   tape.position.set(0, 1.25, -half - 0.005);
