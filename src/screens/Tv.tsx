@@ -22,6 +22,7 @@ import { TvCork, TvTeam, TvTeamNotes, TvTicker, TvTimeline, type TeamMode } from
 import { TvPaged } from './TvPaged';
 import { usePagedBoard } from '../lib/tvPages';
 import { TvSpotlight } from './TvSpotlight';
+import { TvPhotoSpot } from './TvPhotos';
 import { TvCast } from './TvCast';
 import { TvVote } from './TvVote';
 import { TvOpening } from './TvOpening';
@@ -341,6 +342,7 @@ export function Tv({ code }: { code: string }) {
         )}
         {playing ? <TvTicker c={c} state={state} lite={lite} /> : <Tape text={s.brand.toUpperCase()} />}
       </div>
+      {playing && <TvPhotoSpot c={c} state={state} lite={lite} />}
       {playing && <TvSpotlight c={c} state={state} lite={lite} />}
       {playing && opening && <TvOpening c={c} state={state} lite={lite} onDone={() => setOpening(false)} />}
       {help && (

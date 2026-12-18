@@ -45,6 +45,8 @@ export default function DioramaView({
   blood,
   gun,
   onPhoto,
+  hot = false,
+  badge,
 }: {
   spec: DioramaSpec;
   arLabel: string;
@@ -54,6 +56,10 @@ export default function DioramaView({
   gun?: TrajectorySpec;
   /** Cada foto que se hace con la cámara (fase 45): la tarea de fotografía la recoge. */
   onPhoto?: (shot: Shot) => void;
+  /** La tarea pide fotos: el botón de la cámara se hace notar. */
+  hot?: boolean;
+  /** Lo que lleva hecho la tarea (se ve con la cámara en la mano). */
+  badge?: string;
 }) {
   const { s, f, lang } = useT();
   const [made, setMade] = useState<{ url: string; scene: THREE.Group } | null>(null);
@@ -463,13 +469,18 @@ export default function DioramaView({
                 📏
               </button>
               {real && (
-                <button type="button" className="dv-btn" data-act="camera" aria-pressed={cam} aria-label={s.cam.camera} title={s.cam.camera} onClick={toggleCamera}>
+                <button type="button" className={`dv-btn ${hot && !cam ? 'hot' : ''}`} data-act="camera" aria-pressed={cam} aria-label={s.cam.camera} title={s.cam.camera} onClick={toggleCamera}>
                   📷
                 </button>
               )}
             </div>
             {cam && (
               <>
+                {badge && (
+                  <span className="dv-goal" data-goal>
+                    📋 {badge}
+                  </span>
+                )}
                 <div ref={finderRef} className="dv-finder" aria-hidden="true">
                   <i className="dv-thirds" />
                   <i className="dv-cross" />

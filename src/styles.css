@@ -13596,6 +13596,268 @@ model-viewer.mv-ar-host[ar-status='object-placed'] {
   bottom: 10px;
 }
 
+/* ---------- Fase 45B: tarea de fotografía y polaroids ---------- */
+.dv-btn.hot {
+  box-shadow: 0 0 0 2px var(--tape), 0 0 14px #f2c230aa;
+  animation: dv-hot 1.6s ease-in-out infinite;
+}
+@keyframes dv-hot {
+  50% {
+    box-shadow: 0 0 0 2px var(--tape), 0 0 4px #f2c23044;
+  }
+}
+.dv-goal {
+  position: absolute;
+  left: 8px;
+  top: 58px;
+  z-index: 5;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #0d0f12d0;
+  color: #f2c230;
+  font: 600 12px/1.25 var(--font-mono, monospace);
+  pointer-events: none;
+}
+.diorama-stage.big .dv-goal {
+  left: calc(8px + env(safe-area-inset-left));
+  top: calc(58px + env(safe-area-inset-top));
+}
+.photo-task .pt-rules {
+  margin: 10px 0 12px;
+  padding: 10px 14px;
+}
+.photo-task .pt-rules summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.photo-task .pt-rules ol {
+  margin: 8px 0 2px;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 6px;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+.pt-progress {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0 8px;
+  font-size: 0.95rem;
+}
+.pt-check {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 10px;
+  font-size: 0.86rem;
+  text-align: center;
+}
+.pt-check th,
+.pt-check td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.pt-check thead th {
+  color: var(--ink-dim);
+  font-weight: 600;
+}
+.pt-tent {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 22px;
+  background: #f2c230;
+  color: #111;
+  font: 800 13px/1 var(--font-mono, monospace);
+  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+}
+.pt-tick {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px dashed var(--line);
+  color: var(--ink-dim);
+  font-weight: 800;
+}
+.pt-tick.on {
+  border: 0;
+  background: #2f9e5a;
+  color: #fff;
+}
+.notice.good {
+  background: #2f9e5a22;
+  border-color: #2f9e5a;
+}
+
+/* Las polaroids: marco blanco, pie escrito y la foto que se revela */
+.photo-wall .pz-row {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 10px 4px 16px;
+  scroll-snap-type: x proximity;
+}
+.polaroid {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 7px 7px 9px;
+  background: #f6f3ea;
+  color: #23262b;
+  border: 0;
+  border-radius: 2px;
+  border-top: 4px solid var(--pc, #999);
+  box-shadow: 0 8px 18px #0008, inset 0 0 24px #d8cfb655;
+  text-align: left;
+  font: inherit;
+  scroll-snap-align: start;
+  rotate: -1.2deg;
+}
+.polaroid:nth-child(even) {
+  rotate: 1.4deg;
+}
+button.polaroid {
+  cursor: zoom-in;
+  min-height: 0;
+}
+.pz-img {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  background: #1b1d20;
+  overflow: hidden;
+}
+.pz-img.tall {
+  aspect-ratio: 2 / 3;
+}
+.pz-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pz-img img.fresh {
+  animation: pz-develop 3.2s ease-out both;
+}
+@keyframes pz-develop {
+  from {
+    filter: brightness(2.6) sepia(0.7) contrast(0.35) blur(1.5px);
+    opacity: 0.35;
+  }
+  45% {
+    filter: brightness(1.5) sepia(0.45) contrast(0.7) blur(0.4px);
+    opacity: 0.85;
+  }
+}
+.pz-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #2a2d31, #3a3328);
+  color: #d8cfb6;
+  font: 600 12px/1.2 var(--font-mono, monospace);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.pz-cap {
+  display: grid;
+  gap: 1px;
+  font-family: var(--font-hand, var(--font-type));
+  line-height: 1.2;
+}
+.pz-cap b {
+  font-size: 0.86rem;
+}
+.pz-cap small {
+  font-size: 0.74rem;
+  opacity: 0.75;
+}
+.pz-s {
+  width: 168px;
+}
+.pz-s.tall {
+  width: 112px;
+}
+.pz-s .pz-cap b {
+  font-size: 0.78rem;
+}
+.pz-big {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.pz-big .polaroid {
+  rotate: 0deg;
+  width: min(100%, 640px);
+}
+.pz-big .polaroid.tall {
+  width: min(100%, 360px);
+}
+
+/* En la tele: entra por la derecha, se revela y se va */
+.tv-photo-spot {
+  position: absolute;
+  right: 60px;
+  top: 150px;
+  z-index: 45;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  animation: tv-photo-in 0.8s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.tv-photo-head {
+  padding: 4px 16px;
+  background: var(--tape);
+  color: var(--tape-ink);
+  font: 30px/1.1 var(--font-head);
+  letter-spacing: 0.08em;
+  rotate: -2deg;
+}
+.tv-photo-spot .polaroid {
+  width: 680px;
+  padding: 16px 16px 20px;
+  gap: 12px;
+  rotate: 2deg;
+  box-shadow: 0 30px 70px #000;
+}
+.tv-photo-spot .polaroid.tall {
+  width: 420px;
+}
+.tv-photo-spot .pz-cap b {
+  font-size: 32px;
+}
+.tv-photo-spot .pz-cap small {
+  font-size: 24px;
+}
+.tv-photo-spot .pz-wait {
+  font-size: 26px;
+}
+.tv-photo-spot .tv-spot-timer {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  background: var(--tape);
+}
+.tv-photo-spot .tv-spot-more {
+  top: -10px;
+  right: -14px;
+}
+@keyframes tv-photo-in {
+  from {
+    transform: translateX(780px) rotate(12deg);
+    opacity: 0;
+  }
+}
+.tv-photo-spot.lite {
+  animation: none;
+}
+.tv-photo-spot.lite .pz-img img.fresh {
+  animation: none;
+}
+
 /* ---------- Fase 38: Academia ---------- */
 /* Con cinco pestañas, los nombres largos (Einstellungen, Campagnes…) tienen que caber en un móvil estrecho. */
 .tabbar button {

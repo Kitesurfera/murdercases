@@ -27,6 +27,8 @@ import {
   type Task,
 } from './types.js';
 import { computeScore } from './score.js';
+import { type ScenePhoto, cleanPhoto, photoChecklist } from './photo.js';
+import { REAL_SIZE, roomLayout } from './roomLayout.js';
 
 export type TaskStatus = 'locked' | 'open' | 'solved';
 
@@ -127,6 +129,12 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'enf':
     case 'composite':
       return answer === task.answer;
+    case 'photo': {
+      // El reportaje: las fotos buenas cubren cada marcador pedido con su general, su medio y su detalle.
+      if (!Array.isArray(answer) || answer.length > 60) return false;
+      const photos = answer.map(cleanPhoto).filter((p): p is ScenePhoto => !!p);
+      return photoChecklist(task.marks, photos, REAL_SIZE[task.room.kind] / 2).done;
+    }
   }
 }
 
@@ -259,6 +267,8 @@ export function solutionText(c: Case, task: Task): string {
       return task.slots.map((sl) => sl.options.find((o) => o.id === sl.answer)?.label ?? sl.answer).join(' · ');
     case 'pattern':
       return task.smudge.path.map((d) => d + 1).join(' → ');
+    case 'photo':
+      return task.how;
   }
 }
 
@@ -377,6 +387,13 @@ export function validateCase(c: Case): string[] {
       if (t.room.kind !== 'room') errors.push(`${t.id} blood needs a room`);
       const lay = bloodLayout(t.room, t.blood);
       if (lay.stains.length !== t.blood.stains) errors.push(`${t.id} blood stains do not fit`);
+    }
+    if (t.kind === 'photo') {
+      // Solo se piden marcadores que la habitación siempre tiene (los de su distribución)
+      const have = roomLayout(t.room).tents.length;
+      if (!t.marks.length || t.marks.some((n) => !Number.isInteger(n) || n < 1 || n > have)) errors.push(`${t.id} photo marks not in the room`);
+      if (!checkAnswer(c, t, t.answer, { solved: {} })) errors.push(`${t.id} photo example does not pass`);
+      if (!t.how) errors.push(`${t.id} photo without protocol`);
     }
     if (t.kind === 'trajectory') {
       if (t.answer !== trajectoryAnswer(t.gun)) errors.push(`${t.id} trajectory answer mismatch`);

@@ -1,7 +1,8 @@
-import type { Case, ExifPhoto } from '../types.js';
+import type { Case, DioramaSpec, ExifPhoto } from '../types.js';
 import { exifTask } from '../digitalText.js';
 import { shoeSpecFor } from '../shoe.js';
 import { shoeTask } from '../shoeText.js';
+import { photoTask } from '../photoText.js';
 import { rng } from '../rng.js';
 
 /** «Viento de levante» — Experto, 60 min. Escrito en español; las traducciones están en cases/i18n. */
@@ -9,6 +10,8 @@ export function vientoLevante(): Case {
   const n = { nerea: 'Nerea Lozano', sergio: 'Sergio Vidal', carla: 'Carla Mendoza', toni: 'Toni Ruiz', ines: 'Inés Navarro', marco: 'Marco Bianchi' };
   const h = (cm: number) => (cm / 100).toFixed(2).replace('.', ',');
   const hm = (hh: number, mm: number) => hh * 60 + mm;
+  // La carpa de material: la maqueta del inspector y la escena que fotografía el criminalista
+  const tent: DioramaSpec = { kind: 'room', seed: 3535, palette: ['#c8b48a', '#2f6f8f', '#f05a28'], props: ['crate', 'table', 'shelf'], tents: 3, seal: '6142', plate: '35' };
   // Fotos del grupo de la Copa en el móvil de Nerea (sábado 18 de julio, horario de verano: UTC+2). Todas en la playa de la Copa.
   const photo = (owner: string, ownerName: string, sentAt: number, taken: number, claim: string, place: number, sign: string, make: string, model: string): ExifPhoto => ({
     owner,
@@ -264,7 +267,7 @@ export function vientoLevante(): Case {
         title: 'Maqueta 3D de la carpa de material',
         prompt: 'La científica ha escaneado la carpa donde las riders dejan las cometas. Colócala en tu mesa con la realidad aumentada (o gírala con el dedo) y busca el número del precinto.',
         lock: 'PRECINTO Nº',
-        scene: { kind: 'room', seed: 3535, palette: ['#c8b48a', '#2f6f8f', '#f05a28'], props: ['crate', 'table', 'shelf'], tents: 3, seal: '6142', plate: '35' },
+        scene: tent,
         answer: '6142',
         hints: ['Da la vuelta a la maqueta. El 35 es el cartel de los nudos de viento, no el precinto.', 'Está en la cinta policial pegada por detrás de la pared del fondo. Empieza por 61.'],
         reveals: ['c-seal'],
@@ -474,6 +477,7 @@ export function vientoLevante(): Case {
         requires: ['vl-c1'],
         reveals: ['c-shoe'],
       }),
+      photoTask('es', { id: 'vl-c5', room: tent, requires: ['vl-c1'], reveals: [] }),
       // ---------------- ANALISTA ----------------
       {
         id: 'vl-a0',

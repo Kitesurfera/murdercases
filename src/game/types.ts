@@ -1,5 +1,6 @@
 // Tipos compartidos por el cliente (React) y el servidor (función de Vercel).
 // Nada de este archivo puede depender del DOM.
+import type { ScenePhoto } from './photo.js';
 import type { MicData, TypeDefect } from './documents.js';
 import type { CourseId } from './diplomas.js';
 import type { Face } from '../ui/face.js';
@@ -254,6 +255,28 @@ export interface DioramaTask extends TaskBase {
   lock: string;
   scene: DioramaSpec;
   answer: string;
+}
+
+// ---------- Fotografía forense (fase 45) ----------
+
+/**
+ * El reportaje fotográfico de la escena: con la cámara, en la habitación a tamaño real, de cada marcador pedido
+ * un plano general, uno medio y un detalle perpendicular con escala (ver game/photo.ts). Se resuelve sola cuando
+ * las fotos buenas del equipo cubren todo.
+ */
+export interface PhotoTask extends TaskBase {
+  kind: 'photo';
+  prompt: string;
+  /** La habitación del crimen, tal como la verá quien entra con la cámara (con su sangre y sus disparos). */
+  room: DioramaSpec;
+  blood?: BloodSpec;
+  gun?: TrajectorySpec;
+  /** Los marcadores que hay que documentar (los primeros de la habitación). */
+  marks: number[];
+  /** El protocolo, en una frase: lo que se enseña como solución. */
+  how: string;
+  /** Un reportaje que cumple el protocolo (ver examplePhotos): para las pruebas y la simulación. */
+  answer: ScenePhoto[];
 }
 
 // ---------- Manchas de sangre (fase 15) ----------
@@ -991,6 +1014,7 @@ export interface TypewriterTask extends TaskBase {
 }
 
 export type Task =
+  | PhotoTask
   | ShoeTask
   | DnaTask
   | FibreTask
@@ -1266,6 +1290,8 @@ export interface RoomState {
   look?: Look;
   /** A distancia: enlace a la videollamada del equipo (WhatsApp, FaceTime, Meet…). */
   call?: string;
+  /** Fotografía forense: las fotos buenas de cada tarea (como datos de la cámara; el tablón y la tele las revelan). */
+  photos?: Record<string, ScenePhoto[]>;
 }
 
 /**
@@ -1373,7 +1399,7 @@ export type Action =
   | { type: 'options'; cards?: boolean; remote?: boolean }
   | { type: 'start' }
   | { type: 'ping' }
-  | { type: 'solve'; taskId: string; answer?: string | string[] | Record<string, string> }
+  | { type: 'solve'; taskId: string; answer?: string | string[] | Record<string, string> | ScenePhoto[] }
   | { type: 'hint'; taskId: string }
   | { type: 'assist'; taskId: string }
   | { type: 'mark'; suspectId: string; mark: Mark | null }
@@ -1405,7 +1431,9 @@ export type Action =
   /** A distancia: «Mirad esto» sobre una pista del tablón o un sospechoso (sin nada, se quita). */
   | { type: 'look'; clueId?: string; suspectId?: string }
   /** A distancia: el enlace de la videollamada del equipo (null lo quita). */
-  | { type: 'call'; url: string | null };
+  | { type: 'call'; url: string | null }
+  /** Fotografía forense: una foto para el reportaje (el servidor la juzga y guarda solo las buenas). */
+  | { type: 'photo'; taskId: string; photo: ScenePhoto };
 
 export interface ActionRequest {
   code?: string;

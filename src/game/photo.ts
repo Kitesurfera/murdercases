@@ -270,7 +270,77 @@ export function cleanPhoto(x: unknown): ScenePhoto | null {
   };
 }
 
+/** Una cámara en `pos` que mira a `at`; si mira en vertical, su arriba va hacia el fondo de la habitación (−z). */
+export function aimCamera(pos: V3, at: V3): { fwd: V3; up: V3 } {
+  const norm = (v: V3): V3 => {
+    const l = Math.hypot(...v) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  };
+  const fwd = norm(sub(at, pos));
+  const side = Math.abs(fwd[1]) > 0.99 ? ([1, 0, 0] as V3) : norm(cross(fwd, [0, 1, 0]));
+  return { fwd, up: norm(cross(side, fwd)) };
+}
+
+/**
+ * Un reportaje que cumple el protocolo con unos marcadores puestos en fila en el centro de la habitación: el
+ * general desde una esquina, y de cada uno su plano medio y su detalle con escala. Es lo que sirve de respuesta
+ * en las pruebas automáticas (el juez solo mira lo que dice cada foto).
+ */
+export function examplePhotos(marks: number[], half: number): ScenePhoto[] {
+  const k = marks.length;
+  const ms: PhotoMarker[] = marks.map((n, i) => {
+    const x = k > 1 ? -0.6 + (1.2 * i) / (k - 1) : 0;
+    const z = (i % 2) * 0.3 - 0.15;
+    return { n, top: [x, 0.14, z], focus: [x + 0.06, z - 0.05] };
+  });
+  const base = { mm: 50, portrait: false, flash: false, light: 'day' as const, scale: null, marks: ms };
+  const corner = Math.min(half - 0.3, 1.5);
+  const out: ScenePhoto[] = [{ ...base, id: 'ex0000', pos: [corner, 1.6, corner], ...aimCamera([corner, 1.6, corner], [0, 0.2, 0]), mm: 24, near: 2.4 }];
+  ms.forEach((m, i) => {
+    const [x, z] = m.focus;
+    out.push({ ...base, id: `ex${i}m00`, pos: [x, 1.2, z + 1.3], ...aimCamera([x, 1.2, z + 1.3], [x, 0, z]), near: 1.7 });
+    out.push({ ...base, id: `ex${i}d00`, pos: [x, 0.6, z], ...aimCamera([x, 0.6, z], [x, 0, z]), scale: { x: x + 0.08, z, rot: 0 }, near: 0.6 });
+  });
+  return out;
+}
+
 /** Un nombre corto para la foto. */
 export function photoId(): string {
   return Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+}
+
+export interface ReportShot {
+  photo: ScenePhoto;
+  kind: ShotKind;
+  /** El marcador del plano medio o del detalle; en el general, null. */
+  n: number | null;
+  /** Lo que se ve: en el general, los marcadores pedidos que salen. */
+  covers: number[];
+}
+
+/**
+ * El reportaje tal como va al tablón: el mejor plano general (el que más marcadores pedidos enseña) y, por cada
+ * marcador pedido, la primera foto buena de su plano medio y de su detalle, en este orden.
+ */
+export function photoReport(ns: number[], photos: ScenePhoto[], half: number): ReportShot[] {
+  let general: ReportShot | null = null;
+  const slot = new Map<string, ReportShot>();
+  for (const p of photos) {
+    const v = judgePhoto(p, half);
+    if (!v.ok) continue;
+    if (v.kind === 'general') {
+      const covers = ns.filter((n) => v.covers.includes(n));
+      if (covers.length && (!general || covers.length > general.covers.length)) general = { photo: p, kind: 'general', n: null, covers };
+    } else if (v.n !== null && ns.includes(v.n)) {
+      const key = `${v.kind}${v.n}`;
+      if (!slot.has(key)) slot.set(key, { photo: p, kind: v.kind, n: v.n, covers: [v.n] });
+    }
+  }
+  const out: ReportShot[] = general ? [general] : [];
+  for (const n of ns)
+    for (const k of ['mid', 'detail'] as const) {
+      const r = slot.get(`${k}${n}`);
+      if (r) out.push(r);
+    }
+  return out;
 }

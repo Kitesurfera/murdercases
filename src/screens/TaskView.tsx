@@ -25,6 +25,7 @@ import { ToolLab } from './ToolmarkTask';
 import { AntennaMap } from './AntennaTask';
 import { EnfLab } from './EnfTask';
 import { CompositeKit } from './CompositeTask';
+import { PhotoExam } from './PhotoTask';
 import { ExifExam, PatternExam, RecoverExam } from './DigitalTask';
 import { PrintDotsExam, SignatureExam, TypewriterExam, UvExam } from './DocumentTask';
 import { ListenButton } from '../ui/Listen';
@@ -134,6 +135,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
         {task.kind === 'uvdoc' && <UvExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'printdots' && <PrintDotsExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'typewriter' && <TypewriterExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'photo' && <PhotoExam task={task} c={c} state={state} act={act} solved={solved} />}
 
         {task.kind === 'read' && !solved && (
           <button className="btn btn-primary btn-block" data-act="read" onClick={() => solve()}>

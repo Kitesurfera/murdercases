@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { type PhotoMarker, type ScenePhoto, type V3, cleanPhoto, focalFor, frameFov, judgePhoto, photoChecklist, project } from '../src/game/photo';
+import { type PhotoMarker, type ScenePhoto, type V3, cleanPhoto, examplePhotos, focalFor, frameFov, judgePhoto, photoChecklist, photoReport, project } from '../src/game/photo';
+import { applyAction, newRoom } from '../server/game';
+import { buildCase } from '../src/game/catalog';
+import { checkAnswer, solutionText, validateCase } from '../src/game/engine';
+import { PHOTO_TEXT, photoTask } from '../src/game/photoText';
+import { registerDicts, type Dict } from '../src/game/i18n';
+import type { Action, Lang, PhotoTask, RoomState } from '../src/game/types';
+
+// Los diccionarios de los casos escritos (en la app se cargan por idioma bajo demanda).
+const mods = import.meta.glob<{ default: Record<string, Dict> }>('../src/game/cases/i18n/*/index.ts', { eager: true });
+for (const [path, m] of Object.entries(mods)) registerDicts(path.split('/').at(-2) as Lang, m.default);
 
 const HALF = 1.8;
 const norm = (v: V3): V3 => {
@@ -167,5 +177,100 @@ describe('lo que llega del móvil', () => {
     expect(cleanPhoto({ ...p, light: 'sol' })).toBeNull();
     expect(cleanPhoto({ ...p, marks: [{ n: 1, top: [0, 0], focus: [0, 0] }] })).toBeNull();
     expect(cleanPhoto({ ...p, pos: [NaN, 1, 1] })).toBeNull();
+  });
+});
+
+describe('el reportaje del tablón', () => {
+  it('un general (el que más enseña) y, por marcador, su medio y su detalle', () => {
+    const ex = examplePhotos([1, 2, 3], HALF);
+    // Un general peor delante, y un plano medio repetido
+    const poor = { ...ex[0], id: 'poor0000', marks: ex[0].marks.slice(0, 1) };
+    const again = { ...ex[1], id: 'again000' };
+    const r = photoReport([1, 2, 3], [poor, again, ...ex], HALF);
+    expect(r.map((x) => `${x.kind}${x.n ?? ''}`)).toEqual(['general', 'mid1', 'detail1', 'mid2', 'detail2', 'mid3', 'detail3']);
+    expect(r[0].photo.id).toBe('ex0000');
+    expect(r[0].covers).toEqual([1, 2, 3]);
+    expect(r[1].photo.id).toBe('again000');
+  });
+
+  it('las fotos malas y los marcadores que no se piden no salen', () => {
+    const ex = examplePhotos([1, 2], HALF);
+    const tilted = { ...ex[2], id: 'tilt0000', fwd: [0, -0.7, -0.714] as V3, up: [0, 0.714, -0.7] as V3 };
+    expect(photoReport([1], [tilted, ...ex], HALF).map((x) => `${x.kind}${x.n ?? ''}`)).toEqual(['general', 'mid1', 'detail1']);
+  });
+});
+
+describe('la tarea en el servidor', () => {
+  const A = 'player-aaaa';
+  const B = 'player-bbbb';
+  const room = (): RoomState => {
+    let s = newRoom('ABCD', A, { type: 'create', caseRef: { id: 'viento-levante' }, name: 'Ana' }, 1000);
+    const go = (p: string, a: Action, t = 1000) => (s = applyAction(s, p, a, t).state);
+    go(B, { type: 'join', name: 'Bea' });
+    for (const r of ['inspector', 'forensic', 'interrogator', 'analyst', 'archivist'] as const) go(A, { type: 'role', role: r, take: true });
+    go(B, { type: 'role', role: 'csi', take: true });
+    go(A, { type: 'start' }, 2000);
+    go(B, { type: 'solve', taskId: 'vl-c0', answer: '6142' }, 2100);
+    go(B, { type: 'solve', taskId: 'vl-c1', answer: ['epoxy', 'spatula', 'rope'] }, 2200);
+    return s;
+  };
+  const c = buildCase({ id: 'viento-levante' }, 'es')!;
+  const task = c.tasks.find((t): t is PhotoTask => t.kind === 'photo')!;
+
+  it('la tarea del caso es válida y su ejemplo la resuelve', () => {
+    expect(task.marks).toEqual([1, 2, 3]);
+    expect(validateCase(c)).toEqual([]);
+    expect(checkAnswer(c, task, task.answer, { solved: {} })).toBe(true);
+    expect(checkAnswer(c, task, task.answer.slice(1), { solved: {} })).toBe(false);
+    expect(solutionText(c, task)).toBe(PHOTO_TEXT.es.how);
+  });
+
+  it('guarda las buenas, no las malas, y con todo hecho se resuelve', () => {
+    let s = room();
+    const mistakes = s.mistakes;
+    const bad = { ...task.answer[2], id: 'bad00000', scale: null };
+    let r = applyAction(s, B, { type: 'photo', taskId: task.id, photo: bad }, 3000);
+    expect(r.correct).toBe(false);
+    expect(r.dirty).toBe(false);
+    for (const [i, p] of task.answer.entries()) {
+      r = applyAction(s, B, { type: 'photo', taskId: task.id, photo: p }, 3100 + i);
+      expect(r.correct).toBe(true);
+      s = r.state;
+      expect(!!s.solved[task.id]).toBe(i === task.answer.length - 1);
+    }
+    expect(s.photos![task.id]).toHaveLength(task.answer.length);
+    expect(s.photos![task.id][0].by).toBe(B);
+    expect(s.mistakes).toBe(mistakes);
+    expect(s.log.at(-1)).toMatchObject({ kind: 'solve', task: task.id, by: B });
+  });
+
+  it('la misma foto dos veces no se guarda dos veces; otro rol no puede', () => {
+    let s = room();
+    s = applyAction(s, B, { type: 'photo', taskId: task.id, photo: task.answer[0] }, 3000).state;
+    const r = applyAction(s, B, { type: 'photo', taskId: task.id, photo: task.answer[0] }, 3001);
+    expect(r.dirty).toBe(false);
+    expect(r.state.photos![task.id]).toHaveLength(1);
+    expect(() => applyAction(s, A, { type: 'photo', taskId: task.id, photo: task.answer[1] }, 3002)).toThrow();
+    expect(() => applyAction(s, B, { type: 'photo', taskId: task.id, photo: { ...task.answer[1], id: '!' } }, 3003)).toThrow();
+  });
+
+  it('con el carrete lleno solo entra lo que aporta algo', () => {
+    let s = room();
+    for (let i = 0; i < 24; i++) s = applyAction(s, B, { type: 'photo', taskId: task.id, photo: { ...task.answer[1], id: `m${String(i).padStart(7, '0')}` } }, 3000 + i).state;
+    expect(s.photos![task.id]).toHaveLength(24);
+    const same = applyAction(s, B, { type: 'photo', taskId: task.id, photo: { ...task.answer[1], id: 'extra000' } }, 4000);
+    expect(same.state.photos![task.id]).toHaveLength(24);
+    const fresh = applyAction(s, B, { type: 'photo', taskId: task.id, photo: task.answer[0] }, 4001);
+    expect(fresh.state.photos![task.id]).toHaveLength(25);
+  });
+
+  it('se traduce sola en los seis idiomas', () => {
+    for (const lang of ['en', 'fr', 'pt', 'it', 'de'] as const) {
+      const t = buildCase({ id: 'viento-levante' }, lang)!.tasks.find((x) => x.kind === 'photo') as PhotoTask;
+      expect(t.title, lang).toBe(PHOTO_TEXT[lang].title);
+      expect(t.how, lang).toBe(PHOTO_TEXT[lang].how);
+      expect(t.hints, lang).toEqual(PHOTO_TEXT[lang].hints);
+    }
+    expect(photoTask('de', { id: 'x', room: task.room, reveals: [] }).prompt).toBe(PHOTO_TEXT.de.prompt);
   });
 });

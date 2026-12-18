@@ -106,11 +106,11 @@ export function caseRoom(c: Pick<Case, 'id' | 'tasks'>): { kind: 'room' | 'eleva
   return { kind: 'room', seed: h >>> 1 };
 }
 
-/** Los sonidos de todas las habitaciones 3D de un caso (maqueta, sangre, balística y la lente RA), para guardarlos al entrar. */
+/** Los sonidos de todas las habitaciones 3D de un caso (maqueta, sangre, balística, fotos y la lente RA), para guardarlos al entrar. */
 export function caseSounds(c: Pick<Case, 'id' | 'ambience' | 'tasks'>, era: Era): SceneSoundId[] {
   const ids = new Set<SceneSoundId>();
   for (const t of c.tasks) {
-    const spec = t.kind === 'diorama' ? t.scene : t.kind === 'blood' || t.kind === 'trajectory' ? t.room : null;
+    const spec = t.kind === 'diorama' ? t.scene : t.kind === 'blood' || t.kind === 'trajectory' || t.kind === 'photo' ? t.room : null;
     if (!spec) continue;
     for (const id of planSounds(soundPlan({ ambience: c.ambience, era, kind: spec.kind, seed: spec.seed }))) ids.add(id);
     // A tamaño real se oyen los pasos propios

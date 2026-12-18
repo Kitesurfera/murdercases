@@ -20,6 +20,7 @@ import { solveMicro } from './microSolver.mjs';
 import { solveTool } from './toolSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
+import { solvePhoto } from './photoSolver.mjs';
 
 // Playwright viene preinstalado en el entorno; si no, instálalo con npm i -D playwright.
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -484,6 +485,10 @@ async function solveTask(page, task, label) {
       break;
     case 'typewriter':
       await solveTypewriter(page, task, DOC, { label, shot, assert });
+      break;
+    case 'photo':
+      // Fotografía forense (fase 45): el reportaje con la cámara del visor (general, medio y detalle con escala).
+      await solvePhoto(page, task, { label, shot, assert });
       break;
   }
   await sheet.locator('.revealed, .lock.open, .speech.reply, .option.right, .scene.lit, .order-item:disabled, select:disabled').first().waitFor({ timeout: 5000 }).catch(() => {});

@@ -49,7 +49,8 @@
     "e2e:voices": "node e2e/voices.mjs",
     "e2e:genvoices": "node e2e/genvoices.mjs",
     "e2e:report": "node e2e/report.mjs",
-    "e2e:scene": "node e2e/scene-sound.mjs"
+    "e2e:scene": "node e2e/scene-sound.mjs",
+    "e2e:photo": "node e2e/photo.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

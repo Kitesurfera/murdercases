@@ -9,6 +9,7 @@ import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { Sheet, SheetExtra, askConfirm, feedback, toast } from '../ui/Kit';
+import { PhotoWall, photoSets } from '../ui/Polaroid';
 import { setAudioPrefs, sfx, useAudioPrefs } from '../lib/sfx';
 import { musicHere } from '../lib/music';
 import { TaskSheet } from './TaskView';
@@ -664,6 +665,7 @@ function BoardView({ c, state, act, now }: { c: Case; state: RoomState; act: Act
         </button>
       </div>
       {view === 'notes' ? <ClueBoard c={c} state={state} act={act} now={now} /> : <Timeline c={c} state={state} />}
+      {view === 'notes' && photoSets(c, state).map((set) => <PhotoWall key={set.task.id} set={set} state={state} title={s.photo.board} />)}
     </div>
   );
 }

@@ -35,6 +35,7 @@ export const TASK_POINTS: Record<Task['kind'], number> = {
   uvdoc: 130,
   printdots: 160,
   typewriter: 140,
+  photo: 170,
 };
 export const MISTAKE_COST = 25;
 export const HINT_COST = 30;

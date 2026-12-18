@@ -39,6 +39,11 @@ import {
 import { TIPS_MAX, TV_BEAT_MS, castable, openQuestions } from '../src/game/cast.js';
 import { allVoted } from '../src/game/vote.js';
 import { answers, cleanCallUrl, clueNeeds, holds } from '../src/game/remote.js';
+import { cleanPhoto, judgePhoto, photoChecklist } from '../src/game/photo.js';
+import { REAL_SIZE } from '../src/game/roomLayout.js';
+
+/** Fotos buenas que se guardan por tarea, como mucho (luego solo las que aportan algo). */
+const PHOTOS_MAX = 24;
 
 export class GameError extends Error {}
 
@@ -484,6 +489,37 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       if (typeof action.clip !== 'string' || !/^[a-z0-9]{6,24}$/.test(action.clip)) fail('bad-request');
       const to = cleanTo(s, playerId, action.to);
       s.chat = [...(s.chat ?? []), { id: action.clip!, at: now, by: playerId, to, voice: Math.min(ms, VOICE_MAX_MS) }].slice(-CHAT_MAX);
+      break;
+    }
+    case 'photo': {
+      // Fotografía forense (fase 45): el servidor juzga la foto igual que el móvil y guarda solo las buenas. Una foto
+      // mala no cuenta como error (el instructor ya ha dicho qué falla). Con el reportaje completo, se resuelve.
+      if (s.phase !== 'playing') fail('wrong-phase');
+      const c = caseData();
+      const task = findTask(c, action.taskId) ?? fail('bad-request');
+      if (task.kind !== 'photo') return fail('bad-request');
+      if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
+      const st = taskStatus(c, s, task);
+      if (st === 'locked') fail('locked');
+      if (st === 'solved') return { state: prev, correct: true, dirty: false };
+      const photo = cleanPhoto(action.photo) ?? fail('bad-request');
+      const half = REAL_SIZE[task.room.kind] / 2;
+      correct = judgePhoto(photo, half).ok;
+      if (!correct) return { state: prev, correct, dirty: false };
+      const had = s.photos?.[task.id] ?? [];
+      if (had.some((p) => p.id === photo.id)) return { state: prev, correct, dirty: false };
+      const list = [...had, { ...photo, by: playerId, at: now }];
+      // Lleno, solo entra una foto que cubra algo nuevo (cada una pesa unos cientos de bytes).
+      const count = (ph: typeof list) => {
+        const k = photoChecklist(task.marks, ph, half);
+        return k.general.length + k.mid.length + k.detail.length;
+      };
+      if (had.length >= PHOTOS_MAX && count(list) <= count(had)) return { state: prev, correct, dirty: false };
+      s.photos = { ...(s.photos ?? {}), [task.id]: list };
+      if (photoChecklist(task.marks, list, half).done) {
+        s.solved[task.id] = { by: playerId, at: now };
+        pushLog(s, { at: now, kind: 'solve', by: playerId, task: task.id });
+      }
       break;
     }
     case 'look': {
