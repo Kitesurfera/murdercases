@@ -122,6 +122,8 @@ export default function DioramaView({
       snd = new SceneSound(v.sound.plan, spots, real, REAL_SIZE[spec.kind] / 2, !!v.sound.blind);
       prefetchScene(snd.ids());
       v.clockTime = () => snd!.clockSeconds();
+      // Tormenta (fase 44): tras el relámpago, el trueno
+      v.onStrike = (delay, near) => snd!.thunder(delay, near);
       soundRef.current = snd;
       (window as any).__sceneSound = snd; // para las pruebas
     }

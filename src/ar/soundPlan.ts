@@ -4,7 +4,7 @@
 import type { Ambience, Case } from '../game/types';
 import type { Era } from './era';
 
-export type SceneSoundId = 'rain' | 'sea' | 'wind' | 'traffic' | 'crowd' | 'hum' | 'train' | 'night' | 'fire' | 'clock' | 'drip' | 'steps';
+export type SceneSoundId = 'rain' | 'sea' | 'wind' | 'traffic' | 'crowd' | 'hum' | 'train' | 'night' | 'fire' | 'clock' | 'drip' | 'steps' | 'thunder' | 'rumble';
 
 /**
  * De dónde sale: la ventana; el otro lado de la puerta (o de la pared, si no hay puerta); el reloj de pared; la
@@ -32,6 +32,8 @@ export interface SoundPlan {
   clock: boolean;
   /** Hay una estufa de leña encendida (casas de piedra y el refugio). */
   stove: boolean;
+  /** Tormenta (fase 44): con la lluvia caen rayos; se ve el relámpago y luego se oye el trueno. */
+  storm: boolean;
 }
 
 export interface PlanInput {
@@ -69,7 +71,7 @@ function outside(a: Ambience | undefined, era: Era): SoundSource[] {
 
 export function soundPlan({ ambience, era, kind, seed }: PlanInput): SoundPlan {
   // El ascensor: la maquinaria arriba, en el foso del techo. Nada más.
-  if (kind === 'elevator') return { sources: [{ id: 'hum', at: 'ceiling', gain: -4, muffle: 2500 }], clock: false, stove: false };
+  if (kind === 'elevator') return { sources: [{ id: 'hum', at: 'ceiling', gain: -4, muffle: 2500 }], clock: false, stove: false, storm: false };
   const s = Math.abs(seed | 0);
   const old = era === 'old' || era === 'rustic';
   const sources = outside(ambience, era);
@@ -84,12 +86,14 @@ export function soundPlan({ ambience, era, kind, seed }: PlanInput): SoundPlan {
   // Alguien que pasa por el pasillo de vez en cuando (hoteles, fiestas, el museo de noche, el tren).
   if (ambience === 'crowd' || ambience === 'rain' || ambience === 'night' || ambience === 'hum' || ambience === 'train')
     sources.push({ id: 'steps', at: 'door', gain: -5, muffle: 1400, every: [35, 80] });
-  return { sources, clock, stove };
+  return { sources, clock, stove, storm: ambience === 'rain' };
 }
 
 /** Los archivos que hacen falta para este plan (para descargarlos o guardarlos sin red). */
 export function planSounds(p: SoundPlan): SceneSoundId[] {
-  return [...new Set(p.sources.map((x) => x.id))];
+  const ids = new Set(p.sources.map((x) => x.id));
+  if (p.storm) for (const id of ['thunder', 'rumble'] as const) ids.add(id);
+  return [...ids];
 }
 
 /** La habitación de la escena del caso (la de la maqueta; si no hay, la de la sangre o la balística). */

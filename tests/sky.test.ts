@@ -152,3 +152,42 @@ describe('la ventana en la habitación', () => {
     expect(r.userData.sky.win).toBeUndefined();
   });
 });
+
+describe('la tormenta', () => {
+  it('con lluvia hay tormenta: suenan los truenos (cerca y lejos) y se guardan con el caso', async () => {
+    const { soundPlan, planSounds, caseSounds } = await import('../src/ar/soundPlan');
+    const rain = soundPlan({ ambience: 'rain', era: 'modern', kind: 'room', seed: 3 });
+    expect(rain.storm).toBe(true);
+    expect(planSounds(rain)).toEqual(expect.arrayContaining(['thunder', 'rumble']));
+    for (const a of ['sea', 'wind', 'crowd', 'night', 'hum', 'train'] as const) expect(soundPlan({ ambience: a, era: 'modern', kind: 'room', seed: 3 }).storm).toBe(false);
+    expect(soundPlan({ ambience: 'rain', era: 'modern', kind: 'elevator', seed: 3 }).storm).toBe(false);
+    const c = byId('belenista-2');
+    expect(caseSounds(c, era(c.id))).toEqual(expect.arrayContaining(['thunder', 'rumble']));
+  });
+
+  it('los truenos son grabaciones CC0 sueltas, largas, que empiezan enseguida', async () => {
+    const { SCENE_SAMPLES } = await import('../src/lib/sceneSamples');
+    for (const id of ['thunder', 'rumble']) {
+      const s = SCENE_SAMPLES.find((x) => x.id === id)!;
+      expect(s, id).toBeDefined();
+      expect(s.credit.license).toBe('CC0 1.0');
+      expect(s.seconds).toBeGreaterThanOrEqual(15);
+      expect(s.hits).toBeUndefined();
+    }
+  });
+
+  it('el cristal mojado: un material con el paisaje detrás y el rayo', async () => {
+    const { rainGlass } = await import('../src/ar/rainGlass');
+    const map = new THREE.Texture();
+    const g = rainGlass(map, 0.45, 1.1, 1.3, false, 5);
+    expect(g.mat.uniforms.map.value).toBe(map);
+    expect(g.mat.uniforms.aspect.value).toBeCloseTo(1.1 / 1.3);
+    g.set(2.5, 0.8);
+    g.strike(0.3, true);
+    expect(g.mat.uniforms.time.value).toBe(2.5);
+    expect(g.mat.uniforms.flash.value).toBe(0.8);
+    expect(g.mat.uniforms.boltOn.value).toBe(1);
+    expect(g.mat.fragmentShader).toContain('colorspace_fragment');
+    g.dispose();
+  });
+});

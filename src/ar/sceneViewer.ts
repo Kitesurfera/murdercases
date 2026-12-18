@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { luminol } from './luminol';
+import { type RainGlass, rainGlass } from './rainGlass';
 import type { RoomSky, RoomSound } from './diorama';
 import type { Vec3 } from './sceneSound';
 
@@ -79,8 +80,16 @@ export class SceneViewer {
   private readonly hands: { h: THREE.Object3D; m: THREE.Object3D; s: THREE.Object3D }[] = [];
   private stove: { mat: THREE.MeshStandardMaterial; light: THREE.PointLight } | null = null;
   /** La luz que entra por la ventana a la hora del crimen (sol, luna o claridad de día nublado; fase 44). */
-  private sun: { light: THREE.SpotLight; base: number; kind: NonNullable<RoomSky['light']['kind']> } | null = null;
+  private sun: { light: THREE.SpotLight; base: number; kind: RoomSky['light']['kind']; color: string } | null = null;
   private sky: RoomSky | null = null;
+  private sunFactor = 1;
+  private envBase = 0.72;
+  /** El cristal mojado (lluvia o ventisca) y la tormenta: relámpagos de vez en cuando (fase 44B). */
+  private glass: { fx: RainGlass; mesh: THREE.Mesh; orig: THREE.Material | THREE.Material[] } | null = null;
+  private glassT = 0;
+  private storm: { next: number; t0: number; near: boolean; f: number; strikes: number } | null = null;
+  /** Cae un rayo: el trueno se oye `delay` segundos después (lo toca el sonido de la escena). */
+  onStrike: ((delay: number, near: boolean) => void) | null = null;
   private shownSec = -1;
   private nextFlicker = 0;
   /** Se ve en pantalla: solo entonces se mueven las agujas y titila el fuego (cada cambio es un fotograma). */
@@ -208,8 +217,9 @@ export class SceneViewer {
     // la sombra del marco, la cruceta y las cortinas en el suelo.
     this.sky = (room.userData.sky as RoomSky | undefined) ?? null;
     const rs = this.sky;
-    const kind = rs?.light.kind;
-    if (rs?.win && kind) {
+    const kind = rs?.light.kind ?? null;
+    // Con tormenta hay foco aunque no entre luz: es por donde entra el relámpago.
+    if (rs?.win && (kind || rs.rain)) {
       const L = rs.light;
       const n = new THREE.Vector3(...rs.win.n);
       const e = L.elev * DEG;
@@ -237,8 +247,24 @@ export class SceneViewer {
       light.shadow.needsUpdate = true;
       this.scene.add(light, light.target);
       // Iluminancia sobre lo que toca (sin caída con la distancia: el sol y la luna están muy lejos).
-      const base = (kind === 'sun' ? 22 : kind === 'moon' ? 5 : 3) * L.power;
-      this.sun = { light, base, kind };
+      const base = (kind === 'sun' ? 22 : kind === 'moon' ? 5 : kind === 'diffuse' ? 3 : 0) * L.power;
+      this.sun = { light, base, kind, color: L.color };
+    }
+    // Lluvia en el cristal (y copos en la ventisca): el paisaje se ve a través de las gotas.
+    if (rs && (rs.rain || rs.snow)) {
+      const panes: THREE.Mesh[] = [];
+      model.traverse((o) => {
+        if (o.name === 'paisaje' && (o as THREE.Mesh).isMesh) panes.push(o as THREE.Mesh);
+      });
+      const pane = panes[0];
+      const orig = pane?.material as THREE.MeshStandardMaterial | undefined;
+      if (pane && orig?.map) {
+        const p = (pane.geometry as THREE.PlaneGeometry).parameters;
+        const fx = rainGlass(orig.map, orig.emissiveIntensity, p.width, p.height, rs.snow, Math.floor(Math.random() * 1e9));
+        pane.material = fx.mat;
+        this.glass = { fx, mesh: pane, orig };
+      }
+      if (rs.rain) this.storm = { next: performance.now() + 4000 + Math.random() * 5000, t0: -1e9, near: false, f: 0, strikes: 0 };
     }
 
     // Cámara y control con el dedo
@@ -281,21 +307,46 @@ export class SceneViewer {
     this.light = mode;
     const day = mode === 'day';
     const daylight = this.sky?.day ? (this.sky.rain || this.sky.snow ? 0.08 : 0.14) : 0;
-    this.scene.environmentIntensity = day ? 0.72 + daylight : 0.05 + daylight * 0.6;
+    this.envBase = day ? 0.72 + daylight : 0.05 + daylight * 0.6;
     // E ≈ 3 lux a 2,4 m del techo; con la escala de la maqueta, la distancia encoge y la intensidad con ella.
     this.lamp.intensity = day ? 22 * this.k * this.k : 0;
     this.lamp.visible = day;
     if (day) this.lamp.shadow.needsUpdate = true;
     if (this.sun) {
       // Con la linterna o la luz UV las cortinas se entornan: el sol entra menos (la luna, igual).
-      const f = day ? 1 : this.sun.kind === 'moon' ? (mode === 'uv' ? 0.4 : 1) : mode === 'uv' ? 0.12 : 0.45;
-      this.sun.light.intensity = this.sun.base * f;
+      this.sunFactor = day ? 1 : this.sun.kind === 'moon' ? (mode === 'uv' ? 0.4 : 1) : mode === 'uv' ? 0.12 : 0.45;
       this.sun.light.shadow.needsUpdate = true;
     }
+    this.applyFlash(this.storm?.f ?? 0);
     this.torch.visible = !day;
     this.torch.color.set(mode === 'uv' ? '#7646ff' : '#fff1d6');
     if (mode !== 'uv') for (const g of this.glows) g.mesh.material.opacity = 0;
     this.invalidate();
+  }
+
+  /** La luz de fuera más la del relámpago (`f`, 0–1): el foco de la ventana y la claridad de toda la sala. */
+  private applyFlash(f: number) {
+    // Sin ventana, el relámpago no se ve (solo se oye el trueno)
+    this.scene.environmentIntensity = this.envBase + (this.sky?.win ? f * (this.light === 'day' ? 0.35 : 0.5) : 0);
+    if (this.sun) {
+      this.sun.light.intensity = this.sun.base * this.sunFactor + f * 28;
+      this.sun.light.color.set(f > 0.02 ? '#dce6ff' : this.sun.color);
+    }
+  }
+
+  /** Un rayo ahora (para las pruebas y la demostración); `near`: cerca (el trueno llega enseguida). */
+  lightning(near = true) {
+    if (!this.storm) return false;
+    this.storm.next = 0;
+    this.forceNear = near;
+    this.invalidate();
+    return true;
+  }
+  private forceNear: boolean | null = null;
+
+  /** Para las pruebas: si hay cristal mojado y tormenta, y cuántos rayos han caído. */
+  weather() {
+    return { glass: !!this.glass, storm: !!this.storm, strikes: this.storm?.strikes ?? 0, flash: this.storm?.f ?? 0, sun: this.sun?.kind ?? null };
   }
 
   get lightMode() {
@@ -423,6 +474,32 @@ export class SceneViewer {
       this.stove.light.intensity = (this.light === 'day' ? 0.35 : 1.1) * f * this.k * this.k;
       changed = true;
     }
+    // Tormenta: cada 15–37 s un relámpago (dos o tres destellos); el trueno, después.
+    const st = this.storm;
+    if (st) {
+      if (now >= st.next) {
+        st.t0 = now;
+        st.near = this.forceNear ?? Math.random() < 0.35;
+        this.forceNear = null;
+        st.next = now + 15000 + Math.random() * 22000;
+        st.strikes++;
+        this.glass?.fx.strike(0.15 + Math.random() * 0.7, st.near || Math.random() < 0.35);
+        this.onStrike?.(st.near ? 0.5 + Math.random() * 1.3 : 2.5 + Math.random() * 4.5, st.near);
+      }
+      const t = now - st.t0;
+      const f = t >= 0 && t < 1000 ? flashAt(t) * (st.near ? 1 : 0.5) : 0;
+      if (f !== st.f) {
+        st.f = f;
+        this.applyFlash(f);
+        changed = true;
+      }
+    }
+    // Las gotas resbalan (unas 30 veces por segundo; con el destello, en cada fotograma)
+    if (this.glass && (now - this.glassT > 33 || (st?.f ?? 0) > 0)) {
+      this.glassT = now;
+      this.glass.fx.set(now / 1000, st?.f ?? 0);
+      changed = true;
+    }
     return changed;
   }
 
@@ -508,6 +585,12 @@ export class SceneViewer {
   dispose() {
     this.controls.dispose();
     this.scene.remove(this.model);
+    // El modelo vuelve a tener su cristal de siempre (se puede volver a abrir o exportar)
+    if (this.glass) {
+      this.glass.mesh.material = this.glass.orig;
+      this.glass.fx.dispose();
+      this.glass = null;
+    }
     for (const g of this.glows) {
       g.mesh.geometry.dispose();
       g.mesh.material.map?.dispose();
@@ -526,4 +609,16 @@ export class SceneViewer {
     this.env.dispose();
     this.renderer.dispose();
   }
+}
+
+/** Lo fuerte del relámpago a los `t` ms: tres destellos que se apagan enseguida. */
+function flashAt(t: number): number {
+  let f = 0;
+  for (const [t0, a] of [
+    [0, 1],
+    [120, 0.75],
+    [330, 0.5],
+  ])
+    if (t >= t0) f = Math.max(f, a * Math.exp(-(t - t0) / 45));
+  return f < 0.01 ? 0 : f;
 }

@@ -10,7 +10,7 @@ import { audio, audioPrefs, onAudioRebuild } from '../lib/sfx';
 import { local } from '../lib/storage';
 import { onSpeaking } from '../lib/voice';
 import { setSceneAmbience } from '../lib/ambient';
-import type { SceneSoundId, SoundPlan, SoundSource, SoundSpot } from './soundPlan';
+import { type SceneSoundId, type SoundPlan, type SoundSource, type SoundSpot, planSounds } from './soundPlan';
 
 export type Vec3 = [number, number, number];
 
@@ -125,6 +125,9 @@ export class SceneSound {
   private lastStep = 0;
   private stepN = 0;
   private stepBuf: Ready | null = null;
+  /** Los truenos (fase 44): cerca y lejos. */
+  private storm: { near: Ready | null; far: Ready | null } = { near: null, far: null };
+  private thunders = 0;
 
   constructor(
     readonly plan: SoundPlan,
@@ -151,7 +154,7 @@ export class SceneSound {
 
   /** Los archivos de este plan (y los pasos, a tamaño real). */
   ids(): SceneSoundId[] {
-    const ids = new Set(this.plan.sources.map((s) => s.id));
+    const ids = new Set(planSounds(this.plan));
     if (this.real) ids.add('steps');
     return [...ids];
   }
@@ -211,6 +214,36 @@ export class SceneSound {
       });
     }
     if (this.real) prepare(a, 'steps').then((r) => gen === this.gen && (this.stepBuf = r));
+    if (this.plan.storm) {
+      prepare(a, 'thunder').then((r) => gen === this.gen && (this.storm.near = r));
+      prepare(a, 'rumble').then((r) => gen === this.gen && (this.storm.far = r));
+    }
+  }
+
+  /**
+   * Un trueno, `delay` segundos después del relámpago (el sonido va a 343 m/s: cerca, un segundo; lejos, varios).
+   * Llega por la ventana (o a través de la pared, más apagado). Devuelve si ha sonado.
+   */
+  thunder(delay: number, near: boolean): boolean {
+    const a = this.ctx;
+    const r = near ? this.storm.near : this.storm.far;
+    const at = this.spots.window;
+    if (!a || !r || !this.out || !this.active || !at) return false;
+    const src: SoundSource = { id: near ? 'thunder' : 'rumble', at: 'window', gain: (near ? -1 : -3) - (this.blind ? 5 : 0), muffle: this.blind ? 500 : near ? 4000 : 1400 };
+    const { head, g, panner } = this.chain(a, this.out, src, at, true);
+    const s = a.createBufferSource();
+    s.buffer = r.buf;
+    // Cada trueno algo distinto: más grave o más agudo
+    s.playbackRate.value = 0.88 + Math.random() * 0.2;
+    s.connect(head);
+    s.start(a.currentTime + Math.max(0, delay), r.start, r.end - r.start);
+    s.onended = () => {
+      s.disconnect();
+      g.disconnect();
+      panner?.disconnect();
+    };
+    this.thunders++;
+    return true;
   }
 
   /** Cadena de una fuente: (filtro de lo que tapa) → volumen → posición 3D → salida. */
@@ -430,6 +463,7 @@ export class SceneSound {
     this.lim = null;
     this.ctx = null;
     this.stepBuf = null;
+    this.storm = { near: null, far: null };
   }
 
   dispose() {
@@ -442,7 +476,15 @@ export class SceneSound {
 
   /** Para las pruebas automáticas. */
   debug() {
-    return { active: this.active, playing: this.live.map((l) => `${l.src.id}@${l.src.at}`), clock: !!this.clock, steps: !!this.stepBuf, stepsTaken: this.stepN };
+    return {
+      active: this.active,
+      playing: this.live.map((l) => `${l.src.id}@${l.src.at}`),
+      clock: !!this.clock,
+      steps: !!this.stepBuf,
+      stepsTaken: this.stepN,
+      storm: !!(this.storm.near && this.storm.far),
+      thunders: this.thunders,
+    };
   }
 }
 

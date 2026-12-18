@@ -224,5 +224,35 @@ export const SCENE_SAMPLES: SceneSample[] = [
       "url": "https://freesound.org/s/536770/",
       "license": "CC0 1.0"
     }
+  },
+  {
+    "id": "thunder",
+    "file": "/scene/thunder.faa0e0f1.mp3",
+    "seconds": 20.0,
+    "pre": 0.06966,
+    "loudness": -21.9,
+    "kb": 157.8,
+    "credit": {
+      "freesound": 243614,
+      "author": "foad",
+      "title": "Thunderstorm lightning strike",
+      "url": "https://freesound.org/s/243614/",
+      "license": "CC0 1.0"
+    }
+  },
+  {
+    "id": "rumble",
+    "file": "/scene/rumble.b3d58a0b.mp3",
+    "seconds": 18.0,
+    "pre": 0.06966,
+    "loudness": -26.1,
+    "kb": 142.1,
+    "credit": {
+      "freesound": 367702,
+      "author": "BlueDelta",
+      "title": "THUNDER long rumbling - no Rain - 4-CHANNEL-44kHz.wav",
+      "url": "https://freesound.org/s/367702/",
+      "license": "CC0 1.0"
+    }
   }
 ];

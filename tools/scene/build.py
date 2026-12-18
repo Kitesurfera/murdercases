@@ -54,6 +54,10 @@ SOUNDS = [
     dict(id='drip', fs=465608, user='nobarknoonan', title='Dripping Tap', start=11.62, length=10.85, fade=0.03, beats=True),
     # Pasos sobre madera: un paseo de diez pasos. `hits`, dónde empieza cada uno (para los pasos sueltos).
     dict(id='steps', fs=536770, user='doctorphil', title='Footsteps on a wooden floor.wav', start=0.13, length=6.0, fade=0.0, hits=True),
+    # Fase 44: truenos sueltos (sin bucle). Un rayo cerca (el chasquido y el retumbar) y otro lejos (solo el
+    # retumbar, que crece y se apaga). `fadein`/`fadeout`, en segundos.
+    dict(id='thunder', fs=243614, user='foad', title='Thunderstorm lightning strike', start=7.9, length=20.0, fade=0.0, once=True, fadein=0.0, fadeout=8.0),
+    dict(id='rumble', fs=367702, user='BlueDelta', title='THUNDER long rumbling - no Rain - 4-CHANNEL-44kHz.wav', start=0.0, length=18.0, fade=0.0, once=True, fadein=1.2, fadeout=7.0),
 ]
 
 
@@ -141,7 +145,14 @@ def build(s: dict, x: np.ndarray) -> tuple[np.ndarray, dict]:
     if len(seg) < n + max(f, PRE):
         raise SystemExit(f'{s["id"]}: el tramo se sale de la grabación')
     loop = seg[:n].copy()
-    if s.get('hits'):
+    if s.get('once'):
+        # Un golpe suelto largo (el trueno): entra y se apaga con fundidos de coseno, y una rampa mínima en las puntas.
+        fi = max(int(s.get('fadein', 0) * SR), int(0.005 * SR))
+        fo = int(s.get('fadeout', 0) * SR)
+        loop[:fi] *= np.sin(np.linspace(0, np.pi / 2, fi)) ** 2
+        if fo:
+            loop[-fo:] *= np.cos(np.linspace(0, np.pi / 2, fo)) ** 2
+    elif s.get('hits'):
         # Golpes sueltos: sin bucle, con una rampa cortita en cada punta.
         ramp = np.linspace(0, 1, int(0.01 * SR))
         loop[: len(ramp)] *= ramp
@@ -150,7 +161,7 @@ def build(s: dict, x: np.ndarray) -> tuple[np.ndarray, dict]:
         t = np.linspace(0, 1, f, endpoint=False)
         # El principio del bucle es la continuación del final: lo que seguía tras el tramo entra suave.
         loop[:f] = seg[:f] * np.sin(t * np.pi / 2) + seg[n : n + f] * np.cos(t * np.pi / 2)
-    if s.get('beats') or s.get('hits'):
+    if s.get('beats') or s.get('hits') or s.get('once'):
         loop *= PEAK / max(1e-9, np.abs(loop).max())
     else:
         loop *= 10 ** ((s.get('lufs', LOUDNESS) - loudness(loop)) / 20)
@@ -159,8 +170,8 @@ def build(s: dict, x: np.ndarray) -> tuple[np.ndarray, dict]:
             # empiece y acabe como si el bucle ya estuviera sonando (así la costura no se nota).
             loop = limit(np.tile(loop, 3))[n : 2 * n]
     # Delante, lo que suena justo antes del bucle (su final); detrás, su principio. En los pasos, silencio.
-    pre = np.zeros(PRE) if s.get('hits') else loop[-PRE:]
-    post = np.zeros(PRE) if s.get('hits') else loop[:PRE]
+    pre = np.zeros(PRE) if s.get('hits') or s.get('once') else loop[-PRE:]
+    post = np.zeros(PRE) if s.get('hits') or s.get('once') else loop[:PRE]
     # La marca, y un silencio para que nada del principio suene más que ella.
     mark = np.zeros(GAP)
     mark[0] = 0.99

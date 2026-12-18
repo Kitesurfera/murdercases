@@ -176,6 +176,15 @@ async function openDiorama(page, c, task, A) {
   await page.locator('canvas[data-viewer="mesa"]').waitFor({ timeout: 30000 });
 }
 
+/** Sin rayos por su cuenta (la tormenta se prueba aparte, a demanda): que no se cuele un trueno en las medidas. */
+async function calm(page, real = false) {
+  await page.waitForFunction((real) => window.__viewer && (!real || window.__viewer.room === window.__room), real, { timeout: 30000 });
+  await page.evaluate(() => {
+    const st = window.__viewer.storm;
+    if (st) st.next = Infinity;
+  });
+}
+
 /** Espera a que suene lo que dice el plan (cada fuente en su sitio). */
 async function waitPlaying(page, want, label) {
   await page
@@ -247,6 +256,7 @@ try {
     });
 
     await openDiorama(page, c, task, A);
+    await calm(page);
     // Un toque en el lienzo (gesto del usuario: el navegador deja sonar el audio)
     const box = await page.locator('canvas[data-viewer="mesa"]').boundingBox();
     await page.mouse.click(box.x + 8, box.y + 8);
@@ -299,9 +309,37 @@ try {
     }
     if (SHOTS) await page.screenshot({ path: `${OUT}${id}-maqueta.png` });
 
+    if (plan.storm) {
+      // Tormenta (fase 44): cristal mojado; al caer un rayo, destello y, poco después, el trueno por la ventana.
+      await page.waitForFunction(() => window.__sceneSound?.debug().storm, null, { timeout: 20000 });
+      const w0 = await page.evaluate(() => window.__viewer.weather());
+      assert(w0.glass && w0.storm, `${id}: cristal mojado y tormenta`);
+      for (const t of ['thunder', 'rumble']) assert(fetched.has(t), `${id}: se descarga ${t}`);
+      await page.evaluate(() => window.__viewer.orbit(20, 62, 1.2));
+      const quiet = await record(page, 1500);
+      const n0 = await page.evaluate(() => window.__sceneSound.debug().thunders);
+      let flash = 0;
+      const storm = await record(page, 5000, async () => {
+        await page.evaluate(() => window.__viewer.lightning(true));
+        for (let i = 0; i < 10; i++) {
+          flash = Math.max(flash, await page.evaluate(() => window.__viewer.weather().flash));
+          await page.waitForTimeout(40);
+        }
+      });
+      const n1 = await page.evaluate(() => window.__sceneSound.debug().thunders);
+      assert(n1 === n0 + 1, `${id}: suena un trueno (${n0} → ${n1})`);
+      assert(flash > 0.2, `${id}: el relámpago ilumina (destello ${flash.toFixed(2)})`);
+      assert(storm.rms > quiet.rms * 1.4, `${id}: el trueno se oye (${dB(quiet.rms)} → ${dB(storm.rms)} dBFS)`);
+      assert(storm.peak < 0.99, `${id}: el trueno no satura (pico ${storm.peak.toFixed(2)})`);
+      console.log(`${id}: tormenta — destello ${flash.toFixed(2)}, trueno ${dB(quiet.rms)} → ${dB(storm.rms)} dBFS (pico ${storm.peak.toFixed(2)})`);
+      if (REC) wav(`${OUT}${id}-trueno.wav`, storm);
+      await calm(page);
+    }
+
     // A tamaño real: los pasos propios al andar por dentro
     await page.locator('[data-act="scale-real"]').click();
     await page.waitForFunction(() => window.__room && window.__sceneSound?.debug().steps, null, { timeout: 30000 });
+    await calm(page, true);
     await waitPlaying(page, loops, `${id} (tamaño real)`);
     let walked = 0;
     const walking = () =>
