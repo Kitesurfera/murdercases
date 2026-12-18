@@ -191,3 +191,67 @@ describe('la tormenta', () => {
     g.dispose();
   });
 });
+
+describe('el polvo en la luz', () => {
+  const win = { c: new THREE.Vector3(0, 1.6, -1.7), n: new THREE.Vector3(0, 0, 1), u: new THREE.Vector3(1, 0, 0), w: 0.8, h: 1.3 };
+  const box = new THREE.Box3(new THREE.Vector3(-1.6, 0.05, -1.6), new THREE.Vector3(1.6, 2.5, 1.6));
+
+  it('las motas llenan la habitación, con más polvo abajo que arriba', async () => {
+    const { Dust } = await import('../src/ar/dust');
+    const d = new Dust(box, 1, win, 4000, 3);
+    const p = d.points.geometry.attributes.position;
+    expect(p.count).toBe(4000);
+    let low = 0;
+    for (let i = 0; i < p.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(p, i);
+      expect(box.containsPoint(v)).toBe(true);
+      if (v.y < 1.275) low++;
+    }
+    expect(low / p.count).toBeGreaterThan(0.55);
+    expect(d.points.frustumCulled).toBe(false);
+    d.dispose();
+  });
+
+  it('sin luz no se ven; con la linterna o el rayo de la ventana, sí', async () => {
+    const { Dust } = await import('../src/ar/dust');
+    const d = new Dust(box, 1, win);
+    d.update(1, {});
+    expect(d.visible).toBe(false);
+    const dir = new THREE.Vector3(0, -0.8, 0.6).normalize();
+    d.update(2, { torch: { pos: new THREE.Vector3(1, 1.5, 1), dir, inner: 6, outer: 15, on: 1, color: '#7646ff' } });
+    expect(d.visible).toBe(true);
+    const u = (d.points.material as THREE.ShaderMaterial).uniforms;
+    expect(u.time.value).toBe(2);
+    expect(u.tIn.value).toBeCloseTo(Math.cos((6 * Math.PI) / 180));
+    expect(u.tOut.value).toBeCloseTo(Math.cos((15 * Math.PI) / 180));
+    expect(u.tCol.value.b).toBeGreaterThan(u.tCol.value.g);
+    d.update(3, { sun: { dir, on: 0.5 } });
+    expect(u.tOn.value).toBe(0);
+    expect(u.sOn.value).toBe(0.5);
+    expect(u.sDir.value.equals(dir)).toBe(true);
+    expect(u.wSize.value.x).toBe(0.8);
+    // Las motas sin luz no se dibujan (tamaño 0)
+    expect((d.points.material as THREE.ShaderMaterial).vertexShader).toContain('? 0.0 :');
+    d.dispose();
+  });
+
+  it('la columna de luz va del hueco de la ventana al suelo, en la dirección del sol', async () => {
+    const { Shaft } = await import('../src/ar/dust');
+    const dir = new THREE.Vector3(0, -0.8, 0.6).normalize();
+    const s = new Shaft(win, dir, 0, '#ffe0b0');
+    const p = s.mesh.geometry.attributes.position;
+    const b = new THREE.Box3().setFromBufferAttribute(p as THREE.BufferAttribute);
+    expect(b.min.y).toBeCloseTo(0);
+    expect(b.max.y).toBeCloseTo(1.6 + 1.3 / 2);
+    expect(b.min.x).toBeCloseTo(-0.4);
+    expect(b.max.x).toBeCloseTo(0.4);
+    // Lo más bajo de la ventana llega al suelo a 0,95·0,6/0,8 m de la pared
+    expect(b.min.z).toBeCloseTo(-1.7);
+    expect(b.max.z).toBeCloseTo(-1.7 + (2.25 * 0.6) / 0.8);
+    s.set(0);
+    expect(s.mesh.visible).toBe(false);
+    s.set(0.2, '#dce6ff');
+    expect(s.mesh.visible).toBe(true);
+    s.dispose();
+  });
+});

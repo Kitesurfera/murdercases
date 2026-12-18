@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { luminol } from './luminol';
+import { Dust, Shaft } from './dust';
 import { type RainGlass, rainGlass } from './rainGlass';
 import type { RoomSky, RoomSound } from './diorama';
 import type { Vec3 } from './sceneSound';
@@ -88,6 +89,11 @@ export class SceneViewer {
   private glass: { fx: RainGlass; mesh: THREE.Mesh; orig: THREE.Material | THREE.Material[] } | null = null;
   private glassT = 0;
   private storm: { next: number; t0: number; near: boolean; f: number; strikes: number } | null = null;
+  /** Polvo en el aire: se ve en el haz de la linterna y en el rayo de la ventana, que así se ve entero (fase 44C). */
+  private dust: Dust | null = null;
+  private shaft: Shaft | null = null;
+  private sunDir: THREE.Vector3 | null = null;
+  private dustT = 0;
   /** Cae un rayo: el trueno se oye `delay` segundos después (lo toca el sonido de la escena). */
   onStrike: ((delay: number, near: boolean) => void) | null = null;
   private shownSec = -1;
@@ -249,6 +255,28 @@ export class SceneViewer {
       // Iluminancia sobre lo que toca (sin caída con la distancia: el sol y la luna están muy lejos).
       const base = (kind === 'sun' ? 22 : kind === 'moon' ? 5 : kind === 'diffuse' ? 3 : 0) * L.power;
       this.sun = { light, base, kind, color: L.color };
+      this.sunDir = dir;
+    }
+    // El polvo: por toda la habitación, más abajo que arriba; sin luz que les dé, las motas no se ven.
+    {
+      const rb = new THREE.Box3().setFromObject(room);
+      const pad = 0.12 * k;
+      rb.min.set(rb.min.x + pad, floorY + 0.05 * k, rb.min.z + pad);
+      rb.max.set(rb.max.x - pad, Math.min(rb.max.y, floorY + 2.5 * k), rb.max.z - pad);
+      let win: { c: THREE.Vector3; n: THREE.Vector3; u: THREE.Vector3; w: number; h: number } | null = null;
+      if (rs?.win) {
+        const n = new THREE.Vector3(...rs.win.n).transformDirection(room.matrixWorld);
+        win = { c: room.localToWorld(new THREE.Vector3(...rs.win.c)), n, u: new THREE.Vector3(0, 1, 0).cross(n).normalize(), w: rs.win.w * k, h: rs.win.h * k };
+      }
+      const vol = (rb.max.x - rb.min.x) * (rb.max.y - rb.min.y) * (rb.max.z - rb.min.z);
+      this.dust = new Dust(rb, k, win, Math.round(THREE.MathUtils.clamp(vol / (k * k * k), 4, 40) * 170), 7);
+      this.dust.setPixels(7 * renderer.getPixelRatio());
+      this.scene.add(this.dust.points);
+      // La columna de luz, solo con sol o luna (o para el relámpago)
+      if (win && this.sun && this.sunDir && this.sunDir.y < -0.05) {
+        this.shaft = new Shaft(win, this.sunDir, floorY, this.sun.color);
+        this.scene.add(this.shaft.mesh);
+      }
     }
     // Lluvia en el cristal (y copos en la ventisca): el paisaje se ve a través de las gotas.
     if (rs && (rs.rain || rs.snow)) {
@@ -344,9 +372,17 @@ export class SceneViewer {
   }
   private forceNear: boolean | null = null;
 
-  /** Para las pruebas: si hay cristal mojado y tormenta, y cuántos rayos han caído. */
+  /** Para las pruebas: si hay cristal mojado y tormenta, cuántos rayos han caído y si se ve el polvo y el rayo de luz. */
   weather() {
-    return { glass: !!this.glass, storm: !!this.storm, strikes: this.storm?.strikes ?? 0, flash: this.storm?.f ?? 0, sun: this.sun?.kind ?? null };
+    return {
+      glass: !!this.glass,
+      storm: !!this.storm,
+      strikes: this.storm?.strikes ?? 0,
+      flash: this.storm?.f ?? 0,
+      sun: this.sun?.kind ?? null,
+      dust: this.dust?.visible ?? false,
+      shaft: this.shaft ? this.shaft.mesh.visible : null,
+    };
   }
 
   get lightMode() {
@@ -500,6 +536,11 @@ export class SceneViewer {
       this.glass.fx.set(now / 1000, st?.f ?? 0);
       changed = true;
     }
+    // Las motas a la deriva: se mueven muy despacio, basta con unos 12 fotogramas por segundo
+    if (this.dust?.visible && now - this.dustT > 80) {
+      this.dustT = now;
+      changed = true;
+    }
     return changed;
   }
 
@@ -544,8 +585,35 @@ export class SceneViewer {
     this.dirty = false;
     this.camera.updateMatrixWorld();
     if (this.light !== 'day') this.aimTorch();
+    this.lightDust(now);
     this.renderer.render(this.scene, this.camera);
     return true;
+  }
+
+  /** Lo que ilumina el polvo ahora: la linterna (si está encendida) y el rayo de la ventana. */
+  private lightDust(now: number) {
+    if (!this.dust) return;
+    const f = this.storm?.f ?? 0;
+    const sun = this.sun;
+    // Fuerza del rayo: sol pleno 1; luna, la mitad; la claridad de un día nublado casi no hace rayo.
+    const beam = !sun || sun.base <= 0 ? 0 : (sun.kind === 'sun' ? 1 : sun.kind === 'moon' ? 0.5 : 0.15) * this.sunFactor;
+    const color = f > 0.02 ? '#dce6ff' : (sun?.color ?? '#ffffff');
+    const torch = this.light !== 'day';
+    const uv = this.light === 'uv';
+    this.dust.update(now / 1000, {
+      torch: torch
+        ? {
+            pos: this.torch.position,
+            dir: this.v.copy(this.torch.target.position).sub(this.torch.position).normalize(),
+            inner: BEAM * 1.35 * 0.45,
+            outer: BEAM * 1.35,
+            on: uv ? 0.5 : 1,
+            color: uv ? '#7646ff' : '#fff1d6',
+          }
+        : undefined,
+      sun: this.sunDir ? { dir: this.sunDir, on: beam + f * 1.6, color } : undefined,
+    });
+    this.shaft?.set((sun?.kind === 'sun' ? 0.2 : 0.16) * beam + f * 0.25, color);
   }
 
   private aimTorch() {
@@ -606,6 +674,8 @@ export class SceneViewer {
         mat.dispose();
       }
     });
+    this.dust?.dispose();
+    this.shaft?.dispose();
     this.env.dispose();
     this.renderer.dispose();
   }

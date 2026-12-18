@@ -319,21 +319,38 @@ try {
       const quiet = await record(page, 1500);
       const n0 = await page.evaluate(() => window.__sceneSound.debug().thunders);
       let flash = 0;
+      let shaft = false;
       const storm = await record(page, 5000, async () => {
         await page.evaluate(() => window.__viewer.lightning(true));
         for (let i = 0; i < 10; i++) {
-          flash = Math.max(flash, await page.evaluate(() => window.__viewer.weather().flash));
+          const w = await page.evaluate(() => window.__viewer.weather());
+          flash = Math.max(flash, w.flash);
+          shaft ||= !!w.shaft;
           await page.waitForTimeout(40);
         }
       });
       const n1 = await page.evaluate(() => window.__sceneSound.debug().thunders);
       assert(n1 === n0 + 1, `${id}: suena un trueno (${n0} → ${n1})`);
       assert(flash > 0.2, `${id}: el relámpago ilumina (destello ${flash.toFixed(2)})`);
+      if (w0.shaft !== null) assert(shaft, `${id}: con el relámpago se ve el rayo de luz por la ventana`);
       assert(storm.rms > quiet.rms * 1.4, `${id}: el trueno se oye (${dB(quiet.rms)} → ${dB(storm.rms)} dBFS)`);
       assert(storm.peak < 0.99, `${id}: el trueno no satura (pico ${storm.peak.toFixed(2)})`);
       console.log(`${id}: tormenta — destello ${flash.toFixed(2)}, trueno ${dB(quiet.rms)} → ${dB(storm.rms)} dBFS (pico ${storm.peak.toFixed(2)})`);
       if (REC) wav(`${OUT}${id}-trueno.wav`, storm);
       await calm(page);
+    }
+
+    // Polvo (fase 44C): con la linterna se ven las motas en el haz; con la lámpara, solo si entra el sol
+    {
+      const lit = await page.evaluate(async () => {
+        const v = window.__viewer;
+        v.setLight('torch');
+        await new Promise((r) => setTimeout(r, 300));
+        const w = v.weather();
+        v.setLight('day');
+        return w.dust;
+      });
+      assert(lit, `${id}: con la linterna se ve el polvo en el haz`);
     }
 
     // A tamaño real: los pasos propios al andar por dentro

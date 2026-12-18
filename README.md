@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 43 terminadas**, con sonido 3D con grabaciones reales en las salas y la lente RA (Fase 43), un informe final de cada partida (Fase 42), voces grabadas con IA en todos los casos escritos en español (Fase 39; en los demás idiomas, solo el tutorial) y voces de Azure en los casos generados en español (Fase 40), con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective, la campaña de Difuntos «La Santa Compaña» y dos pasadas de realismo visual: por todas las tareas y por todo lo demás. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 44 terminadas**, con el cielo, la luz y el tiempo de la hora del crimen en la ventana de las salas 3D (Fase 44), sonido 3D con grabaciones reales en las salas y la lente RA (Fase 43), un informe final de cada partida (Fase 42), voces grabadas con IA en todos los casos escritos en español (Fase 39; en los demás idiomas, solo el tutorial) y voces de Azure en los casos generados en español (Fase 40), con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective, la campaña de Difuntos «La Santa Compaña» y dos pasadas de realismo visual: por todas las tareas y por todo lo demás. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -339,7 +339,7 @@ En la maqueta, en la escena a tamaño real, en las salas de la sangre y de la ba
 - **Niveles**: las grabaciones están igualadas a −20 LUFS (la estufa, a −26; el reloj, el grifo y los pasos, por su pico), y la salida lleva un limitador: medido en el navegador, la maqueta suena a unos −24 LUFS y dentro de la habitación a unos −22, sin saturar. Mientras suena la habitación, el ambiente sintetizado del caso baja al 18 %; cuando habla una voz, todo baja; al cerrar la maqueta o la lente, o al salir de la pantalla, se calla.
 - **Sin conexión**: al entrar en la sala se descargan las grabaciones del caso (con el sonido y el ambiente activados) y el service worker las guarda en su caché (`murdercase-scene`).
 
-**Las grabaciones** son de [Freesound](https://freesound.org) con licencia **CC0** (dominio público; se comprueba en la página de cada una al descargarla), 1884 KB en total:
+**Las grabaciones** son de [Freesound](https://freesound.org) con licencia **CC0** (dominio público; se comprueba en la página de cada una al descargarla), 2184 KB en total:
 
 | Sonido | Grabación | Bucle | Tamaño |
 |---|---|---|---|
@@ -355,12 +355,15 @@ En la maqueta, en la escena a tamaño real, en las salas de la sangre y de la ba
 | Reloj de pared | [«1min Clock Ticking - CC0»](https://freesound.org/s/813355/), de bulkmoerls | 8,0 s | 64 KB |
 | Grifo que gotea | [«Dripping Tap»](https://freesound.org/s/465608/), de nobarknoonan | 10,8 s | 86 KB |
 | Pasos | [«Footsteps on a wooden floor.wav»](https://freesound.org/s/536770/), de doctorphil | 6,0 s | 48 KB |
+| Trueno cercano (Fase 44) | [«Thunderstorm lightning strike»](https://freesound.org/s/243614/), de foad | 20,0 s, una vez | 158 KB |
+| Trueno lejano (Fase 44) | [«THUNDER long rumbling - no Rain - 4-CHANNEL-44kHz.wav»](https://freesound.org/s/367702/), de BlueDelta | 18,0 s, una vez | 142 KB |
 
 `tools/scene/build.py` las descarga, elige el tramo de cada una, lo convierte en un **bucle sin costura** (fundido cruzado de igual potencia), iguala el volumen y deja MP3 mono de 64 kbps en `public/scene/` con su nombre con huella, `tools/scene/scene.json` y la lista `src/lib/sceneSamples.ts`. Los MP3 añaden un retardo al principio que cada navegador descuenta o no, así que cada archivo empieza con una marca (una muestra sola y un silencio), el final del bucle y, tras el bucle, su principio: el juego encuentra la marca y sabe dónde empieza el bucle exacto, lo descuente o no el descodificador (probado con los dos). Para el reloj, el grifo y los pasos guarda también dónde cae cada golpe (las agujas del reloj y los pasos propios lo usan).
 
 ```bash
 python3 -I tools/scene/build.py                  # todas (descarga a una caché temporal)
 python3 -I tools/scene/build.py ~/scene-cache rain  # solo una, descargando a una carpeta que ya existe
+python3 -I tools/scene/build.py ~/scene-cache thunder rumble  # los truenos: suenan una vez (con fundidos), no en bucle
 ```
 
 Lo que hace falta para que suene bien en el iPhone (Safari y app añadida a la pantalla de inicio):
@@ -371,6 +374,17 @@ Lo que hace falta para que suene bien en el iPhone (Safari y app añadida a la p
 | Con el interruptor lateral en silencio, iOS calla Web Audio (lo trata como sonido «ambiente») | `navigator.audioSession.type = 'playback'` (Safari 16.4+), que lo trata como un vídeo; en iOS más antiguos, un `<audio>` silencioso en bucle. Con «Callar» se respeta el interruptor |
 | Al volver de segundo plano, sobre todo en la app de inicio, el audio se queda «interrupted» o mudo | Se suspende al salir, se reanuda al volver y, si no responde, se rehace en el siguiente toque (con su ambiente) |
 | Safari no vibra (`navigator.vibrate` no existe) | Un interruptor HTML (`<input type="checkbox" switch>`) da un toque del motor háptico (iOS 17.4–26.4; en versiones más nuevas Apple lo limitó y no hace nada) |
+
+### Clima y luz de la hora del crimen (Fase 44)
+
+La ventana de la habitación 3D (maqueta, tamaño real y salas de sangre y balística) **enseña el cielo de la hora del crimen** y deja entrar su luz.
+
+- **La hora y la fecha** (`src/ar/sky.ts`, puro): la hora es la de la pista de la hora de la muerte (si da un intervalo, la mitad); el mes, el de la temporada de la campaña (Navidad, San Valentín, Difuntos) o el del caso (la ventisca, en enero). Con eso sale la altura del sol con su salida y puesta de cada mes en España, y la fase: noche, amanecer, día o atardecer. Sin hora, la noche de ciudad de siempre (las 23:00).
+- **El paisaje** (`src/ar/windowView.ts`), pintado para cada caso: ciudad (edificios con su tono y ventanas encendidas según la hora, campanario o torre de cristal según la época, balcones, antenas, la farola de noche), campo (lomas, casas de piedra con luz, pinos, luces del pueblo y la niebla), mar (olas, el reflejo del sol o de la luna, el faro con su haz) o nieve. Cielo con estrellas y la luna en su fase (solo la parte iluminada), nubes y, si llueve, cielo cubierto y bruma.
+- **La luz que entra**: un foco lejano detrás de la ventana que solo pasa por el hueco de la pared (las paredes tienen el hueco de verdad). De día despejado, el sol dibuja en el suelo la mancha de la ventana con la sombra del marco, la cruceta y las cortinas, más cálida al caer la tarde; de noche con luna, una mancha azulada; de día nublado, una claridad suave. Con la linterna o la luz UV, las cortinas se entornan y el sol entra menos.
+- **Lluvia en el cristal** (`src/ar/rainGlass.ts`, un shader propio): gotas quietas que aparecen y se secan, y regueros que resbalan dejando su rastro; el paisaje se ve borroso y refractado a través de cada gota. En la ventisca, copos contra el cristal.
+- **Tormenta**: cuando llueve, cada 15–37 s cae un rayo. El relámpago son dos o tres destellos que iluminan la habitación por la ventana (y el rayo se ve en el cielo); el trueno llega después, desde la ventana: medio segundo a 1,8 s si ha caído cerca, de 2,5 a 7 s si lejos (más apagado). Si la habitación no tiene ventana, solo se oye.
+- **Polvo en la luz** (`src/ar/dust.ts`): miles de motas flotan muy despacio por la habitación y solo se ven donde les da una luz fuerte: en el haz de la linterna (moradas con la UV) y en el rayo de sol o de luna, que así se ve como una columna de luz desde la ventana hasta el suelo. Casi todas apenas se ven y unas pocas brillan al girar. Con el relámpago, la columna se enciende un instante.
 
 ## Voces
 
@@ -1171,7 +1185,11 @@ src/ar/lensBody.ts       La víctima tapada con una sábana que cae sobre su for
 src/ar/pool.ts           El charco de sangre junto al cuerpo (maqueta, tamaño real y lente)
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/ar/DioramaView.tsx   La maqueta en pantalla (visor propio con sus herramientas) y model-viewer debajo para la RA
-src/ar/sceneViewer.ts    Visor 3D propio: marcadores que se tocan, linterna, luz UV, cinta métrica
+src/ar/sceneViewer.ts    Visor 3D propio: marcadores que se tocan, linterna, luz UV, cinta métrica, la luz de la ventana y la tormenta
+src/ar/sky.ts            El cielo de la hora del crimen: altura del sol por mes, fase, luna, nubes y la luz que entra
+src/ar/windowView.ts     El paisaje de la ventana (ciudad, campo, mar o nieve) a esa hora
+src/ar/rainGlass.ts      Lluvia (o copos) en el cristal y el rayo del relámpago (shader)
+src/ar/dust.ts           Polvo en el aire que brilla en la linterna y en el rayo de luz de la ventana
 src/ar/soundPlan.ts      Qué suena en cada habitación y desde dónde (y alrededor de la lente RA)
 src/ar/sceneSound.ts     Sonido 3D: grabaciones en bucle, HRTF, el oído con la cámara, reloj y pasos
 src/lib/sceneSamples.ts  Lista de grabaciones de las salas (la genera tools/scene/build.py)
@@ -1301,3 +1319,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 41B | Labios con la voz: con voz grabada, la boca sale del propio audio (energía y timbre; correlación 0,87 con el sonido, 40 ms por delante); con la voz del aparato, del texto, ajustado con los avisos de palabra. Boca abierta con hueco, dientes y mandíbula | ✅ |
 | 42 | Informe final de la partida (móvil, tele y archivo): un premio para cada uno, las pruebas que destaparon al culpable, dónde os equivocasteis (la prueba que dejaba libre al inocente y el señuelo que despistó) y la investigación paso a paso; en la tele, repetida con el tablón llenándose | ✅ |
 | 43 | Sonido 3D con grabaciones reales (CC0, 1,9 MB, sin conexión) en la maqueta, la escena a tamaño real, las salas de sangre y balística y la lente RA: lluvia en la ventana, reloj de pared que mueve las agujas con los tics, estufa de leña encendida, grifo, tráfico, mar o gente tras la puerta, pasos en el pasillo y los propios; cada cosa desde su sitio y el oído con la cámara o el giroscopio | ✅ |
+| 44 | Clima y luz de la hora del crimen en las salas 3D: el paisaje de la ventana a esa hora (ciudad, campo, mar o nieve; sol, luna en su fase, estrellas, nubes), la luz que entra por el hueco con la sombra del marco, lluvia que resbala por el cristal, tormenta con relámpagos que iluminan la sala y truenos grabados (CC0) que llegan después, y polvo que brilla en la linterna y en el rayo de sol | ✅ |
