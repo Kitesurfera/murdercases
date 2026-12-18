@@ -1,10 +1,14 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { rng } from '../game/rng';
 import { useT } from '../i18n';
+import { useAudioPrefs } from '../lib/sfx';
+import { useLocal } from '../lib/storage';
 import { buzz, feedback } from '../ui/Kit';
 import { SceneCase } from './era';
 import { angleTo, basisFromEuler, headingOf, project, screenAngle, smooth, type Basis, type Vec3 } from './orientation';
 import type { LensScene } from './lensScene';
+import { SceneSound, prefetchScene } from './sceneSound';
+import { lensPlaces, soundPlan, type SoundSpot } from './soundPlan';
 
 /** Altura del móvil sobre el suelo (la misma que en lensScene.ts, que se carga aparte con three.js). */
 const EYE = 1.45;
@@ -21,6 +25,9 @@ export interface LensItem {
 }
 
 const BEAM = 12; // radio del haz de luz ultravioleta, en grados (coincide con el círculo dibujado)
+
+/** Del marco de la lente (x este, y norte, z arriba) al del sonido (x derecha, y arriba, -z delante). */
+const toAudio = ([x, y, z]: Vec3): Vec3 => [x, z, -y];
 
 /**
  * Lente RA a pantalla completa: la cámara trasera de fondo y la escena a tamaño real a tu alrededor (360°):
@@ -82,6 +89,9 @@ export function ArLens({
   }, [items, seed]);
   const sceneRef = useRef<LensScene | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const soundRef = useRef<SceneSound | null>(null);
+  const prefs = useAudioPrefs();
+  const { profile } = useLocal();
 
   // Cámara trasera.
   useEffect(() => {
@@ -149,6 +159,34 @@ export function ArLens({
     };
   }, []);
 
+  // Sonido 3D (fase 43): la habitación de la escena suena a tu alrededor (la lluvia en la ventana, a tu espalda; el
+  // reloj y la estufa a un lado; el pasillo al otro) y, al girar el móvil, cada cosa se queda en su sitio.
+  useEffect(() => {
+    if (!ready || baseYaw.current === null) return;
+    const room = info.room ?? { kind: 'room' as const, seed };
+    const plan = soundPlan({ ambience: info.ambience, era: info.era, kind: room.kind, seed: room.seed });
+    const spots: Partial<Record<SoundSpot, Vec3>> = {};
+    for (const [k, p] of Object.entries(lensPlaces(room.seed))) {
+      const y = (baseYaw.current + p.yaw) * DEG;
+      spots[k as SoundSpot] = toAudio([Math.sin(y) * p.dist, Math.cos(y) * p.dist, p.h]);
+    }
+    const snd = new SceneSound(plan, spots, false, 0);
+    soundRef.current = snd;
+    (window as any).__sceneSound = snd; // para las pruebas
+    prefetchScene(snd.ids());
+    const update = () => snd.setActive(document.visibilityState === 'visible');
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      document.removeEventListener('visibilitychange', update);
+      snd.dispose();
+      if (soundRef.current === snd) soundRef.current = null;
+      if ((window as any).__sceneSound === snd) (window as any).__sceneSound = null;
+    };
+  }, [ready, info, seed]);
+  // Si cambian las preferencias de sonido, vuelve a mirar si debe sonar.
+  useEffect(() => soundRef.current?.refresh(document.visibilityState === 'visible'), [prefs.ambient, profile.sound]);
+
   // Bucle de dibujo: posiciona las pruebas directamente en el DOM (sin re-render de React).
   useEffect(() => {
     let raf = 0;
@@ -161,6 +199,8 @@ export function ArLens({
       const w = root.clientWidth;
       const h = root.clientHeight;
       sceneRef.current?.render(b, w, h, uvRef.current);
+      // El oído va con el móvil: a la altura de los ojos, mirando hacia donde apunta la cámara.
+      soundRef.current?.listen([0, EYE, 0], toAudio(b.f), toAudio(b.u));
       let nearest = 180;
       for (const a0 of anchors) {
         // La escena 3D aparta del cuerpo las pruebas del suelo que caían debajo: el punto que se toca va con ellas.

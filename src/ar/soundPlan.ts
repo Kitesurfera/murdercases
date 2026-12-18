@@ -92,7 +92,17 @@ export function planSounds(p: SoundPlan): SceneSoundId[] {
   return [...new Set(p.sources.map((x) => x.id))];
 }
 
-/** Los sonidos de todas las habitaciones 3D de un caso (maqueta, sangre y balística), para guardarlos al entrar. */
+/** La habitación de la escena del caso (la de la maqueta; si no hay, la de la sangre o la balística). */
+export function caseRoom(c: Pick<Case, 'id' | 'tasks'>): { kind: 'room' | 'elevator'; seed: number } {
+  for (const t of c.tasks) if (t.kind === 'diorama') return { kind: t.scene.kind, seed: t.scene.seed };
+  for (const t of c.tasks) if (t.kind === 'blood' || t.kind === 'trajectory') return { kind: t.room.kind, seed: t.room.seed };
+  // Sin habitación 3D: una semilla fija por caso
+  let h = 0x811c9dc5;
+  for (const ch of c.id) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
+  return { kind: 'room', seed: h >>> 1 };
+}
+
+/** Los sonidos de todas las habitaciones 3D de un caso (maqueta, sangre, balística y la lente RA), para guardarlos al entrar. */
 export function caseSounds(c: Pick<Case, 'id' | 'ambience' | 'tasks'>, era: Era): SceneSoundId[] {
   const ids = new Set<SceneSoundId>();
   for (const t of c.tasks) {
@@ -102,5 +112,32 @@ export function caseSounds(c: Pick<Case, 'id' | 'ambience' | 'tasks'>, era: Era)
     // A tamaño real se oyen los pasos propios
     ids.add('steps');
   }
+  // La lente RA suena como la habitación de la escena
+  if (c.tasks.some((t) => t.kind === 'search')) for (const id of planSounds(soundPlan({ ambience: c.ambience, era, ...caseRoom(c) }))) ids.add(id);
   return [...ids];
+}
+
+/** Un sitio alrededor de quien mira por la lente: rumbo (grados, desde donde miraba al abrirla), distancia y altura (m). */
+export interface LensPlace {
+  yaw: number;
+  dist: number;
+  h: number;
+}
+
+/**
+ * En la lente RA no hay paredes: la escena está en el suelo de tu casa, con el cuerpo delante. Cada sonido queda en
+ * un sitio fijo a tu alrededor, como si las paredes del cuarto estuvieran ahí: la ventana a tu espalda, la puerta a
+ * un lado, el reloj y la estufa al otro. Al girar el móvil, todo se queda en su sitio.
+ */
+export function lensPlaces(seed: number): Record<Exclude<SoundSpot, 'room'>, LensPlace> {
+  const s = Math.abs(seed | 0);
+  const side = s % 2 ? 1 : -1;
+  const jit = (k: number, span: number) => ((((s >>> k) % 21) - 10) / 10) * span;
+  return {
+    window: { yaw: 180 + jit(1, 25), dist: 2.6, h: 1.6 },
+    door: { yaw: -side * (95 + jit(4, 15)), dist: 2.5, h: 1.2 },
+    clock: { yaw: side * (70 + jit(7, 15)), dist: 2.2, h: 1.95 },
+    stove: { yaw: side * (135 + jit(10, 12)), dist: 2.3, h: 0.45 },
+    ceiling: { yaw: 0, dist: 0, h: 2.6 },
+  };
 }

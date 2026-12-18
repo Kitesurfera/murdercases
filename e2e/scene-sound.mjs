@@ -192,9 +192,9 @@ async function waitPlaying(page, want, label) {
     });
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 try {
-  for (const id of process.env.CASES?.split(',') ?? ['belenista-2', 'ultimo-brindis']) {
+  for (const id of (process.env.CASES?.split(',') ?? ['belenista-2', 'ultimo-brindis']).filter((x) => x !== 'lente')) {
     const c = buildCase({ id }, 'es');
     const task = c.tasks.find((t) => t.kind === 'diorama');
     const plan = soundPlan({
@@ -386,6 +386,96 @@ try {
       d: window.__lastScene.debug(),
     }));
     assert(!gone.now && !gone.d.active && gone.d.playing.length === 0, `${id}: al cerrar la maqueta, la habitación deja de sonar (${JSON.stringify(gone.d)})`);
+    assert(errors.length === 0, `errores: ${errors.join(' | ')}`);
+    await ctx.close();
+  }
+
+  // La lente RA (fase 43C): la habitación suena alrededor; al girar el móvil, la lluvia de la ventana cambia de oído.
+  if (!process.env.CASES || process.env.CASES.includes('lente')) {
+    const id = 'belenista-2';
+    const c = buildCase({ id }, 'es');
+    const search = c.tasks.find((t) => t.kind === 'search');
+    const { caseRoom, lensPlaces } = await vite.ssrLoadModule('/src/ar/soundPlan.ts');
+    const room = caseRoom(c);
+    const plan = soundPlan({ ambience: c.ambience, era: era(c.id), kind: room.kind, seed: room.seed });
+    const loops = plan.sources.filter((s) => !s.every).map((s) => `${s.id}@${s.at}`);
+    const A = `scene-lens-${Date.now().toString(36)}`;
+    const code = (await post({ playerId: A, action: { type: 'create', caseRef: { id }, name: 'Ana' } })).state.code;
+    await post({ code, playerId: `${A}-b`, action: { type: 'join', name: 'Bea' } });
+    for (const r of ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist'])
+      await post({ code, playerId: A, action: { type: 'role', role: r, take: true } });
+    await post({ code, playerId: A, action: { type: 'start' } });
+    for (const req of search.requires ?? []) {
+      const t = c.tasks.find((x) => x.id === req);
+      await post({ code, playerId: A, action: { type: 'solve', taskId: t.id, answer: t.answer } });
+    }
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 1,
+      locale: 'es-ES',
+      permissions: ['camera', 'accelerometer', 'gyroscope', 'magnetometer'],
+    });
+    await ctx.addInitScript(tap);
+    await ctx.addInitScript((id) => {
+      localStorage.setItem('murdercase:session', '{"guest":true}');
+      localStorage.setItem(
+        'murdercase:v1',
+        JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: true }, badges: [], assigned: [] }),
+      );
+      localStorage.setItem('mc:audio', JSON.stringify({ music: false, voice: false }));
+    }, A);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${BASE}/room/${code}`);
+    await page.locator('.play-head').waitFor();
+    await page
+      .locator('[data-act="briefing-ok"]')
+      .click({ timeout: 4000 })
+      .catch(() => {});
+    const chips = page.locator('.role-chips .chip');
+    const card = page.locator(`.task-card.open[data-task="${search.id}"]`);
+    for (let i = 0; i < (await chips.count()) && !(await card.count()); i++) await chips.nth(i).click();
+    await card.click();
+    await page.locator('[data-act="ar"]').click();
+    await page.locator('.ar-lens').waitFor();
+    // El móvil de pie, mirando al norte: ese es el rumbo de partida (el cuerpo, delante)
+    const orient = (alpha, beta = 88) =>
+      page.evaluate(([a, b]) => window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: a, beta: b, gamma: 0 })), [alpha, beta]);
+    for (let i = 0; i < 8; i++) await orient(0);
+    await waitPlaying(page, loops, `${id} (lente RA)`);
+    console.log(`Lente RA (${id}): suena ${loops.join(', ')} alrededor de la escena`);
+    // alpha crece al girar a la izquierda: con la ventana a la espalda, mirando a la derecha queda a la derecha
+    const face = async (alpha) => {
+      for (let i = 0; i < 12; i++) await orient(alpha);
+      await page.waitForTimeout(400);
+    };
+    const w = lensPlaces(room.seed).window.yaw;
+    await face(-(w - 90));
+    const right = await record(page, 2500);
+    await face(-(w + 90));
+    const left = await record(page, 2500);
+    console.log(`Lente RA: con la ventana a la derecha, izquierda/derecha ${dB(right.lr)} dB; a la izquierda, ${dB(left.lr)} dB`);
+    assert(Number(dB(right.lr)) < Number(dB(left.lr)) - 2, 'al girar el móvil, la ventana pasa de un oído al otro');
+    assert(right.rms > 0.002 && right.peak < 0.99, `la lente suena sin saturar (${dB(right.rms)} dBFS, pico ${right.peak.toFixed(2)})`);
+    if (REC) {
+      // Muestra: una vuelta entera sobre uno mismo con el móvil delante
+      const rec = await record(page, 12500, async () => {
+        for (let k = 0; k <= 120; k++) {
+          await orient((k * 3) % 360);
+          await page.waitForTimeout(85);
+        }
+      });
+      wav(`${OUT}${id}-lente.wav`, rec);
+      console.log(`Grabado ${OUT}${id}-lente.wav (${rec.seconds.toFixed(1)} s)`);
+    }
+    await page.evaluate(() => (window.__lastScene = window.__sceneSound));
+    await page.locator('.ar-lens .ar-top .icon-btn').click();
+    await page.waitForTimeout(500);
+    const gone = await page.evaluate(() => window.__lastScene.debug());
+    assert(!gone.active && gone.playing.length === 0, 'al cerrar la lente, se calla');
     assert(errors.length === 0, `errores: ${errors.join(' | ')}`);
     await ctx.close();
   }

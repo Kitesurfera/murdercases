@@ -2,8 +2,8 @@
 import { existsSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { era } from '../src/ar/era';
-import { caseSounds, planSounds, soundPlan } from '../src/ar/soundPlan';
+import { era, sceneInfo } from '../src/ar/era';
+import { caseRoom, caseSounds, lensPlaces, planSounds, soundPlan } from '../src/ar/soundPlan';
 import { findLoop } from '../src/ar/sceneSound';
 import { BUILTIN_REFS, buildCase } from '../src/game/catalog';
 import { SCENE_SAMPLES } from '../src/lib/sceneSamples';
@@ -96,6 +96,39 @@ describe('qué suena y desde dónde', () => {
       for (const id of ids) expect(have.has(id), `${c.id}: ${id}`).toBe(true);
     }
     expect(rooms).toBeGreaterThan(20);
+  });
+});
+
+describe('la lente RA suena como la habitación de la escena', () => {
+  it('la misma habitación que la maqueta (y la escena se lo dice a la lente)', () => {
+    const c = buildCase({ id: 'belenista-2' }, 'es')!;
+    const room = caseRoom(c);
+    expect(room).toEqual({ kind: scene('belenista-2')!.kind, seed: scene('belenista-2')!.seed });
+    expect(sceneInfo(c, () => false).room).toEqual(room);
+    // Lo que suena en la lente ya está entre lo que se guarda al entrar en la sala
+    const lens = planSounds(soundPlan({ ambience: c.ambience, era: era(c.id), ...room }));
+    expect(caseSounds(c, era(c.id))).toEqual(expect.arrayContaining(lens));
+    // Sin habitación 3D, una semilla fija por caso
+    const bare = { id: 'sin-sala', tasks: [] };
+    expect(caseRoom(bare)).toEqual(caseRoom(bare));
+    expect(caseRoom(bare).kind).toBe('room');
+  });
+
+  it('la ventana a la espalda, la puerta a un lado y el reloj y la estufa al otro, lejos del cuerpo', () => {
+    const wrap = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+    for (let seed = 0; seed < 400; seed += 7) {
+      const p = lensPlaces(seed * 7919);
+      expect(Math.abs(wrap(p.window.yaw - 180))).toBeLessThanOrEqual(25);
+      // El cuerpo está delante (rumbo 0): nada suena encima de él
+      for (const k of ['window', 'door', 'clock', 'stove'] as const) {
+        expect(Math.abs(wrap(p[k].yaw))).toBeGreaterThan(50);
+        expect(p[k].dist).toBeGreaterThan(2);
+      }
+      expect(Math.sign(wrap(p.clock.yaw))).toBe(Math.sign(wrap(p.stove.yaw)));
+      expect(Math.sign(wrap(p.door.yaw))).toBe(-Math.sign(wrap(p.clock.yaw)));
+      expect(p.clock.h).toBeGreaterThan(1.7);
+      expect(p.ceiling.h).toBeGreaterThan(2.2);
+    }
   });
 });
 
