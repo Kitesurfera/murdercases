@@ -14,6 +14,7 @@ import { sfx, useAudioPrefs } from '../lib/sfx';
 import { FOCAL_MAX, FOCAL_MIN, type PhotoVerdict, type ScenePhoto, judgePhoto, photoId } from '../game/photo';
 import { useLocal } from '../lib/storage';
 import { dioramaUrl } from './diorama';
+import { updateFinder } from './finder';
 import { SceneCase } from './era';
 import { SceneSound, type Vec3, prefetchScene } from './sceneSound';
 import { type LightMode, SceneViewer, type ViewSpec } from './sceneViewer';
@@ -84,7 +85,7 @@ export default function DioramaView({
   const [blink, setBlink] = useState(0);
   const [scaleBad, setScaleBad] = useState(false);
   const finderRef = useRef<HTMLDivElement>(null);
-  const readAt = useRef(0);
+  const readAt = useRef({ at: 0 });
   const flashRef = useRef(flash);
   flashRef.current = flash;
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -242,33 +243,7 @@ export default function DioramaView({
 
   /** El visor de la cámara: el encuadre encima del lienzo, la altura, la distancia, la inclinación y el plano. */
   function placeFinder(v: SceneViewer) {
-    const el = finderRef.current;
-    const rect = v.frameRect();
-    if (!el || !rect) return;
-    const c = v.renderer.domElement;
-    el.style.transform = `translate(${(c.offsetLeft + rect.x).toFixed(1)}px, ${(c.offsetTop + rect.y).toFixed(1)}px)`;
-    el.style.width = `${rect.w.toFixed(1)}px`;
-    el.style.height = `${rect.h.toFixed(1)}px`;
-    // Las lecturas cuestan un rayo por la escena: unas pocas veces por segundo basta.
-    const now = performance.now();
-    if (now - readAt.current < 160) return;
-    readAt.current = now;
-    const info = v.lensInfo();
-    const m1 = (x: number) => new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(x);
-    const parts = [`${info.mm} mm`, f(s.cam.height, { m: `${m1(info.height)} m` })];
-    if (info.dist !== null) parts.push(f(s.cam.dist, { m: `${m1(info.dist)} m` }));
-    parts.push(f(s.cam.tilt, { d: Math.round(info.tilt) }));
-    const read = el.querySelector<HTMLElement>('.dv-read');
-    if (read) read.textContent = parts.join(' · ');
-    const spec0 = v.photoSpec(flashRef.current, false);
-    const kind = el.querySelector<HTMLElement>('.dv-kind');
-    if (kind && spec0) {
-      const j = judgePhoto({ ...spec0, id: 'live' }, REAL_SIZE[spec.kind] / 2);
-      kind.textContent = j.n === null ? '—' : j.kind === 'general' ? s.cam.general : f(s.cam.ofMarker, { kind: s.cam[j.kind], n: j.n });
-      kind.dataset.kind = j.kind;
-      // Perpendicular: la burbuja del nivel se pone verde
-      el.dataset.level = info.tilt <= 15 ? '1' : '0';
-    }
+    updateFinder(finderRef.current, v, REAL_SIZE[spec.kind] / 2, flashRef.current, { s, f, lang }, readAt.current);
   }
 
   useEffect(() => {

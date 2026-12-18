@@ -13858,6 +13858,161 @@ button.polaroid {
   animation: none;
 }
 
+/* ---------- Fase 45C: fotos en la lente RA ---------- */
+/* La imagen de la cámara, tal cual (es la foto); con el zoom, se amplía igual que la escena. */
+.photo-lens .ar-video {
+  filter: none;
+  transform-origin: 50% 50%;
+}
+.photo-lens .pl-canvas {
+  pointer-events: auto;
+  touch-action: none;
+}
+.photo-lens .dv-finder {
+  z-index: 1;
+}
+.pl-top {
+  font-size: 1rem;
+  z-index: 3;
+}
+.pl-goal {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #0d0f12c2;
+  color: #f2c230;
+  font: 700 14px/1.25 var(--font-mono, monospace);
+  letter-spacing: 0;
+  animation: dv-pop 0.3s ease-out;
+}
+.pl-map {
+  position: absolute;
+  right: calc(10px + env(safe-area-inset-right));
+  top: calc(60px + env(safe-area-inset-top));
+  z-index: 3;
+  width: 118px;
+  height: 118px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid #ffffff38;
+  background: #0d0f12d6;
+  box-shadow: 0 4px 14px #0008;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pl-floor {
+  fill: #ffffff12;
+  stroke: #ffffff60;
+  stroke-width: 0.03;
+  stroke-dasharray: 0.12 0.08;
+}
+.pl-wall {
+  fill: none;
+  stroke: #e9eef3;
+  stroke-width: 0.09;
+  stroke-linecap: square;
+}
+.pl-prop {
+  fill: #8a9099;
+  opacity: 0.75;
+}
+.pl-body {
+  stroke: #cfc9bc;
+  stroke-width: 0.42;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.pl-tent rect {
+  fill: #f2c230;
+}
+.pl-tent text {
+  fill: #111;
+  font: 700 0.22px/1 var(--font-mono, monospace);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.pl-cone {
+  fill: #46d17a59;
+}
+.pl-me circle {
+  fill: #46d17a;
+  stroke: #fff;
+  stroke-width: 0.035;
+}
+.pl-dest {
+  fill: none;
+  stroke: #46d17a;
+  stroke-width: 0.045;
+  stroke-dasharray: 0.07 0.05;
+}
+/* Arriba a la izquierda, junto al plano: abajo taparía las lecturas del visor */
+.pl-verdict {
+  left: calc(10px + env(safe-area-inset-left));
+  right: auto;
+  top: calc(60px + env(safe-area-inset-top));
+  translate: none;
+  max-width: calc(100% - 150px - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+.pl-hint {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+.pl-cam {
+  bottom: calc(14px + env(safe-area-inset-bottom));
+}
+.pl-cam .dv-shutter:disabled {
+  opacity: 0.45;
+}
+.dv-verdict .pl-filed {
+  color: #f2c230;
+}
+/* Con el móvil en horizontal, como en la cámara del móvil: los mandos en columna a la derecha y, a la izquierda
+   del encuadre, el plano, la tarjeta de la foto y el aviso (así no tapan las lecturas del visor). */
+@media (orientation: landscape) and (max-height: 560px) {
+  .pl-cam {
+    left: auto;
+    right: calc(10px + env(safe-area-inset-right));
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 8px;
+    border-radius: 18px;
+  }
+  .pl-cam .dv-zoom input {
+    width: 104px;
+  }
+  .pl-cam .dv-shutter {
+    margin: 2px 0 0;
+  }
+  .pl-map {
+    right: auto;
+    left: calc(10px + env(safe-area-inset-left));
+    top: calc(52px + env(safe-area-inset-top));
+    width: 104px;
+    height: 104px;
+  }
+  /* Lo que queda a la izquierda del encuadre (que mide lo menos de 120vh y 90vw) */
+  .pl-verdict,
+  .pl-hint {
+    --side: max(150px, calc((100vw - min(120vh, 90vw)) / 2 - 20px));
+  }
+  .pl-verdict {
+    left: calc(10px + env(safe-area-inset-left));
+    top: calc(164px + env(safe-area-inset-top));
+    max-width: var(--side);
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pl-hint {
+    left: calc(10px + env(safe-area-inset-left));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    translate: none;
+    max-width: var(--side);
+    text-align: left;
+  }
+}
+
 /* ---------- Fase 38: Academia ---------- */
 /* Con cinco pestañas, los nombres largos (Einstellungen, Campagnes…) tienen que caber en un móvil estrecho. */
 .tabbar button {

@@ -107,6 +107,10 @@ export class SceneViewer {
   private scaleMesh: THREE.Mesh | null = null;
   private scaleAt: PhotoScale | null = null;
   private readonly inside: THREE.Object3D[] = [];
+  /** Lente RA (fase 45C): la cámara la llevan el móvil y el plano de la habitación, no el dedo. */
+  private posed = false;
+  /** En la lente, lo que hay detrás del lienzo (la cámara del móvil): se pinta debajo al disparar. */
+  backdrop: ((g: CanvasRenderingContext2D, rect: { x: number; y: number; w: number; h: number }, w: number, h: number) => void) | null = null;
   /** Se ve en pantalla: solo entonces se mueven las agujas y titila el fuego (cada cambio es un fotograma). */
   live = true;
   /** La hora del reloj de pared (segundos desde medianoche). El sonido la pone al ritmo de sus tics. */
@@ -593,7 +597,7 @@ export class SceneViewer {
         this.controls.update();
       }
       this.invalidate();
-    } else this.controls.update();
+    } else if (!this.posed) this.controls.update();
     if (this.animate(now)) this.dirty = true;
     if (!this.dirty) {
       // Con la cámara quieta, mira qué marcadores tapa una pared o un mueble.
@@ -814,7 +818,7 @@ export class SceneViewer {
   }
 
   /** Dibuja ya y recorta el encuadre del lienzo (JPEG); hay que llamarla justo después de dibujar. */
-  private grab(rect: { x: number; y: number; w: number; h: number }, long: number): { image: string; lum: number } {
+  private grab(rect: { x: number; y: number; w: number; h: number }, long: number, under = false): { image: string; lum: number } {
     const src = this.renderer.domElement;
     const s = src.width / (this.w || src.width);
     const a = rect.w / rect.h;
@@ -822,6 +826,8 @@ export class SceneViewer {
     out.width = Math.round(a >= 1 ? long : long * a);
     out.height = Math.round(a >= 1 ? long / a : long);
     const g = out.getContext('2d')!;
+    // En la lente, la imagen de la cámara del móvil debajo y la escena encima
+    if (under && this.backdrop) this.backdrop(g, rect, out.width, out.height);
     g.drawImage(src, rect.x * s, rect.y * s, rect.w * s, rect.h * s, 0, 0, out.width, out.height);
     // El fotómetro: el brillo medio, en pequeño
     const m = document.createElement('canvas');
@@ -845,7 +851,7 @@ export class SceneViewer {
     this.fire(flash);
     this.lightDust(performance.now());
     this.renderer.render(this.scene, this.camera);
-    const { image, lum } = this.grab(rect, long);
+    const { image, lum } = this.grab(rect, long, true);
     this.fire(false);
     this.invalidate();
     return { spec: { ...spec, lum }, image };
@@ -903,6 +909,110 @@ export class SceneViewer {
     return image;
   }
 
+  // ——— Lente RA (fase 45C) ———
+
+  /**
+   * Pasa a la lente: se quitan las paredes, el techo y lo que cuelga de ellas (la puerta, la ventana, los
+   * cuadros), que en la lente son las de tu habitación de verdad; el suelo solo recoge las sombras y su borde
+   * queda marcado en amarillo. Sin luz de fuera, polvo ni tormenta. La cámara va donde diga setPose().
+   */
+  enterLens() {
+    this.posed = true;
+    this.controls.enabled = false;
+    this.fly = null;
+    const room = this.room;
+    const half = new THREE.Box3().setFromObject(room.getObjectByName('suelo') ?? room).getSize(this.v).x / 2 / this.k;
+    const inner = half - 0.1;
+    const NAMES = new Set(['paredes', 'paredes-dentro', 'ventana', 'rastros']);
+    const local = (o: THREE.Object3D) => {
+      const b = new THREE.Box3().setFromObject(o);
+      return new THREE.Box3(room.worldToLocal(b.min.clone()), room.worldToLocal(b.max.clone()));
+    };
+    const off = (o: THREE.Object3D) =>
+      o.traverse((x) => {
+        x.layers.set(1);
+        x.visible = false;
+      });
+    const sweep = (parent: THREE.Object3D, deep: boolean) => {
+      for (const o of [...parent.children]) {
+        if (NAMES.has(o.name)) {
+          off(o);
+          continue;
+        }
+        const b = local(o);
+        if (b.isEmpty()) continue;
+        const c = b.getCenter(new THREE.Vector3());
+        // Pegado a una pared y separado del suelo (o alto y fino, como una puerta), fuera de la sala o en el techo
+        const flat = b.max.y > 0.35 || b.max.y - b.min.y > 1.2;
+        const wall = flat && (b.max.z < -inner + 0.22 || b.max.x < -inner + 0.22 || b.min.x > inner - 0.22 || b.min.z > inner - 0.22);
+        const out = Math.abs(c.x) > half + 0.02 || Math.abs(c.z) > half + 0.02;
+        if (wall || out || b.min.y > 2) off(o);
+        else if (deep && (o.name === 'sangre' || o.name === 'balistica')) sweep(o, false);
+      }
+    };
+    sweep(room, true);
+    room.traverse((o) => o.name === 'rastros' && off(o));
+    for (const o of this.inside) o.visible = false;
+    // El suelo: solo las sombras de lo que hay encima (sobre el suelo de verdad)
+    const floor = room.getObjectByName('suelo') as THREE.Mesh | undefined;
+    if (floor) {
+      for (const m of Array.isArray(floor.material) ? floor.material : [floor.material]) {
+        for (const x of Object.values(m)) if (x instanceof THREE.Texture) x.dispose();
+        m.dispose();
+      }
+      floor.material = new THREE.ShadowMaterial({ opacity: 0.42 });
+      floor.receiveShadow = true;
+      const edge = new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(-half, 0.012, -half),
+          new THREE.Vector3(half, 0.012, -half),
+          new THREE.Vector3(half, 0.012, half),
+          new THREE.Vector3(-half, 0.012, half),
+        ]),
+        new THREE.LineBasicMaterial({ color: '#f2c230', transparent: true, opacity: 0.7 }),
+      );
+      edge.name = 'borde';
+      room.add(edge);
+    }
+    // Sin luz de fuera (no hay ventana), sin polvo ni relámpagos
+    if (this.sun) {
+      this.sun.light.visible = false;
+      this.sun.base = 0;
+    }
+    this.sunDir = null;
+    for (const fx of [this.dust, this.shaft]) {
+      if (!fx) continue;
+      this.scene.remove(fx instanceof Dust ? fx.points : fx.mesh);
+      fx.dispose();
+    }
+    this.dust = null;
+    this.shaft = null;
+    this.storm = null;
+    this.lamp.shadow.needsUpdate = true;
+    this.setLight('day');
+  }
+
+  /** En la lente: la cámara en `pos` (metros de la habitación), mirando hacia `fwd`, con su arriba `up`. */
+  setPose(pos: V3, fwd: V3, up: V3) {
+    const room = this.room;
+    const q = room.getWorldQuaternion(new THREE.Quaternion());
+    const p = room.localToWorld(new THREE.Vector3(...pos));
+    const cam = this.camera;
+    cam.position.copy(p);
+    cam.up.copy(new THREE.Vector3(...up).applyQuaternion(q));
+    cam.lookAt(p.clone().add(new THREE.Vector3(...fwd).applyQuaternion(q)));
+    cam.updateMatrixWorld();
+    this.invalidate();
+  }
+
+  /** Los marcadores en metros de la habitación (su sitio en el suelo), para el plano de la lente. */
+  markerSpots(): { n: number; x: number; z: number }[] {
+    return this.markers.map((m) => {
+      const p = this.room.worldToLocal(m.top.clone());
+      return { n: m.n, x: p.x, z: p.z };
+    });
+  }
+
   dispose() {
     this.controls.dispose();
     this.scene.remove(this.model);
@@ -930,6 +1040,12 @@ export class SceneViewer {
     });
     this.dust?.dispose();
     this.shaft?.dispose();
+    const edge = this.room.getObjectByName('borde') as THREE.LineLoop | undefined;
+    if (edge) {
+      edge.geometry.dispose();
+      (edge.material as THREE.Material).dispose();
+      this.room.remove(edge);
+    }
     if (this.scaleMesh) {
       this.scaleMesh.geometry.dispose();
       (this.scaleMesh.material as THREE.Material).dispose();

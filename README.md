@@ -858,6 +858,27 @@ npm run e2e:toolmark
 
 Las dos técnicas van en la **versión 11 del generador**, con la misma regla que la 10: entran en el reparto (y en el mismo tope por nivel) solo si la historia las admite. El sorteo de la versión 10 no cambia, así que sus casos salen igual, byte a byte, como los de la 1 a la 9. `tests/microscope.test.ts` y `tests/toolmark.test.ts` comprueban el modelo, los textos, cuándo salen y que los casos con ellas se validan y tienen solución única en los seis idiomas.
 
+### Fotografía forense (criminalista)
+
+Antes de tocar nada, el criminalista hace el **reportaje fotográfico** de la escena, con el protocolo de la policía científica (`src/screens/PhotoTask.tsx`). De cada marcador pedido hacen falta tres fotos:
+
+1. **Plano general** (situación): la habitación entera, desde dentro y con la cámara a la altura de los ojos (1,2–2,3 m).
+2. **Plano medio** (relación): la prueba en el centro, con lo que tiene alrededor.
+3. **Detalle**: la cámara perpendicular al suelo (como mucho 15° de desvío), la **escala en L** al lado de la prueba y el número del marcador a la vista.
+
+La cámara está en el visor de la escena a tamaño real (`src/ar/sceneViewer.ts`): focal de 24 a 105 mm, foto vertical o apaisada, flash y escala. El visor muestra el encuadre con la altura, la distancia, la inclinación y el tipo de plano, como en el visor de una cámara (`src/ar/finder.ts`). Un **instructor** juzga cada foto en el momento (`judgePhoto` en `src/game/photo.ts`, el mismo en el servidor): si el marcador no sale o queda tapado, si la prueba no está centrada, si el general está hecho agachado o desde fuera, si el detalle está torcido o le falta la escala, o si sale negra (luz apagada y sin flash). Las buenas van al expediente del equipo con su casilla en la lista. Cuando están todas, la tarea se resuelve sola.
+
+Cada foto se guarda como **lo que hizo el fotógrafo**, no como imagen: dónde estaba la cámara, hacia dónde miraba, la focal, el flash y la escala (unos cientos de bytes). Las fotos de los demás se **revelan** en el móvil con la misma escena 3D (`src/ar/darkroom.ts`) y salen como polaroids en el tablón y en la tele, también sin red.
+
+**Con la cámara del móvil** (fase 45C; `src/ar/PhotoLens.tsx`): en un móvil con giroscopio, «📱 Fotografiar con la cámara del móvil (RA)» pone la habitación sobre tu suelo, a tamaño real, encima de la imagen de la cámara. Las paredes y los muebles pegados a ellas desaparecen (se ve tu casa), el suelo solo deja las sombras y una línea amarilla marca dónde acaba la habitación. Para moverse por ella se toca su **plano** (arriba a la derecha): vas andando hasta ese punto, salvo que haya un mueble o el cuerpo (`src/ar/lensPose.ts`). Al mirar al suelo te inclinas hacia delante hasta casi medio metro, como quien se asoma sobre la prueba, y 🧎 te agacha (pero el plano general agachado no vale). La foto lleva la imagen de la cámara detrás de la escena. En horizontal, la barra de la cámara va a la derecha y el plano y el veredicto, a la izquierda.
+
+```bash
+npm run e2e:photo
+npm run e2e:photo-lens
+```
+
+`tests/photo.test.ts` comprueba el juez (cada problema, por separado), la lista y el reportaje de ejemplo, y `tests/photoLens.test.ts`, cómo se pasa del giroscopio a la habitación, la inclinación al mirar al suelo, la altura de los ojos y dónde se puede estar.
+
 ### Las técnicas nuevas en los casos escritos
 
 Desde la fase 22, la hora de la muerte, la informática forense y los documentos también están en los casos escritos difíciles, donde encajan con la historia. Usan los mismos modelos y pantallas que los casos generados, en los seis idiomas:
@@ -1190,6 +1211,12 @@ src/ar/sky.ts            El cielo de la hora del crimen: altura del sol por mes,
 src/ar/windowView.ts     El paisaje de la ventana (ciudad, campo, mar o nieve) a esa hora
 src/ar/rainGlass.ts      Lluvia (o copos) en el cristal y el rayo del relámpago (shader)
 src/ar/dust.ts           Polvo en el aire que brilla en la linterna y en el rayo de luz de la ventana
+src/game/photo.ts        Fotografía forense: la foto como datos de cámara, el juez del protocolo, la lista y el reportaje de ejemplo
+src/ar/finder.ts         El visor de la cámara: encuadre, focal, altura, distancia, inclinación y tipo de plano
+src/ar/darkroom.ts       Cuarto oscuro: revela las fotos de los demás con la misma escena 3D, fuera de la pantalla
+src/ar/PhotoLens.tsx     Fotos en la lente RA: la habitación sobre tu suelo, el plano para moverse, agacharse y disparar
+src/ar/lensPose.ts       Lente de fotos: del giroscopio a la habitación, inclinarse sobre la prueba y dónde se puede estar
+src/screens/PhotoTask.tsx Fotografía forense: la lista de fotos, la cámara del visor o de la lente y las polaroids del equipo
 src/ar/soundPlan.ts      Qué suena en cada habitación y desde dónde (y alrededor de la lente RA)
 src/ar/sceneSound.ts     Sonido 3D: grabaciones en bucle, HRTF, el oído con la cámara, reloj y pasos
 src/lib/sceneSamples.ts  Lista de grabaciones de las salas (la genera tools/scene/build.py)
