@@ -40,13 +40,13 @@ const akk = (p: string) => p.replace(/^der (?:(\S+e) (?=\S))?/, (_m, adj?: strin
 // Zusammenziehungen: «in dem» → «im», «in das» → «ins», «an dem» → «am», «zu der» → «zur»…
 const post = (s: string) =>
   s
-    .replace(/\b([Ii])n dem /g, '$1m ')
-    .replace(/\b([Ii])n das /g, '$1ns ')
-    .replace(/\b([Aa])n dem /g, '$1m ')
-    .replace(/\b([Vv])on dem /g, '$1om ')
-    .replace(/\b([Zz])u dem /g, '$1um ')
-    .replace(/\b([Zz])u der /g, '$1ur ')
-    .replace(/\b([Bb])ei dem /g, '$1eim ');
+    .replace(/(?<![\p{L}\p{N}])([Ii])n dem /gu, '$1m ')
+    .replace(/(?<![\p{L}\p{N}])([Ii])n das /gu, '$1ns ')
+    .replace(/(?<![\p{L}\p{N}])([Aa])n dem /gu, '$1m ')
+    .replace(/(?<![\p{L}\p{N}])([Vv])on dem /gu, '$1om ')
+    .replace(/(?<![\p{L}\p{N}])([Zz])u dem /gu, '$1um ')
+    .replace(/(?<![\p{L}\p{N}])([Zz])u der /gu, '$1ur ')
+    .replace(/(?<![\p{L}\p{N}])([Bb])ei dem /gu, '$1eim ');
 const PRINT_ART: Record<string, string> = { Bogen: 'ein', Tannenbogen: 'ein', Schlaufe: 'eine', Wirbel: 'ein', Doppelschlaufe: 'eine' };
 
 export const de: GenText = {

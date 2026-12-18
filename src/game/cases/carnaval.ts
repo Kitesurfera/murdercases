@@ -1,8 +1,11 @@
-import type { Case, L, Lang } from '../types.js';
+import type { Case, DioramaSpec, L, Lang } from '../types.js';
+import { photoTask } from '../photoText.js';
 import { printTask, signatureTask } from '../docText.js';
 
 /** «Carnaval» — Inspector, 60 min. Baile de máscaras en Cádiz: el anfitrión, apuñalado en la biblioteca por alguien con un disfraz prestado. */
 export function carnaval(lang: Lang): Case {
+  // La sala del crimen: la maqueta del inspector y la escena que fotografía el criminalista
+  const room: DioramaSpec = { kind: 'room', seed: 1888, palette: ['#4a2f1f', '#2b3a2f', '#b08d57'], props: ['desk', 'shelf', 'sofa'], tents: 3, seal: '4417', plate: '1888' };
   const T = (es: string, en: string, fr: string, pt: string) => ({ es, en, fr, pt } as L)[lang] ?? es;
   const n = { rodrigo: 'Rodrigo Saavedra', clara: 'Clara Saavedra', inigo: 'Íñigo Saavedra', victoria: 'Victoria Morel', fermin: 'Fermín Ocaña', leo: 'Leo Duarte' };
   const h = (cm: number) => (lang === 'en' ? (cm / 100).toFixed(2) : (cm / 100).toFixed(2).replace('.', ','));
@@ -419,7 +422,7 @@ export function carnaval(lang: Lang): Case {
           'A polícia científica reconstruiu a biblioteca do palácio. Coloca-a na tua mesa em realidade aumentada (ou roda-a com o dedo) e encontra o número do selo.',
         ),
         lock: T('PRECINTO Nº', 'SEAL NO.', 'SCELLÉ N°', 'SELO N.º'),
-        scene: { kind: 'room', seed: 1888, palette: ['#4a2f1f', '#2b3a2f', '#b08d57'], props: ['desk', 'shelf', 'sofa'], tents: 3, seal: '4417', plate: '1888' },
+        scene: room,
         answer: '4417',
         hints: [
           T('Rodea la maqueta. El 1888 es el año de la naviera, en una placa: no es el precinto.', 'Walk around the model. 1888 is the shipping line’s year, on a plaque: it’s not the seal.', 'Faites le tour de la maquette. 1888 est l’année de la compagnie, sur une plaque : ce n’est pas le scellé.', 'Dá a volta à maqueta. O 1888 é o ano da companhia, numa placa: não é o selo.'),
@@ -631,6 +634,7 @@ export function carnaval(lang: Lang): Case {
         ],
         reveals: ['c-print'],
       },
+      photoTask(lang, { id: 'cv-c3', room, requires: ['cv-c1'], reveals: [] }),
       // ---------------- ANALISTA ----------------
       {
         id: 'cv-a0',

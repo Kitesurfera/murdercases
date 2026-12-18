@@ -32,11 +32,11 @@ const dead = (g: G) => gx(g, 'morto', 'morta');
 const list = (items: string[]) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`);
 
 const CONTRACTIONS: [RegExp, string][] = [
-  [/\bem o\b/g, 'no'], [/\bem a\b/g, 'na'], [/\bem os\b/g, 'nos'], [/\bem as\b/g, 'nas'],
-  [/\bEm o\b/g, 'No'], [/\bEm a\b/g, 'Na'],
-  [/\bde o\b/g, 'do'], [/\bde a\b/g, 'da'], [/\bde os\b/g, 'dos'], [/\bde as\b/g, 'das'],
-  [/\ba o\b/g, 'ao'], [/\ba os\b/g, 'aos'], [/\ba a\b/g, 'à'], [/\ba as\b/g, 'às'],
-  [/\bpor o\b/g, 'pelo'], [/\bpor a\b/g, 'pela'],
+  [/(?<![\p{L}\p{N}])em o(?![\p{L}\p{N}])/gu, 'no'], [/(?<![\p{L}\p{N}])em a(?![\p{L}\p{N}])/gu, 'na'], [/(?<![\p{L}\p{N}])em os(?![\p{L}\p{N}])/gu, 'nos'], [/(?<![\p{L}\p{N}])em as(?![\p{L}\p{N}])/gu, 'nas'],
+  [/(?<![\p{L}\p{N}])Em o(?![\p{L}\p{N}])/gu, 'No'], [/(?<![\p{L}\p{N}])Em a(?![\p{L}\p{N}])/gu, 'Na'],
+  [/(?<![\p{L}\p{N}])de o(?![\p{L}\p{N}])/gu, 'do'], [/(?<![\p{L}\p{N}])de a(?![\p{L}\p{N}])/gu, 'da'], [/(?<![\p{L}\p{N}])de os(?![\p{L}\p{N}])/gu, 'dos'], [/(?<![\p{L}\p{N}])de as(?![\p{L}\p{N}])/gu, 'das'],
+  [/(?<![\p{L}\p{N}])a o(?![\p{L}\p{N}])/gu, 'ao'], [/(?<![\p{L}\p{N}])a os(?![\p{L}\p{N}])/gu, 'aos'], [/(?<![\p{L}\p{N}])a a(?![\p{L}\p{N}])/gu, 'à'], [/(?<![\p{L}\p{N}])a as(?![\p{L}\p{N}])/gu, 'às'],
+  [/(?<![\p{L}\p{N}])por o(?![\p{L}\p{N}])/gu, 'pelo'], [/(?<![\p{L}\p{N}])por a(?![\p{L}\p{N}])/gu, 'pela'],
 ];
 
 export const pt: GenText = {

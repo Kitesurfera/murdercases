@@ -24,7 +24,8 @@ const aim = (page, pos, at) =>
 export async function solvePhoto(page, task, { shot, label, assert }) {
   const sheet = page.locator('.sheet');
   await sheet.locator('.photo-task').waitFor();
-  await page.waitForFunction(() => window.__room && window.__viewer && window.__viewer.room.parent, null, { timeout: 60000 });
+  // El visor de esta tarea (se borra al cerrarse otro): la sala puede llevar sangre o disparos, así que no basta con mirar `__room`.
+  await page.waitForFunction(() => window.__viewer && window.__viewer.room?.parent, null, { timeout: 60000 });
   await page.waitForTimeout(800);
   await page.evaluate(() => {
     if (window.__viewer.storm) window.__viewer.storm.next = Infinity;
@@ -75,20 +76,47 @@ export async function solvePhoto(page, task, { shot, label, assert }) {
   assert(task.marks.every((n) => seen.has(n)), 'el plano general enseña los marcadores');
   await shot(page, `${label}-3-general`);
 
+  // Lo que diría el instructor del encuadre de ahora, sin disparar (como quien mira por el visor antes)
+  const judge = async () => {
+    await page.waitForTimeout(120);
+    return page.evaluate(() => window.__judgeNow?.());
+  };
   // Por cada marcador, el plano medio y el detalle con escala
   for (const m of want) {
     const [x, z] = m.f;
-    await zoom(50);
     let ok = false;
-    for (const [dx, dz] of [[0.4, 1.1], [-0.4, 1.1], [1.1, 0.3], [-1.1, 0.3], [0.3, -1.1], [-0.3, -1.1]]) {
-      await aim(page, [x + dx, 1.2, z + dz], [x, 0, z]);
-      if ((ok = (await fire()).verdict.ok)) break;
-    }
+    for (const mm of [50, 40])
+      for (const [dx, dz] of [[0.4, 1.1], [-0.4, 1.1], [1.1, 0.3], [-1.1, 0.3], [0.3, -1.1], [-0.3, -1.1]]) {
+        if (ok) break;
+        await zoom(mm);
+        await aim(page, [x + dx, 1.2, z + dz], [x, 0, z]);
+        const j = await judge();
+        if (j && !j.ok) continue;
+        ok = (await fire()).verdict.ok;
+      }
     assert(ok, `plano medio del marcador ${m.n}`);
+    // El detalle: en vertical sobre la prueba, con su número y la escala dentro. Si no caben, un poco más arriba,
+    // más abierto o corrido hacia el marcador (sin que la prueba deje de estar en el centro).
+    const top = await page.evaluate((n) => {
+      const v = window.__viewer;
+      const t = v.room.worldToLocal(v.markers.find((q) => q.n === n).top.clone());
+      return [t.x, t.z];
+    }, m.n);
     await page.evaluate(([x, z]) => window.__viewer.setScale({ x: x - 0.12, z: z + 0.1, rot: 0 }), [x, z]);
-    await aim(page, [x, 0.6, z + 0.001], [x, 0, z]);
-    const d = await fire();
-    assert(d.verdict.ok && d.verdict.kind === 'detail', `detalle del marcador ${m.n}: ${d.verdict.problems.join(',')}`);
+    let d = null;
+    search: for (const h of [0.6, 0.72, 0.85])
+      for (const mm of [50, 40, 35])
+        for (const k of [0, 0.3]) {
+          const cx = x + (top[0] - x) * k;
+          const cz = z + (top[1] - z) * k;
+          await zoom(mm);
+          await aim(page, [cx, h, cz + 0.001], [cx, 0, cz]);
+          const j = await judge();
+          if (j && !(j.ok && j.kind === 'detail')) continue;
+          d = await fire();
+          if (d.verdict.ok) break search;
+        }
+    assert(d?.verdict.ok && d.verdict.kind === 'detail', `detalle del marcador ${m.n}: ${d?.verdict.problems.join(',') ?? 'ningún encuadre vale'}`);
     await page.evaluate(() => window.__viewer.setScale(null));
   }
   await shot(page, `${label}-4-ultima`);

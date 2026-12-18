@@ -265,7 +265,8 @@ async function solveTask(page, task, label) {
         // Fase 37D: el visor propio. Tocar un marcador abre su ficha y acerca la cámara; la cinta mide en metros
         // reales (la maqueta está a escala); la linterna apaga la habitación.
         if (await sheet.locator('canvas[data-viewer="mesa"]').count()) {
-          const tent = sheet.locator('.dv-tent').first();
+          // El primero que se vea: desde la vista inicial, un mueble puede tapar alguno (en «Carnaval», la estantería).
+          const tent = sheet.locator('.dv-tent:visible').first();
           await tent.waitFor({ state: 'visible', timeout: 10000 });
           const n = await tent.getAttribute('data-tent');
           await tent.click();

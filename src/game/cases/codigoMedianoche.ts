@@ -1,4 +1,5 @@
-import type { Carved, Case, L, Lang, MsgRow } from '../types.js';
+import type { Carved, Case, DioramaSpec, L, Lang, MsgRow } from '../types.js';
+import { photoTask } from '../photoText.js';
 import { unixOf } from '../digital.js';
 import { recoverTask } from '../digitalText.js';
 import { antennaSpecFor } from '../antenna.js';
@@ -7,6 +8,8 @@ import { rng } from '../rng.js';
 
 /** «Código Medianoche» — Inspector, 75 min. Una CEO muere encerrada en la sala de servidores cuando salta el gas de extinción. */
 export function codigoMedianoche(lang: Lang): Case {
+  // La sala del crimen: la maqueta del inspector y la escena que fotografía el criminalista
+  const room: DioramaSpec = { kind: 'room', seed: 903, palette: ['#2a2f36', '#3d4652', '#3fb6ff'], props: ['shelf', 'crate', 'desk'], tents: 3, seal: '5513', plate: '42' };
   const T = (es: string, en: string, fr: string, pt: string) => ({ es, en, fr, pt } as L)[lang] ?? es;
   const n = { sofia: 'Sofía Arrieta', hugo: 'Hugo Ferrer', nerea: 'Nerea Galdós', pau: 'Pau Ribas', marina: 'Marina Soler', oscar: 'Óscar Llorens' };
   const h = (cm: number) => (lang === 'en' ? (cm / 100).toFixed(2) : (cm / 100).toFixed(2).replace('.', ','));
@@ -453,7 +456,7 @@ export function codigoMedianoche(lang: Lang): Case {
           'A polícia científica reconstruiu a sala dos servidores. Coloca-a na tua mesa em realidade aumentada (ou roda-a com o dedo) e encontra o número do selo.',
         ),
         lock: T('PRECINTO Nº', 'SEAL NO.', 'SCELLÉ N°', 'SELO N.º'),
-        scene: { kind: 'room', seed: 903, palette: ['#2a2f36', '#3d4652', '#3fb6ff'], props: ['shelf', 'crate', 'desk'], tents: 3, seal: '5513', plate: '42' },
+        scene: room,
         answer: '5513',
         hints: [
           T('Rodea la maqueta. El 42 es el número de un armario de servidores, no el precinto.', 'Walk around the model. 42 is a server rack number, not the seal.', 'Faites le tour de la maquette. Le 42 est un numéro de baie, pas le scellé.', 'Dá a volta à maqueta. O 42 é o número de um bastidor, não o selo.'),
@@ -644,6 +647,7 @@ export function codigoMedianoche(lang: Lang): Case {
         ],
         reveals: ['c-print'],
       },
+      photoTask(lang, { id: 'cm-c3', room, requires: ['cm-c1'], reveals: [] }),
       // ---------------- ANALISTA ----------------
       {
         id: 'cm-a0',

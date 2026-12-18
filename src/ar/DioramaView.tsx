@@ -144,6 +144,11 @@ export default function DioramaView({
     }
     viewerRef.current = v;
     (window as any).__viewer = v; // para las pruebas
+    // Para las pruebas: lo que diría el instructor de la foto que saldría ahora (sin dispararla)
+    (window as any).__judgeNow = () => {
+      const sp = v.cameraOn ? v.photoSpec(flashRef.current) : null;
+      return sp ? judgePhoto({ ...sp, id: 'live' }, REAL_SIZE[spec.kind] / 2) : null;
+    };
     setMarkers(v.markers.map((m) => m.n));
     setLight('day');
     setCam(false);

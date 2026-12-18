@@ -1,8 +1,11 @@
 import { caesar, plainLetters } from '../engine.js';
-import type { Case } from '../types.js';
+import type { Case, DioramaSpec } from '../types.js';
+import { photoTask } from '../photoText.js';
 
 /** «Ventisca en el refugio» — Leyenda, 95 min. Escrito en español; las traducciones están en cases/i18n. */
 export function ventisca(): Case {
+  // La sala del crimen: la maqueta del inspector y la escena que fotografía el criminalista
+  const room: DioramaSpec = { kind: 'room', seed: 2380, palette: ['#5b4632', '#8d8f94', '#d8e6f0'], props: ['table', 'bed', 'shelf', 'crate'], tents: 4, seal: '1712', plate: '2380' };
   const n = {
     jon: 'Jon Arrieta',
     oscar: 'Óscar Lahoz',
@@ -262,7 +265,7 @@ export function ventisca(): Case {
         title: 'Maqueta 3D del refugio',
         prompt: 'La científica ha escaneado la sala común del refugio. Colócala en tu mesa con la realidad aumentada (o gírala con el dedo) y busca el número del precinto.',
         lock: 'PRECINTO Nº',
-        scene: { kind: 'room', seed: 2380, palette: ['#5b4632', '#8d8f94', '#d8e6f0'], props: ['table', 'bed', 'shelf', 'crate'], tents: 4, seal: '1712', plate: '2380' },
+        scene: room,
         answer: '1712',
         hints: ['Da la vuelta a la maqueta. El 2380 es la altitud del cartel del refugio, no el precinto.', 'Está en la cinta policial pegada por detrás de la pared del fondo. Empieza por 17.'],
         reveals: ['c-seal'],
@@ -466,6 +469,7 @@ export function ventisca(): Case {
         hints: ['La talla está en la funda del fotógrafo, pero ¿quién más la tocó?', 'Es un arco simple: las crestas cruzan de lado a lado sin volver.'],
         reveals: ['c-print'],
       },
+      photoTask('es', { id: 'vt-c4', room, requires: ['vt-c2'], reveals: [] }),
       // ---------------- ANALISTA ----------------
       {
         id: 'vt-a0',

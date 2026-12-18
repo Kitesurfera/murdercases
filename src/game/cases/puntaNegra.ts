@@ -1,7 +1,10 @@
-import type { Case, L, Lang } from '../types.js';
+import type { Case, DioramaSpec, L, Lang } from '../types.js';
+import { photoTask } from '../photoText.js';
 
 /** «Faro de Punta Negra» — Inspector, 60 min. Isla aislada por la tormenta: el farero cae desde la galería del faro. */
 export function puntaNegra(lang: Lang): Case {
+  // La sala del crimen: la maqueta del inspector y la escena que fotografía el criminalista
+  const room: DioramaSpec = { kind: 'room', seed: 2041, palette: ['#4a5560', '#c7d0d8', '#e8c547'], props: ['table', 'crate'], tents: 3, seal: '7406', plate: '15' };
   const T = (es: string, en: string, fr: string, pt: string) => ({ es, en, fr, pt } as L)[lang] ?? es;
   const n = { anselmo: 'Anselmo Ferreiro', iria: 'Iria Ferreiro', xoan: 'Xoán Castro', helena: 'Helena Prats', bieito: 'Bieito Lema' };
   const at = (hh: number, mm: number) => (hh < 12 ? 24 * 60 : 0) + hh * 60 + mm;
@@ -364,7 +367,7 @@ export function puntaNegra(lang: Lang): Case {
           'A polícia científica reconstruiu a sala da lanterna, no alto do farol. Coloca-a na tua mesa em realidade aumentada (ou roda-a com o dedo) e encontra o número do selo.',
         ),
         lock: T('PRECINTO Nº', 'SEAL NO.', 'SCELLÉ N°', 'SELO N.º'),
-        scene: { kind: 'room', seed: 2041, palette: ['#4a5560', '#c7d0d8', '#e8c547'], props: ['table', 'crate'], tents: 3, seal: '7406', plate: '15' },
+        scene: room,
         answer: '7406',
         hints: [
           T('Rodea la maqueta. El 15 son los segundos del ciclo de la luz, no el precinto.', 'Walk around the model. 15 is the light’s cycle in seconds, not the seal.', 'Faites le tour de la maquette. Le 15, ce sont les secondes du cycle de la lumière, pas le scellé.', 'Dá a volta à maqueta. O 15 são os segundos do ciclo da luz, não o selo.'),
@@ -554,6 +557,7 @@ export function puntaNegra(lang: Lang): Case {
         ],
         reveals: ['c-print'],
       },
+      photoTask(lang, { id: 'pn-c3', room, requires: ['pn-c1'], reveals: [] }),
       // ---------------- ANALISTA ----------------
       {
         id: 'pn-a0',

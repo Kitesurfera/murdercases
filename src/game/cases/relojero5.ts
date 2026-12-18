@@ -1,4 +1,5 @@
-import type { Case, DioramaSpec } from '../types.js';
+import type { BloodSpec, Case, DioramaSpec } from '../types.js';
+import { photoTask } from '../photoText.js';
 import { bloodTask, deathTask } from '../forensicText.js';
 import { caesar, plainLetters } from '../engine.js';
 
@@ -21,6 +22,8 @@ export function relojero5(): Case {
   const notebook = plainLetters('La caja de 1931 la robó D. C., mi aprendiz de Ferrol. Hoy vende crímenes y los firma con mis engranajes.');
 
   const room: DioramaSpec = { kind: 'room', seed: 931, palette: ['#2b2a28', '#4f4a42', '#c9a227'], props: ['table', 'shelf', 'crate'], tents: 4, seal: '0931', plate: '12' };
+  // La sangre del suelo de la sala de máquinas: la analiza el forense y sale en las fotos del criminalista
+  const blood: BloodSpec = { seed: 2347, posture: 'floor', wound: 'head', stains: 5, castoff: 2, calc: 'manual' };
   return {
     id: 'relojero-5',
     title: 'La hora del Relojero',
@@ -392,7 +395,7 @@ export function relojero5(): Case {
       bloodTask('es', {
         id: 'r5-f4',
         room,
-        blood: { seed: 2347, posture: 'floor', wound: 'head', stains: 5, castoff: 2, calc: 'manual' },
+        blood,
         requires: ['r5-f0'],
         reveals: ['c-bpa'],
       }),
@@ -448,6 +451,7 @@ export function relojero5(): Case {
         hints: ['Un guante hecho a medida dice cómo es la mano que lo lleva.', 'Recuerda la huella del engranaje III, en el capítulo de Toledo.'],
         reveals: ['c-glove-hand'],
       },
+      photoTask('es', { id: 'r5-c3', room, blood, requires: ['r5-c1'], reveals: [] }),
       // ---------------- ANALISTA ----------------
       {
         id: 'r5-a0',

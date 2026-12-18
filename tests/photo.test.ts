@@ -3,9 +3,12 @@ import { type PhotoMarker, type ScenePhoto, type V3, cleanPhoto, examplePhotos, 
 import { applyAction, newRoom } from '../server/game';
 import { buildCase } from '../src/game/catalog';
 import { checkAnswer, solutionText, validateCase } from '../src/game/engine';
-import { PHOTO_TEXT, photoTask } from '../src/game/photoText';
+import { PHOTO_CLEAR, PHOTO_TEXT, photoMarks, photoTask } from '../src/game/photoText';
+import { roomLayout } from '../src/game/roomLayout';
 import { registerDicts, type Dict } from '../src/game/i18n';
 import type { Action, Lang, PhotoTask, RoomState } from '../src/game/types';
+import { generateCase } from '../src/game/gen/index';
+import { GEN_VERSION, lengthBucket, lengthOptions } from '../src/game/gen/data';
 
 // Los diccionarios de los casos escritos (en la app se cargan por idioma bajo demanda).
 const mods = import.meta.glob<{ default: Record<string, Dict> }>('../src/game/cases/i18n/*/index.ts', { eager: true });
@@ -272,5 +275,107 @@ describe('la tarea en el servidor', () => {
       expect(t.hints, lang).toEqual(PHOTO_TEXT[lang].hints);
     }
     expect(photoTask('de', { id: 'x', room: task.room, reveals: [] }).prompt).toBe(PHOTO_TEXT.de.prompt);
+  });
+});
+
+describe('la tarea en los casos (fase 45D)', () => {
+  const WRITTEN = ['viento-levante', 'carnaval', 'codigo-medianoche', 'punta-negra', 'ventisca', 'vhs-1987', 'relojero-5'];
+
+  it('los casos escritos con fotos las piden tras la búsqueda, son válidos y su ejemplo pasa, en los seis idiomas', () => {
+    for (const id of WRITTEN)
+      for (const lang of ['es', 'en', 'fr', 'pt', 'it', 'de'] as const) {
+        const c = buildCase({ id }, lang)!;
+        expect(validateCase(c), `${id} · ${lang}`).toEqual([]);
+        const t = c.tasks.filter((x) => x.kind === 'photo') as PhotoTask[];
+        expect(t, `${id} · ${lang}`).toHaveLength(1);
+        const [p] = t;
+        expect(p.role).toBe('csi');
+        expect(p.reveals).toEqual([]);
+        expect(p.marks.length).toBeGreaterThanOrEqual(3);
+        const dio = c.tasks.find((x) => x.kind === 'diorama');
+        expect(dio && 'scene' in dio ? dio.scene : null, `${id}: la misma sala que la maqueta`).toEqual(p.room);
+        const req = c.tasks.find((x) => x.id === p.requires?.[0]);
+        expect(req?.role, `${id}: tras una tarea del criminalista`).toBe('csi');
+        expect(req?.kind).toBe('search');
+        expect(checkAnswer(c, p, p.answer, { solved: {} }), `${id} · ${lang}`).toBe(true);
+        expect(p.title, `${id} · ${lang}`).toBe(PHOTO_TEXT[lang].title);
+        expect(p.how, `${id} · ${lang}`).toBe(PHOTO_TEXT[lang].how);
+      }
+    // El Relojero: la sangre del suelo también sale en las fotos
+    const r5 = buildCase({ id: 'relojero-5' }, 'es')!;
+    const blood = r5.tasks.find((x) => x.kind === 'blood');
+    expect((r5.tasks.find((x) => x.kind === 'photo') as PhotoTask).blood).toEqual(blood && 'blood' in blood ? blood.blood : undefined);
+  });
+
+  it('versión 12 del generador: desde Detective y salvo en los cortos, con dos marcadores en Detective y tres arriba', () => {
+    let n = 0;
+    for (let seed = 1; seed <= 60; seed++)
+      for (const difficulty of [1, 2, 3, 4] as const)
+        for (const len of [0, 1, 2] as const) {
+          const minutes = lengthOptions(difficulty)[len];
+          const p = { seed: seed * 7919, difficulty, minutes, v: 12 };
+          const c = generateCase(p, 'es');
+          const t = c.tasks.find((x) => x.kind === 'photo') as PhotoTask | undefined;
+          const want = difficulty >= 2 && lengthBucket(difficulty, minutes) >= 0;
+          expect(!!t, `${seed} d${difficulty} ${minutes}′`).toBe(want);
+          // La versión 11 nunca la lleva, y el resto del caso sale igual
+          const old = generateCase({ ...p, v: 11 }, 'es');
+          expect(old.tasks.some((x) => x.kind === 'photo')).toBe(false);
+          expect(c.tasks.filter((x) => x.kind !== 'photo')).toEqual(old.tasks);
+          if (!t) continue;
+          n++;
+          expect(t.id).toBe('g-shots');
+          expect(t.role).toBe('csi');
+          expect(t.requires).toEqual(['g-scene']);
+          expect(t.marks).toHaveLength(difficulty >= 3 ? 3 : 2);
+          expect(t.marks).toEqual(photoMarks(t.room, difficulty >= 3 ? 3 : 2));
+          expect(t.room).toEqual((c.tasks.find((x) => x.id === 'g-diorama') as { scene: unknown }).scene);
+          const blood = c.tasks.find((x) => x.kind === 'blood');
+          const traj = c.tasks.find((x) => x.kind === 'trajectory');
+          expect(t.blood).toEqual(blood && 'blood' in blood ? blood.blood : undefined);
+          expect(t.gun).toEqual(traj && 'gun' in traj ? traj.gun : undefined);
+          expect(validateCase(c), `${seed} d${difficulty}`).toEqual([]);
+        }
+    expect(n).toBeGreaterThan(200);
+  });
+
+  it('se piden marcadores apartados de los muebles (se pueden fotografiar desde arriba)', () => {
+    const clearOf = (room: PhotoTask['room'], n: number) => {
+      const L = roomLayout(room);
+      const t = L.tents[n - 1];
+      return Math.min(9, ...L.props.map((p) => Math.hypot(Math.max(p.rect[0] - t.x, 0, t.x - p.rect[1]), Math.max(p.rect[2] - t.z, 0, t.z - p.rect[3]))));
+    };
+    let tight = 0;
+    let rooms = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const c = generateCase({ seed: seed * 7919, difficulty: 3, minutes: 60, v: GEN_VERSION }, 'es');
+      const t = c.tasks.find((x) => x.kind === 'photo') as PhotoTask;
+      rooms++;
+      const L = roomLayout(t.room);
+      const free = L.tents.map((_, i) => i + 1).filter((n) => clearOf(t.room, n) >= PHOTO_CLEAR);
+      // Si hay bastantes libres, solo se piden libres y, de ellos, los primeros
+      if (free.length >= 3) expect(t.marks, `${seed}`).toEqual(free.slice(0, 3));
+      else tight++;
+    }
+    expect(tight / rooms).toBeLessThan(0.05);
+    // Un caso conocido: el marcador 3 cae dentro del sofá y no se pide
+    const c = generateCase({ seed: 1001, difficulty: 3, minutes: 60, v: GEN_VERSION }, 'es');
+    const t = c.tasks.find((x) => x.kind === 'photo') as PhotoTask;
+    expect(clearOf(t.room, 3)).toBe(0);
+    expect(t.marks).not.toContain(3);
+    for (const id of WRITTEN) {
+      const w = buildCase({ id }, 'es')!.tasks.find((x) => x.kind === 'photo') as PhotoTask;
+      for (const n of w.marks) expect(clearOf(w.room, n), `${id} · ${n}`).toBeGreaterThanOrEqual(PHOTO_CLEAR);
+    }
+  });
+
+  it('en los generados sale en el idioma de la partida', () => {
+    for (const lang of ['es', 'en', 'fr', 'pt', 'it', 'de'] as const) {
+      const c = generateCase({ seed: 4242, difficulty: 3, minutes: 60, v: GEN_VERSION }, lang);
+      const t = c.tasks.find((x) => x.kind === 'photo') as PhotoTask;
+      expect(t.title, lang).toBe(PHOTO_TEXT[lang].title);
+      expect(t.prompt, lang).toBe(PHOTO_TEXT[lang].prompt);
+      expect(validateCase(c), lang).toEqual([]);
+    }
   });
 });

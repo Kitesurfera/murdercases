@@ -54,13 +54,14 @@ export const fr: GenText = {
   hand: { L: ['gaucher', 'gauchère'], R: ['droitier', 'droitière'] },
   hair: HAIR,
   // Élisions (« de Olivia » → « d’Olivia ») puis contractions (« de le » → « du »).
+  // Límites de palabra con letras acentuadas (\b solo entiende ASCII: «scène est» no es «ne est»).
   post: (s) =>
     s
-      .replace(/\b(de|que|le|la|ne|se|je|me|te|jusque|lorsque|puisque) (?=[aeiouéèêëàâîïôûhAEIOUÉÈÊÀÂÎÔÛÁÍÓÚH])/g, (_m, w: string) => `${w.slice(0, -1)}’`)
-      .replace(/(^|\s)à le\b/g, '$1au')
-      .replace(/(^|\s)à les\b/g, '$1aux')
-      .replace(/\bde le\b/g, 'du')
-      .replace(/\bde les\b/g, 'des'),
+      .replace(/(?<![\p{L}\p{N}’'])(de|que|le|la|ne|se|je|me|te|jusque|lorsque|puisque) (?=[aeiouéèêëàâîïôûhAEIOUÉÈÊÀÂÎÔÛÁÍÓÚH])/gu, (_m, w: string) => `${w.slice(0, -1)}’`)
+      .replace(/(^|\s)à le(?![\p{L}\p{N}])/gu, '$1au')
+      .replace(/(^|\s)à les(?![\p{L}\p{N}])/gu, '$1aux')
+      .replace(/(?<![\p{L}\p{N}])de le(?![\p{L}\p{N}’'])/gu, 'du')
+      .replace(/(?<![\p{L}\p{N}])de les(?![\p{L}\p{N}])/gu, 'des'),
   roleBriefs: {
     inspector:
       'Vous dirigez l’enquête. Lisez le rapport, reconstituez la nuit grâce aux indices du tableau (cela débloque la chronologie pour tous), marquez les suspects et accusez quand tout est clair. Deux essais seulement.',

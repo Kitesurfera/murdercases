@@ -76,10 +76,26 @@ export const PHOTO_TEXT: Record<Lang, PhotoText> = {
   },
 };
 
-/** Los marcadores que se piden: los primeros de la distribución de la sala (como mucho `max`). */
+/** Lo que tiene que haber libre entre un marcador y cualquier mueble para poder fotografiarlo desde arriba (m). */
+export const PHOTO_CLEAR = 0.15;
+
+/**
+ * Los marcadores que se piden (como mucho `max`): los primeros de la distribución de la sala que quedan apartados de
+ * los muebles. Los marcadores se reparten alrededor del cuerpo sin mirar los muebles, y uno pegado al sofá o debajo
+ * del borde de la mesa no se puede fotografiar en vertical. Si no hay bastantes libres, los que más sitio tienen.
+ */
 export function photoMarks(room: DioramaSpec, max = 3): number[] {
-  const n = Math.min(roomLayout(room).tents.length, max);
-  return Array.from({ length: n }, (_, i) => i + 1);
+  const L = roomLayout(room);
+  const clear = L.tents.map((t, i) => ({
+    n: i + 1,
+    d: Math.min(9, ...L.props.map((p) => Math.hypot(Math.max(p.rect[0] - t.x, 0, t.x - p.rect[1]), Math.max(p.rect[2] - t.z, 0, t.z - p.rect[3])))),
+  }));
+  const free = clear.filter((c) => c.d >= PHOTO_CLEAR);
+  const rest = clear.filter((c) => c.d < PHOTO_CLEAR).sort((a, b) => b.d - a.d);
+  return [...free, ...rest]
+    .slice(0, max)
+    .map((c) => c.n)
+    .sort((a, b) => a - b);
 }
 
 export function photoTask(

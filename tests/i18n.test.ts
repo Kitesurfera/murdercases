@@ -44,3 +44,17 @@ describe('cobertura de idiomas', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('arreglos gramaticales del generador', () => {
+  // \b de JavaScript solo entiende ASCII: «scène est» acababa en «scèn’est» (fase 45D).
+  it('en francés no se eliden palabras que acaban en una letra con acento («scène», «même», «tête»)', async () => {
+    const { generateCase } = await import('../src/game/gen/index');
+    const { GEN_VERSION } = await import('../src/game/gen/data');
+    for (let seed = 1; seed <= 30; seed++)
+      for (const difficulty of [1, 2, 3, 4] as const) {
+        const txt = JSON.stringify(generateCase({ seed: seed * 131, difficulty, minutes: 60, v: GEN_VERSION }, 'fr'));
+        expect(txt.match(/\p{L}*[àâéèêëîïôûù]\p{L}*’\p{L}*/gu) ?? [], `${seed} d${difficulty}`).toEqual([]);
+        expect(txt).toContain('’');
+      }
+  });
+});

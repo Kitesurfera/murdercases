@@ -36,6 +36,7 @@ import { fibreClue, fibreTask } from '../fibresText.js';
 import { microTask } from '../microscopeText.js';
 import { markTool } from '../toolmark.js';
 import { toolmarkClue, toolmarkTask } from '../toolmarkText.js';
+import { photoMarks, photoTask } from '../photoText.js';
 import { antennaTask } from '../antennaText.js';
 import { enfTask } from '../enfText.js';
 import { compositePlan } from '../composite.js';
@@ -362,6 +363,9 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   // Versión 2 del generador: análisis de manchas de sangre en los casos de golpes (el primer golpe casi no
   // salpica; las puñaladas no suelen dejar salpicadura de impacto, así que no la llevan).
   // Secuencia aleatoria propia: no cambia nada de lo que ya generaba la versión 1.
+  // La sangre y los disparos de la sala también salen en las fotos de la escena (versión 12).
+  let roomBlood: BloodSpec | undefined;
+  let roomGun: TrajectorySpec | undefined;
   if ((s.p.v ?? 1) >= 2 && s.method === 'blunt') {
     const r3 = rng(s.p.seed ^ 0xb100d5);
     const blood: BloodSpec = {
@@ -372,6 +376,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       castoff: 1 + r3.int(3),
       calc: s.p.difficulty >= 3 ? 'manual' : 'auto',
     };
+    roomBlood = blood;
     const lay = bloodLayout(room, blood);
     const B = T.blood;
     const label = B.postures[POSTURES.indexOf(blood.posture)];
@@ -413,6 +418,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       calc: s.p.difficulty >= 3 ? 'manual' : 'auto',
       ...(s.p.difficulty >= 2 ? { glass: { from: r4.bool() ? ('in' as const) : ('out' as const), first: r4.bool() ? ('A' as const) : ('B' as const) } } : {}),
     };
+    roomGun = gun;
     const shooter = trajectoryLayout(room, gun).shooter;
     const posture = G.postures[POSTURES.indexOf(gun.posture)];
     const glass = gun.glass ? `${gun.glass.from === 'in' ? G.glassIn : G.glassOut}, ${G.glassFirst.replace('{x}', gun.glass.first)}` : undefined;
@@ -530,6 +536,24 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     scene: { bg: meta.bg, props: meta.props, items: placed },
     reveals: items.filter((i) => i.clue).map((i) => i.clue!),
   });
+
+  // Versión 12: reportaje fotográfico de la escena (criminalista). Con los marcadores ya puestos tras la búsqueda, de
+  // cada uno un plano general, uno medio y un detalle con escala, en la sala de la maqueta con su sangre y sus disparos.
+  // Desde Detective y salvo en los casos cortos (es largo de hacer): dos marcadores en Detective y tres más arriba. No
+  // da pista (documenta la escena) y no tira de ninguna secuencia aleatoria: lo anterior sale igual.
+  if ((s.p.v ?? 1) >= 12 && s.p.difficulty >= 2 && lengthBucket(s.p.difficulty, s.p.minutes) >= 0) {
+    tasks.push(
+      photoTask(T.digital.lang, {
+        id: 'g-shots',
+        room,
+        blood: roomBlood,
+        gun: roomGun,
+        marks: photoMarks(room, s.p.difficulty >= 3 ? 3 : 2),
+        requires: ['g-scene'],
+        reveals: [],
+      }),
+    );
+  }
 
   // Versión 8: huella de calzado del criminalista. El modelo (catálogo), el desgaste y la estatura por el paso, y la
   // talla por la longitud (la misma que el dato suelto que sustituye). Requiere el maletín abierto, como la escena.

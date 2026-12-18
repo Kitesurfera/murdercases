@@ -54,7 +54,7 @@ export const es: GenText = {
     return `${items.slice(0, -1).join(', ')} ${y} ${last}`;
   },
   // Contracciones: «a el» → «al», «de el» → «del».
-  post: (s) => s.replace(/\b([Aa]) el\b/g, '$1l').replace(/\b([Dd])e el\b/g, '$1el'),
+  post: (s) => s.replace(/(?<![\p{L}\p{N}])([Aa]) el(?![\p{L}\p{N}])/gu, '$1l').replace(/(?<![\p{L}\p{N}])([Dd])e el(?![\p{L}\p{N}])/gu, '$1el'),
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1).replace('.', ',')),
   height: (cm) => `${(cm / 100).toFixed(2).replace('.', ',')} m`,
   hand: { L: ['zurdo', 'zurda'], R: ['diestro', 'diestra'] },

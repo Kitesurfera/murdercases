@@ -1,9 +1,12 @@
 import { caesar, plainLetters } from '../engine.js';
-import type { Case, L, Lang } from '../types.js';
+import type { Case, DioramaSpec, L, Lang } from '../types.js';
+import { photoTask } from '../photoText.js';
 import { signatureTask, typewriterTask } from '../docText.js';
 
 /** «Cinta VHS, 1987» — Leyenda, 90 min. Caso archivado como ahogamiento en 1987; el ADN de 2026 lo reabre. */
 export function vhs1987(lang: Lang): Case {
+  // La sala del crimen: la maqueta del inspector y la escena que fotografía el criminalista
+  const room: DioramaSpec = { kind: 'room', seed: 1987, palette: ['#5a4a38', '#3a4a52', '#c94f3a'], props: ['crate', 'table', 'shelf'], tents: 3, seal: '2306', plate: '87' };
   const T = (es: string, en: string, fr: string, pt: string) => ({ es, en, fr, pt } as L)[lang] ?? es;
   const n = { carmen: 'Carmen Valdés', andres: 'Andrés Vigil', charo: 'Charo Menéndez', julio: 'Julio Cienfuegos', fernando: 'Fernando Llaneza', begona: 'Begoña Suárez', toni: 'Toni Arango' };
   const h = (cm: number) => (lang === 'en' ? (cm / 100).toFixed(2) : (cm / 100).toFixed(2).replace('.', ','));
@@ -441,7 +444,7 @@ export function vhs1987(lang: Lang): Case {
           'A polícia científica reconstruiu a casa dos barcos com as fotos de 1987. Coloca-a na tua mesa em realidade aumentada (ou roda-a com o dedo) e encontra o número do selo.',
         ),
         lock: T('PRECINTO Nº', 'SEAL NO.', 'SCELLÉ N°', 'SELO N.º'),
-        scene: { kind: 'room', seed: 1987, palette: ['#5a4a38', '#3a4a52', '#c94f3a'], props: ['crate', 'table', 'shelf'], tents: 3, seal: '2306', plate: '87' },
+        scene: room,
         answer: '2306',
         hints: [
           T('Rodea la maqueta. El 87 es el número pintado de una barca, no el precinto.', 'Walk around the model. 87 is a boat’s painted number, not the seal.', 'Faites le tour de la maquette. Le 87 est le numéro peint d’une barque, pas le scellé.', 'Dá a volta à maqueta. O 87 é o número pintado de um barco, não o selo.'),
@@ -718,6 +721,7 @@ export function vhs1987(lang: Lang): Case {
         ],
         reveals: ['c-print'],
       },
+      photoTask(lang, { id: 'vhs-c3', room, requires: ['vhs-c1'], reveals: [] }),
       // ---------------- ANALISTA ----------------
       {
         id: 'vhs-a0',
