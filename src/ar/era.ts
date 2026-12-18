@@ -2,6 +2,7 @@
 // escritorio). Va fuera de los casos: solo cambia el aspecto de la maqueta, no el caso.
 import { createContext } from 'react';
 import type { Ambience, BodyMark, Case, SearchTask, Task } from '../game/types';
+import { type SkyIn, caseSky } from './sky';
 import { caseRoom } from './soundPlan';
 
 export type Era = 'old' | '80s' | 'rustic' | 'modern';
@@ -51,6 +52,8 @@ export interface SceneInfo {
   ambience?: Ambience;
   /** La habitación de la escena (la lente RA suena como ella). */
   room?: { kind: 'room' | 'elevator'; seed: number };
+  /** La hora del crimen y el paisaje de la ventana (fase 44). */
+  sky?: SkyIn;
 }
 
 /** Casos con más de una búsqueda: cuál es la de la habitación de la maqueta (por defecto, la primera). */
@@ -79,6 +82,7 @@ export function sceneInfo(c: Case, isSolved: (t: Task) => boolean): SceneInfo {
     evidence: found ? search.scene.items.map((i) => ({ emoji: i.emoji, label: i.label, uv: i.uv })) : undefined,
     ambience: c.ambience,
     room: caseRoom(c),
+    sky: caseSky(c, era(c.id)),
   };
   byKey.set(key, info);
   return info;

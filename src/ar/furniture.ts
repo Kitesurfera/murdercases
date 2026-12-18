@@ -853,32 +853,6 @@ export function picture(kit: Kit, w: number, h: number): THREE.Group {
   return g;
 }
 
-/** Noche tras el cristal: cielo oscuro y algunas ventanas encendidas enfrente. */
-export function nightTexture(kit: Kit) {
-  return canvasTex(256, 320, (g) => {
-    const sky = g.createLinearGradient(0, 0, 0, 320);
-    sky.addColorStop(0, '#060a14');
-    sky.addColorStop(1, '#1a2438');
-    g.fillStyle = sky;
-    g.fillRect(0, 0, 256, 320);
-    g.fillStyle = '#0b0f18';
-    g.fillRect(0, 170, 256, 150);
-    for (let i = 0; i < 14; i++) {
-      g.fillStyle = kit.rnd() < 0.7 ? '#e8b860' : '#9fb6d8';
-      g.globalAlpha = 0.5 + kit.rnd() * 0.5;
-      g.fillRect(10 + kit.rnd() * 230, 185 + kit.rnd() * 120, 10, 14);
-    }
-    g.globalAlpha = 1;
-    // Reflejo en el cristal
-    const sh = g.createLinearGradient(0, 0, 256, 320);
-    sh.addColorStop(0.3, 'rgba(255,255,255,0)');
-    sh.addColorStop(0.45, 'rgba(255,255,255,0.08)');
-    sh.addColorStop(0.6, 'rgba(255,255,255,0)');
-    g.fillStyle = sh;
-    g.fillRect(0, 0, 256, 320);
-  });
-}
-
 /** Cortina con pliegues (onda en el plano), de `h` de alto colgando desde y = 0 hacia abajo. */
 export function curtain(w: number, h: number) {
   const geo = new THREE.PlaneGeometry(w, h, 24, 1);

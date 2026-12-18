@@ -14,9 +14,11 @@ import type { Era, SceneInfo } from './era';
 import { type Bleed, FEET_X, HEAD_X, type VictimPerson, buildVictim } from './figure';
 import { type Found, type FloorMark, drawMark, placeEvidence } from './evidence3d';
 import { type Pool, poolMesh, poolOf } from './pool';
-import { Kit, Parts, brushedSteel, bx, canvasTex, curtain, cyl, floorLamp, furniture, mix, nightTexture, nightstand, picture, rb, rug, softShadow, wallClock, wallpaper, woodStove, type Shadow } from './furniture';
+import { Kit, Parts, brushedSteel, bx, canvasTex, curtain, cyl, floorLamp, furniture, mix, nightstand, picture, rb, rug, softShadow, wallClock, wallpaper, woodStove, type Shadow } from './furniture';
+import { type Sky, type SkyIn, type SkyLightKind, skyOf } from './sky';
 import { type SoundPlan, soundPlan } from './soundPlan';
 import { TEX_TILE, loadTextures, type TexImages, type TexKey } from './textures';
+import { windowTexture } from './windowView';
 
 /** Lado de la maqueta de mesa, en metros. */
 const SIZE = 0.5;
@@ -45,6 +47,19 @@ export interface SceneOpts {
   evidence?: Found[];
   /** El ambiente del caso: decide lo que se oye (y si hay reloj de pared o estufa). */
   ambience?: Ambience;
+  /** La hora del crimen y el paisaje: lo que se ve por la ventana y la luz que entra (fase 44). */
+  sky?: SkyIn;
+}
+
+/** Lo que la habitación deja en `userData.sky` para el visor: la luz que entra por la ventana y por dónde. */
+export interface RoomSky {
+  light: { kind: SkyLightKind; color: string; power: number; elev: number; az: number };
+  /** El hueco de la ventana: centro (en la cara de dentro de la pared), normal hacia dentro, ancho y alto. */
+  win?: { c: [number, number, number]; n: [number, number, number]; w: number; h: number };
+  /** Sol por encima del horizonte (de día la habitación tiene más claridad). */
+  day: boolean;
+  rain: boolean;
+  snow: boolean;
 }
 
 /** Punto de la habitación (en metros, coordenadas de la escena) de donde sale un sonido. */
@@ -382,6 +397,10 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   const shell = new Parts();
   // Lo que se oye (fase 43) y desde dónde: lo anota la habitación según va poniendo puerta, ventana y demás.
   const plan = soundPlan({ ambience: opts.ambience, era, kind: spec.kind, seed: spec.seed });
+  // El cielo de la hora del crimen (fase 44): la ventana es un hueco en la pared y por él entra la luz.
+  const sky = skyOf(opts.sky, opts.ambience, spec.seed);
+  const holes: { wall: 'back' | 'left'; u0: number; u1: number; y0: number; y1: number }[] = [];
+  let win: RoomSky['win'];
   const spots: SoundSpots = { room: [0, 1.4, 0], ceiling: [0, wallH + 0.4, 0] };
   /** Lo que cuelga de las paredes y se puede cambiar de sitio (el cuadro y el reloj), por si estorba a la estufa. */
   const decor: { wall: 'back' | 'left'; iv: Iv; obj: THREE.Object3D; y: number; w: number; depth: number; clock?: boolean }[] = [];
@@ -390,6 +409,11 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   const use: Record<'back' | 'left', WallUse> = { back: { all: [], floor: [], tall: [] }, left: { all: [], floor: [], tall: [] } };
   const blay = blood ? bloodLayout(spec, blood) : null;
   const glay = gun ? trajectoryLayout(spec, gun) : null;
+  if (glay?.glass) {
+    const gl = glay.glass;
+    holes.push({ wall: 'back', u0: gl.u - gl.w / 2, u1: gl.u + gl.w / 2, y0: gl.y0, y1: gl.y0 + gl.h });
+    win = { c: [gl.u, gl.y0 + gl.h / 2, -inner], n: [0, 0, 1], w: gl.w, h: gl.h };
+  }
   if (blay) {
     const pts = [...blay.stains, ...blay.spatter];
     if (pts.length) floor.rects.push([Math.min(...pts.map((p) => p.x)) - 0.1, Math.max(...pts.map((p) => p.x)) + 0.1, Math.min(...pts.map((p) => p.z)) - 0.1, Math.max(...pts.map((p) => p.z)) + 0.1]);
@@ -453,8 +477,7 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
       return m;
     });
   } else wallM = kit.textured('wall:plaster', 'plaster', tint(wallC, era === 'rustic' ? 1.1 : 1.22), { roughness: 0.92, color: wallC });
-  shell.add(bx(size, wallH, t), wallM, 0, wallH / 2, -half + t / 2);
-  shell.add(bx(t, wallH, size - t), wallM, -half + t / 2, wallH / 2, t / 2);
+  // La pared del fondo y la de la izquierda se levantan al final, cuando ya se sabe dónde va la ventana.
   // Canto superior de las paredes cortadas (como en una maqueta de arquitecto)
   const cap = kit.plain(mix(wallC, '#f2efe8', 0.5), 0.8);
   shell.add(bx(size, 0.004, t), cap, 0, wallH + 0.002, -half + t / 2);
@@ -563,13 +586,15 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
           const spot = freeSpot([...u.all, ...u.tall], -inner + 0.08, (wall === 'back' ? inner : half) - 0.08, span, wall === 'back' ? prefer : -0.4);
           if (spot === null) continue;
           const low = u.floor.some(([a, b]) => spot - W / 2 - 0.1 < b && spot + W / 2 + 0.1 > a);
-          const win = buildWindow(kit, low, era, W);
-          if (wall === 'back') win.position.set(spot, 0, -inner);
+          const wg = buildWindow(kit, low, era, W, sky, spec.seed);
+          if (wall === 'back') wg.position.set(spot, 0, -inner);
           else {
-            win.position.set(-inner, 0, spot);
-            win.rotation.y = Math.PI / 2;
+            wg.position.set(-inner, 0, spot);
+            wg.rotation.y = Math.PI / 2;
           }
-          root.add(win);
+          root.add(wg);
+          holes.push({ wall, u0: spot - W / 2, u1: spot + W / 2, y0: WIN_Y0, y1: WIN_Y0 + WIN_H });
+          win = wall === 'back' ? { c: [spot, WIN_Y0 + WIN_H / 2, -inner], n: [0, 0, 1], w: W, h: WIN_H } : { c: [-inner, WIN_Y0 + WIN_H / 2, spot], n: [1, 0, 0], w: W, h: WIN_H };
           spots.window = wall === 'back' ? [spot, 1.6, -inner] : [-inner, 1.6, spot];
           u.all.push([spot - span / 2, spot + span / 2]);
           if (!low && era !== 'rustic') {
@@ -630,6 +655,24 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
     root.add(plate);
     shell.add(rb(0.44, 0.24, 0.014, 0.004), kit.darkWood(), plateX, 1.65, -inner + 0.008);
   }
+  // Paredes del fondo y de la izquierda, con el hueco de la ventana (por él entra la luz de fuera).
+  const wallRun = (wall: 'back' | 'left', lo: number, hi: number) => {
+    const piece = (a: number, b: number, y0: number, y1: number) => {
+      if (b - a < 1e-4 || y1 - y0 < 1e-4) return;
+      if (wall === 'back') shell.add(bx(b - a, y1 - y0, t), wallM, (a + b) / 2, (y0 + y1) / 2, -half + t / 2);
+      else shell.add(bx(t, y1 - y0, b - a), wallM, -half + t / 2, (y0 + y1) / 2, (a + b) / 2);
+    };
+    let a = lo;
+    for (const h of holes.filter((x) => x.wall === wall).sort((p, q) => p.u0 - q.u0)) {
+      piece(a, h.u0, 0, wallH);
+      piece(h.u0, h.u1, 0, h.y0);
+      piece(h.u0, h.u1, h.y1, wallH);
+      a = h.u1;
+    }
+    piece(a, hi, 0, wallH);
+  };
+  wallRun('back', -half, half);
+  wallRun('left', -half + t, half);
   root.add(shell.build('paredes'));
 
   // Precinto: la cinta policial va por fuera de la pared del fondo. Hay que salir y rodearla.
@@ -756,9 +799,11 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   // Los rastros que solo se ven con luminol y luz UV: no van en el modelo de la RA, los dibuja el visor.
   if (ev.traces.length) root.userData.traces = ev.traces;
   if (blood) addBloodstains(root, spec, blood);
-  if (gun) addBallistics(root, spec, gun);
+  if (gun) addBallistics(root, spec, gun, sky);
   const sound: RoomSound = { plan, spots, blind: !elevator && !glay?.glass && !root.getObjectByName('ventana') };
   root.userData.sound = sound;
+  const rs: RoomSky = { light: sky.light, win, day: sky.elev > 0, rain: sky.rain, snow: sky.snow };
+  root.userData.sky = rs;
   return root;
 }
 
@@ -790,13 +835,16 @@ function buildDoor(kit: Kit): THREE.Group {
   return P.build('puerta');
 }
 
+const WIN_Y0 = 0.95;
+const WIN_H = 1.3;
+
 /** Ventana de W × 1,3 m con marco, cruceta, alféizar, cortinas y radiador. `low`: hay un mueble debajo. */
-function buildWindow(kit: Kit, low: boolean, era: Era, W = 1.1): THREE.Group {
+function buildWindow(kit: Kit, low: boolean, era: Era, W: number, sky: Sky, seed: number): THREE.Group {
   const P = new Parts();
-  const H = 1.3;
-  const y0 = 0.95;
+  const H = WIN_H;
+  const y0 = WIN_Y0;
   const frame = era === 'modern' ? kit.plain('#f2f0ea', 0.45) : era === '80s' ? kit.plain('#5a4632', 0.6) : kit.wood();
-  // Hueco (noche) y marco con cruceta
+  // Marco con cruceta
   P.add(bx(W + 0.12, 0.06, 0.06), frame, 0, y0 + H + 0.03, 0.03);
   P.add(bx(W + 0.12, 0.05, 0.06), frame, 0, y0 - 0.025, 0.03);
   P.add(bx(0.06, H, 0.06), frame, -W / 2 - 0.03, y0 + H / 2, 0.03);
@@ -813,10 +861,13 @@ function buildWindow(kit: Kit, low: boolean, era: Era, W = 1.1): THREE.Group {
   const cloth = kit.fabric(mix(kit.accent, era === 'old' ? '#5a1a1a' : '#d8d0c2', era === 'old' ? 0.3 : 0.55), 0.95);
   for (const s of [-1, 1]) P.add(curtain(0.42, ch), cloth, s * (W / 2 + 0.2), y0 + H + 0.19, 0.075);
   const g = P.build('ventana');
-  const nt = nightTexture(kit);
-  const night = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: nt, emissive: '#ffffff', emissiveMap: nt, emissiveIntensity: 0.45, roughness: 0.12, metalness: 0.3 }));
-  night.position.set(0, y0 + H / 2, 0.004);
-  g.add(night);
+  // Lo que se ve por el cristal a la hora del crimen (no hace sombra: por ahí entra la luz).
+  const vt = windowTexture(sky, era, seed, W, H);
+  const view = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: vt, emissive: '#ffffff', emissiveMap: vt, emissiveIntensity: sky.glow, roughness: 0.12, metalness: 0.2 }));
+  view.name = 'paisaje';
+  view.userData.noShadow = true;
+  view.position.set(0, y0 + H / 2, 0.004);
+  g.add(view);
   if (!low && era !== 'rustic') {
     // Radiador bajo la ventana
     const R = new Parts();
@@ -1075,7 +1126,7 @@ function holeLabelTexture(text: string) {
  * el ángulo de la bala, el láser que sale de cada varilla hacia atrás hasta la boca del cañón y, allí, la
  * silueta del tirador. Con ventana, el cristal con los dos orificios y sus grietas.
  */
-function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec) {
+function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec, sky: Sky) {
   const lay = trajectoryLayout(spec, gun);
   const half = REAL_SIZE[spec.kind] / 2;
   const inner = half - WALL_T;
@@ -1130,16 +1181,18 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
   dot.position.copy(muzzle);
   g.add(dot);
 
-  // La ventana: un hueco oscuro (la noche) con su marco y el cristal agrietado delante.
+  // La ventana: el paisaje de la hora del crimen con su marco y el cristal agrietado delante.
   const gl = lay.glass;
   if (gl) {
     const z = -inner;
     const cx = gl.u;
     const cy = gl.y0 + gl.h / 2;
-    const nt = nightTexture(new Kit('modern', '#888888', {}, rng(gun.seed).next));
-    const night = new THREE.Mesh(new THREE.PlaneGeometry(gl.w, gl.h), new THREE.MeshStandardMaterial({ map: nt, emissive: '#ffffff', emissiveMap: nt, emissiveIntensity: 0.45, roughness: 1 }));
-    night.position.set(cx, cy, z + 0.002);
-    g.add(night);
+    const vt = windowTexture(sky, 'modern', gun.seed, gl.w, gl.h);
+    const view = new THREE.Mesh(new THREE.PlaneGeometry(gl.w, gl.h), new THREE.MeshStandardMaterial({ map: vt, emissive: '#ffffff', emissiveMap: vt, emissiveIntensity: sky.glow, roughness: 1 }));
+    view.name = 'paisaje';
+    view.userData.noShadow = true;
+    view.position.set(cx, cy, z + 0.002);
+    g.add(view);
     const frameM = mat('#5b4632', { roughness: 0.7 });
     g.add(box(gl.w + 0.1, 0.05, 0.05, frameM, cx, gl.y0 - 0.025, z + 0.025));
     g.add(box(gl.w + 0.1, 0.05, 0.05, frameM, cx, gl.y0 + gl.h + 0.025, z + 0.025));

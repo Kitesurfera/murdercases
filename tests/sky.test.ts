@@ -1,0 +1,154 @@
+// Fase 44: el cielo de la hora del crimen en la ventana de la habitación 3D y la luz que entra por ella.
+import * as THREE from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { era, sceneInfo } from '../src/ar/era';
+import { caseSky, crimeMinutes, phaseOf, skyOf, sunElevation } from '../src/ar/sky';
+import { BUILTIN_REFS, buildCase } from '../src/game/catalog';
+import type { DioramaTask } from '../src/game/types';
+
+// three dibuja las texturas en un <canvas>: en Node basta con uno de mentira.
+beforeAll(() => {
+  const any: any = new Proxy(function () {}, { get: () => any, apply: () => any, set: () => true });
+  (globalThis as any).document = { createElement: () => ({ width: 0, height: 0, getContext: () => any }) };
+});
+
+const cases = BUILTIN_REFS.map((r) => buildCase(r, 'es')!).filter(Boolean);
+const byId = (id: string) => cases.find((c) => c.id === id)!;
+const sky = (id: string) => {
+  const c = byId(id);
+  const t = c.tasks.find((x) => x.kind === 'diorama') as DioramaTask | undefined;
+  return skyOf(caseSky(c, era(c.id)), c.ambience, t?.scene.seed ?? 1);
+};
+const hm = (h: number, m: number) => h * 60 + m;
+
+describe('la hora del crimen', () => {
+  it('todos los casos escritos tienen la hora de la muerte y sale en la escena', () => {
+    for (const c of cases) {
+      const m = crimeMinutes(c);
+      expect(m, c.id).toBeDefined();
+      expect(m!).toBeGreaterThanOrEqual(0);
+      expect(m!).toBeLessThan(1440);
+      expect(sceneInfo(c, () => false).sky?.min).toBe(m);
+    }
+  });
+
+  it('el sol: arriba a mediodía, abajo a medianoche; en diciembre anochece antes', () => {
+    expect(sunElevation(hm(13, 45))).toBeGreaterThan(45);
+    expect(sunElevation(0)).toBeLessThan(-40);
+    expect(sunElevation(hm(13, 45), 6)).toBeGreaterThan(sunElevation(hm(13, 45), 12) + 30);
+    // A las 19:18 en diciembre es noche cerrada; en primavera aún hay sol.
+    expect(phaseOf(sunElevation(hm(19, 18), 12), hm(19, 18))).toBe('night');
+    expect(sunElevation(hm(19, 18))).toBeGreaterThan(0);
+    // Justo después de ponerse el sol: crepúsculo; antes de salir: amanecer.
+    expect(phaseOf(sunElevation(hm(20, 30)), hm(20, 30))).toBe('dusk');
+    expect(phaseOf(sunElevation(hm(7, 30), 6), hm(7, 30))).toBe('dawn');
+  });
+
+  it('cada caso, con su hora, su mes y su paisaje', () => {
+    expect(sky('viento-levante').phase).toBe('day');
+    expect(sky('relojero-1').phase).toBe('day');
+    expect(sky('belenista-1').phase).toBe('day');
+    expect(sky('belenista-4').phase).toBe('night');
+    expect(sky('compana-3').phase).toBe('night');
+    expect(sky('ultimo-tren').phase).toBe('night');
+    expect(caseSky(byId('belenista-2'), 'rustic')!.month).toBe(12);
+    expect(caseSky(byId('cupido-1'), 'modern')!.month).toBe(2);
+    expect(caseSky(byId('compana-1'), 'rustic')!.month).toBe(10);
+    expect(sky('ventisca').view).toBe('snow');
+    expect(sky('punta-negra').view).toBe('sea');
+    expect(sky('compana-1').view).toBe('country');
+    expect(sky('barcelona-1').view).toBe('city');
+  });
+});
+
+describe('el tiempo y la luz que entra', () => {
+  it('con lluvia el cielo está cubierto y no entra el sol directo', () => {
+    for (const min of [hm(11, 0), hm(16, 0), hm(23, 0)]) {
+      const s = skyOf({ min, view: 'city' }, 'rain', 7);
+      expect(s.overcast).toBe(1);
+      expect(s.rain).toBe(true);
+      expect(s.light.kind).not.toBe('sun');
+      expect(s.light.kind).not.toBe('moon');
+    }
+    expect(skyOf({ min: hm(12, 0), view: 'city' }, 'rain', 7).light.kind).toBe('diffuse');
+  });
+
+  it('de día despejado entra el sol (cálido al caer la tarde) y cae dentro de la habitación', () => {
+    const noon = skyOf({ min: hm(13, 0), view: 'city' }, 'crowd', 3);
+    const late = skyOf({ min: hm(19, 30), view: 'city' }, 'crowd', 3);
+    expect(noon.light.kind).toBe('sun');
+    expect(late.light.kind).toBe('sun');
+    const warmth = (c: string) => parseInt(c.slice(1, 3), 16) - parseInt(c.slice(5, 7), 16);
+    expect(warmth(late.light.color)).toBeGreaterThan(warmth(noon.light.color));
+    for (const s of [noon, late]) {
+      expect(s.light.elev).toBeGreaterThanOrEqual(38);
+      expect(s.light.elev).toBeLessThanOrEqual(62);
+      expect(Math.abs(s.light.az)).toBeLessThanOrEqual(38);
+    }
+  });
+
+  it('de noche despejada con luna entra su luz; sin luna, nada; en la ciudad hay ventanas encendidas', () => {
+    const seeds = Array.from({ length: 8 }, (_, i) => i);
+    const nights = seeds.map((s) => skyOf({ min: hm(1, 0), view: 'city' }, 'night', s));
+    expect(nights.some((n) => n.light.kind === 'moon')).toBe(true);
+    expect(nights.some((n) => n.light.kind === null)).toBe(true);
+    for (const n of nights) {
+      if (n.light.kind === 'moon') expect(n.moon).toBeGreaterThanOrEqual(0.4);
+      expect(n.lit).toBeGreaterThan(0.1);
+      expect(n.glow).toBeLessThan(0.6);
+    }
+    expect(skyOf({ min: hm(13, 0), view: 'city' }, 'night', 1).lit).toBeLessThan(0.1);
+  });
+
+  it('sin hora, la noche de ciudad de siempre', () => {
+    const s = skyOf(undefined, undefined, 1);
+    expect(s.phase).toBe('night');
+    expect(s.view).toBe('city');
+  });
+});
+
+describe('la ventana en la habitación', () => {
+  const room = async (id: string) => {
+    const { buildRoom } = await import('../src/ar/diorama');
+    const c = byId(id);
+    const t = c.tasks.find((x) => x.kind === 'diorama') as DioramaTask;
+    const info = sceneInfo(c, () => false);
+    const r = buildRoom(t.scene, undefined, undefined, { era: info.era, ambience: info.ambience, sky: info.sky });
+    r.updateMatrixWorld(true);
+    return r;
+  };
+
+  it.each(['viento-levante', 'cupido-1', 'barcelona-3', 'belenista-2'])('%s: la pared tiene el hueco de la ventana y detrás está el paisaje', async (id) => {
+    const r = await room(id);
+    const rs = r.userData.sky;
+    expect(rs.win).toBeDefined();
+    const walls = r.getObjectByName('paredes')!;
+    const view = r.getObjectByName('paisaje') as THREE.Mesh;
+    expect(view.userData.noShadow).toBe(true);
+    const [cx, cy, cz] = rs.win.c;
+    const n = new THREE.Vector3(...rs.win.n);
+    const ray = new THREE.Raycaster();
+    const shoot = (x: number, y: number, z: number) => {
+      ray.set(new THREE.Vector3(x, y, z).addScaledVector(n, 0.3), n.clone().negate());
+      ray.far = 0.6;
+      return ray.intersectObject(walls, true).length;
+    };
+    // Por el centro de la ventana se sale de la habitación; medio metro al lado de la ventana, hay pared.
+    expect(shoot(cx, cy, cz)).toBe(0);
+    expect(shoot(cx, cy + rs.win.h / 2 + 0.2, cz)).toBeGreaterThan(0);
+    expect(shoot(cx, cy - rs.win.h / 2 - 0.2, cz)).toBeGreaterThan(0);
+  });
+
+  it('la luz que deja la habitación es la del cielo del caso', async () => {
+    expect((await room('viento-levante')).userData.sky.light.kind).toBe('sun');
+    expect((await room('viento-levante')).userData.sky.day).toBe(true);
+    const rain = (await room('belenista-2')).userData.sky;
+    expect(rain.rain).toBe(true);
+    expect(rain.light.kind).toBe(null);
+  });
+
+  it('el ascensor no tiene ventana', async () => {
+    const r = await room('ascensor-7');
+    expect(r.userData.sky.win).toBeUndefined();
+  });
+});

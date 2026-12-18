@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { luminol } from './luminol';
-import type { RoomSound } from './diorama';
+import type { RoomSky, RoomSound } from './diorama';
 import type { Vec3 } from './sceneSound';
 
 export type LightMode = 'day' | 'torch' | 'uv';
@@ -78,6 +78,9 @@ export class SceneViewer {
   /** Agujas de los relojes de pared, y la estufa (sus llamas y la luz que da). */
   private readonly hands: { h: THREE.Object3D; m: THREE.Object3D; s: THREE.Object3D }[] = [];
   private stove: { mat: THREE.MeshStandardMaterial; light: THREE.PointLight } | null = null;
+  /** La luz que entra por la ventana a la hora del crimen (sol, luna o claridad de día nublado; fase 44). */
+  private sun: { light: THREE.SpotLight; base: number; kind: NonNullable<RoomSky['light']['kind']> } | null = null;
+  private sky: RoomSky | null = null;
   private shownSec = -1;
   private nextFlicker = 0;
   /** Se ve en pantalla: solo entonces se mueven las agujas y titila el fuego (cada cambio es un fotograma). */
@@ -123,7 +126,7 @@ export class SceneViewer {
       if (!m.isMesh) return;
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       m.receiveShadow = true;
-      m.castShadow = mats.every((x) => !x.transparent);
+      m.castShadow = !m.userData.noShadow && mats.every((x) => !x.transparent);
     });
 
     // La lámpara del techo: un foco ancho que baja del centro de la habitación.
@@ -201,6 +204,43 @@ export class SceneViewer {
       }
     });
 
+    // La luz de fuera (fase 44): un foco lejano detrás de la ventana que solo pasa por el hueco de la pared, con
+    // la sombra del marco, la cruceta y las cortinas en el suelo.
+    this.sky = (room.userData.sky as RoomSky | undefined) ?? null;
+    const rs = this.sky;
+    const kind = rs?.light.kind;
+    if (rs?.win && kind) {
+      const L = rs.light;
+      const n = new THREE.Vector3(...rs.win.n);
+      const e = L.elev * DEG;
+      const dir = n
+        .clone()
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), L.az * DEG)
+        .multiplyScalar(Math.cos(e))
+        .add(new THREE.Vector3(0, -Math.sin(e), 0))
+        .transformDirection(room.matrixWorld);
+      const c = room.localToWorld(new THREE.Vector3(...rs.win.c));
+      const D = 6 * k;
+      const spread = (Math.hypot(rs.win.w, rs.win.h) / 2) * k;
+      const sharp = kind !== 'diffuse';
+      const light = new THREE.SpotLight(L.color, 0, 0, Math.atan((spread * (sharp ? 1.08 : 1.3)) / D), sharp ? 0.12 : 0.85, 0);
+      light.position.copy(c).addScaledVector(dir, -D);
+      light.target.position.copy(c).addScaledVector(dir, k);
+      light.castShadow = true;
+      light.shadow.mapSize.set(2048, 2048);
+      light.shadow.bias = -0.0003;
+      light.shadow.normalBias = 0.02 * k;
+      light.shadow.radius = sharp ? 2 : 10;
+      light.shadow.camera.near = D * 0.6;
+      light.shadow.camera.far = D + 7 * k;
+      light.shadow.autoUpdate = false;
+      light.shadow.needsUpdate = true;
+      this.scene.add(light, light.target);
+      // Iluminancia sobre lo que toca (sin caída con la distancia: el sol y la luna están muy lejos).
+      const base = (kind === 'sun' ? 22 : kind === 'moon' ? 5 : 3) * L.power;
+      this.sun = { light, base, kind };
+    }
+
     // Cámara y control con el dedo
     this.camera = new THREE.PerspectiveCamera(view.fov, 1, 0.05 * k, 60 * k);
     const target = view.target ? new THREE.Vector3(...view.target) : center;
@@ -240,11 +280,18 @@ export class SceneViewer {
   setLight(mode: LightMode) {
     this.light = mode;
     const day = mode === 'day';
-    this.scene.environmentIntensity = day ? 0.72 : 0.05;
+    const daylight = this.sky?.day ? (this.sky.rain || this.sky.snow ? 0.08 : 0.14) : 0;
+    this.scene.environmentIntensity = day ? 0.72 + daylight : 0.05 + daylight * 0.6;
     // E ≈ 3 lux a 2,4 m del techo; con la escala de la maqueta, la distancia encoge y la intensidad con ella.
     this.lamp.intensity = day ? 22 * this.k * this.k : 0;
     this.lamp.visible = day;
     if (day) this.lamp.shadow.needsUpdate = true;
+    if (this.sun) {
+      // Con la linterna o la luz UV las cortinas se entornan: el sol entra menos (la luna, igual).
+      const f = day ? 1 : this.sun.kind === 'moon' ? (mode === 'uv' ? 0.4 : 1) : mode === 'uv' ? 0.12 : 0.45;
+      this.sun.light.intensity = this.sun.base * f;
+      this.sun.light.shadow.needsUpdate = true;
+    }
     this.torch.visible = !day;
     this.torch.color.set(mode === 'uv' ? '#7646ff' : '#fff1d6');
     if (mode !== 'uv') for (const g of this.glows) g.mesh.material.opacity = 0;
