@@ -1,7 +1,9 @@
 // Solo en desarrollo (/dev/gallery): muestrario de retratos y cadáveres para revisarlos de un vistazo.
 import type { BodyMark, Outfit, Person } from '../game/types';
 import { Corpse } from '../ui/Corpse';
-import { useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { GEN_VERSION } from '../game/gen/data';
+import { generateCase } from '../game/gen/index';
 import { buildCase } from '../game/catalog';
 import type { ConfrontTask, InterviewTask } from '../game/types';
 import { simulateInterview } from '../game/engine';
@@ -16,6 +18,7 @@ export default function Gallery() {
   const q = new URLSearchParams(location.search);
   const start = Number(q.get('from') ?? 0);
   if (q.get('corpse')) return <Corpses />;
+  if (q.get('recon') !== null) return <Recon q={q} />;
   if (q.get('talk') !== null) return <TalkingFaces q={q} />;
   if (q.get('live') !== null) return <LiveFaces q={q} />;
   const people: (Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'> & { k: string })[] = [];
@@ -155,6 +158,31 @@ function TalkingFaces({ q }: { q: URLSearchParams }) {
         hablar
       </button>{' '}
       {suspect.name} · nervios {nerves}
+    </div>
+  );
+}
+
+const ReconView = lazy(() => import('../ar/ReconView'));
+
+/** Fase 46: la reconstrucción de un caso (?recon=<id> o ?recon=gen&seed=…&lvl=…&min=…), en un instante fijo con ?t=. */
+function Recon({ q }: { q: URLSearchParams }) {
+  const id = q.get('recon') ?? '';
+  const c = useMemo(
+    () =>
+      id === 'gen'
+        ? generateCase({ seed: Number(q.get('seed') ?? 7001), difficulty: Number(q.get('lvl') ?? 2) as 1 | 2 | 3 | 4, minutes: Number(q.get('min') ?? 30), v: GEN_VERSION }, 'es')
+        : buildCase({ id }, 'es'),
+    [q.toString()],
+  );
+  const t = q.get('t');
+  const dur = q.get('dur');
+  const w = Number(q.get('w') ?? 1280);
+  if (!c) return <p>Sin caso</p>;
+  return (
+    <div style={{ width: w, maxWidth: '100%', margin: '0 auto' }}>
+      <Suspense fallback={null}>
+        <ReconView c={c} label={c.title} time={t !== null ? Number(t) : undefined} duration={dur !== null ? Number(dur) : undefined} />
+      </Suspense>
     </div>
   );
 }

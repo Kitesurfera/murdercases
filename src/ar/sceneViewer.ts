@@ -103,7 +103,7 @@ export class SceneViewer {
   /** La cámara de fotos (fase 45A): el flash va siempre en la escena, apagado (así no hay que recompilar nada). */
   private readonly flash: THREE.PointLight;
   private lens: { mm: number; portrait: boolean; fw: number; fh: number } | null = null;
-  private readonly baseFov: number;
+  private baseFov: number;
   private scaleMesh: THREE.Mesh | null = null;
   private scaleAt: PhotoScale | null = null;
   private readonly inside: THREE.Object3D[] = [];
@@ -1003,6 +1003,20 @@ export class SceneViewer {
     cam.lookAt(p.clone().add(new THREE.Vector3(...fwd).applyQuaternion(q)));
     cam.updateMatrixWorld();
     this.invalidate();
+  }
+
+  /**
+   * Reconstrucción (fase 46B): la cámara la lleva el guion (con setPose) y los maniquíes se mueven, así que las
+   * sombras de la lámpara y de la ventana se recalculan en cada fotograma.
+   */
+  enterRecon(fov = 42) {
+    this.posed = true;
+    this.controls.enabled = false;
+    this.fly = null;
+    this.baseFov = fov;
+    this.lamp.shadow.autoUpdate = true;
+    if (this.sun) this.sun.light.shadow.autoUpdate = true;
+    this.applyLens();
   }
 
   /** Los marcadores en metros de la habitación (su sitio en el suelo), para el plano de la lente. */

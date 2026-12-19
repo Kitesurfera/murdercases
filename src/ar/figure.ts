@@ -136,6 +136,13 @@ function addHair(P: { add: (g: THREE.BufferGeometry, m: THREE.Material) => unkno
  * Construye la víctima tumbada: boca arriba o boca abajo, con los brazos y las piernas como cayó
  * (siempre igual para el mismo personaje). Origen en el centro del cuerpo, sobre el suelo.
  */
+/** La estatura (m) del muñeco de una persona: la misma que su maniquí en la reconstrucción (fase 46). */
+export function statureOf(person: VictimPerson): number {
+  const f = faceOf(person);
+  const r = rng(((person.avatar + 7) * 2246822519) ^ 0xb0d1e5);
+  return (f.female ? 1.58 + r.next() * 0.12 : 1.7 + r.next() * 0.14) - (f.age > 70 ? 0.03 : 0);
+}
+
 export function buildVictim(kit: Kit, person: VictimPerson): THREE.Group {
   const f = faceOf(person);
   const female = f.female;

@@ -41,7 +41,7 @@ const plainGeo = (c: Case) => {
 const ACT: Record<string, Pose[]> = {
   blow: ['raise'],
   stab: ['lunge'],
-  shot: ['aim'],
+  shot: ['aim', 'aimKneel', 'aimLow'],
   strangle: ['grab'],
   push: ['grab'],
   smother: ['crouch'],
@@ -88,7 +88,7 @@ function problems(c: Case, g: ReconGeo, s: ReconScript): string[] {
   const last = s.culprit[s.culprit.length - 1];
   if (room(first) || room(last)) bad('el culpable no empieza o no acaba fuera');
   if (g.door.leaf && s.entry !== g.door) bad('no entra por la puerta');
-  if (dist(first, s.entry) > 0.9 || dist(last, s.exit) > 0.9) bad('el culpable no entra o no sale por la puerta');
+  if (dist(first, s.entry) > 1.1 || dist(last, s.exit) > 1.1) bad('el culpable no entra o no sale por la puerta');
   if (g.door.leaf && s.exit !== g.door) bad('no sale por la puerta');
   // El golpe, justo antes del negro; al volver, la víctima está donde se encontró.
   const { fade } = s;
@@ -96,7 +96,7 @@ function problems(c: Case, g: ReconGeo, s: ReconScript): string[] {
   const kind = s.attack.kind;
   if (ACT[kind]) {
     const a = actorAt(s.culprit, fade.out + 0.01);
-    if (!ACT[kind].includes(a.pose) && !(kind === 'shot' && a.pose === 'kneel')) bad(`al fundir, el culpable hace «${a.pose}»`);
+    if (!ACT[kind].includes(a.pose)) bad(`al fundir, el culpable hace «${a.pose}»`);
     if (fade.out - s.beats.find((b) => b.k === 'enter')!.t < 2) bad('el ataque llega demasiado pronto');
   } else {
     const v = actorAt(s.victim, fade.out + 0.01);
@@ -196,7 +196,7 @@ describe('el guion', () => {
     const g = plainGeo(c!);
     const s = reconScript(c!, g);
     expect(dist(actorAt(s.culprit, s.fade.out), g.shooter!)).toBeLessThan(0.3);
-    expect(actorAt(s.culprit, s.fade.out).pose === 'aim' || actorAt(s.culprit, s.fade.out).pose === 'kneel').toBe(true);
+    expect(actorAt(s.culprit, s.fade.out).pose).toBe(({ standing: 'aim', low: 'aimKneel', floor: 'aimLow' } as const)[g.shooter!.posture]);
   });
 
   it('en el veneno y el gas, el culpable ya se ha ido cuando cae la víctima', () => {

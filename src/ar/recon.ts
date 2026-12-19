@@ -8,7 +8,7 @@
 import { bloodLayout } from '../game/blood';
 import { trajectoryLayout } from '../game/ballistics';
 import { PROP_SIZE, REAL_SIZE, REAL_WALL_H, WALL_T, roomLayout } from '../game/roomLayout';
-import type { BloodSpec, BodyMark, Case, DioramaSpec, Posture, SearchTask, Task, TrajectorySpec } from '../game/types';
+import type { BloodSpec, BodyMark, Case, DioramaProp, DioramaSpec, Posture, SearchTask, Task, TrajectorySpec } from '../game/types';
 import { crimeMinutes } from './sky';
 
 // ---------------------------------------------------------------- Qué pasó
@@ -116,8 +116,11 @@ export interface ReconGeo {
   door: RoomDoor;
   /** Huellas de los muebles en el suelo. */
   rects: Rect[];
-  /** Los muebles: centro, giro (su frente mira a (sen giro, cos giro)), ancho, fondo y lo que sobresale delante. */
-  props: { x: number; z: number; rot: number; w: number; d: number; front: number; rect: Rect }[];
+  /** Los muebles: centro, giro (su frente mira a (sen giro, cos giro)), ancho, fondo, lo que sobresale delante y
+   *  lo alto que es (para que no tape a la cámara). */
+  props: { x: number; z: number; rot: number; w: number; d: number; front: number; h: number; rect: Rect }[];
+  /** Lo demás que hay en el suelo (la lámpara de pie, la mesilla): nadie pasa por ahí y la cámara no se mete. */
+  blocks?: { rect: Rect; h: number }[];
   /** El cuerpo tal y como se encontró (como el muñeco: la cabeza hacia su x local negativa). */
   body: { x: number; z: number; rot: number };
   head: Pt;
@@ -130,6 +133,12 @@ export interface ReconGeo {
   shooter?: { x: number; z: number; h: number; posture: Posture };
 }
 
+/** Lo alto de cada mueble (m), con la silla si la lleva: lo que puede tapar a la cámara. */
+const PROP_H: Record<DioramaProp, number> = { bed: 0.62, table: 0.9, desk: 0.9, sofa: 0.86, shelf: 1.95, crate: 0.74 };
+
+/** Lo que espera el culpable fuera: tras una puerta, 1 m (lejos de la hoja al abrirse); por el lado abierto, 75 cm. */
+const outOf = (d: RoomDoor) => (d.leaf ? 1 : 0.75);
+
 /** La puerta por defecto (sin la habitación montada): el lado abierto de delante. */
 export const openSide = (half: number): RoomDoor => ({ x: 0, z: half, nx: 0, nz: -1, leaf: false });
 
@@ -137,7 +146,10 @@ export const openSide = (half: number): RoomDoor => ({ x: 0, z: half, nx: 0, nz:
  * La geometría de la reconstrucción. `door` y `tents` salen de la habitación montada (buildRoom los deja en
  * `userData`); sin ellos, el lado abierto y los marcadores de la distribución.
  */
-export function reconGeo(room: DioramaSpec, o: { blood?: BloodSpec; gun?: TrajectorySpec; door?: RoomDoor; tents?: { n: number; x: number; z: number }[] } = {}): ReconGeo {
+export function reconGeo(
+  room: DioramaSpec,
+  o: { blood?: BloodSpec; gun?: TrajectorySpec; door?: RoomDoor; tents?: { n: number; x: number; z: number }[]; blocks?: { rect: Rect; h: number }[] } = {},
+): ReconGeo {
   const L = roomLayout(room);
   const half = REAL_SIZE[room.kind] / 2;
   const geo: ReconGeo = {
@@ -145,13 +157,14 @@ export function reconGeo(room: DioramaSpec, o: { blood?: BloodSpec; gun?: Trajec
     half,
     wallH: REAL_WALL_H[room.kind],
     door: o.door ?? openSide(half),
-    rects: L.props.map((p) => p.rect),
-    props: L.props.map((p) => ({ x: p.x, z: p.z, rot: p.rot, w: p.w, d: p.d, front: PROP_SIZE[p.p].front ?? 0, rect: p.rect })),
+    rects: [...L.props.map((p) => p.rect), ...(o.blocks ?? []).map((b) => b.rect)],
+    props: L.props.map((p) => ({ x: p.x, z: p.z, rot: p.rot, w: p.w, d: p.d, front: PROP_SIZE[p.p].front ?? 0, h: PROP_H[p.p], rect: p.rect })),
     body: L.body,
     head: L.head,
     feet: L.feet,
     tents: o.tents ?? L.tents.map((t, i) => ({ n: i + 1, x: t.x, z: t.z })),
   };
+  if (o.blocks?.length) geo.blocks = o.blocks;
   if (o.blood) {
     const b = bloodLayout(room, o.blood);
     geo.origin = { ...b.origin, posture: o.blood.posture };
@@ -176,6 +189,8 @@ export type Pose =
   | 'raise' // el arma en alto
   | 'lunge' // la puñalada
   | 'aim' // apuntando
+  | 'aimKneel' // apuntando de rodillas
+  | 'aimLow' // apuntando agachado, casi a ras de suelo
   | 'grab' // forcejeo, las manos en la víctima
   | 'give' // le da algo
   | 'drink'
@@ -509,7 +524,7 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
   const vEntry = kind === 'smother' ? { x: geo.body.x, z: geo.body.z } : (away?.p ?? V);
   const D = entryOf(geo, floor0, vEntry);
   const inward: Pt = { x: D.nx, z: D.nz };
-  const outside = add(D, inward, -0.75);
+  const outside = add(D, inward, -outOf(D));
   const inDoor = floor0.with(vEntry, 0.55).near(add(D, inward, 0.55), 1.1);
   const fV = floor0.with(V, 0.45);
   // El cuerpo en el suelo, de los pies a la cabeza: nadie lo pisa.
@@ -554,8 +569,8 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
   // ---- Cámara: la esquina abierta de la habitación (sin paredes delante ni a la derecha), a la altura de los ojos.
   const h = geo.half;
   const eye = geo.kind === 'elevator' ? 1.6 : 1.7;
-  const wide: [number, number, number] = [h + 0.9, eye + 0.15, h + 1.1];
-  const clampCam = (p: Pt, y: number): [number, number, number] => [Math.max(-h + 0.35, Math.min(h + 1.4, p.x)), y, Math.max(-h + 0.35, Math.min(h + 1.4, p.z))];
+  const wide: V3 = [h + 0.9, eye + 0.15, h + 1.1];
+  const clampCam = (p: Pt, y: number): V3 => [Math.max(-h + 0.35, Math.min(h + 1.4, p.x)), y, Math.max(-h + 0.35, Math.min(h + 1.4, p.z))];
 
   // ---- Los dos maniquíes.
   let victim: Track;
@@ -603,7 +618,7 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
       culprit.turn(b.p, 'talk', 0.3).hold(pace.confront * 0.7);
       beat(culprit.t - pace.confront * 0.7, 'confront');
       const mid = { x: (b.p.x + meet.x) / 2, z: (b.p.z + meet.z) / 2 };
-      shots.push(twoShot(culprit.t - pace.confront * 0.7, b.p, meet, mid, clampCam));
+      shots.push(twoShot(geo, culprit.t - pace.confront * 0.7, b.p, meet, mid, clampCam));
       culprit.set('give').hold(1.1);
       victim.t = culprit.t;
       culprit.set('stand');
@@ -675,20 +690,23 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
       const tc = Math.max(victim.t, culprit.t);
       victim.t = culprit.t = tc;
       beat(tc, 'confront');
-      shots.push(twoShot(tc, V, A, { x: (V.x + A.x) / 2, z: (V.z + A.z) / 2 }, clampCam));
+      shots.push(twoShot(geo, tc, V, A, { x: (V.x + A.x) / 2, z: (V.z + A.z) / 2 }, clampCam));
       victim.hold(pace.confront);
       culprit.hold(pace.confront);
     } else {
       victim.t = culprit.t;
       culprit.turn(V, 'stand', 0.35).hold(Math.min(1.2, pace.confront * 0.5));
       beat(culprit.t - 0.8, 'confront');
-      shots.push(twoShot(culprit.t - 0.8, V, A, { x: (V.x + A.x) / 2, z: (V.z + A.z) / 2 }, clampCam));
+      shots.push(twoShot(geo, culprit.t - 0.8, V, A, { x: (V.x + A.x) / 2, z: (V.z + A.z) / 2 }, clampCam));
     }
     // El ataque, hasta justo antes del golpe.
     const t = Math.max(victim.t, culprit.t);
     victim.t = culprit.t = t;
-    const act: Pose = kind === 'blow' ? 'raise' : kind === 'stab' ? 'lunge' : kind === 'shot' ? 'aim' : 'grab';
-    if (kind === 'shot' && geo.shooter?.posture === 'low') culprit.set('kneel').hold(0.4);
+    // El tirador, como dicen las trayectorias: de pie, de rodillas o agachado casi en el suelo.
+    const sp = kind === 'shot' ? geo.shooter?.posture : undefined;
+    const act: Pose = kind === 'blow' ? 'raise' : kind === 'stab' ? 'lunge' : kind === 'shot' ? (sp === 'low' ? 'aimKneel' : sp === 'floor' ? 'aimLow' : 'aim') : 'grab';
+    if (sp === 'low') culprit.set('kneel').hold(0.5);
+    if (sp === 'floor') culprit.set('crouch').hold(0.6);
     culprit.set(act, yawTo(A, V)).hold(0.9);
     if (!back) victim.set(vPose === 'kneel' ? 'kneel' : kind === 'push' || kind === 'strangle' ? 'grab' : 'recoil', yawTo(V, A));
     // Con el lazo por detrás, se lleva las manos al cuello.
@@ -718,7 +736,16 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
   }
   beat(fade.in, 'after');
   // Desde arriba, sobre el cuerpo.
-  const above = clampCam(add(geo.body, unit({ x: 0, z: 0 }, { x: h, z: h }), 1.1), Math.min(geo.wallH + 0.6, 2.9));
+  const bodyPts: V3[] = [
+    [geo.body.x, 0.25, geo.body.z],
+    [geo.head.x, 0.2, geo.head.z],
+    [geo.feet.x, 0.15, geo.feet.z],
+  ];
+  const toCorner = unit({ x: 0, z: 0 }, { x: h, z: h });
+  // (sin el culpable pegado a la cámara)
+  const aboveC = [0, 0.7, -0.7, 1.4, -1.4, 2.4, -2.4, Math.PI].map((a) => clampCam(add(geo.body, turn(toCorner, a), 1.1), Math.min(geo.wallH + 0.6, 2.9)));
+  const byA = (c: V3) => !present || Math.hypot(c[0] - A.x, c[2] - A.z) >= 1;
+  const above = pickCam(geo, [...aboveC.filter(byA), ...aboveC.filter((c) => !byA(c))], bodyPts);
   shots.push({ t: fade.black, pos: above, at: [geo.body.x, 0.2, geo.body.z], cut: true });
 
   // ---- Las pruebas, una a una, junto a su marcador.
@@ -732,11 +759,32 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
     td += pace.drop;
   }
   // La cámara rodea el cuerpo despacio mientras caen.
-  const R = Math.min(2.3, geo.half + 0.6);
-  const orbit = (k: number): [number, number, number] => {
-    const a = Math.PI / 4 + (k - 0.5) * 0.9;
-    return clampCam({ x: geo.body.x + Math.sin(a) * R, z: geo.body.z + Math.cos(a) * R }, Math.min(geo.wallH + 0.3, 2.5));
+  // (desde donde ningún mueble tape el cuerpo: primero hacia la esquina abierta)
+  let R = Math.min(2.3, geo.half + 0.6);
+  let a0 = Math.PI / 4;
+  const orbitAt = (a: number, k: number): V3 => {
+    const b = a + (k - 0.5) * 0.9;
+    return clampCam({ x: geo.body.x + Math.sin(b) * R, z: geo.body.z + Math.cos(b) * R }, Math.min(geo.wallH + 0.3, 2.5));
   };
+  {
+    let best = Infinity;
+    let bestR = R;
+    search: for (const r of [R, 1.6]) {
+      R = r;
+      for (const a of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.6, -2.6].map((d) => Math.PI / 4 + d)) {
+        let sc = 0;
+        for (const k of [0, 0.5, 1]) for (const p of bodyPts) if (hidden(geo, orbitAt(a, k), p)) sc++;
+        if (sc < best) {
+          best = sc;
+          a0 = a;
+          bestR = r;
+        }
+        if (!sc) break search;
+      }
+    }
+    R = bestR;
+  }
+  const orbit = (k: number): V3 => orbitAt(a0, k);
   shots.push({ t: fade.clear + 0.3, pos: orbit(0), at: [geo.body.x, 0.25, geo.body.z] });
   shots.push({ t: td, pos: orbit(1), at: [geo.body.x, 0.25, geo.body.z] });
 
@@ -749,7 +797,7 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
     const out = ex?.path ?? fUpper.path(A, inDoor);
     const outDoor = ex?.inn ?? inDoor;
     exit = ex?.d ?? D;
-    const gone = add(exit, { x: exit.nx, z: exit.nz }, -0.75);
+    const gone = add(exit, { x: exit.nx, z: exit.nz }, -outOf(exit));
     culprit.walk([...out, gone], WALK);
     beat(culprit.t - dist(outDoor, gone) / WALK, 'exit');
     closeDoor(culprit.t);
@@ -772,8 +820,39 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
   victim.set(victim.pose);
   culprit.t = Math.max(culprit.t, tEnd);
   culprit.set(culprit.pose);
+  // El plano general, desde donde se vea a los dos mientras dura (y la puerta), sin un mueble delante.
+  {
+    const tWide = Math.min(...shots.filter((sh) => sh.pos !== wide).map((sh) => sh.t), tEnd);
+    const tg: V3[] = [[D.x, 1.1, D.z]];
+    for (let t = 0; t <= tWide; t += 0.5)
+      for (const k of [victim.keys, culprit.keys]) {
+        const a = actorAt(k, t);
+        if (Math.abs(a.x) < h && Math.abs(a.z) < h) tg.push([a.x, a.pose === 'lie' ? 0.3 : 1.15, a.z]);
+      }
+    // (y que nadie pase pegado a la cámara)
+    const cands = wideCands(geo, eye);
+    const near = (c: V3) => tg.some((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 1.3);
+    const w = pickCam(geo, [...cands.filter((c) => !near(c)), ...cands.filter(near)], tg);
+    for (const sh of shots) if (sh.pos === wide) sh.pos = w;
+  }
   for (const sh of shots) sh.t = Math.min(+tEnd.toFixed(3), +sh.t.toFixed(3));
   shots.sort((a, b) => a.t - b.t);
+  // Si al ir de un plano al siguiente la cámara atravesaría un mueble o una pared, o pasaría rozando a un maniquí
+  // (el ascensor es pequeño), mejor un corte.
+  const brushes = (a: Shot, b: Shot) => {
+    for (let t = a.t; t <= b.t; t += 0.2) {
+      const u = (t - a.t) / Math.max(1e-6, b.t - a.t);
+      const k = u * u * (3 - 2 * u);
+      const p = [0, 1, 2].map((i) => a.pos[i] + (b.pos[i] - a.pos[i]) * k);
+      if (p[1] > 2.1) continue;
+      for (const keys of [victim.keys, culprit.keys]) {
+        const m = actorAt(keys, t);
+        if (Math.hypot(m.x - p[0], m.z - p[2]) < 0.9) return true;
+      }
+    }
+    return false;
+  };
+  for (let i = 1; i < shots.length; i++) if (!shots[i].cut && (camPathBlocked(geo, shots[i - 1].pos, shots[i].pos) || brushes(shots[i - 1], shots[i]))) shots[i].cut = true;
   return {
     attack,
     entry: D,
@@ -843,12 +922,138 @@ function lineOfFire(floor0: Floor, fV: Floor, V: Pt, dir: Pt, want: number, reac
   return cands.find((c) => reach(c.p))?.p ?? cands[0]?.p ?? fV.near(add(V, dir, want));
 }
 
-/** Plano de los dos, de lado: desde la perpendicular a la línea que los une, hacia el lado abierto. */
-function twoShot(t: number, V: Pt, A: Pt, mid: Pt, clampCam: (p: Pt, y: number) => [number, number, number]): Shot {
+/** Plano de los dos, de lado: desde la perpendicular a la línea que los une, hacia el lado abierto (o desde
+ *  donde ningún mueble los tape). */
+function twoShot(geo: ReconGeo, t: number, V: Pt, A: Pt, mid: Pt, clampCam: (p: Pt, y: number) => V3): Shot {
   const d = unit(A, V);
   let side = { x: -d.z, z: d.x };
   if (side.x + side.z < 0) side = { x: -side.x, z: -side.z };
-  return { t, pos: clampCam(add(mid, side, 1.7), 1.45), at: [mid.x, 1.15, mid.z] };
+  const cands: V3[] = [];
+  for (const s of [side, { x: -side.x, z: -side.z }])
+    for (const y of [1.45, 1.95])
+      for (const a of [0, 0.45, -0.45, 0.9, -0.9]) for (const r of [1.7, 1.4, 2.1]) cands.push(clampCam(add(mid, turn(s, a), r), y));
+  const pos = pickCam(
+    geo,
+    cands,
+    [
+      [V.x, 1.3, V.z],
+      [A.x, 1.3, A.z],
+      [V.x, 0.7, V.z],
+      [A.x, 0.7, A.z],
+    ],
+    (c) => {
+      // Que uno no tape al otro: si el de delante queda casi en la línea de la cámara al de detrás, este no se
+      // ve (cuenta como dos puntos tapados, o uno si solo lo tapa a medias).
+      const cv = { x: V.x - c[0], z: V.z - c[2] };
+      const ca = { x: A.x - c[0], z: A.z - c[2] };
+      const [near, far] = Math.hypot(cv.x, cv.z) < Math.hypot(ca.x, ca.z) ? [cv, ca] : [ca, cv];
+      const lf = Math.hypot(far.x, far.z) || 1;
+      const along = (near.x * far.x + near.z * far.z) / lf;
+      const across = Math.abs(near.x * far.z - near.z * far.x) / lf;
+      if (along <= 0) return 0;
+      return across < 0.3 ? 2 : across < 0.45 ? 1 : 0;
+    },
+  );
+  return { t, pos, at: [mid.x, 1.15, mid.z] };
+}
+
+type V3 = [number, number, number];
+const turn = (d: Pt, a: number): Pt => ({ x: d.x * Math.cos(a) - d.z * Math.sin(a), z: d.x * Math.sin(a) + d.z * Math.cos(a) });
+
+/**
+ * ¿Tapa algo la línea de la cámara a ese punto: un mueble (hasta su altura) o una pared de las que se levantan
+ * (la del fondo, la de la izquierda y, en el ascensor, también la de la derecha)? Los últimos 30 cm no cuentan:
+ * es lo que se mira (la víctima puede estar pegada a la mesa).
+ */
+export function hidden(geo: ReconGeo, cam: V3, at: V3): boolean {
+  const h = geo.half;
+  const inner = h - WALL_T;
+  const dx = at[0] - cam[0];
+  const dy = at[1] - cam[1];
+  const dz = at[2] - cam[2];
+  const len = Math.hypot(dx, dy, dz);
+  if (len < 0.35) return false;
+  const stop = 1 - 0.3 / len;
+  const n = Math.ceil(len / 0.05);
+  for (let i = 0; i <= n; i++) {
+    const u = (i / n) * stop;
+    const x = cam[0] + dx * u;
+    const y = cam[1] + dy * u;
+    const z = cam[2] + dz * u;
+    if (y < 0) return true;
+    if (y < geo.wallH && Math.abs(x) <= h && Math.abs(z) <= h && (x < -inner || z < -inner || (geo.kind === 'elevator' && x > inner))) return true;
+    for (const p of solids(geo)) {
+      const [x0, x1, z0, z1] = p.rect;
+      if (y < p.h && x > x0 + 0.03 && x < x1 - 0.03 && z > z0 + 0.03 && z < z1 - 0.03) return true;
+    }
+  }
+  return false;
+}
+
+/** Todo lo que tapa o estorba a la cámara: los muebles y lo demás que hay en el suelo. */
+const solids = (geo: ReconGeo): { rect: Rect; h: number }[] => (geo.blocks ? [...geo.props, ...geo.blocks] : geo.props);
+
+/** La cámara, metida en un mueble o pegada a él (o a una pared): se vería de cerca, como un tablón. */
+function camTooClose(geo: ReconGeo, x: number, y: number, z: number): boolean {
+  const h = geo.half;
+  const inner = h - WALL_T;
+  if (y < geo.wallH && Math.abs(x) <= h && Math.abs(z) <= h && (x < -inner + 0.25 || z < -inner + 0.25 || (geo.kind === 'elevator' && x > inner - 0.25))) return true;
+  for (const p of solids(geo)) {
+    const [x0, x1, z0, z1] = p.rect;
+    if (y < p.h + 0.25 && Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < 0.4) return true;
+  }
+  return false;
+}
+
+/** ¿Pasa la cámara, al moverse de `a` a `b`, por dentro o muy cerca de un mueble o de una pared? */
+export function camPathBlocked(geo: ReconGeo, a: V3, b: V3): boolean {
+  const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.1));
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    if (camTooClose(geo, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u)) return true;
+  }
+  return false;
+}
+
+/** El sitio para la cámara: de los candidatos (por orden de preferencia), el primero que menos puntos tapa (y
+ *  nunca pegado a un mueble si hay otro sitio). */
+function pickCam(geo: ReconGeo, cands: V3[], targets: V3[], extra?: (c: V3) => number): V3 {
+  let best = cands[0];
+  let bs = Infinity;
+  for (const c of cands) {
+    let sc = (camTooClose(geo, c[0], c[1], c[2]) ? 100 : 0) + (extra ? extra(c) : 0);
+    for (const t of targets) if (hidden(geo, c, t)) sc++;
+    if (sc < bs) {
+      bs = sc;
+      best = c;
+      if (!sc) break;
+    }
+  }
+  return best;
+}
+
+/** Los sitios para el plano general, por orden: la esquina abierta y, si un mueble tapa, otros puntos del lado
+ *  abierto, a la altura de los ojos y luego más alto (por encima de los muebles). */
+function wideCands(geo: ReconGeo, eye: number): V3[] {
+  const h = geo.half;
+  const xz: [number, number][] =
+    geo.kind === 'elevator'
+      ? [
+          [h + 0.9, h + 1.1],
+          [h * 0.5, h + 1.4],
+          [0, h + 1.6],
+          [-h * 0.5, h + 1.4],
+        ]
+      : [
+          [h + 0.9, h + 1.1],
+          [h + 0.3, h + 1.5],
+          [h + 1.5, h + 0.3],
+          [0, h + 1.6],
+          [h + 1.6, 0],
+          [-h * 0.5, h + 1.5],
+          [h + 1.5, -h * 0.5],
+        ];
+  return [eye + 0.15, geo.wallH + 0.45].flatMap((y) => xz.map(([x, z]): V3 => [x, y, z]));
 }
 
 // ---------------------------------------------------------------- Leer el guion

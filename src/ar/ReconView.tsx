@@ -1,0 +1,123 @@
+// Fase 46B: la reconstrucción en pantalla. Monta la habitación de la maqueta (con todo lo que se encontró), escribe
+// el guion para lo que dure la historia y lo reproduce con la cámara del guion; encima, el fundido a negro y, según
+// caen, el número y el nombre de cada prueba. Se carga aparte (React.lazy), como la maqueta.
+import { useEffect, useRef, useState } from 'react';
+import type { Case } from '../game/types';
+import { buildRoom } from './diorama';
+import { sceneInfo } from './era';
+import { reconScene, reconScript } from './recon';
+import { type ReconFrame, ReconPlayer, castOf, geoOfRoom } from './reconPlayer';
+import { SceneViewer } from './sceneViewer';
+import { loadTextures } from './textures';
+
+interface Props {
+  c: Case;
+  /** Lo que debe durar (s): lo que tarda el narrador en contar la historia. */
+  duration?: number;
+  /** El instante (s), si lo lleva otro (la tele sigue a la voz); si no, se reproduce sola. */
+  time?: number;
+  paused?: boolean;
+  /** Cuando ya se ve: lo que dura de verdad. */
+  onReady?: (duration: number) => void;
+  onEnd?: () => void;
+  /** El rótulo de cada prueba al caer (en la tele, sí; en una miniatura, no). */
+  labels?: boolean;
+  label: string;
+  className?: string;
+}
+
+export default function ReconView({ c, duration, time, paused, onReady, onEnd, labels = true, label, className }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const veilRef = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [drop, setDrop] = useState<ReconFrame['drop']>();
+  const live = useRef({ time, paused, onReady, onEnd });
+  live.current = { time, paused, onReady, onEnd };
+
+  useEffect(() => {
+    let alive = true;
+    let stop: (() => void) | null = null;
+    setReady(false);
+    setDrop(undefined);
+    (async () => {
+      const sc = reconScene(c);
+      const canvas = canvasRef.current;
+      if (!sc || !canvas) return setFailed(true);
+      const tex = await loadTextures();
+      if (!alive) return;
+      const room = buildRoom(sc.room, sc.blood, sc.gun, { ...sceneInfo(c, () => true), tex });
+      const script = reconScript(c, geoOfRoom(room, sc), { duration });
+      let v: SceneViewer;
+      try {
+        v = new SceneViewer(canvas, room, { theta: 35, phi: 62, r: 6.5, minR: 0.6, maxR: 9, fov: 42 });
+      } catch {
+        return setFailed(true);
+      }
+      v.enterRecon(42);
+      const player = new ReconPlayer(room, script, castOf(c));
+      let clock = 0;
+      v.clockTime = () => clock;
+      let forced: number | null = null;
+      // Para las pruebas: el guion, el reproductor y saltar a un instante.
+      (window as any).__recon = { player, script, viewer: v, seek: (x: number | null) => (forced = x) };
+      let raf = 0;
+      let last = -1;
+      let elapsed = 0;
+      let ended = false;
+      let shown = -1;
+      const loop = (now: number) => {
+        raf = requestAnimationFrame(loop);
+        const L = live.current;
+        const dt = last < 0 ? 0 : Math.min(0.1, (now - last) / 1000);
+        last = now;
+        if (!L.paused) elapsed += dt;
+        const t = Math.max(0, Math.min(script.duration, forced ?? L.time ?? elapsed));
+        const f = player.update(t);
+        v.setPose(f.cam.pos, f.cam.fwd, f.cam.up);
+        if (f.clock !== undefined) clock = f.clock;
+        if (veilRef.current) veilRef.current.style.opacity = f.fade.toFixed(3);
+        const n = f.drop?.n ?? -1;
+        if (n !== shown) {
+          shown = n;
+          setDrop(f.drop);
+        }
+        v.frame(now);
+        if (t >= script.duration && !ended) {
+          ended = true;
+          L.onEnd?.();
+        }
+      };
+      raf = requestAnimationFrame(loop);
+      setReady(true);
+      live.current.onReady?.(script.duration);
+      stop = () => {
+        cancelAnimationFrame(raf);
+        player.dispose();
+        v.dispose();
+        v.renderer.forceContextLoss();
+        if ((window as any).__recon?.player === player) delete (window as any).__recon;
+      };
+      if (!alive) stop();
+    })().catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+      stop?.();
+    };
+  }, [c, duration]);
+
+  if (failed) return null;
+  return (
+    <div className={`recon ${ready ? 'ready' : ''} ${className ?? ''}`} data-recon={ready ? 'ready' : 'loading'}>
+      <canvas ref={canvasRef} className="recon-canvas" role="img" aria-label={label} />
+      <div ref={veilRef} className="recon-veil" aria-hidden="true" />
+      {labels && drop && (
+        <div key={drop.n} className="recon-drop" aria-hidden="true">
+          <span className="recon-n">{drop.n}</span>
+          {drop.emoji && <span className="recon-e">{drop.emoji}</span>}
+          {drop.label && <span className="recon-l">{drop.label}</span>}
+        </div>
+      )}
+    </div>
+  );
+}

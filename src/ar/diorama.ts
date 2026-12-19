@@ -21,6 +21,14 @@ import { TEX_TILE, loadTextures, type TexImages, type TexKey } from './textures'
 import { windowTexture } from './windowView';
 import { type RoomDoor, openSide } from './recon';
 
+/** El suelo de cada habitación montada sin el charco ni las marcas del crimen (se pinta solo si hace falta). */
+const cleanFloor = new WeakMap<THREE.Object3D, () => THREE.Texture>();
+
+/** Para la reconstrucción (fase 46B): el suelo de antes del crimen. */
+export function floorBefore(room: THREE.Object3D): THREE.Texture | null {
+  return cleanFloor.get(room)?.() ?? null;
+}
+
 /** Lado de la maqueta de mesa, en metros. */
 const SIZE = 0.5;
 
@@ -565,6 +573,8 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
     }
     // Puerta (cerrada) con su marco y la manilla; al lado, el interruptor
     if (doorSpot !== null || doorOnBack !== null) {
+      // Hueco en la pared, tapado por la hoja (en la reconstrucción se abre y se ve el pasillo).
+      holes.push({ wall: doorSpot !== null ? 'left' : 'back', u0: (doorSpot ?? doorOnBack!) - DOOR_W / 2, u1: (doorSpot ?? doorOnBack!) + DOOR_W / 2, y0: 0, y1: DOOR_H });
       const g = buildDoor(kit);
       if (doorSpot !== null) {
         g.position.set(-inner, 0, doorSpot);
@@ -802,8 +812,16 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   floorMesh.position.y = 0.005;
   root.add(floorMesh);
 
+  // Lo que deja el crimen (la reconstrucción lo enseña después del fundido) y lo que pone la investigación.
+  victim.userData.recon = 'after';
   root.add(victim);
-  if (pool) root.add(poolMesh(pool));
+  if (pool) {
+    const pm = poolMesh(pool);
+    pm.userData.recon = 'after';
+    root.add(pm);
+  }
+  // El suelo de antes del crimen (sin el charco ni las marcas), por si se reconstruye.
+  cleanFloor.set(root, () => floorTexture(spec, L, kit, fkey, shadows, Math.min(opts.floorPx ?? 2048, 2048), null, []));
 
   // Marcadores de pruebas alrededor del cuerpo (los mismos números que en la maqueta) y, si la científica ya
   // las encontró, cada prueba junto al suyo.
@@ -816,9 +834,13 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
     // El visor de la maqueta (fase 37D) busca los marcadores por su nombre y su número.
     tg.name = 'marcador';
     tg.userData.tent = t.n;
+    tg.userData.recon = 'after';
     root.add(tg);
   }
-  for (const o of ev.objects) root.add(o);
+  for (const o of ev.objects) {
+    o.userData.recon = 'after';
+    root.add(o);
+  }
   // Los rastros que solo se ven con luminol y luz UV: no van en el modelo de la RA, los dibuja el visor.
   if (ev.traces.length) root.userData.traces = ev.traces;
   if (blood) addBloodstains(root, spec, blood);
@@ -836,27 +858,43 @@ function buildDoor(kit: Kit): THREE.Group {
   const old = kit.era === 'old' || kit.era === 'rustic';
   const leafM = old ? kit.wood() : kit.plain('#ece9e2', 0.45);
   const trim = old ? kit.darkWood() : kit.plain('#f4f2ec', 0.45);
-  const W = 0.82;
-  const H = 2.03;
-  P.add(bx(W, H, 0.04), leafM, 0, H / 2, 0.02);
+  const W = DOOR_W;
+  const H = DOOR_H;
+  // La hoja va aparte, colgada de las bisagras (a la izquierda): en la reconstrucción se abre hacia dentro.
+  const Lf = new Parts();
+  const hx = W / 2;
+  Lf.add(bx(W, H, 0.04), leafM, hx, H / 2, 0.02);
   if (old) {
     // Cuarterones
-    for (const [y, h] of [[0.45, 0.6], [1.35, 0.95]] as const) for (const s of [-1, 1]) P.add(rb(0.28, h, 0.016, 0.004), leafM, s * 0.19, y, 0.045);
+    for (const [y, h] of [[0.45, 0.6], [1.35, 0.95]] as const) for (const s of [-1, 1]) Lf.add(rb(0.28, h, 0.016, 0.004), leafM, hx + s * 0.19, y, 0.045);
   }
-  // Marco: dos jambas y el dintel
+  // Marco: dos jambas y el dintel (y el grosor de la pared, por dentro del hueco)
   P.add(bx(0.07, H + 0.07, 0.02), trim, -W / 2 - 0.035, (H + 0.07) / 2, 0.01);
   P.add(bx(0.07, H + 0.07, 0.02), trim, W / 2 + 0.035, (H + 0.07) / 2, 0.01);
   P.add(bx(W + 0.14, 0.07, 0.02), trim, 0, H + 0.035, 0.01);
-  // Manilla y bocallave
+  for (const s of [-1, 1]) P.add(bx(0.012, H, WALL_T), trim, s * (W / 2 - 0.006), H / 2, -WALL_T / 2);
+  P.add(bx(W, 0.012, WALL_T), trim, 0, H - 0.006, -WALL_T / 2);
+  // Manilla y bocallave, por los dos lados
   const metal = kit.metal();
-  P.add(rb(0.04, 0.16, 0.012, 0.004), metal, W / 2 - 0.08, 1.0, 0.046);
-  P.add(cyl(0.01, 0.01, 0.12, 10), metal, W / 2 - 0.12, 1.04, 0.065, [0, 0, Math.PI / 2]);
-  P.add(cyl(0.012, 0.012, 0.03, 10), metal, W / 2 - 0.08, 1.04, 0.055, [Math.PI / 2, 0, 0]);
+  for (const side of [1, -1]) {
+    const z0 = side === 1 ? 0.046 : -0.006;
+    Lf.add(rb(0.04, 0.16, 0.012, 0.004), metal, hx + W / 2 - 0.08, 1.0, z0);
+    Lf.add(cyl(0.01, 0.01, 0.12, 10), metal, hx + W / 2 - 0.12, 1.04, z0 + side * 0.019, [0, 0, Math.PI / 2]);
+    Lf.add(cyl(0.012, 0.012, 0.03, 10), metal, hx + W / 2 - 0.08, 1.04, z0 + side * 0.009, [Math.PI / 2, 0, 0]);
+  }
   for (const y of [0.25, 1.75]) P.add(cyl(0.008, 0.008, 0.1, 8), metal, -W / 2 + 0.005, y, 0.045);
   // Interruptor junto al marco
   P.add(rb(0.08, 0.08, 0.012, 0.004), kit.plain(old ? '#c9b48a' : '#f7f6f2', 0.4, old ? 0.6 : 0), W / 2 + 0.2, 1.08, 0.006);
-  return P.build('puerta');
+  const g = P.build('puerta');
+  const leaf = Lf.build('hoja');
+  leaf.position.x = -W / 2;
+  g.add(leaf);
+  return g;
 }
+
+/** La puerta: 82 cm de hoja y 2,03 m de alto. */
+export const DOOR_W = 0.82;
+export const DOOR_H = 2.03;
 
 const WIN_Y0 = 0.95;
 const WIN_H = 1.3;
@@ -906,21 +944,25 @@ function buildWindow(kit: Kit, low: boolean, era: Era, W: number, sky: Sky, seed
 
 /** Mesilla junto al cabecero, lámpara de pie junto al sofá y una alfombra donde no tape el cuerpo ni las pruebas. */
 function addExtras(kit: Kit, L: RoomLayout, floor: Floor, place: (pl: { x: number; z: number; rot: number }, b: { g: THREE.Object3D; shadows: Shadow[] }, lx?: number, lz?: number) => void, root: THREE.Group) {
-  const tryPut = (pl: PlacedProp, lx: number, lz: number, w: number, d: number, make: () => { g: THREE.Object3D; shadows: Shadow[] }, ignore?: boolean) => {
+  const tryPut = (pl: PlacedProp, lx: number, lz: number, w: number, d: number, make: () => { g: THREE.Object3D; shadows: Shadow[] }, ignore?: boolean, h = 0) => {
     const r = worldRect(pl, lx, lz, w, d);
     if (!floor.free(r, ignore ? pl.rect : undefined)) return false;
-    place(pl, make(), lx, lz);
+    const b = make();
+    // Para la reconstrucción: lo que estorba (los maniquíes la rodean y la cámara no se mete dentro).
+    if (h) b.g.userData.block = { rect: r, h };
+    place(pl, b, lx, lz);
     floor.rects.push(r);
     return true;
   };
   let rugDone = false;
   for (const pl of L.props) {
     if (pl.p === 'bed') {
-      tryPut(pl, -pl.w / 2 - 0.3, -pl.d / 2 + 0.2, 0.46, 0.4, () => nightstand(kit));
+      tryPut(pl, -pl.w / 2 - 0.3, -pl.d / 2 + 0.2, 0.46, 0.4, () => nightstand(kit), false, 0.56);
       if (!rugDone) rugDone = tryPut(pl, 0.15, pl.d / 2 + 0.42, 1.4, 0.7, () => ({ g: rug(kit, 1.4, 0.7), shadows: [] }));
     }
     if (pl.p === 'sofa') {
-      tryPut(pl, pl.w / 2 + 0.28, -pl.d / 2 + 0.22, 0.34, 0.34, () => floorLamp(kit)) || tryPut(pl, -pl.w / 2 - 0.28, -pl.d / 2 + 0.22, 0.34, 0.34, () => floorLamp(kit));
+      tryPut(pl, pl.w / 2 + 0.28, -pl.d / 2 + 0.22, 0.34, 0.34, () => floorLamp(kit), false, 1.66) ||
+        tryPut(pl, -pl.w / 2 - 0.28, -pl.d / 2 + 0.22, 0.34, 0.34, () => floorLamp(kit), false, 1.66);
       if (!rugDone) rugDone = tryPut(pl, 0, pl.d / 2 + 0.75, 1.9, 1.25, () => ({ g: rug(kit, 1.9, 1.25), shadows: [] }));
     }
     if (pl.p === 'table' && !rugDone) rugDone = tryPut(pl, 0, 0.2, pl.w + 0.9, pl.d + 1.0, () => ({ g: rug(kit, pl.w + 0.9, pl.d + 1.0), shadows: [] }), true);
@@ -1042,6 +1084,7 @@ function addBloodstains(root: THREE.Group, spec: DioramaSpec, blood: BloodSpec) 
   );
   decal.rotation.x = -Math.PI / 2;
   decal.position.y = 0.012;
+  decal.userData.recon = 'after';
   g.add(decal);
 
   const stringMat = mat('#d0141f', { roughness: 0.5 });
@@ -1060,17 +1103,20 @@ function addBloodstains(root: THREE.Group, spec: DioramaSpec, blood: BloodSpec) 
     const thread = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, len, 6), stringMat);
     thread.position.copy(a).add(b).multiplyScalar(0.5);
     thread.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+    thread.userData.recon = 'aid';
     g.add(thread);
     // Etiqueta junto a la mancha, por detrás de la cola.
     const label = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.05), new THREE.MeshStandardMaterial({ map: stainLabelTexture(`S${st.n}`), roughness: 0.7 }));
     label.rotation.x = -Math.PI / 2;
     label.rotation.z = -st.dir - Math.PI / 2;
     label.position.set(st.x - Math.cos(st.dir) * 0.09, 0.014, st.z - Math.sin(st.dir) * 0.09);
+    label.userData.recon = 'aid';
     g.add(label);
   }
   // Poste en la convergencia y caja de la zona de origen.
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, hi + 0.15, 8), mat('#e8e4da', { roughness: 0.4 }));
   pole.position.set(conv.x, (hi + 0.15) / 2, conv.z);
+  pole.userData.recon = 'aid';
   g.add(pole);
   const zone = new THREE.Mesh(
     new THREE.BoxGeometry(0.2, Math.max(0.08, hi - lo + 0.06), 0.2),
@@ -1078,6 +1124,7 @@ function addBloodstains(root: THREE.Group, spec: DioramaSpec, blood: BloodSpec) 
   );
   zone.name = 'zona-origen';
   zone.position.set(conv.x, (lo + hi) / 2, conv.z);
+  zone.userData.recon = 'aid';
   g.add(zone);
 
   // Rastros proyectados en la pared más cercana.
@@ -1112,6 +1159,7 @@ function addBloodstains(root: THREE.Group, spec: DioramaSpec, blood: BloodSpec) 
       }),
     );
     wall.name = 'rastros';
+    wall.userData.recon = 'after';
     const t = WALL_T + 0.006;
     const uc = (u0 + u1) / 2;
     const vc = (v0 + v1) / 2;
@@ -1164,6 +1212,7 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
     const len = a.distanceTo(b);
     const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), m);
     c.name = name;
+    c.userData.recon = 'aid';
     c.position.copy(a).add(b).multiplyScalar(0.5);
     c.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
     g.add(c);
@@ -1175,10 +1224,12 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
     const hole = new THREE.Mesh(new THREE.CircleGeometry(0.012, 16), holeMat);
     hole.position.copy(at).addScaledVector(n, 0.003);
     if (h.wall === 'left') hole.rotation.y = Math.PI / 2;
+    hole.userData.recon = 'after';
     g.add(hole);
     const label = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.07), new THREE.MeshStandardMaterial({ map: holeLabelTexture(String(h.n)), roughness: 0.7 }));
     label.position.set(h.x, h.y + 0.08, h.z).addScaledVector(n, 0.003);
     if (h.wall === 'left') label.rotation.y = Math.PI / 2;
+    label.userData.recon = 'aid';
     g.add(label);
     // Varilla: 35 cm hacia el tirador, con el ángulo de la bala; láser desde su punta hasta la boca del cañón.
     const e = (h.elev * Math.PI) / 180;
@@ -1192,6 +1243,7 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
   const ghostMat = new THREE.MeshStandardMaterial({ color: '#3a74ff', transparent: true, opacity: 0.22, roughness: 0.4, depthWrite: false });
   const ghost = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, tall, 16), ghostMat);
   ghost.name = 'tirador';
+  ghost.userData.recon = 'aid';
   if (gun.posture === 'floor') {
     ghost.geometry = new THREE.CylinderGeometry(0.16, 0.16, 1.6, 16);
     ghost.rotation.z = Math.PI / 2;
@@ -1201,6 +1253,7 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
   g.add(ghost);
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), laserMat);
   dot.name = 'boca-del-canon';
+  dot.userData.recon = 'aid';
   dot.position.copy(muzzle);
   g.add(dot);
 
@@ -1253,6 +1306,7 @@ function addBallistics(root: THREE.Group, spec: DioramaSpec, gun: TrajectorySpec
       }),
     );
     pane.name = 'cristal';
+    pane.userData.recon = 'after';
     pane.position.set(cx, cy, z + 0.03);
     g.add(pane);
   }
