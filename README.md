@@ -319,6 +319,8 @@ CASES=compana-1,compana-2,compana-3,compana-4 npm run e2e
 CASES=europa-1,europa-2,europa-3,europa-4,europa-5,barcelona-1,barcelona-2,barcelona-3,barcelona-4,barcelona-5 npm run e2e
 ```
 
+Los capítulos se ajustan en directo (véase [El nivel se adapta al equipo](#el-nivel-se-adapta-al-equipo)): el e2e resuelve tan deprisa que el juego suele subir el nivel a mitad de partida, y las tareas que aún estaban cerradas pasan a hacer las cuentas a mano. Por eso el resolutor lee el ajuste de la sala (`live`) antes de cada tarea y la resuelve tal y como se juega en ese momento.
+
 ## Sonido
 
 La música y los efectos principales están **grabados con instrumentos de verdad** (MP3 que se guardan para jugar sin conexión). El ambiente de cada caso y los sonidos cortos (toque, tecla, sirena, obturador) se sintetizan en el aparato con Web Audio.

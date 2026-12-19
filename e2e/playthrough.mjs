@@ -140,6 +140,7 @@ const fakeCamera = () => {
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const { similarParams } = await vite.ssrLoadModule('/src/game/gen/index.ts');
 const { bloodLayout, convergence } = await vite.ssrLoadModule('/src/game/blood.ts');
+const { liveTask } = await vite.ssrLoadModule('/src/game/adapt.ts');
 const BAL = await vite.ssrLoadModule('/src/game/ballistics.ts');
 const DT = await vite.ssrLoadModule('/src/game/deathtime.ts');
 const INS = await vite.ssrLoadModule('/src/game/insects.ts');
@@ -496,6 +497,14 @@ async function solveTask(page, task, label) {
   return true;
 }
 
+/** El estado de la sala del móvil (lo mismo que trae su sondeo). */
+async function roomState(page) {
+  const code = page.url().match(/\/room\/([A-Z]{4})/)?.[1];
+  if (!code) return null;
+  const r = await (await fetch(`${BASE}/api/game?code=${code}`)).json().catch(() => null);
+  return r?.state ?? null;
+}
+
 async function solveAvailable(page, c, label) {
   let progress = false;
   const chips = page.locator('.role-chips .chip');
@@ -508,7 +517,9 @@ async function solveAvailable(page, c, label) {
       let did = false;
       for (let i = 0; i < count; i++) {
         const id = await open.nth(i).getAttribute('data-task');
-        const task = c.tasks.find((t) => t.id === id);
+        // En los capítulos de campaña el juego ajusta el nivel en directo: si el equipo va sobrado, las tareas aún
+        // cerradas pasan a hacer las cuentas a mano. Se resuelve la tarea tal y como se juega ahora.
+        const task = liveTask(c.tasks.find((t) => t.id === id), (await roomState(page))?.live, c.difficulty);
         await open.nth(i).click();
         const ok = await solveTask(page, task, label);
         await page.locator('.sheet .icon-btn').click();
