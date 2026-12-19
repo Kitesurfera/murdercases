@@ -832,11 +832,34 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
     // (y que nadie pase pegado a la cámara)
     const cands = wideCands(geo, eye);
     const near = (c: V3) => tg.some((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 1.3);
-    // (ni un mueble alto pegado a la cámara llenando medio encuadre: una estantería vista de canto o de espaldas)
-    const look = { x: tg.reduce((a, p) => a + p[0], 0) / tg.length, z: tg.reduce((a, p) => a + p[2], 0) / tg.length };
+    // (ni un mueble alto pegado a la cámara llenando medio encuadre, una estantería vista de canto o de espaldas,
+    // hacia donde mira de verdad cada plano general mientras dura: la puerta, la víctima, el culpable al andar)
+    const looks: Pt[] = [];
+    const order = [...shots].sort((a, b) => a.t - b.t);
+    order.forEach((sh, i) => {
+      if (sh.pos !== wide) return;
+      const t1 = Math.min(order[i + 1]?.t ?? tEnd, tEnd);
+      for (let t = sh.t; t <= Math.max(sh.t, t1); t += 0.5) {
+        const at = sh.at;
+        looks.push(Array.isArray(at) ? { x: at[0], z: at[2] } : actorAt(at.follow === 'victim' ? victim.keys : culprit.keys, t));
+      }
+    });
+    // (y que un mueble no tape medio cuerpo: la línea al centro de un maniquí puede pasar rozando la esquina; lo
+    // que haya a menos de 60 cm del maniquí, la pared o el mueble junto al que está, no le tapa)
+    const edges = (c: V3) => {
+      let n = 0;
+      for (const p of tg.slice(1)) {
+        if (p[1] < 1) continue;
+        const dx = p[0] - c[0];
+        const dz = p[2] - c[2];
+        const l = Math.hypot(dx, dz) || 1;
+        for (const s of [-0.2, 0.2]) if (hidden(geo, c, [p[0] - (dz / l) * s, p[1], p[2] + (dx / l) * s], 0.6)) n += 0.25;
+      }
+      return n;
+    };
     const w = pickCam(geo, [...cands.filter((c) => !near(c)), ...cands.filter(near)], tg, (c) => {
-      const k = crowd(geo, c, look);
-      return k > 0.15 ? 2.5 * k : 0;
+      const k = Math.max(0, ...looks.map((l) => crowd(geo, c, l)));
+      return (k > 0.15 ? 2.5 * k : 0) + edges(c);
     });
     for (const sh of shots) if (sh.pos === wide) sh.pos = w;
   }
@@ -936,7 +959,8 @@ function twoShot(geo: ReconGeo, t: number, V: Pt, A: Pt, mid: Pt, clampCam: (p: 
   const cands: V3[] = [];
   for (const s of [side, { x: -side.x, z: -side.z }])
     for (const y of [1.45, 1.95])
-      for (const a of [0, 0.45, -0.45, 0.9, -0.9]) for (const r of [1.7, 1.4, 2.1]) cands.push(clampCam(add(mid, turn(s, a), r), y));
+      for (const a of [0, 0.45, -0.45, 0.9, -0.9]) for (const r of [1.7, 2.1, 1.4]) cands.push(clampCam(add(mid, turn(s, a), r), y));
+  const at: V3 = [mid.x, TWO_AT, mid.z];
   const pos = pickCam(
     geo,
     cands,
@@ -955,11 +979,43 @@ function twoShot(geo: ReconGeo, t: number, V: Pt, A: Pt, mid: Pt, clampCam: (p: 
       const lf = Math.hypot(far.x, far.z) || 1;
       const along = (near.x * far.x + near.z * far.z) / lf;
       const across = Math.abs(near.x * far.z - near.z * far.x) / lf;
-      if (along <= 0) return 0;
-      return across < 0.3 ? 2 : across < 0.45 ? 1 : 0;
+      // Y que quepan las dos cabezas (y los dos cuerpos a lo ancho): de cerca, la del que está más cerca se sale.
+      const out = framed(c, at, [V.x, 1.85, V.z]) + framed(c, at, [A.x, 1.85, A.z]) + framed(c, at, [V.x, 0.9, V.z]) + framed(c, at, [A.x, 0.9, A.z]);
+      const cover = along <= 0 ? 0 : across < 0.3 ? 2 : across < 0.45 ? 1 : 0;
+      return cover + 1.5 * out;
     },
   );
-  return { t, pos, at: [mid.x, 1.15, mid.z] };
+  return { t, pos, at };
+}
+
+/** Altura a la que mira el plano de los dos: el cuello, para que las cabezas no se salgan por arriba. */
+const TWO_AT = 1.3;
+/** El objetivo de la reconstrucción: 42° en vertical, en pantallas de 16:9 (tele y móvil). */
+const HALF_V = Math.tan((21 * Math.PI) / 180);
+const HALF_H = HALF_V * (16 / 9);
+/**
+ * En la tele, lo que mira la cámara queda a esta altura de la imagen (desde arriba) para que los subtítulos de
+ * abajo no tapen lo que pasa. Por encima del centro cabe menos: los planos se eligen para que quepa en los dos.
+ */
+export const TV_LIFT = 0.375;
+const TOP_V = 2 * TV_LIFT * HALF_V;
+
+/** ¿Se sale `q` del encuadre de la cámara en `cam` mirando a `at`? (1 si se sale, con un poco de margen). */
+export function framed(cam: V3, at: V3, q: V3): number {
+  const f = [at[0] - cam[0], at[1] - cam[1], at[2] - cam[2]];
+  const lf = Math.hypot(f[0], f[1], f[2]) || 1;
+  const fw = f.map((v) => v / lf);
+  // derecha = adelante × arriba; arriba de la cámara = derecha × adelante
+  const r = [-fw[2], 0, fw[0]];
+  const lr = Math.hypot(r[0], r[2]) || 1;
+  const rw = [r[0] / lr, 0, r[2] / lr];
+  const uw = [rw[1] * fw[2] - rw[2] * fw[1], rw[2] * fw[0] - rw[0] * fw[2], rw[0] * fw[1] - rw[1] * fw[0]];
+  const v = [q[0] - cam[0], q[1] - cam[1], q[2] - cam[2]];
+  const z = v[0] * fw[0] + v[1] * fw[1] + v[2] * fw[2];
+  if (z <= 0.05) return 1;
+  const x = (v[0] * rw[0] + v[2] * rw[2]) / z;
+  const y = (v[0] * uw[0] + v[1] * uw[1] + v[2] * uw[2]) / z;
+  return Math.abs(x) > HALF_H * 0.92 || y > TOP_V * 0.92 || y < -HALF_V * 0.9 ? 1 : 0;
 }
 
 type V3 = [number, number, number];
@@ -967,10 +1023,10 @@ const turn = (d: Pt, a: number): Pt => ({ x: d.x * Math.cos(a) - d.z * Math.sin(
 
 /**
  * ¿Tapa algo la línea de la cámara a ese punto: un mueble (hasta su altura) o una pared de las que se levantan
- * (la del fondo, la de la izquierda y, en el ascensor, también la de la derecha)? Los últimos 30 cm no cuentan:
- * es lo que se mira (la víctima puede estar pegada a la mesa).
+ * (la del fondo, la de la izquierda y, en el ascensor, también la de la derecha)? Los últimos `keep` metros (30 cm)
+ * no cuentan: es lo que se mira (la víctima puede estar pegada a la mesa).
  */
-export function hidden(geo: ReconGeo, cam: V3, at: V3): boolean {
+export function hidden(geo: ReconGeo, cam: V3, at: V3, keep = 0.3): boolean {
   const h = geo.half;
   const inner = h - WALL_T;
   const dx = at[0] - cam[0];
@@ -978,7 +1034,7 @@ export function hidden(geo: ReconGeo, cam: V3, at: V3): boolean {
   const dz = at[2] - cam[2];
   const len = Math.hypot(dx, dy, dz);
   if (len < 0.35) return false;
-  const stop = 1 - 0.3 / len;
+  const stop = 1 - keep / len;
   const n = Math.ceil(len / 0.05);
   for (let i = 0; i <= n; i++) {
     const u = (i / n) * stop;
@@ -996,7 +1052,7 @@ export function hidden(geo: ReconGeo, cam: V3, at: V3): boolean {
 }
 
 /** Todo lo que tapa o estorba a la cámara: los muebles y lo demás que hay en el suelo. */
-const solids = (geo: ReconGeo): { rect: Rect; h: number }[] => (geo.blocks ? [...geo.props, ...geo.blocks] : geo.props);
+const solids = (geo: ReconGeo): ({ rect: Rect; h: number } | ReconGeo['props'][number])[] => (geo.blocks ? [...geo.props, ...geo.blocks] : geo.props);
 
 /** La cámara, metida en un mueble o pegada a él (o a una pared): se vería de cerca, como un tablón. */
 function camTooClose(geo: ReconGeo, x: number, y: number, z: number): boolean {
@@ -1022,7 +1078,8 @@ export function camPathBlocked(geo: ReconGeo, a: V3, b: V3): boolean {
 
 /**
  * Cuánto del encuadre (de 0 a 1, a lo ancho) llena un mueble alto que está mucho más cerca de la cámara que lo que
- * se mira, mirando hacia `look`. Visto de cerca, de canto o de espaldas, es un tablón que tapa media pantalla.
+ * se mira, mirando hacia `look`, o que se ve de canto o de espaldas aunque esté junto a lo que se mira: es un
+ * tablón liso que tapa media pantalla (una estantería vista de frente, con sus libros, es parte de la habitación).
  */
 export function crowd(geo: ReconGeo, cam: V3, look: Pt): number {
   const half = (32 * Math.PI) / 180;
@@ -1032,7 +1089,15 @@ export function crowd(geo: ReconGeo, cam: V3, look: Pt): number {
   for (const p of solids(geo)) {
     if (p.h < 1.2) continue;
     const [x0, x1, z0, z1] = p.rect;
-    if (Math.hypot(Math.max(x0 - cam[0], 0, cam[0] - x1), Math.max(z0 - cam[2], 0, cam[2] - z1)) > far * 0.6) continue;
+    const close = Math.hypot(Math.max(x0 - cam[0], 0, cam[0] - x1), Math.max(z0 - cam[2], 0, cam[2] - z1)) <= far * 0.6;
+    // (de espaldas o de canto: la cámara, a más de 70° de hacia donde mira su frente)
+    let back = false;
+    if ('rot' in p) {
+      const dx = cam[0] - p.x;
+      const dz = cam[2] - p.z;
+      back = (dx * Math.sin(p.rot) + dz * Math.cos(p.rot)) / (Math.hypot(dx, dz) || 1) < 0.34;
+    }
+    if (!close && !back) continue;
     let lo = Infinity;
     let hi = -Infinity;
     for (const [x, z] of [

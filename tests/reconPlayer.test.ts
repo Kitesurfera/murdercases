@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { buildRoom } from '../src/ar/diorama';
 import { sceneInfo } from '../src/ar/era';
 import { Mannequin, rigOf } from '../src/ar/mannequin';
-import { type Pose, actorAt, camPathBlocked, crowd, hidden, reconScene, reconScript } from '../src/ar/recon';
+import { type Pose, actorAt, camPathBlocked, crowd, framed, hidden, reconScene, reconScript } from '../src/ar/recon';
 import { ReconPlayer, castOf, geoOfRoom } from '../src/ar/reconPlayer';
 import { BUILTIN_REFS, buildCase } from '../src/game/catalog';
 import type { Case } from '../src/game/types';
@@ -224,11 +224,38 @@ describe('cámara', () => {
       for (let i = 1; i < s.shots.length; i++) if (!s.shots[i].cut) expect(camPathBlocked(geo, s.shots[i - 1].pos, s.shots[i].pos), `${c.id} plano ${i}`).toBe(false);
       const v = actorAt(s.victim, 0);
       if (!hidden(geo, s.shots[0].pos, [v.x, v.pose === 'lie' ? 0.3 : 1.1, v.z])) seen++;
-      // Y no lo llena una estantería o un armario pegado a la cámara (visto de canto o de espaldas).
-      const first = s.shots[0];
-      const at = Array.isArray(first.at) ? { x: first.at[0], z: first.at[2] } : actorAt(first.at.follow === 'victim' ? s.victim : s.culprit, first.t);
-      expect(crowd(geo, first.pos, at), `${c.id}: un mueble llena el plano general`).toBeLessThan(0.3);
+      // Y no lo llena una estantería o un armario pegado a la cámara o visto de canto o de espaldas, mire a donde
+      // mire el plano general mientras dura (la puerta, la víctima, el culpable al andar).
+      const W = s.shots[0].pos;
+      s.shots.forEach((sh, i) => {
+        if (sh.pos !== W) return;
+        for (let t = sh.t; t <= Math.max(sh.t, s.shots[i + 1]?.t ?? s.duration); t += 0.5) {
+          const at = Array.isArray(sh.at) ? { x: sh.at[0], z: sh.at[2] } : actorAt(sh.at.follow === 'victim' ? s.victim : s.culprit, t);
+          expect(crowd(geo, W, at), `${c.id}: un mueble llena el plano general (${t.toFixed(1)} s)`).toBeLessThan(0.2);
+        }
+      });
     }
     expect(seen / written.length).toBeGreaterThan(0.9);
+  }, 120000);
+
+  it('en el plano de los dos caben las dos cabezas, también en la tele (con el centro más arriba)', () => {
+    let shots = 0;
+    let whole = 0;
+    for (const c of written) {
+      const sc = reconScene(c)!;
+      const room = buildRoom(sc.room, sc.blood, sc.gun, { ...sceneInfo(c, () => true), floorPx: 64 });
+      const s = reconScript(c, geoOfRoom(room, sc));
+      for (const sh of s.shots) {
+        if (!Array.isArray(sh.at) || sh.at[1] !== 1.3) continue;
+        shots++;
+        const out = [s.victim, s.culprit].reduce((n, k) => {
+          const a = actorAt(k, sh.t);
+          return n + framed(sh.pos, sh.at as [number, number, number], [a.x, 1.85, a.z]);
+        }, 0);
+        if (!out) whole++;
+      }
+    }
+    expect(shots).toBeGreaterThan(20);
+    expect(whole / shots).toBeGreaterThan(0.93);
   }, 120000);
 });

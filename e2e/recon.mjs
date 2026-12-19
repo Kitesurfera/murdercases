@@ -99,6 +99,11 @@ try {
   const d = await drawn(tv);
   assert(d && d.tris > 2000, `la habitación se pinta (${d?.tris} triángulos)`);
   assert(Math.abs(d.dur - storySeconds(c)) < 1.5, `la reconstrucción dura lo que la historia (${d.dur.toFixed(1)} s / ${storySeconds(c).toFixed(1)} s)`);
+  // Las fichas del arma y el móvil van en la banda negra de arriba (no tapan la imagen). Se miden de una vez: con
+  // cada párrafo la escena se vuelve a montar y una ficha medida suelta puede no estar ya.
+  const files = await tv.evaluate(() => [...document.querySelectorAll('.tv-recon-file')].map((e) => e.getBoundingClientRect().toJSON()));
+  assert(files.length === 2, `las dos fichas (${files.length})`);
+  for (const fb of files) assert(fb.y >= 0 && fb.y + fb.height <= 96 + 1, `la ficha va en la banda de arriba (${JSON.stringify(fb)})`);
   const sub = await tv.locator('.tv-op-sub').boundingBox();
   assert(sub && sub.y + sub.height <= 1080 - 96 + 1 && sub.y > 540, `el subtítulo va abajo, por encima de la banda (${JSON.stringify(sub)})`);
   await tv.waitForTimeout(2500);

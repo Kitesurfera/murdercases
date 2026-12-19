@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Case } from '../game/types';
 import { buildRoom } from './diorama';
 import { sceneInfo } from './era';
-import { reconScene, reconScript } from './recon';
+import { TV_LIFT, reconScene, reconScript } from './recon';
 import { type ReconFrame, ReconPlayer, castOf, geoOfRoom } from './reconPlayer';
 import { SceneViewer } from './sceneViewer';
 import { loadTextures } from './textures';
@@ -24,11 +24,13 @@ interface Props {
   onEnd?: () => void;
   /** El rótulo de cada prueba al caer (en la tele, sí; en una miniatura, no). */
   labels?: boolean;
+  /** Con subtítulos encima (la tele): lo que pasa sube en la imagen para que no lo tapen. */
+  subtitles?: boolean;
   label: string;
   className?: string;
 }
 
-export default function ReconView({ c, duration, time, start, paused, onReady, onEnd, labels = true, label, className }: Props) {
+export default function ReconView({ c, duration, time, start, paused, onReady, onEnd, labels = true, subtitles, label, className }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
@@ -59,7 +61,7 @@ export default function ReconView({ c, duration, time, start, paused, onReady, o
       } catch {
         return setFailed(true);
       }
-      v.enterRecon(42);
+      v.enterRecon(42, subtitles ? TV_LIFT : 0.5);
       const player = new ReconPlayer(room, script, castOf(c));
       let clock = 0;
       v.clockTime = () => clock;
@@ -83,7 +85,10 @@ export default function ReconView({ c, duration, time, start, paused, onReady, o
           elapsed = from ?? 0;
         } else if (!L.paused) elapsed += dt;
         const t = Math.max(0, Math.min(script.duration, forced ?? L.time ?? elapsed));
-        // Parada (en pausa o al final), no se vuelve a pintar lo mismo: ni gasta ni se le acumula trabajo a la GPU.
+        // En pausa (en la tele, detrás del título), nada se pinta después del primer fotograma, ni siquiera la
+        // lluvia o el reloj: con WebGL por software, esos fotogramas se acumulan y la tele se atasca al seguir.
+        if (L.paused && t === shownAt) return;
+        // Parada (al final), no se vuelve a pintar lo mismo: ni gasta ni se le acumula trabajo a la GPU.
         if (t !== shownAt) {
           shownAt = t;
           const f = player.update(t);

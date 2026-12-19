@@ -104,6 +104,8 @@ export class SceneViewer {
   private readonly flash: THREE.PointLight;
   private lens: { mm: number; portrait: boolean; fw: number; fh: number } | null = null;
   private baseFov: number;
+  /** Dónde queda el centro de la imagen, de 0 (arriba) a 1 (abajo); 0,5 es lo normal. */
+  private lift = 0.5;
   private scaleMesh: THREE.Mesh | null = null;
   private scaleAt: PhotoScale | null = null;
   private readonly inside: THREE.Object3D[] = [];
@@ -705,7 +707,15 @@ export class SceneViewer {
   private applyLens() {
     const l = this.lens;
     const cam = this.camera;
-    if (!l) {
+    if (!l && this.lift !== 0.5 && this.w && this.h) {
+      // Lo mismo de ancho y de alto, pero con el centro más arriba: se pinta un encuadre más alto (k veces) y se
+      // enseña su parte de abajo.
+      const k = 2 * (1 - this.lift);
+      cam.fov = (2 * Math.atan(k * Math.tan((this.baseFov * DEG) / 2))) / DEG;
+      cam.aspect = this.w / (k * this.h);
+      cam.setViewOffset(this.w, k * this.h, 0, (k - 1) * this.h, this.w, this.h);
+    } else if (!l) {
+      cam.clearViewOffset();
       cam.fov = this.baseFov;
     } else if (this.w && this.h) {
       // Lo más grande que quepa, con margen para los mandos de alrededor
@@ -1007,9 +1017,11 @@ export class SceneViewer {
 
   /**
    * Reconstrucción (fase 46B): la cámara la lleva el guion (con setPose) y los maniquíes se mueven, así que las
-   * sombras de la lámpara y de la ventana se recalculan en cada fotograma.
+   * sombras de la lámpara y de la ventana se recalculan en cada fotograma. Con `lift` < 0,5, lo que mira la
+   * cámara queda más arriba en la imagen (en la tele, por encima de los subtítulos).
    */
-  enterRecon(fov = 42) {
+  enterRecon(fov = 42, lift = 0.5) {
+    this.lift = Math.max(0.2, Math.min(0.5, lift));
     this.posed = true;
     this.controls.enabled = false;
     this.fly = null;

@@ -164,7 +164,8 @@ function TalkingFaces({ q }: { q: URLSearchParams }) {
 
 const ReconView = lazy(() => import('../ar/ReconView'));
 
-/** Fase 46: la reconstrucción de un caso (?recon=<id> o ?recon=gen&seed=…&lvl=…&min=…), en un instante fijo con ?t=. */
+/** Fase 46: la reconstrucción de un caso (?recon=<id> o ?recon=gen&seed=…&lvl=…&min=…), en un instante fijo con ?t=
+ *  (?tv: como en la tele, con el centro más arriba para los subtítulos). */
 function Recon({ q }: { q: URLSearchParams }) {
   const id = q.get('recon') ?? '';
   const c = useMemo(
@@ -181,7 +182,7 @@ function Recon({ q }: { q: URLSearchParams }) {
   return (
     <div style={{ width: w, maxWidth: '100%', margin: '0 auto' }}>
       <Suspense fallback={null}>
-        <ReconView c={c} label={c.title} time={t !== null ? Number(t) : undefined} duration={dur !== null ? Number(dur) : undefined} />
+        <ReconView c={c} label={c.title} time={t !== null ? Number(t) : undefined} duration={dur !== null ? Number(dur) : undefined} subtitles={q.has('tv')} />
       </Suspense>
     </div>
   );

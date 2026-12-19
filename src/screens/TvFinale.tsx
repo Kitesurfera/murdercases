@@ -106,7 +106,7 @@ function Reconstruction({ c, state, lite, onDone }: { c: Case; state: RoomState;
       {show3d && sc.k !== 'lineup' && (
         <div className={`tv-recon-3d ${sc.k === 'story' ? 'on' : ''}`} data-recon3d={sc.k === 'story' ? 'on' : 'wait'}>
           <Suspense fallback={null}>
-            <ReconView c={c} duration={storyMs / 1000} start={storyAt / 1000} paused={sc.k !== 'story'} label={s.finale.recon3d} />
+            <ReconView c={c} duration={storyMs / 1000} start={storyAt / 1000} paused={sc.k !== 'story'} subtitles label={s.finale.recon3d} />
           </Suspense>
         </div>
       )}
