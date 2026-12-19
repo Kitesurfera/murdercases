@@ -14,8 +14,10 @@ interface Props {
   c: Case;
   /** Lo que debe durar (s): lo que tarda el narrador en contar la historia. */
   duration?: number;
-  /** El instante (s), si lo lleva otro (la tele sigue a la voz); si no, se reproduce sola. */
+  /** Un instante fijo (s), si lo lleva otro; si no, se reproduce sola. */
   time?: number;
+  /** Desde dónde sigue (s): al cambiar, salta ahí y sigue sola (la tele la pone al día con cada subtítulo). */
+  start?: number;
   paused?: boolean;
   /** Cuando ya se ve: lo que dura de verdad. */
   onReady?: (duration: number) => void;
@@ -26,14 +28,16 @@ interface Props {
   className?: string;
 }
 
-export default function ReconView({ c, duration, time, paused, onReady, onEnd, labels = true, label, className }: Props) {
+export default function ReconView({ c, duration, time, start, paused, onReady, onEnd, labels = true, label, className }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [drop, setDrop] = useState<ReconFrame['drop']>();
-  const live = useRef({ time, paused, onReady, onEnd });
-  live.current = { time, paused, onReady, onEnd };
+  const live = useRef({ c, time, start, paused, onReady, onEnd });
+  live.current = { c, time, start, paused, onReady, onEnd };
+  // El mismo caso aunque llegue como otro objeto (la tele lo vuelve a montar con cada consulta de la sala).
+  const caseKey = `${c.id}|${c.title}|${c.solution.suspectId}|${c.solution.story.length}`;
 
   useEffect(() => {
     let alive = true;
@@ -41,6 +45,7 @@ export default function ReconView({ c, duration, time, paused, onReady, onEnd, l
     setReady(false);
     setDrop(undefined);
     (async () => {
+      const c = live.current.c;
       const sc = reconScene(c);
       const canvas = canvasRef.current;
       if (!sc || !canvas) return setFailed(true);
@@ -66,21 +71,30 @@ export default function ReconView({ c, duration, time, paused, onReady, onEnd, l
       let elapsed = 0;
       let ended = false;
       let shown = -1;
+      let shownAt = -1;
+      let from: number | undefined;
       const loop = (now: number) => {
         raf = requestAnimationFrame(loop);
         const L = live.current;
         const dt = last < 0 ? 0 : Math.min(0.1, (now - last) / 1000);
         last = now;
-        if (!L.paused) elapsed += dt;
+        if (L.start !== from) {
+          from = L.start;
+          elapsed = from ?? 0;
+        } else if (!L.paused) elapsed += dt;
         const t = Math.max(0, Math.min(script.duration, forced ?? L.time ?? elapsed));
-        const f = player.update(t);
-        v.setPose(f.cam.pos, f.cam.fwd, f.cam.up);
-        if (f.clock !== undefined) clock = f.clock;
-        if (veilRef.current) veilRef.current.style.opacity = f.fade.toFixed(3);
-        const n = f.drop?.n ?? -1;
-        if (n !== shown) {
-          shown = n;
-          setDrop(f.drop);
+        // Parada (en pausa o al final), no se vuelve a pintar lo mismo: ni gasta ni se le acumula trabajo a la GPU.
+        if (t !== shownAt) {
+          shownAt = t;
+          const f = player.update(t);
+          v.setPose(f.cam.pos, f.cam.fwd, f.cam.up);
+          if (f.clock !== undefined) clock = f.clock;
+          if (veilRef.current) veilRef.current.style.opacity = f.fade.toFixed(3);
+          const n = f.drop?.n ?? -1;
+          if (n !== shown) {
+            shown = n;
+            setDrop(f.drop);
+          }
         }
         v.frame(now);
         if (t >= script.duration && !ended) {
@@ -104,7 +118,7 @@ export default function ReconView({ c, duration, time, paused, onReady, onEnd, l
       alive = false;
       stop?.();
     };
-  }, [c, duration]);
+  }, [caseKey, duration]);
 
   if (failed) return null;
   return (

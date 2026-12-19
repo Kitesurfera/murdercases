@@ -59,10 +59,12 @@ export function Tv({ code }: { code: string }) {
   const { state, error, now } = useRoom(code);
   // El caso tal y como se juega: con los ajustes en directo de las campañas adaptativas (ver adapt.ts).
   const liveKey = state?.live ? JSON.stringify([state.live.calc, state.live.trim]) : '';
+  // (Cada consulta trae la sala nueva: el caso se vuelve a montar solo si cambia de verdad.)
+  const refKey = state ? JSON.stringify(state.caseRef) : '';
   const c = useMemo(() => {
     const base = state ? buildCase(state.caseRef, lang) : undefined;
     return base && state ? liveCase(base, state) : base;
-  }, [state?.caseRef, lang, liveKey]);
+  }, [refKey, lang, liveKey]);
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 1000);

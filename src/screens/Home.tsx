@@ -5,6 +5,7 @@ import { CAMPAIGNS, CHAPTER_IDS, campaignOpen, chapterStatuses, seasonInfo, type
 import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
 import { useT, formatDuration, campaignText, formatDay } from '../i18n';
 import { lastReport } from '../lib/reports';
+import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
 import { today } from '../lib/today';
 import { LANG_NAMES, fmt, type Strings } from '../i18n/strings';
@@ -764,6 +765,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
               📋 {s.report.archive} <span className="muted small">· {formatDay(new Date(saved.at), lang)}</span>
             </summary>
             <ReportView c={savedCase} input={saved.input} />
+            <ReconCard c={savedCase} />
           </details>
         )}
         {c.onlyLang && c.onlyLang !== lang && <p className="muted small">🇪🇸 {s.cases.onlyEs}</p>}

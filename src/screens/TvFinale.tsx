@@ -1,13 +1,15 @@
 // El final en la tele (Tele 3): primero la reconstrucción (lo que pasó, como subtítulos mientras el narrador
 // lo lee, y la rueda de reconocimiento en la que el sello «CULPABLE» cae sobre quien fue), después el informe
 // de la partida (la investigación repetida, dónde os equivocasteis y un premio para cada uno) y luego las
-// puntuaciones en el escenario de la tele, con el cartel para guardar.
-import { useEffect, useMemo, useState } from 'react';
+// puntuaciones en el escenario de la tele, con el cartel para guardar. Mientras se cuenta la historia, detrás, la
+// reconstrucción en 3D (fase 46): los maniquíes en la habitación de la maqueta.
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { buildCase } from '../game/catalog';
 import { nextChapter } from '../game/campaign';
 import type { Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { makePoster } from '../lib/poster';
+import { hasRecon, storyParagraphMs } from '../lib/storyTime';
 import { oncePerRoom, type Stage } from '../lib/tvDevice';
 import { buildReport } from '../game/report';
 import { Chapa, DiffPips, PLAYER_COLORS, RoleIcon, Stamp } from '../ui/Art';
@@ -20,10 +22,9 @@ type Scene = { k: 'title'; ms: number } | { k: 'story'; i: number; ms: number } 
 
 /** Lo que dura cada escena; la historia va al ritmo aproximado del narrador. */
 export function finaleScenes(c: Case): Scene[] {
-  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
   return [
     { k: 'title', ms: 4500 },
-    ...c.solution.story.map((p, i) => ({ k: 'story' as const, i, ms: Math.min(14_000, Math.max(5000, words(p) * 380)) })),
+    ...c.solution.story.map((p, i) => ({ k: 'story' as const, i, ms: storyParagraphMs(p) })),
     { k: 'lineup', ms: lineupMs(c) },
   ];
 }
@@ -31,6 +32,8 @@ export function finaleScenes(c: Case): Scene[] {
 const LINEUP_STEP = 0.8;
 const lineupMs = (c: Case) => Math.round((1.2 + LINEUP_STEP * c.suspects.length + 1.4 + 4.5) * 1000);
 const stampAt = (c: Case) => 1.2 + LINEUP_STEP * (c.suspects.length - 1) + 1.4;
+
+const ReconView = lazy(() => import('../ar/ReconView'));
 
 /** Se decide una vez por sala (aunque React monte dos veces en desarrollo). */
 const recon = new Map<string, boolean>();
@@ -80,6 +83,10 @@ function Reconstruction({ c, state, lite, onDone }: { c: Case; state: RoomState;
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const sc = scenes[Math.min(i, scenes.length - 1)];
+  // La reconstrucción 3D: se carga durante el título y avanza con los subtítulos (cada uno la pone al día).
+  const show3d = !lite && hasRecon(c);
+  const storyMs = useMemo(() => scenes.filter((x) => x.k === 'story').reduce((a, x) => a + x.ms, 0), [scenes]);
+  const storyAt = useMemo(() => scenes.slice(0, i).reduce((a, x) => a + (x.k === 'story' ? x.ms : 0), 0), [scenes, i]);
   // El golpe del sello suena cuando cae.
   useEffect(() => {
     if (sc.k !== 'lineup') return;
@@ -95,7 +102,14 @@ function Reconstruction({ c, state, lite, onDone }: { c: Case; state: RoomState;
   const order = [...c.suspects.filter((x) => x.id !== culprit.id), culprit];
 
   return (
-    <div className={`tv-recon ${lite ? 'lite' : ''}`} data-recon={sc.k} role="dialog" aria-modal="true" aria-label={s.finale.reconstruction}>
+    <div className={`tv-recon ${lite ? 'lite' : ''} ${show3d && sc.k === 'story' ? 'with3d' : ''}`} data-recon={sc.k} role="dialog" aria-modal="true" aria-label={s.finale.reconstruction}>
+      {show3d && sc.k !== 'lineup' && (
+        <div className={`tv-recon-3d ${sc.k === 'story' ? 'on' : ''}`} data-recon3d={sc.k === 'story' ? 'on' : 'wait'}>
+          <Suspense fallback={null}>
+            <ReconView c={c} duration={storyMs / 1000} start={storyAt / 1000} paused={sc.k !== 'story'} label={s.finale.recon3d} />
+          </Suspense>
+        </div>
+      )}
       <div className="tv-op-bar top" aria-hidden />
       <div className="tv-op-scene" key={i}>
         {sc.k === 'title' && (

@@ -832,7 +832,12 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
     // (y que nadie pase pegado a la cámara)
     const cands = wideCands(geo, eye);
     const near = (c: V3) => tg.some((p) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) < 1.3);
-    const w = pickCam(geo, [...cands.filter((c) => !near(c)), ...cands.filter(near)], tg);
+    // (ni un mueble alto pegado a la cámara llenando medio encuadre: una estantería vista de canto o de espaldas)
+    const look = { x: tg.reduce((a, p) => a + p[0], 0) / tg.length, z: tg.reduce((a, p) => a + p[2], 0) / tg.length };
+    const w = pickCam(geo, [...cands.filter((c) => !near(c)), ...cands.filter(near)], tg, (c) => {
+      const k = crowd(geo, c, look);
+      return k > 0.15 ? 2.5 * k : 0;
+    });
     for (const sh of shots) if (sh.pos === wide) sh.pos = w;
   }
   for (const sh of shots) sh.t = Math.min(+tEnd.toFixed(3), +sh.t.toFixed(3));
@@ -1013,6 +1018,41 @@ export function camPathBlocked(geo: ReconGeo, a: V3, b: V3): boolean {
     if (camTooClose(geo, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u)) return true;
   }
   return false;
+}
+
+/**
+ * Cuánto del encuadre (de 0 a 1, a lo ancho) llena un mueble alto que está mucho más cerca de la cámara que lo que
+ * se mira, mirando hacia `look`. Visto de cerca, de canto o de espaldas, es un tablón que tapa media pantalla.
+ */
+export function crowd(geo: ReconGeo, cam: V3, look: Pt): number {
+  const half = (32 * Math.PI) / 180;
+  const ax = Math.atan2(look.x - cam[0], look.z - cam[2]);
+  const far = Math.hypot(look.x - cam[0], look.z - cam[2]);
+  let cover = 0;
+  for (const p of solids(geo)) {
+    if (p.h < 1.2) continue;
+    const [x0, x1, z0, z1] = p.rect;
+    if (Math.hypot(Math.max(x0 - cam[0], 0, cam[0] - x1), Math.max(z0 - cam[2], 0, cam[2] - z1)) > far * 0.6) continue;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const [x, z] of [
+      [x0, z0],
+      [x0, z1],
+      [x1, z0],
+      [x1, z1],
+    ]) {
+      const a = Math.atan2(x - cam[0], z - cam[2]) - ax;
+      const d = Math.atan2(Math.sin(a), Math.cos(a));
+      lo = Math.min(lo, d);
+      hi = Math.max(hi, d);
+    }
+    // Detrás de la cámara (o la cámara dentro), no cuenta.
+    if (hi - lo > Math.PI || Math.min(Math.abs(lo), Math.abs(hi)) > Math.PI / 2) continue;
+    // Si la cámara queda por encima, se ve desde arriba y tapa menos.
+    const w = p.h >= cam[1] - 0.2 ? 1 : 0.5;
+    cover += (w * Math.max(0, Math.min(hi, half) - Math.max(lo, -half))) / (2 * half);
+  }
+  return Math.min(1, cover);
 }
 
 /** El sitio para la cámara: de los candidatos (por orden de preferencia), el primero que menos puntos tapa (y

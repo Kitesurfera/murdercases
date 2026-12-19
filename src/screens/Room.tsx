@@ -31,6 +31,7 @@ import { PosterButton } from '../ui/PosterButton';
 import { CallSheet, ModeSwitch, RemoteInvite } from '../ui/Remote';
 import { isLocalCode } from '../lib/localRoom';
 import { saveReport } from '../lib/reports';
+import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
 import { prefetchScene } from '../ar/sceneSound';
 import { caseSounds } from '../ar/soundPlan';
@@ -43,10 +44,12 @@ export function Room({ code }: { code: string }) {
   const { state, error } = room;
   // El caso tal y como se juega: con los ajustes en directo de las campañas adaptativas (ver adapt.ts).
   const liveKey = state?.live ? JSON.stringify([state.live.calc, state.live.trim]) : '';
+  // (Cada consulta trae la sala nueva: el caso se vuelve a montar solo si cambia de verdad.)
+  const refKey = state ? JSON.stringify(state.caseRef) : '';
   const c = useMemo(() => {
     const base = state ? buildCase(state.caseRef, lang) : undefined;
     return base && state ? liveCase(base, state) : base;
-  }, [state?.caseRef, lang, liveKey]);
+  }, [refKey, lang, liveKey]);
 
   const me = state?.players.find((p) => p.id === profile.playerId);
 
@@ -600,6 +603,8 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
         {r.score && <ScorePanel score={r.score} />}
 
         <ReportView c={c} input={state} />
+
+        <ReconCard c={c} />
 
         <div className="paper story">
           <Letterhead c={c} />
