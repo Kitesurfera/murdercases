@@ -19,6 +19,7 @@ import { type Sky, type SkyIn, type SkyLightKind, skyOf } from './sky';
 import { type SoundPlan, soundPlan } from './soundPlan';
 import { TEX_TILE, loadTextures, type TexImages, type TexKey } from './textures';
 import { windowTexture } from './windowView';
+import { type RoomDoor, openSide } from './recon';
 
 /** Lado de la maqueta de mesa, en metros. */
 const SIZE = 0.5;
@@ -573,6 +574,9 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
       // Lo de detrás de la puerta suena un poco más allá, en el pasillo
       spots.door = doorSpot !== null ? [-half - 0.7, 1.2, doorSpot] : [doorOnBack!, 1.2, -half - 0.7];
     } else spots.door = [0, 1.2, -half - 0.7];
+    // Por dónde entra el culpable en la reconstrucción (recon.ts); sin puerta, por el lado abierto.
+    const rd: RoomDoor = doorSpot !== null ? { x: -inner, z: doorSpot, nx: 1, nz: 0, leaf: true } : doorOnBack !== null ? { x: doorOnBack, z: -inner, nx: 0, nz: 1, leaf: true } : openSide(half);
+    root.userData.door = rd;
     if (glay?.glass) spots.window = [glay.glass.u, glay.glass.y0 + glay.glass.h / 2, -inner];
     // Ventana con cortinas (si la balística no ha puesto ya la suya): en el fondo o, si no cabe, a la izquierda;
     // más estrecha si hace falta. Con un mueble debajo, las cortinas llegan solo al alféizar.

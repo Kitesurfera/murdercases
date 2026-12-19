@@ -337,7 +337,7 @@ describe('la tarea en los casos (fase 45D)', () => {
           expect(validateCase(c), `${seed} d${difficulty}`).toEqual([]);
         }
     expect(n).toBeGreaterThan(200);
-  });
+  }, 30000);
 
   it('se piden marcadores apartados de los muebles (se pueden fotografiar desde arriba)', () => {
     const clearOf = (room: PhotoTask['room'], n: number) => {

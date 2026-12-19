@@ -1,9 +1,10 @@
 // Época de la escena, para vestir la habitación 3D (suelo, paredes, muebles y lo que hay encima del
 // escritorio). Va fuera de los casos: solo cambia el aspecto de la maqueta, no el caso.
 import { createContext } from 'react';
-import type { Ambience, BodyMark, Case, SearchTask, Task } from '../game/types';
+import type { Ambience, BodyMark, Case, Task } from '../game/types';
 import { type SkyIn, caseSky } from './sky';
 import { caseRoom } from './soundPlan';
+import { sceneSearch } from './recon';
 
 export type Era = 'old' | '80s' | 'rustic' | 'modern';
 
@@ -56,9 +57,6 @@ export interface SceneInfo {
   sky?: SkyIn;
 }
 
-/** Casos con más de una búsqueda: cuál es la de la habitación de la maqueta (por defecto, la primera). */
-const SCENE_SEARCH: Record<string, number> = { ventisca: 1 };
-
 const infoCache = new WeakMap<Case, Map<string, SceneInfo>>();
 
 /**
@@ -66,8 +64,7 @@ const infoCache = new WeakMap<Case, Map<string, SceneInfo>>();
  * todo el equipo las tiene en el tablón): en la maqueta no se adelanta nada.
  */
 export function sceneInfo(c: Case, isSolved: (t: Task) => boolean): SceneInfo {
-  const searches = c.tasks.filter((t): t is SearchTask => t.kind === 'search');
-  const search = searches[SCENE_SEARCH[c.id] ?? 0] ?? searches[0];
+  const search = sceneSearch(c);
   const found = !!search && isSolved(search);
   const key = found ? 'found' : 'none';
   let byKey = infoCache.get(c);
