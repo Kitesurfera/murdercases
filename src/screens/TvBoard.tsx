@@ -10,7 +10,7 @@ import type { Case, Clue, Lang, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { radioLine } from './Play';
-import { fitText, onFontsReady, type Stage } from '../lib/tvDevice';
+import { clampClipped, fitText, onFontsReady, unclamp, type Stage } from '../lib/tvDevice';
 import { boardLayout, noteSize, roundedPath, stringRoute, type Pt } from '../lib/tvLayout';
 import { sagPath } from '../lib/tvPages';
 import { useLook } from '../ui/Remote';
@@ -111,9 +111,8 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
     const fit = () => {
       if (!root.current) return;
       for (const p of root.current.querySelectorAll<HTMLElement>('.tv-note p')) {
-        p.style.webkitLineClamp = '';
-        p.style.maxHeight = '';
-        p.classList.remove('clamp', 'brk');
+        unclamp(p);
+        p.classList.remove('brk');
         fitText([p], heads ? headMin : p.closest('.compact') ? 13 : 15);
         // Una palabra que ni con la letra más pequeña cabe en la línea se parte (con guion donde se pueda).
         if (p.scrollWidth > p.clientWidth + 1) {
@@ -121,15 +120,7 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
           p.classList.toggle('clip', p.scrollHeight > p.clientHeight + 1);
         }
         // Si ni con la letra más pequeña cabe, se corta en la última línea entera con «…».
-        if (p.classList.contains('clip')) {
-          p.classList.remove('clip');
-          const lh = parseFloat(getComputedStyle(p).lineHeight) || 18;
-          const lines = Math.max(1, Math.floor((p.clientHeight + 1) / lh));
-          p.style.webkitLineClamp = String(lines);
-          // El recorte con «…» no esconde las líneas de después: la altura se queda en las líneas enteras.
-          p.style.maxHeight = `${lines * lh}px`;
-          p.classList.add('clamp');
-        }
+        clampClipped(p);
       }
     };
     fit();
@@ -319,7 +310,15 @@ export function TvTimeline({ c, state, perPage, heads }: { c: Case; state: RoomS
   const ref = useRef<HTMLElement>(null);
   const key = shown.map((x) => x.clue.id).join();
   useLayoutEffect(() => {
-    const fit = () => ref.current && fitText(ref.current.querySelectorAll<HTMLElement>('.tl-text'), heads ? 18 : 16);
+    const fit = () => {
+      if (!ref.current) return;
+      const els = [...ref.current.querySelectorAll<HTMLElement>('.tl-text')];
+      const inner = (el: HTMLElement) => el.querySelector<HTMLElement>('.tl-t') ?? el;
+      for (const el of els) unclamp(el, inner(el));
+      fitText(els, heads ? 18 : 16);
+      // Con titulares, lo que no cabe se corta en la última línea entera con «…» (sin media línea asomando).
+      if (heads) for (const el of els) clampClipped(el, inner(el));
+    };
     fit();
     return onFontsReady(fit);
   }, [key, heads]);
@@ -339,7 +338,9 @@ export function TvTimeline({ c, state, perPage, heads }: { c: Case; state: RoomS
                 {clue.until !== undefined && <small>–{formatClock(clue.until, lang)}</small>}
               </span>
               <span className="tl-dot">{clue.tod ? '✝' : <RoleIcon role={task.role} />}</span>
-              <span className="tl-text">{heads ? clueHeadline(clue) : stripClock(clue.text)}</span>
+              <span className="tl-text">
+                <span className="tl-t">{heads ? clueHeadline(clue) : stripClock(clue.text)}</span>
+              </span>
             </li>
           ))}
         </ol>

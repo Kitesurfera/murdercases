@@ -294,6 +294,30 @@ export function fitText(els: Iterable<HTMLElement>, min: number) {
   }
 }
 
+/** Quita el recorte de `clampClipped` antes de volver a medir. */
+export function unclamp(el: HTMLElement, target: HTMLElement = el) {
+  target.style.webkitLineClamp = '';
+  target.style.maxHeight = '';
+  target.classList.remove('clamp');
+}
+
+/**
+ * Si un texto no cabe ni con la letra más pequeña (`clip` de `fitText`), se corta en la última línea entera con
+ * «…» (clase `clamp`). La altura se queda en las líneas enteras: el recorte con «…» no esconde las de después.
+ * Si la caja tiene relleno, el recorte va en un texto de dentro (`target`), para que no asome media línea por él.
+ */
+export function clampClipped(el: HTMLElement, target: HTMLElement = el) {
+  if (!el.classList.contains('clip')) return;
+  el.classList.remove('clip');
+  const cs = getComputedStyle(el);
+  const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2 || 18;
+  const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const lines = Math.max(1, Math.floor((el.clientHeight - pad + 1) / lh));
+  target.style.webkitLineClamp = String(lines);
+  target.style.maxHeight = `${lines * lh}px`;
+  target.classList.add('clamp');
+}
+
 /** Vuelve a ajustar cuando llegan las fuentes (la máquina de escribir ocupa más que la de reserva). */
 export function onFontsReady(fn: () => void): () => void {
   let alive = true;

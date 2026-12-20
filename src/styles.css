@@ -15986,3 +15986,8 @@ p.exam-verdict.bad {
   line-height: 1.2;
   max-height: 64px;
 }
+.tv-timeline .tl-t.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
