@@ -31,8 +31,8 @@ export const boardGap = (n: number) => (n <= 6 ? 36 : n <= 12 ? 28 : 22);
  * que la limita; los huecos vacíos restan un poco para que el tablón quede lleno. Con 7 pistas o más, la
  * última va en grande (2×2) si con eso las demás no pierden casi nada.
  */
-export function boardLayout(n: number, area: { w: number; h: number }, allowBig = true): BoardLayout {
-  const gap = boardGap(n);
+export function boardLayout(n: number, area: { w: number; h: number }, allowBig = true, gapPx?: number): BoardLayout {
+  const gap = gapPx ?? boardGap(n);
   let best: BoardLayout | null = null;
   let bestScore = -Infinity;
   for (const big of n >= 7 && allowBig ? [true, false] : [false]) {

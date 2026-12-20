@@ -3,6 +3,7 @@
 // un aviso más pequeño arriba. Al abrir la tele a mitad de partida no se repite lo que ya había.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boardClues, timelineUnlocked } from '../game/engine';
+import { clueHeadline } from '../game/headline';
 import type { Case, RoleId, RoomState } from '../game/types';
 import { useT } from '../i18n';
 import { PLAYER_COLORS, RoleIcon } from '../ui/Art';
@@ -71,7 +72,7 @@ export function TvSpotlight({ c, state, lite }: { c: Case; state: RoomState; lit
       if (e.kind === 'pin' && e.suspect && e.clue) {
         const sus = c.suspects.find((x) => x.id === e.suspect);
         const clue = c.clues[e.clue];
-        if (sus && clue) newBanners.push({ id: `pin-${e.at}-${e.clue}`, icon: '🧵', color: colorOf(e.by), text: f(s.tv.pinned, { name: player(e.by)?.name ?? '?', clue: clip(clue.text, 60), suspect: sus.name }) });
+        if (sus && clue) newBanners.push({ id: `pin-${e.at}-${e.clue}`, icon: '🧵', color: colorOf(e.by), text: f(s.tv.pinned, { name: player(e.by)?.name ?? '?', clue: clip(clueHeadline(clue), 70), suspect: sus.name }) });
       }
       // Campañas adaptativas: el capítulo se ajusta en directo.
       if (e.kind === 'level') newBanners.push({ id: `level-${e.at}`, icon: '⇅', text: e.dir === 1 ? s.level.tightToast : s.level.easeToast });

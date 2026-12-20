@@ -280,15 +280,17 @@ export function useRemoteNav(root: RefObject<HTMLElement | null>, onBack?: () =>
  * cabe, lo marca con `.clip` para que se desvanezca por abajo en vez de cortarse en seco.
  */
 export function fitText(els: Iterable<HTMLElement>, min: number) {
+  // No cabe si se sale por abajo o si una palabra larga se sale por el lado (donde no se parten las palabras).
+  const over = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
   for (const el of els) {
     el.style.fontSize = '';
     el.classList.remove('clip');
     let size = parseFloat(getComputedStyle(el).fontSize);
-    while (el.scrollHeight > el.clientHeight + 1 && size > min) {
+    while (over(el) && size > min) {
       size = Math.max(min, size - 1.5);
       el.style.fontSize = `${size}px`;
     }
-    if (el.scrollHeight > el.clientHeight + 1) el.classList.add('clip');
+    if (over(el)) el.classList.add('clip');
   }
 }
 

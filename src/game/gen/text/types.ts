@@ -310,4 +310,62 @@ export interface GenText {
   press: { title: string; docTitle: string; body: (victim: string, vg: G, occ: string, setting: string) => string[]; clue: (victim: string) => string };
   /** dim recibe el valor en bruto: 'L'/'R', talla, grupo, id de pelo, altura formateada. */
   story: { evidence: (items: string[]) => string; dim: Record<'hand' | 'shoe' | 'blood' | 'hair' | 'height' | 'smoker', (v: string) => string> };
+  /** Titulares del corcho de la tele (fase 47). */
+  heads: GenHeads;
+}
+
+/**
+ * Titulares del corcho de la tele (fase 47): 3–8 palabras por pista pública, sin la hora (la tele la pone
+ * aparte). El arma, el casquillo, la pisada y el cabello usan las etiquetas de la escena (`methods[].item`, `items`).
+ */
+export interface GenHeads {
+  /** Nombres de pila. */
+  suspects: (firsts: string[]) => string;
+  cause: (label: string) => string;
+  tod: string;
+  insects: string;
+  tox: (drug: string) => string;
+  bpa: (posture: string, blows: number) => string;
+  range: (label: string) => string;
+  traj: (posture: string) => string;
+  hand: (h: Hand) => string;
+  blood: (type: string) => string;
+  smoker: string;
+  /** Las tres redacciones de `herringClue`. */
+  herring: (name: string, k: number) => string;
+  dna: (name: string) => string;
+  micro: (name: string) => string;
+  tool: (name: string) => string;
+  print: (pattern: string) => string;
+  motive: (name: string, label: string) => string;
+  photoFake: (name: string) => string;
+  photoTrue: (name: string, place: string) => string;
+  antenna: (name: string) => string;
+  enf: (name: string) => string;
+  /** Coartada (o lejos) de las cámaras. */
+  camAt: (name: string, place: string) => string;
+  camNear: (name: string, spot: string) => string;
+  camExit: (name: string) => string;
+  /** Las tres redacciones de `cctv.clueHerring`. */
+  camHerring: (name: string, spot: string, k: number) => string;
+  figure: (lo: string, hi: string) => string;
+  enter: (spot: string) => string;
+  meeting: (spot: string) => string;
+  call: (name: string) => string;
+  birth: (d: number, m: number, y: number) => string;
+  press: (victim: string) => string;
+  sig: (name: string) => string;
+  /** Con la etiqueta de la impresora o la máquina, entre comillas como en la pista. */
+  dots: (printer: string) => string;
+  type: (machine: string) => string;
+  uv: (name: string) => string;
+  composite: string;
+  saw: (name: string, other: string, place: string) => string;
+  heard: (name: string) => string;
+  saidAlibi: (name: string, place: string) => string;
+  saidAlone: (name: string, place: string, g: G) => string;
+  confCulprit: (name: string, victim: string) => string;
+  confLiar: (name: string, place: string) => string;
+  /** Cuántos no tienen coartada de las cámaras a la hora del crimen. */
+  chrono: (n: number) => string;
 }

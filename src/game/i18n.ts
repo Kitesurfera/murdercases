@@ -191,9 +191,13 @@ export function localizeCase(c: Case, dict: Dict, misses?: CaseText[]): Case {
   const out = walk(c, undefined, (v, key) => {
     if (!translatable(key, v, skip)) return undefined;
     const tr = dict[textHash(v)];
-    if (tr === undefined) misses?.push({ hash: textHash(v), text: v, kind: 'text' });
+    // Un titular sin traducir (fase 47) no cuenta como hueco: se quita y la tele recorta el texto traducido.
+    if (tr === undefined && key !== 'headline') misses?.push({ hash: textHash(v), text: v, kind: 'text' });
     return tr;
   }) as Case;
+  for (const [id, k] of Object.entries(c.clues)) {
+    if (k.headline !== undefined && dict[textHash(k.headline)] === undefined && out.clues[id]) delete out.clues[id].headline;
+  }
   for (const t of out.tasks) {
     if (t.kind !== 'cipher') continue;
     const shift = Number(t.answer);

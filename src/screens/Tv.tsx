@@ -333,11 +333,11 @@ export function Tv({ code }: { code: string }) {
         {playing && !vote && !cast && !paged && (
           <div className="tv-play">
             <section className="tv-board" aria-label={s.play.board}>
-              <TvCork c={c} state={state} stage={stage} now={now} />
+              <TvCork c={c} state={state} stage={stage} now={now} timeline />
             </section>
             <aside className="tv-aside">
               <TvTeam c={c} state={state} mode={teamMode} title={!timelineOpen} now={now} />
-              <TvTimeline c={c} state={state} perPage={(state.notes ?? []).length ? 3 : 5} />
+              <TvTimeline c={c} state={state} perPage={(state.notes ?? []).length ? 5 : 7} heads />
               <TvTeamNotes state={state} max={notesMax} fit={`${teamMode}:${withRoles}:${Object.keys(state.solved).length}:${stage.w}x${stage.h}`} />
             </aside>
           </div>

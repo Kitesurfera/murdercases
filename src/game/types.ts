@@ -1053,6 +1053,11 @@ export type Task =
 export interface Clue {
   id: string;
   text: string;
+  /**
+   * Titular para el corcho de la tele (fase 47): 4–8 palabras, sin la hora (la tele la pone aparte). El texto
+   * entero sigue en el móvil, en la pista nueva en grande y en «Enviar a la tele». Si falta, se recorta el texto.
+   */
+  headline?: string;
   /** Las pistas privadas solo las ve el rol que las encuentra: hay que decirlas en voz alta. */
   private?: boolean;
   /** Minutos desde medianoche, para la cronología. `until` marca un intervalo. */

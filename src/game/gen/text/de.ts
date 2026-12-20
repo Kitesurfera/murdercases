@@ -34,9 +34,9 @@ const list = (items: string[]) => (items.length <= 1 ? items.join('') : `${items
 const DAT: Record<string, string> = { der: 'dem', die: 'der', das: 'dem', ein: 'einem', eine: 'einer' };
 const AKK: Record<string, string> = { der: 'den' };
 /** Dativ: «die Bibliothek» → «der Bibliothek», «das Labor» → «dem Labor». */
-const dat = (p: string) => p.replace(/^(der|die|das|ein|eine) (?:(\S+e) (?=\S))?/, (_m, a: string, adj?: string) => `${DAT[a]} ${adj ? `${adj}n ` : ''}`);
+const dat = (p: string) => p.replace(/^(der|die|das|ein|eine) (?:(\S+e) (?=\p{Lu}))?/u, (_m, a: string, adj?: string) => `${DAT[a]} ${adj ? `${adj}n ` : ''}`);
 /** Akkusativ: «der Speisewagen» → «den Speisewagen». */
-const akk = (p: string) => p.replace(/^der (?:(\S+e) (?=\S))?/, (_m, adj?: string) => `${AKK.der} ${adj ? `${adj}n ` : ''}`);
+const akk = (p: string) => p.replace(/^der (?:(\S+e) (?=\p{Lu}))?/u, (_m, adj?: string) => `${AKK.der} ${adj ? `${adj}n ` : ''}`);
 // Zusammenziehungen: «in dem» → «im», «in das» → «ins», «an dem» → «am», «zu der» → «zur»…
 const post = (s: string) =>
   s
@@ -691,5 +691,50 @@ export const de: GenText = {
       height: () => 'die Silhouette auf der Kamera',
       smoker: () => 'eine Zigarettenkippe',
     },
+  },
+  heads: {
+    suspects: (f) => `Verdächtige: ${list(f)}`,
+    cause: (l) => `Todesursache: ${l}`,
+    tod: 'Todeszeit',
+    insects: 'Die Fliegen datieren den Tod',
+    tox: (d) => `Vor dem Tod ${d} verabreicht`,
+    bpa: (p, n) => `Blut: ${p.charAt(0).toLowerCase()}${p.slice(1)}, ${n === 1 ? 'ein Schlag' : `${n} Schläge`}`,
+    range: (l) => `Schuss: ${l}`,
+    traj: (p) => `Schussposition: ${p}`,
+    hand: (h) => (h === 'L' ? 'Der Täter ist Linkshänder' : 'Der Täter ist Rechtshänder'),
+    blood: (t) => `Blut des Täters: Gruppe ${t}`,
+    smoker: 'Der Täter raucht',
+    herring: (n, k) => [`${n} schuldete dem Opfer Geld`, `${n} stritt mit dem Opfer`, `Ein Brief beschuldigt ${n}`][k] ?? `Eine Notiz über ${n}`,
+    dna: (n) => `DNA unter den Nägeln: ${n}`,
+    micro: (n) => `Die Kugel stammt aus der Waffe von ${n}`,
+    tool: (n) => `Die Spuren stammen vom Werkzeug von ${n}`,
+    print: (p) => `Abdruck auf der Waffe: ${p}`,
+    motive: (n, l) => `Motiv von ${n}: ${l.replace(/^Ein(e?) /, 'ein$1 ')}`,
+    photoFake: (n) => `Das Foto von ${n} ist Stunden alt`,
+    photoTrue: (n, pl) => `Das Foto zeigt ${n} in ${dat(pl)}`,
+    antenna: (n) => `Das Handy von ${n}, nahe am Tatort`,
+    enf: (n) => `Die Aufnahme von ${n} lügt über die Uhrzeit`,
+    camAt: (n, pl) => `Die Kameras zeigen ${n} in ${dat(pl)}`,
+    camNear: (n, sp) => `${n} geht an ${dat(sp)} vorbei`,
+    camExit: (n) => `${n} geht durch den Hinterausgang`,
+    camHerring: (n, sp, k) => [`${n} bleibt an ${dat(sp)} stehen`, `${n} streitet an ${dat(sp)}`, `${n} schleicht um ${akk(sp)}`][k] ?? `${n} geht an ${dat(sp)} vorbei`,
+    figure: (lo, hi) => `Jemand zwischen ${lo} und ${hi} geht hinein`,
+    enter: (sp) => `Jemand geht in ${akk(sp)}`,
+    meeting: (sp) => `Heimliches Treffen in ${dat(sp)}`,
+    call: (n) => `${n} rief das Opfer an`,
+    birth: (d, m, y) => `Das Opfer wurde am ${d}. ${MONATE[m - 1]} ${y} geboren`,
+    press: (v) => `${v} machte sich Feinde`,
+    sig: (n) => `Durchgepauste Unterschrift zugunsten von ${n}`,
+    dots: (p) => `Gedruckt auf „${p}“`,
+    type: (m) => `Getippt auf „${m}“`,
+    uv: (n) => `${n} hat die Uhrzeit des Gehens geändert`,
+    composite: 'Phantombild der flüchtenden Person',
+    saw: (n, o, pl) => `${n} sah ${o} in ${dat(pl)}`,
+    heard: (n) => `${n} hörte einen dumpfen Schlag`,
+    saidAlibi: (n, pl) => `${n}: „Die ganze Nacht in ${dat(pl)}“`,
+    saidAlone: (n, pl) => `${n}, allein in ${dat(pl)}, ohne Zeugen`,
+    confCulprit: (n, v) => `${n} hat gelogen: ging zu ${v}`,
+    confLiar: (n, pl) => `${n} hat gelogen, war aber in ${dat(pl)}`,
+    chrono: (n) => (n === 1 ? 'Nur ein Verdächtiger ohne Alibi' : `${n} Verdächtige ohne Alibi`),
   },
 };

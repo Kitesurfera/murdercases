@@ -379,7 +379,9 @@ try {
   assert(!r.portrait && b2.cols >= b2.rows, `tumbado, al menos tantas columnas como filas (${b2.cols}×${b2.rows})`);
   assert(b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `tumbado, todas las pistas a la vez y sin montarse`);
   assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `tumbado cabe entero: ${r.out.join(', ')}`);
-  assert(pagedFontWide > b2.minFont, `por páginas, las notas se leen más grandes (${pagedFontWide} > ${b2.minFont} px)`);
+  // Fase 47: en una sola página van titulares (letra grande); por páginas, el texto entero.
+  assert(await ipad.locator('.tv-cork.heads').count(), 'en una sola página, cada nota lleva su titular');
+  assert(b2.minFont >= 16 && b2.minFont >= pagedFontWide * 0.75, `los titulares se leen (${b2.minFont} px; por páginas, ${pagedFontWide} px)`);
   await ipad.setViewportSize({ width: 834, height: 1194 });
   await ipad.waitForTimeout(800);
   r = await stageCheck(ipad);
@@ -387,7 +389,7 @@ try {
   assert(r.portrait && b2.rows >= b2.cols, `de pie, el tablón tiene al menos tantas filas como columnas (${b2.cols}×${b2.rows})`);
   assert(b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `de pie, todas las pistas a la vez y sin montarse`);
   assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `de pie cabe entero: ${r.out.join(', ')}`);
-  assert(pagedFont > b2.minFont, `de pie, por páginas las notas se leen más grandes (${pagedFont} > ${b2.minFont} px)`);
+  assert(b2.minFont >= 16 && b2.minFont >= pagedFont * 0.75, `de pie, los titulares se leen (${b2.minFont} px; por páginas, ${pagedFont} px)`);
   assert(await ipad.locator('.tv-strings').count(), 'los hilos también se dibujan en el iPad');
   await ipad.reload();
   await ipad.locator('.tv-cork .tv-note').first().waitFor();

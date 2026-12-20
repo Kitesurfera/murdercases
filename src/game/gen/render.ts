@@ -81,6 +81,13 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   const weaponName = T.methods[s.method].weapons[s.weapon];
 
   const clues: Record<string, Clue> = {};
+  // Titulares del corcho de la tele (fase 47): solo texto, no tiran dados.
+  const HL = T.heads;
+  // En los titulares basta el nombre de pila si nadie más del caso se llama igual: caben más grandes en la tele.
+  const firstCount = new Map<string, number>();
+  for (const x of [v, ...sus]) firstCount.set(x.name.split(' ')[0], (firstCount.get(x.name.split(' ')[0]) ?? 0) + 1);
+  const nm = (name: string) => (firstCount.get(name.split(' ')[0]) === 1 ? name.split(' ')[0] : name);
+  const hl = (headline: string, extra: Partial<Clue> = {}): Partial<Clue> => ({ ...extra, headline });
   const add = (cid: string, text: string, priv = false, extra: Partial<Clue> = {}) => {
     clues[cid] = { id: cid, text, ...(priv ? { private: true } : {}), ...extra };
     return cid;
@@ -123,7 +130,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     kind: 'read',
     icon: '📋',
     title: T.brief.title,
-    reveals: [add('c-suspects', T.brief.clueSuspects(suspectList))],
+    reveals: [add('c-suspects', T.brief.clueSuspects(suspectList), false, hl(HL.suspects(sus.map((x) => nm(x.name).split(' ')[0]))))],
     doc: {
       style: 'report',
       title: T.brief.docTitle(s.codes.caseNo),
@@ -185,7 +192,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         toolmark: s.toolmark,
         names: Object.fromEntries(sus.map((x) => [x.id, x.name])),
         requires: ['g-diorama'],
-        reveals: [add('c-tool', toolmarkClue(TM, s.toolmark, culprit.name, phrasing(0x70a2, 2)))],
+        reveals: [add('c-tool', toolmarkClue(TM, s.toolmark, culprit.name, phrasing(0x70a2, 2)), false, hl(HL.tool(nm(culprit.name))))],
       }),
     );
   }
@@ -280,7 +287,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     options: methodOptions,
     answer: `m-${s.method}`,
     hints: [T.cause.hint, T.hint2.cause(T.methods[s.method].findings(weaponName))],
-    reveals: [add('c-cause', T.cause.clue(T.methods[s.method].label))],
+    reveals: [add('c-cause', T.cause.clue(T.methods[s.method].label), false, hl(HL.cause(T.methods[s.method].label)))],
   });
 
   // Versión 10: ADN del forense. La piel de debajo de las uñas (las uñas salen en el examen del cuerpo) frente a las
@@ -293,7 +300,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         dna: s.dna,
         names: Object.fromEntries(sus.map((x) => [x.id, x.name])),
         requires: ['g-body'],
-        reveals: [add('c-dna', D.clue(culprit.name, phrasing(0xd7a2, 2)))],
+        reveals: [add('c-dna', D.clue(culprit.name, phrasing(0xd7a2, 2)), false, hl(HL.dna(nm(culprit.name))))],
       }),
     );
   }
@@ -314,19 +321,19 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       hints: [H.hint1, H.hint(hid.pct, hours, time(hid.meal))],
       reveals: [
         s.window
-          ? add('c-tod', T.death.clue(time(s.window.from), time(s.window.to)), false, { time: s.window.from, until: s.window.to, tod: true })
-          : add('c-tod', T.tod.clue(time(s.tod)), false, { time: s.tod, tod: true }),
+          ? add('c-tod', T.death.clue(time(s.window.from), time(s.window.to)), false, hl(HL.tod, { time: s.window.from, until: s.window.to, tod: true }))
+          : add('c-tod', T.tod.clue(time(s.tod)), false, hl(HL.tod, { time: s.tod, tod: true })),
       ],
     });
     const I = T.insects;
-    tasks.push(insectsTask(I, { id: 'g-insects', insects: hid.insects, requires: ['g-autopsy'], reveals: [add('c-insects', I.clue(insectWhen(I, hid.insects)))] }));
+    tasks.push(insectsTask(I, { id: 'g-insects', insects: hid.insects, requires: ['g-autopsy'], reveals: [add('c-insects', I.clue(insectWhen(I, hid.insects)), false, hl(HL.insects))] }));
   } else if (s.death && s.window)
     tasks.push(
       deathTask(T.death, {
         id: 'g-tod',
         death: s.death,
         requires: ['g-autopsy'],
-        reveals: [add('c-tod', T.death.clue(time(s.window.from), time(s.window.to)), false, { time: s.window.from, until: s.window.to, tod: true })],
+        reveals: [add('c-tod', T.death.clue(time(s.window.from), time(s.window.to)), false, hl(HL.tod, { time: s.window.from, until: s.window.to, tod: true }))],
       }),
     );
   else tasks.push({
@@ -340,7 +347,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     options: s.todOptions.map((m) => ({ id: `t${m}`, label: time(m) })),
     answer: `t${s.tod}`,
     hints: [T.tod.hint1, T.tod.hint(T.num(s.hours), T.num(s.hours), time(s.exam))],
-    reveals: [add('c-tod', T.tod.clue(time(s.tod)), false, { time: s.tod, tod: true })],
+    reveals: [add('c-tod', T.tod.clue(time(s.tod)), false, hl(HL.tod, { time: s.tod, tod: true }))],
   });
 
   // Versión 8: la víctima estaba sedada. La toxicología dice cuánto antes de morir se lo dieron (y, con la hora de la
@@ -354,7 +361,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         id: 'g-tox',
         tox: s.tox,
         requires: ['g-autopsy'],
-        reveals: [add('c-tox', toxClue(X, s.tox, w ?? { at: s.tod }), false, w ? { time: w.from - dt, until: w.to - dt } : { time: s.tod - dt })],
+        reveals: [add('c-tox', toxClue(X, s.tox, w ?? { at: s.tod }), false, hl(HL.tox(X.names[s.tox.target]), w ? { time: w.from - dt, until: w.to - dt } : { time: s.tod - dt }))],
       }),
     );
     if (!w) events.push({ at: s.tod - dt, label: X.event(v.name, X.names[s.tox.target]), req: 'g-tox' });
@@ -395,7 +402,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       blows: B.blowsHit,
       answer: bloodAnswer(blood),
       hints: [B.hintMeasure, blood.wound === 'head' ? B.hintHead : B.hintChest, ...(blood.castoff > 0 ? [B.hintCast] : [])],
-      reveals: [add('c-bpa', B.clue(label, T.num(Math.round(lay.origin.h * 10) / 10), blows))],
+      reveals: [add('c-bpa', B.clue(label, T.num(Math.round(lay.origin.h * 10) / 10), blows), false, hl(HL.bpa(label, blood.castoff + 1)))],
     });
   }
 
@@ -410,7 +417,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     const kind = r4.pick(['contact', 'close', 'intermediate', 'intermediate', 'distant'] as const);
     const cm = kind === 'contact' ? 0 : kind === 'close' ? r4.range(8, lim.soot - 4) : kind === 'intermediate' ? r4.range(lim.soot + 6, lim.stipple - 6) : r4.range(150, 400);
     const range: RangeSpec = { seed: s.p.seed ^ 0x6a5, cm, weapon, zone: shotZone, calc: s.p.difficulty >= 3 ? 'manual' : 'auto' };
-    tasks.push(gunshotTask(G, { id: 'g-range', range, requires: ['g-body'], reveals: [add('c-range', G.rangeClue(rangeLabel(G, rangeAnswer(range))))] }));
+    tasks.push(gunshotTask(G, { id: 'g-range', range, requires: ['g-body'], reveals: [add('c-range', G.rangeClue(rangeLabel(G, rangeAnswer(range))), false, hl(HL.range(rangeLabel(G, rangeAnswer(range)))))] }));
     const gun: TrajectorySpec = {
       seed: s.p.seed ^ 0x7a3,
       posture: r4.pick(POSTURES),
@@ -422,7 +429,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     const shooter = trajectoryLayout(room, gun).shooter;
     const posture = G.postures[POSTURES.indexOf(gun.posture)];
     const glass = gun.glass ? `${gun.glass.from === 'in' ? G.glassIn : G.glassOut}, ${G.glassFirst.replace('{x}', gun.glass.first)}` : undefined;
-    tasks.push(trajectoryTask(G, { id: 'g-traj', room, gun, requires: ['g-locker'], reveals: [add('c-traj', G.trajClue(posture, T.num(Math.round(shooter.h * 10) / 10), glass))] }));
+    tasks.push(trajectoryTask(G, { id: 'g-traj', room, gun, requires: ['g-locker'], reveals: [add('c-traj', G.trajClue(posture, T.num(Math.round(shooter.h * 10) / 10), glass), false, hl(HL.traj(posture)))] }));
   }
 
   if (s.dims.includes('hand') && s.wound) {
@@ -441,7 +448,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       ],
       answer: s.killer.hand,
       hints: [T.handTask.hint1, T.handTask.hint],
-      reveals: [add('c-hand', T.handTask.clue(s.killer.hand))],
+      reveals: [add('c-hand', T.handTask.clue(s.killer.hand), false, hl(HL.hand(s.killer.hand)))],
     });
   }
 
@@ -456,7 +463,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       prompt: T.lab.prompt,
       answer: s.codes.sample,
       hints: [T.lab.hint, T.hint2.lab],
-      reveals: [add('c-blood', T.lab.clue(s.killer.blood))],
+      reveals: [add('c-blood', T.lab.clue(s.killer.blood), false, hl(HL.blood(s.killer.blood)))],
     });
   }
 
@@ -481,12 +488,12 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       ? { id: 'weapon', emoji: '🔩', label: T.micro.casingItem, clue: 'c-weapon' }
       : { id: 'weapon', emoji: WEAPON_EMOJI[s.method][s.weapon], label: T.methods[s.method].item(weaponName), clue: 'c-weapon' },
   ];
-  add('c-weapon', s.micro ? T.micro.casingClue : T.methods[s.method].clue(weaponName));
+  add('c-weapon', s.micro ? T.micro.casingClue : T.methods[s.method].clue(weaponName), false, hl(s.micro ? T.micro.casingItem : T.methods[s.method].item(weaponName)));
   // La talla suele salir de un dato suelto en la escena; en la versión 8, de la tarea de huella de calzado (abajo).
-  if (s.dims.includes('shoe') && !s.shoe) items.push({ id: 'shoe', emoji: '👞', label: T.items.shoe(s.killer.shoe), clue: add('c-shoe', T.clues.shoe(s.killer.shoe, phrasing(0x5401))) });
+  if (s.dims.includes('shoe') && !s.shoe) items.push({ id: 'shoe', emoji: '👞', label: T.items.shoe(s.killer.shoe), clue: add('c-shoe', T.clues.shoe(s.killer.shoe, phrasing(0x5401)), false, hl(T.items.shoe(s.killer.shoe))) });
   // En la versión 10, si hay pelos y fibras, el color del pelo sale de esa tarea (abajo), no de un dato suelto.
-  if (s.dims.includes('hair') && !s.fibres) items.push({ id: 'hair', emoji: '🧵', label: T.items.hair(s.killer.hair), clue: add('c-hair', T.clues.hair(s.killer.hair, phrasing(0x8a12))) });
-  if (s.dims.includes('smoker')) items.push({ id: 'butt', emoji: '🚬', label: T.items.smoker, clue: add('c-smoker', T.clues.smoker(phrasing(0x5309))) });
+  if (s.dims.includes('hair') && !s.fibres) items.push({ id: 'hair', emoji: '🧵', label: T.items.hair(s.killer.hair), clue: add('c-hair', T.clues.hair(s.killer.hair, phrasing(0x8a12)), false, hl(T.items.hair(s.killer.hair))) });
+  if (s.dims.includes('smoker')) items.push({ id: 'butt', emoji: '🚬', label: T.items.smoker, clue: add('c-smoker', T.clues.smoker(phrasing(0x5309)), false, hl(HL.smoker)) });
   if (s.dims.includes('blood')) items.push({ id: 'sample', emoji: '🩸', label: T.items.sample, clue: add('c-sample', T.clues.sample(s.codes.sample, phrasing(0x5a3b)), true) });
   if (mods.has('cipher')) items.push({ id: 'note', emoji: '📝', label: T.cipher.item, clue: add('c-cipherkey', T.cipher.keyClue(shift), true) });
   const decoyEmoji = sceneRng.shuffle(meta.decoys).slice(0, s.decoys);
@@ -496,7 +503,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   if ((s.p.v ?? 1) >= 8) {
     const innocents = sus.filter((x) => x.id !== culprit.id);
     const who = rng(s.p.seed ^ 0x5be1).pick(innocents);
-    items.push({ id: 'herring-note', emoji: '📄', label: T.items.herring, clue: add('c-herring', T.herringClue(who.name, phrasing(0x5be2, 3))) });
+    items.push({ id: 'herring-note', emoji: '📄', label: T.items.herring, clue: add('c-herring', T.herringClue(who.name, phrasing(0x5be2, 3)), false, hl(HL.herring(nm(who.name), phrasing(0x5be2, 3)))) });
     decoys['c-herring'] = who.id;
     // Versión 9, solo Leyenda: una segunda nota-señuelo sobre otro inocente, para espesar el ruido arriba. Solo si queda
     // hueco en la rejilla de la escena (12 casillas); como las anteriores, no toca la unicidad de la solución.
@@ -504,7 +511,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       const rest = innocents.filter((x) => x.id !== who.id);
       if (rest.length > 0) {
         const who2 = rng(s.p.seed ^ 0x5be3).pick(rest);
-        items.push({ id: 'herring-note-2', emoji: '📄', label: T.items.herring, clue: add('c-herring-2', T.herringClue(who2.name, phrasing(0x5be4, 3))) });
+        items.push({ id: 'herring-note-2', emoji: '📄', label: T.items.herring, clue: add('c-herring-2', T.herringClue(who2.name, phrasing(0x5be4, 3)), false, hl(HL.herring(nm(who2.name), phrasing(0x5be4, 3)))) });
         decoys['c-herring-2'] = who2.id;
       }
     }
@@ -559,14 +566,14 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   // talla por la longitud (la misma que el dato suelto que sustituye). Requiere el maletín abierto, como la escena.
   if (s.shoe) {
     const SH = T.shoe;
-    tasks.push(shoeTask(SH, { id: 'g-shoe', shoe: s.shoe, requires: ['g-locker'], reveals: [add('c-shoe', shoeClue(SH, s.shoe))] }));
+    tasks.push(shoeTask(SH, { id: 'g-shoe', shoe: s.shoe, requires: ['g-locker'], reveals: [add('c-shoe', shoeClue(SH, s.shoe), false, hl(T.items.shoe(s.shoe.size)))] }));
   }
 
   // Versión 10: pelos y fibras del criminalista. La cinta por la manga de la víctima levanta el pelo arrancado en el
   // forcejeo (el color, el mismo dato que el cabello suelto que sustituye). Requiere el maletín abierto.
   if (s.fibres) {
     const FB = T.fibres;
-    tasks.push(fibreTask(FB, { id: 'g-fibres', fibres: s.fibres, requires: ['g-locker'], reveals: [add('c-hair', fibreClue(FB, s.fibres, phrasing(0xf1b2, 2)))] }));
+    tasks.push(fibreTask(FB, { id: 'g-fibres', fibres: s.fibres, requires: ['g-locker'], reveals: [add('c-hair', fibreClue(FB, s.fibres, phrasing(0xf1b2, 2)), false, hl(T.items.hair(s.fibres.hair)))] }));
   }
 
   // Versión 11: microscopio de comparación del criminalista. La bala sale del cuerpo (examen del forense) y se compara
@@ -579,7 +586,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         micro: s.micro,
         names: Object.fromEntries(sus.map((x) => [x.id, x.name])),
         requires: ['g-body'],
-        reveals: [add('c-micro', MI.clue(culprit.name, phrasing(0x31c2, 2)))],
+        reveals: [add('c-micro', MI.clue(culprit.name, phrasing(0x31c2, 2)), false, hl(HL.micro(nm(culprit.name))))],
       }),
     );
   }
@@ -598,7 +605,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       options: patternSet.map((pt) => ({ id: pt, label: T.prints.names[pt], spec: { pattern: pt, seed: r2.int(1e6) } })),
       answer: killerPattern,
       hints: [T.prints.hint1, T.prints.describe[killerPattern]],
-      reveals: [add('c-print', T.prints.clue(T.prints.names[killerPattern]))],
+      reveals: [add('c-print', T.prints.clue(T.prints.names[killerPattern]), false, hl(HL.print(T.prints.names[killerPattern])))],
     });
   }
 
@@ -610,7 +617,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     phoneSus.map((x, i) => {
       const out = T.motives[x.motive].chat(x.name, v.name, x.g).out;
       events.push({ at: chatTimes[i], label: out ? T.timeline.ev.chatOut(v.name, x.name) : T.timeline.ev.chatIn(x.name, v.name), req: 'g-chat' });
-      return add(`c-mot-${x.id}`, T.motives[x.motive].clue(x.name, v.name, x.g), false, { time: chatTimes[i] });
+      return add(`c-mot-${x.id}`, T.motives[x.motive].clue(x.name, v.name, x.g), false, hl(HL.motive(nm(x.name), T.motives[x.motive].label), { time: chatTimes[i] }));
     });
   const dig = s.digital;
   if (dig && s.window) {
@@ -704,7 +711,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       },
     ];
     const witnesses = [...rd.shuffle(sus.filter((x) => x.seen?.kind === 'alibi')), ...rd.shuffle(sus.filter((x) => x.seen?.kind === 'away'))].slice(0, hard ? 2 : rd.range(1, 2));
-    const photoReveals = [add(`c-photo-${culprit.id}`, D.cluePhotoFake(culprit.name, time(dig.photoSent), time(dig.photoTaken)))];
+    const photoReveals = [add(`c-photo-${culprit.id}`, D.cluePhotoFake(culprit.name, time(dig.photoSent), time(dig.photoTaken)), false, hl(HL.photoFake(nm(culprit.name))))];
     witnesses.forEach((x, k) => {
       const seen = x.seen!;
       const [lo, hi] = seen.kind === 'alibi' ? [s.window!.from, s.window!.to] : [seen.from, seen.to];
@@ -727,7 +734,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         genuine: true,
         ...(lure ? { software: 'Lumafilter 3.1', modified: sentAt - 1 } : {}),
       });
-      photoReveals.push(add(`c-photo-${x.id}`, D.cluePhotoTrue(x.name, placeOf(seen.place), time(taken))));
+      photoReveals.push(add(`c-photo-${x.id}`, D.cluePhotoTrue(x.name, placeOf(seen.place), time(taken)), false, hl(HL.photoTrue(nm(x.name), placeOf(seen.place)))));
       if (seen.kind === 'alibi') vouchFor(x.id, `c-photo-${x.id}`);
     });
     photos.sort((a, b) => a.sentAt - b.sentAt);
@@ -783,7 +790,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         antenna: s.antenna,
         labels: antLabels,
         requires: ['g-phone'],
-        reveals: [add('c-antenna', A.clue(culprit.name, st.spot, time(s.tod), phrasing(0xa71e, 2)), false, { time: s.tod })],
+        reveals: [add('c-antenna', A.clue(culprit.name, st.spot, time(s.tod), phrasing(0xa71e, 2)), false, hl(HL.antenna(nm(culprit.name)), { time: s.tod }))],
       }),
     );
   }
@@ -801,7 +808,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         enf: s.enf,
         labels: enfLabels,
         requires: ['g-phone'],
-        reveals: [add('c-enf', E.clue(culprit.name, time(s.tod), phrasing(0xe7f0, 2)), false, { time: s.tod })],
+        reveals: [add('c-enf', E.clue(culprit.name, time(s.tod), phrasing(0xe7f0, 2)), false, hl(HL.enf(nm(culprit.name)), { time: s.tod }))],
       }),
     );
   }
@@ -813,29 +820,29 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     switch (seen.kind) {
       case 'alibi':
         rows.push({ at: seen.from, text: T.cctv.rowAlibi(x.name, camOf(seen.place), time(seen.to)) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueAlibi(x.name, placeOf(seen.place), time(seen.from), time(seen.to)), false, { time: seen.from, until: seen.to }));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueAlibi(x.name, placeOf(seen.place), time(seen.from), time(seen.to)), false, hl(HL.camAt(nm(x.name), placeOf(seen.place)), { time: seen.from, until: seen.to })));
         events.push({ at: seen.from, label: T.timeline.ev.seen(x.name, placeOf(seen.place)), req: 'g-cctv' });
         break;
       case 'away':
         rows.push({ at: seen.from, text: T.cctv.rowAway(x.name, camOf(seen.place), time(seen.to)) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueAway(x.name, placeOf(seen.place), time(seen.from), time(seen.to)), false, { time: seen.from, until: seen.to }));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueAway(x.name, placeOf(seen.place), time(seen.from), time(seen.to)), false, hl(HL.camAt(nm(x.name), placeOf(seen.place)), { time: seen.from, until: seen.to })));
         events.push({ at: seen.from, label: T.timeline.ev.seen(x.name, placeOf(seen.place)), req: 'g-cctv' });
         break;
       case 'near':
         rows.push({ at: seen.from, text: T.cctv.rowNear(x.name, st.spotCam) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueNear(x.name, st.spot, time(seen.from)), false, { time: seen.from }));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueNear(x.name, st.spot, time(seen.from)), false, hl(HL.camNear(nm(x.name), st.spot), { time: seen.from })));
         events.push({ at: seen.from, label: T.timeline.ev.near(x.name, st.spot), req: 'g-cctv' });
         break;
       case 'exit':
         rows.push({ at: seen.from, text: T.cctv.rowExit(x.name) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueExit(x.name, time(seen.from)), false, { time: seen.from }));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueExit(x.name, time(seen.from)), false, hl(HL.camExit(nm(x.name)), { time: seen.from })));
         events.push({ at: seen.from, label: T.timeline.ev.exit(x.name), req: 'g-cctv' });
         break;
       case 'herring': {
         // Comportamiento del señuelo (se detiene / discute / merodea), elegido por semilla; en v<8 siempre el primero.
         const hk = phrasing(0x4e11, 3);
         rows.push({ at: seen.from, text: T.cctv.rowHerring(x.name, st.spotCam, hk) });
-        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueHerring(x.name, st.spot, time(seen.from), hk), false, { time: seen.from }));
+        cctvReveals.push(add(`c-cam-${x.id}`, T.cctv.clueHerring(x.name, st.spot, time(seen.from), hk), false, hl(HL.camHerring(nm(x.name), st.spot, hk), { time: seen.from })));
         decoys[`c-cam-${x.id}`] = x.id;
         events.push({ at: seen.from, label: T.timeline.ev.herring(x.name, st.spot, hk), req: 'g-cctv' });
         break;
@@ -877,12 +884,12 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       const lo = s.heightRange[0];
       options = [lo - 10, lo, lo + 10, lo + 20].map((a, i) => ({ id: `h${i}`, label: `${T.height(a)} – ${T.height(a + 10)}` }));
       answer = 'h1';
-      reveal = add('c-figure', T.cctv.clueFigure(T.height(lo), T.height(lo + 10), time(enterAt)), false, { time: enterAt });
+      reveal = add('c-figure', T.cctv.clueFigure(T.height(lo), T.height(lo + 10), time(enterAt)), false, hl(HL.figure(T.height(lo), T.height(lo + 10)), { time: enterAt }));
       events.push({ at: enterAt, label: T.timeline.ev.figure(), req: 'g-frames' });
     } else {
       options = [5, 6, 7, 8].map((i) => ({ id: `f${i}`, label: frames[i].t }));
       answer = 'f7';
-      reveal = add('c-enter', T.frames.clueEnter(time(enterAt), st.spot), false, { time: enterAt });
+      reveal = add('c-enter', T.frames.clueEnter(time(enterAt), st.spot), false, hl(HL.enter(st.spot), { time: enterAt }));
       events.push({ at: enterAt, label: T.timeline.ev.figure(), req: 'g-frames' });
     }
     tasks.push({
@@ -918,7 +925,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       cipher: caesar(plain, shift),
       answer: String(shift),
       hints: [T.cipher.hint1, T.cipher.hint2],
-      reveals: [add('c-meeting', T.cipher.clue(time(meetAt), st.spot), false, { time: meetAt })],
+      reveals: [add('c-meeting', T.cipher.clue(time(meetAt), st.spot), false, hl(HL.meeting(st.spot), { time: meetAt }))],
     });
   }
 
@@ -954,7 +961,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       hints: [T.calls.hint1, T.calls.hint2],
       reveals: calls.map((c) => {
         events.push({ at: c.at, label: T.timeline.ev.call(c.x.name, v.name), req: 'g-calls' });
-        return add(`c-call-${c.x.id}`, T.calls.clue(c.x.name, v.name, time(c.at)), false, { time: c.at });
+        return add(`c-call-${c.x.id}`, T.calls.clue(c.x.name, v.name, time(c.at)), false, hl(HL.call(nm(c.x.name)), { time: c.at }));
       }),
     });
   }
@@ -967,7 +974,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     icon: '🗃️',
     title: T.victimFile.title,
     // Con patrón (versión 5) la fecha de nacimiento ya no abre el móvil: es un dato más, no una pista 🔒.
-    reveals: [add('c-birth', T.victimFile.clueBirth(v.name, v.birth.d, v.birth.m, v.birth.y), !s.digital)],
+    reveals: [add('c-birth', T.victimFile.clueBirth(v.name, v.birth.d, v.birth.m, v.birth.y), !s.digital, hl(HL.birth(v.birth.d, v.birth.m, v.birth.y)))],
     doc: {
       style: 'file',
       title: T.victimFile.docTitle(v.name),
@@ -1033,7 +1040,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     icon: '📁',
     requires: ['g-safe'],
     title: T.safe.readTitle,
-    reveals: safeSus.map((x) => add(`c-mot-${x.id}`, T.motives[x.motive].clue(x.name, v.name, x.g))),
+    reveals: safeSus.map((x) => add(`c-mot-${x.id}`, T.motives[x.motive].clue(x.name, v.name, x.g), false, hl(HL.motive(nm(x.name), T.motives[x.motive].label)))),
     doc: {
       style: 'letter',
       title: T.safe.docTitle,
@@ -1048,7 +1055,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       kind: 'read',
       icon: '📰',
       title: T.press.title,
-      reveals: [add('c-press', T.press.clue(v.name))],
+      reveals: [add('c-press', T.press.clue(v.name), false, hl(HL.press(nm(v.name))))],
       doc: { style: 'letter', title: T.press.docTitle, blocks: T.press.body(v.name, v.g, victimOcc, st.name).map((text) => ({ t: 'p' as const, text })) },
     });
   }
@@ -1074,7 +1081,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         align: hard ? 'manual' : 'auto',
         loupe: true,
         requires: ['g-vfile'],
-        reveals: [add('c-sig', X.clueForged(culprit.name, X.exemplars[exIds.indexOf(traced)]))],
+        reveals: [add('c-sig', X.clueForged(culprit.name, X.exemplars[exIds.indexOf(traced)]), false, hl(HL.sig(nm(culprit.name))))],
       }),
     );
     const others = rd.shuffle(sus.filter((x) => x.id !== culprit.id)).slice(0, 2);
@@ -1098,7 +1105,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
           printers,
           calc: hard ? 'manual' : 'auto',
           requires: ['g-sig'],
-          reveals: [add('c-dots', X.clueDots(mine.label, dayMonth(X.lang, d), time(at)), false, { time: at })],
+          reveals: [add('c-dots', X.clueDots(mine.label, dayMonth(X.lang, d), time(at)), false, hl(HL.dots(mine.label), { time: at }))],
         }),
       );
     } else {
@@ -1111,7 +1118,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
           machines: rd.shuffle(machines),
           used: `m-${culprit.id}`,
           requires: ['g-sig'],
-          reveals: [add('c-type', X.clueType(X.machineOf(culprit.name)))],
+          reveals: [add('c-type', X.clueType(X.machineOf(culprit.name)), false, hl(HL.type(X.machineOf(nm(culprit.name)))))],
         }),
       );
     }
@@ -1143,7 +1150,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
           faint: true,
           who: culprit.name,
           traps: [handTime(out + 10), handTime(out - 10), handTime(fake - 60)],
-          reveals: [add('c-uv', X.clueUv(culprit.name, handTime(out), handTime(fake), placeOf(s.fakePlace)), false, { time: out })],
+          reveals: [add('c-uv', X.clueUv(culprit.name, handTime(out), handTime(fake), placeOf(s.fakePlace)), false, hl(HL.uv(nm(culprit.name)), { time: out }))],
         }),
       );
     }
@@ -1176,7 +1183,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
           plan,
           calc: s.p.difficulty >= 3 ? 'manual' : 'auto',
           requires: ['g-notes'],
-          reveals: [add('c-composite', compositeClue(C, compositeKeys(plan), phrasing(0xc0b2, 2)))],
+          reveals: [add('c-composite', compositeClue(C, compositeKeys(plan), phrasing(0xc0b2, 2)), false, hl(HL.composite))],
         }),
       );
     }
@@ -1195,15 +1202,18 @@ function renderRaw(s: Skeleton, T: GenText): Case {
           id: 'saw',
           text: T.interview.qSaw,
           reply: T.interview.saw(witness.name, placeOf(witness.seen!.place), time(witness.seen!.from)),
-          clue: add(`c-saw-${x.id}`, T.interview.clueSaw(x.name, witness.name, placeOf(witness.seen!.place), time(witness.seen!.from)), false, {
-            time: witness.seen!.from,
-          }),
+          clue: add(
+            `c-saw-${x.id}`,
+            T.interview.clueSaw(x.name, witness.name, placeOf(witness.seen!.place), time(witness.seen!.from)),
+            false,
+            hl(HL.saw(nm(x.name), nm(witness.name), placeOf(witness.seen!.place)), { time: witness.seen!.from }),
+          ),
         }
       : {
           id: 'heard',
           text: T.interview.qHeard,
           reply: T.interview.heard(st.spot, time(heardAt)),
-          clue: add(`c-heard-${x.id}`, T.interview.clueHeard(x.name, st.spot, time(heardAt)), false, { time: heardAt }),
+          clue: add(`c-heard-${x.id}`, T.interview.clueHeard(x.name, st.spot, time(heardAt)), false, hl(HL.heard(nm(x.name)), { time: heardAt })),
         };
     if (witness?.seen?.kind === 'alibi') vouchFor(witness.id, keyQ.clue);
     tasks.push({
@@ -1232,7 +1242,12 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       answer: ['where', keyQ.id],
       hints: [T.interview.hint1, T.interview.hint2],
       reveals: [
-        add(`c-said-${x.id}`, x.alibi ? T.statements.clueAlibi(x.name, placeOf(x.place)) : T.statements.clueAlone(x.name, placeOf(x.place), x.g)),
+        add(
+          `c-said-${x.id}`,
+          x.alibi ? T.statements.clueAlibi(x.name, placeOf(x.place)) : T.statements.clueAlone(x.name, placeOf(x.place), x.g),
+          false,
+          hl(x.alibi ? HL.saidAlibi(nm(x.name), placeOf(x.place)) : HL.saidAlone(nm(x.name), placeOf(x.place), x.g)),
+        ),
         keyQ.clue,
       ],
     });
@@ -1255,6 +1270,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         add(
           `c-conf-${x.id}`,
           isCulprit ? T.confront.culpritClue(x.name, placeOf(s.fakePlace), v.name) : T.confront.liarClue(x.name, placeOf(x.place)),
+          false,
+          hl(isCulprit ? HL.confCulprit(nm(x.name), nm(v.name)) : HL.confLiar(nm(x.name), placeOf(x.place))),
         ),
       ],
     });
@@ -1284,7 +1301,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     items: shown.map((e) => ({ id: ids.get(e)!, label: e.label })),
     answer: ordered.map((e) => ids.get(e)!),
     hints: [T.timeline.hint1, T.timeline.hint2(ordered[0].label, ordered[ordered.length - 1].label)],
-    reveals: [add('c-chrono', s.window ? T.timeline.clueWindow(noAlibi, time(s.window.from), time(s.window.to)) : T.timeline.clue(noAlibi, time(s.tod)))],
+    reveals: [add('c-chrono', s.window ? T.timeline.clueWindow(noAlibi, time(s.window.from), time(s.window.to)) : T.timeline.clue(noAlibi, time(s.tod)), false, hl(HL.chrono(noAlibi)))],
   });
 
   // ---------- Acusación ----------
