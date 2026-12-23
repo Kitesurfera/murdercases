@@ -7,6 +7,8 @@ import { generateCase } from '../src/game/gen/index';
 import { GEN_VERSION } from '../src/game/gen/data';
 import { localizeCase, textHash } from '../src/game/i18n';
 import { LANGS, type Case, type Difficulty } from '../src/game/types';
+import { BUILTIN_REFS, buildCase } from '../src/game/catalog';
+import { HEADLINES } from '../src/game/cases/headlines/index';
 
 describe('titulares: hora y recorte', () => {
   it('quita la hora del principio (sola o en franja, con dos puntos, «h» o punto)', () => {
@@ -117,5 +119,50 @@ describe('titulares en la traducción de los casos escritos', () => {
     expect(misses).toEqual([]);
     // El original no se toca.
     expect(base.clues.b.headline).toBe('Agresor zurdo');
+  });
+});
+
+describe('titulares escritos de los casos escritos (español)', () => {
+  const es = HEADLINES.es ?? {};
+
+  it('cada pista del tablón de cada caso escrito tiene titular escrito, corto y sin la hora delante', () => {
+    let n = 0;
+    for (const ref of BUILTIN_REFS) {
+      const c = buildCase(ref, 'es')!;
+      for (const [id, k] of Object.entries(c.clues)) {
+        if (k.private) continue;
+        n++;
+        const h = es[ref.id]?.[id];
+        expect(h, `${ref.id} · ${id}: falta titular`).toBeTruthy();
+        expect(c.clues[id].headline, `${ref.id} · ${id}`).toBe(h);
+        expect(stripClock(h!), `${ref.id} · ${id}: ${h}`).toBe(h);
+        expect(h!.length, `${ref.id} · ${id}: ${h}`).toBeLessThanOrEqual(HEADLINE_MAX);
+        expect(h!.trim(), `${ref.id} · ${id}`).toBe(h);
+        expect(h, `${ref.id} · ${id}: sin punto final`).not.toMatch(/\.$/);
+      }
+    }
+    expect(n).toBeGreaterThan(1000);
+  });
+
+  it('ningún titular apunta a una pista que no existe o que no sale en el tablón', () => {
+    const ids = new Set(BUILTIN_REFS.map((r) => r.id));
+    for (const [caseId, heads] of Object.entries(es)) {
+      expect(ids.has(caseId), `caso desconocido: ${caseId}`).toBe(true);
+      const c = buildCase({ id: caseId }, 'es')!;
+      for (const id of Object.keys(heads)) {
+        expect(c.clues[id], `${caseId} · ${id}: no existe`).toBeTruthy();
+        expect(c.clues[id].private, `${caseId} · ${id}: es privada`).toBeFalsy();
+      }
+    }
+  });
+
+  it('dentro de un caso, cada titular es distinto', () => {
+    for (const [caseId, heads] of Object.entries(es)) {
+      const seen = new Map<string, string>();
+      for (const [id, h] of Object.entries(heads)) {
+        expect(seen.get(h), `${caseId}: «${h}» en ${seen.get(h)} y ${id}`).toBeUndefined();
+        seen.set(h, id);
+      }
+    }
   });
 });

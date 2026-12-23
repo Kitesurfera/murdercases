@@ -1,4 +1,5 @@
 import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
+import { withHeadlines } from './cases/headlines/index.js';
 import { CHAPTER_IDS } from './campaign.js';
 import { adaptCase } from './adapt.js';
 import { ascensor7 } from './cases/ascensor7.js';
@@ -132,8 +133,9 @@ onDicts(() => cache.clear());
 
 function builtin(id: string, lang: Lang): Case {
   const make = BUILTIN[id];
-  if ((NATIVE[id] ?? NATIVE_DEFAULT).includes(lang)) return make(lang);
-  const base = make('es');
+  // Los titulares de la tele (fase 47) van aparte y se añaden en el idioma en que está escrito el caso.
+  if ((NATIVE[id] ?? NATIVE_DEFAULT).includes(lang)) return withHeadlines(make(lang), id, lang);
+  const base = withHeadlines(make('es'), id, 'es');
   const dict = dictFor(lang, id);
   // Sin traducción a este idioma (todavía): se juega en español y la ficha lo avisa.
   return dict ? localizeCase(base, dict) : { ...base, onlyLang: 'es' };
