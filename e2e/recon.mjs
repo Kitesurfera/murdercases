@@ -64,6 +64,8 @@ try {
     [A],
   );
   const ana = await phoneCtx.newPage();
+  // Un giro (fase 49) sale a pantalla completa: se cierra con un toque, como haría cualquiera.
+  await ana.addLocatorHandler(ana.locator('.gx-phone'), (el) => el.click());
   ana.on('pageerror', (e) => errors.push(`móvil: ${e.message}`));
   await ana.goto(`${BASE}/room/${code}`);
 

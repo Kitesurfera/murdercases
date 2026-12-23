@@ -266,7 +266,7 @@ export function ToolLab({ task, solved, onSubmit }: { task: ToolmarkTask; solved
 }
 
 /** El molde de silicona con la marca: la anchura de la punta y una raya por cada mella del filo. */
-function Cast({ tool, y }: { tool: ToolRef; y: number }) {
+export function Cast({ tool, y }: { tool: ToolRef; y: number }) {
   const w = tool.width * SC;
   return (
     <g className="tool-cast" data-cast-w={tool.width}>
@@ -278,7 +278,7 @@ function Cast({ tool, y }: { tool: ToolRef; y: number }) {
 }
 
 /** La marca de prueba en la placa de plomo, a la misma escala y alineada por la izquierda con la del molde. */
-function Lead({ tool, y }: { tool: ToolRef; y: number }) {
+export function Lead({ tool, y }: { tool: ToolRef; y: number }) {
   const w = tool.width * SC;
   return (
     <g className="tool-test" data-test-w={tool.width}>

@@ -602,13 +602,13 @@ export function ExifExam({ task, solved, onSubmit }: { task: ExifTask; solved: b
 }
 
 /** ¿Era de noche? La ventana de la foto enseña la luz de cuando se hizo de verdad (en invierno anochece antes). */
-const dark = (m: number, summer: boolean) => (summer ? m < 6 * 60 + 30 || m > 21 * 60 + 30 : m < 8 * 60 || m > 18 * 60);
+export const dark = (m: number, summer: boolean) => (summer ? m < 6 * 60 + 30 || m > 21 * 60 + 30 : m < 8 * 60 || m > 18 * 60);
 
 /** Hora real de la foto (la que enseña el reloj de la miniatura). */
-const takenTrue = (p: ExifPhoto, task: ExifTask) => (p.gpsUtc !== undefined && p.offset === undefined ? p.gpsUtc + task.base + (task.summer ? 60 : 0) : p.taken);
+export const takenTrue = (p: ExifPhoto, task: ExifTask) => (p.gpsUtc !== undefined && p.offset === undefined ? p.gpsUtc + task.base + (task.summer ? 60 : 0) : p.taken);
 
 /** La foto: una sala con el letrero del lugar; la miniatura, sin recortar, enseña además el reloj de pared. */
-function PhotoArt({ sign, seed, clock, crop, small, night }: { sign: string; seed: number; clock: number | null; crop: boolean; small?: boolean; night: boolean }) {
+export function PhotoArt({ sign, seed, clock, crop, small, night }: { sign: string; seed: number; clock: number | null; crop: boolean; small?: boolean; night: boolean }) {
   const hues = [28, 200, 140, 340, 260, 50];
   const h = hues[seed % hues.length];
   const W = 320;

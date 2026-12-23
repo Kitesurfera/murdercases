@@ -128,6 +128,8 @@ async function play(browser, id, taskId, how, n) {
 
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, locale: 'es-ES' });
   const page = await ctx.newPage();
+  // Un giro (fase 49) sale a pantalla completa: se cierra con un toque, como haría cualquiera.
+  await page.addLocatorHandler(page.locator('.gx-phone'), (el) => el.click());
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((pid) => {

@@ -232,7 +232,7 @@ function treadShapes(tread: SoleTread, variant: number): ReactNode[] {
 }
 
 /** Dibujo de una suela: el contorno con su dibujo; `dirty` la ensucia y gira un poco (la de la escena); `ruler`, una regla al lado. */
-function SolePrint({ tread, variant, seed, dirty, ruler }: { tread: SoleTread; variant: number; seed: number; dirty?: boolean; ruler?: boolean }) {
+export function SolePrint({ tread, variant, seed, dirty, ruler }: { tread: SoleTread; variant: number; seed: number; dirty?: boolean; ruler?: boolean }) {
   const id = `sole-${tread}-${variant}-${seed}-${dirty ? 'd' : 'c'}`;
   const rot = dirty ? ((seed % 11) - 5) * 0.8 : 0;
   const smudges = useMemo(() => {

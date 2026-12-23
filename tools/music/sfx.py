@@ -156,7 +156,42 @@ def wrong() -> Score:
     return s
 
 
-EFFECTS = {'clue': clue, 'unlock': unlock, 'success': success, 'error': error, 'stamp': stamp, 'solved': solved, 'wrong': wrong}
+def twist() -> Score:
+    """Giro en el caso (fase 49): redoble de timbal que crece con las cuerdas en trémolo y, a los 0,85 s (cuando cae el
+    título), golpe de metales graves con un semitono que muerde; se queda el contrabajo y una campana lejana."""
+    s = Score(60, 8, swing=0.5)
+    s.inst(0, 47, vol=112, pan=64)
+    s.inst(1, 44, vol=104, pan=70)
+    s.inst(2, 57, vol=112, pan=54)
+    s.inst(3, 60, vol=108, pan=74)
+    s.inst(4, 43, vol=112, pan=60)
+    s.inst(5, 14, vol=96, pan=80)
+    s.inst(6, 0, bank=8, vol=108, pan=50)
+    s.inst(9, 48, vol=112)
+    hit = 0.85
+    for j in range(16):
+        s.note(0, j * hit / 16, 0.06, pn('D2'), 38 + 4 * j, 0)
+    for n in ('D4', 'Eb4', 'A4', 'Bb4'):
+        s.note(1, 0, hit, pn(n), 66, 0)
+    s.swell(1, 0, hit, 30, 118, shape='up')
+    s.note(0, hit, 1.6, pn('D2'), 116, 0)
+    s.note(9, hit, 0.6, 36, 118, 0)
+    for n in ('D2', 'A2', 'D3'):
+        s.note(2, hit, 1.1, pn(n), 104, 0)
+    for n in ('Eb3', 'A3'):
+        s.note(3, hit, 1.1, pn(n), 100, 0)
+    s.swell(2, hit, 1.1, 118, 50, shape='down')
+    s.swell(3, hit, 1.1, 118, 46, shape='down')
+    for n in ('D1', 'D2', 'Ab2'):
+        s.note(6, hit, 2.2, pn(n), 96, 0)
+    s.note(4, hit, 2.8, pn('D2'), 92, 0)
+    s.swell(4, hit, 2.8, 104, 30, shape='down')
+    s.note(5, 1.9, 2.0, pn('Ab4'), 58, 0)
+    _end(s, 4.0)
+    return s
+
+
+EFFECTS = {'clue': clue, 'unlock': unlock, 'success': success, 'error': error, 'stamp': stamp, 'solved': solved, 'wrong': wrong, 'twist': twist}
 
 
 def main(only: list[str]):

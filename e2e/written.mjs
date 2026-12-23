@@ -107,6 +107,8 @@ try {
 
     const ctx = await browser.newContext({ viewport, isMobile: viewport.width < 600, hasTouch: true, deviceScaleFactor: 1, locale: lang });
     const page = await ctx.newPage();
+    // Un giro (fase 49) sale a pantalla completa: se cierra con un toque, como haría cualquiera.
+    await page.addLocatorHandler(page.locator('.gx-phone'), (el) => el.click());
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript(

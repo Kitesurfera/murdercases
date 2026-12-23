@@ -45,7 +45,7 @@ const good = () => feedback('success', 15);
 
 /** Una firma en tinta. La mano suelta afila los comienzos y los finales; el calco los deja romos, con una gota de
  *  tinta, y se corta donde el falsificador levantó la pluma para mirar la plantilla. */
-function Ink({ strokes, blunt, lifts = [], color, width = 2.4, film = false }: { strokes: Stroke[]; blunt: boolean; lifts?: number[]; color: string; width?: number; film?: boolean }) {
+export function Ink({ strokes, blunt, lifts = [], color, width = 2.4, film = false }: { strokes: Stroke[]; blunt: boolean; lifts?: number[]; color: string; width?: number; film?: boolean }) {
   // Bolígrafo: el trazo tiembla un pelo y la bola deja huecos finos de tinta (el acetato no).
   const fid = `${useId().replace(/[^a-zA-Z0-9-]/g, '')}-bic`;
   const parts: Stroke[] = [];
@@ -91,7 +91,7 @@ function Ink({ strokes, blunt, lifts = [], color, width = 2.4, film = false }: {
   );
 }
 
-const shift = (st: Stroke[], d: Pt): Stroke[] => st.map((s) => s.map((p) => ({ x: p.x + d.x, y: p.y + d.y })));
+export const shift = (st: Stroke[], d: Pt): Stroke[] => st.map((s) => s.map((p) => ({ x: p.x + d.x, y: p.y + d.y })));
 
 export function SignatureExam({ task, solved, onSubmit }: { task: SignatureTask; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
   const { s, f } = useT();
@@ -625,7 +625,7 @@ export function PrintDotsExam({ task, solved, onSubmit }: { task: PrintTask; sol
 // ================================================================ Máquina de escribir
 
 /** Texto mecanografiado con los defectos de una máquina (cada carácter, su tipo; las palabras no se parten al cortar la línea). */
-function Typed({ text, defects, found, onTap }: { text: string; defects: readonly TypeDefect[]; found?: string[]; onTap?: (ch: string) => void }) {
+export function Typed({ text, defects, found, onTap }: { text: string; defects: readonly TypeDefect[]; found?: string[]; onTap?: (ch: string) => void }) {
   const glyph = (ch: string, i: number) => {
     const k = defectOf(defects, ch);
     const hit = found?.includes(ch.toLowerCase()) && k;

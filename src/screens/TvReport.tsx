@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { clueHeadline } from '../game/headline';
 import { boardAt, buildReport, replayTimes, reportData, type Beat, type GameReport, type WrongTurn } from '../game/report';
+import { TWIST_TEXT } from '../game/twistText';
+import { foundTwists } from '../game/twists';
 import type { Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import type { Stage } from '../lib/tvDevice';
@@ -11,7 +13,12 @@ import { PLAYER_COLORS, RoleIcon, Stamp } from '../ui/Art';
 import { feedback } from '../ui/Kit';
 import { Mugshot } from '../ui/Portrait';
 import { AWARD_ICON, BEAT_ICON, useAwardText, useBeatText } from '../ui/ReportView';
+import { reducedMotion } from '../ui/TwistCard';
+import { TwistScene } from '../ui/TwistScene';
 import { TvCork } from './TvBoard';
+
+/** Cada giro de la partida, en su sitio de la repetición: la escena ya montada, unos segundos. */
+const TWIST_REPLAY_MS = 5200;
 
 type Scene = { k: 'replay' } | { k: 'wrong'; w: WrongTurn } | { k: 'awards' };
 
@@ -45,7 +52,7 @@ export function TvReport({ c, state, stage, lite, onDone }: { c: Case; state: Ro
 
   return (
     <div className={`tv-report ${lite ? 'lite' : ''}`} data-tv-report={sc.k} data-solved={solved ? 'yes' : 'no'} role="region" aria-label={s.report.title}>
-      {sc.k === 'replay' && <Replay key={i} c={c} state={state} r={r} stage={stage} onDone={next} />}
+      {sc.k === 'replay' && <Replay key={i} c={c} state={state} r={r} stage={stage} lite={lite} onDone={next} />}
       {sc.k === 'wrong' && <WrongScene key={i} c={c} state={state} w={sc.w} n={r.wrong.length} k={r.wrong.indexOf(sc.w)} onDone={next} />}
       {sc.k === 'awards' && <Awards key={i} c={c} state={state} r={r} onDone={next} />}
       <button className="tv-ctl tv-rp-skip" data-act="skip-report" data-tvnav autoFocus onClick={onDone}>
@@ -56,10 +63,12 @@ export function TvReport({ c, state, stage, lite, onDone }: { c: Case; state: Ro
 }
 
 /** La partida otra vez, a cámara rápida: el tablón de la izquierda va como iba en cada momento. */
-function Replay({ c, state, r, stage, onDone }: { c: Case; state: RoomState; r: GameReport; stage: Stage; onDone: () => void }) {
-  const { s, f } = useT();
+function Replay({ c, state, r, stage, lite, onDone }: { c: Case; state: RoomState; r: GameReport; stage: Stage; lite: boolean; onDone: () => void }) {
+  const { s, f, lang } = useT();
   const beats = r.beats;
-  const times = useMemo(() => replayTimes(beats), [beats]);
+  const twists = useMemo(() => foundTwists(c, state), [c, state]);
+  const twistOf = (b?: Beat) => (b?.kind === 'solve' ? twists.find((t) => b.clues?.includes(t.clue)) : undefined);
+  const times = useMemo(() => replayTimes(beats).map((ms, k) => (twistOf(beats[k]) ? TWIST_REPLAY_MS : ms)), [beats]);
   const key = useMemo(() => new Set(reportData(c).key), [c]);
   const beatText = useBeatText(c, state);
   // -1: el tablón vacío antes de empezar; beats.length: el tablón final, unos segundos.
@@ -70,9 +79,11 @@ function Replay({ c, state, r, stage, onDone }: { c: Case; state: RoomState; r: 
     return () => clearTimeout(t);
   }, [j]);
   const b: Beat | undefined = j >= 0 && j < beats.length ? beats[j] : undefined;
+  const tw = twistOf(b);
   useEffect(() => {
     if (!b) return;
-    if (b.kind === 'accuse') feedback(b.ok ? 'stamp' : 'wrong');
+    if (tw) feedback('twist');
+    else if (b.kind === 'accuse') feedback(b.ok ? 'stamp' : 'wrong');
     else if (b.key) feedback('unlock');
     else if (b.kind === 'mistake') feedback('error');
     else if (b.kind === 'solve') feedback('clue');
@@ -108,6 +119,11 @@ function Replay({ c, state, r, stage, onDone }: { c: Case; state: RoomState; r: 
 
   return (
     <div className="tv-play tv-replay">
+      {tw && (
+        <div key={tw.clue} className="tv-twist replay" data-twist-replay={tw.clue}>
+          <TwistScene c={c} state={state} tw={tw} w={stage.w} h={stage.h} still={lite || reducedMotion()} />
+        </div>
+      )}
       <section className="tv-board" aria-label={s.play.board}>
         <TvCork c={c} state={snap} stage={stage} />
       </section>
@@ -122,7 +138,7 @@ function Replay({ c, state, r, stage, onDone }: { c: Case; state: RoomState; r: 
           </span>
         </div>
         {b ? (
-          <article
+          <article data-twist-beat={tw ? f(TWIST_TEXT[lang].chapter, { n: tw.n }) : undefined}
             key={j}
             className={`tv-rp-now k-${b.kind}${b.key ? ' key' : ''}${b.kind === 'accuse' ? (b.ok ? ' ok' : ' ko') : ''}`}
             data-beat={b.kind}

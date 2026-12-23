@@ -67,6 +67,12 @@ function ridges(spec: PrintSpec): string[] {
   return out;
 }
 
+/** Cuánto sale girada la huella en su tarjeta (grados): la latente, mucho; la de la ficha, casi nada. */
+export function printTurn(spec: PrintSpec): number {
+  const r = rng(spec.seed ^ 0x51);
+  return spec.latent ? r.range(-28, 28) : r.range(-5, 5);
+}
+
 export function Fingerprint({ spec, size = 120, label }: { spec: PrintSpec; size?: number; label?: string }) {
   const id = useId().replace(/[^a-zA-Z0-9-]/g, '');
   const paths = useMemo(() => ridges(spec), [spec]);

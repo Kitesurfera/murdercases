@@ -43,6 +43,8 @@ async function phone(browser, A, viewport = { width: 390, height: 844 }) {
     localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: false, music: false }, badges: [], assigned: [] }));
   }, A);
   const page = await ctx.newPage();
+  // Un giro (fase 49) sale a pantalla completa: se cierra con un toque, como haría cualquiera.
+  await page.addLocatorHandler(page.locator('.gx-phone'), (el) => el.click());
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   return page;

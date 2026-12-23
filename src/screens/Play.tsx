@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { accusationsLeft, boardClues, findTask, privateCluesFor, rolesOf, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
 import { formatClock } from '../game/gen';
+import { tvPresent } from '../game/cast';
+import { foundTwists, type FoundTwist } from '../game/twists';
+import { TWIST_TEXT } from '../game/twistText';
+import { TwistCard } from '../ui/TwistCard';
 import { ROLE_IDS, type Case, type LogEntry, type RoleId, type RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { useDraft } from '../lib/draft';
@@ -8,7 +12,7 @@ import type { Strings } from '../i18n/strings';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
-import { Sheet, SheetExtra, askConfirm, feedback, toast } from '../ui/Kit';
+import { Sheet, SheetExtra, askConfirm, buzz, feedback, toast } from '../ui/Kit';
 import { PhotoWall, photoSets } from '../ui/Polaroid';
 import { setAudioPrefs, sfx, useAudioPrefs } from '../lib/sfx';
 import { musicHere } from '../lib/music';
@@ -101,12 +105,31 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
   const board = boardClues(c, state);
   const seen = useRef(board.length);
   const [unseenBoard, setUnseenBoard] = useState(0);
+  // Los giros salen a pantalla completa en todos los móviles, también en el de quien lo ha encontrado.
+  const twists = foundTwists(c, state);
+  const seenTwists = useRef(new Set(twists.map((x) => x.clue)));
+  const [twistQ, setTwistQ] = useState<FoundTwist[]>([]);
+  const twist = twistQ[0];
+  useEffect(() => {
+    const fresh = twists.filter((x) => !seenTwists.current.has(x.clue));
+    if (!fresh.length) return;
+    fresh.forEach((x) => seenTwists.current.add(x.clue));
+    setTwistQ((q) => [...q, ...fresh]);
+  }, [twists.length]);
+  useEffect(() => {
+    if (!twist) return;
+    // Con tele, el golpe de orquesta lo da ella. Sin tele y en la misma sala, solo el móvil de quien lo encontró.
+    if (!tvPresent(state, now()) && (remote || twist.by === me)) sfx('twist');
+    buzz([60, 90, 60, 420, 320]);
+  }, [twist?.clue]);
   useEffect(() => {
     if (board.length > seen.current) {
       const fresh = board.slice(seen.current).filter((b) => b.by !== profile.playerId);
       if (fresh.length) {
-        toast(`📌 ${s.play.newBoardClue}`, 'info');
-        feedback('clue', [20, 30, 20]);
+        if (fresh.some((b) => !twists.some((x) => x.clue === b.clue.id))) {
+          toast(`📌 ${s.play.newBoardClue}`, 'info');
+          feedback('clue', [20, 30, 20]);
+        }
         if (tab !== 'board') setUnseenBoard((n) => n + fresh.length);
       }
       seen.current = board.length;
@@ -217,6 +240,8 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
           </div>
         )}
       </div>
+
+      {twist && state.phase === 'playing' && <TwistCard key={twist.clue} c={c} state={state} tw={twist} tv={tvPresent(state, now())} onClose={() => setTwistQ((q) => q.slice(1))} />}
 
       {/* Avisos a distancia: pegados bajo la cabecera, se ven aunque se haya bajado por la lista o la radio. */}
       {remote && (
@@ -536,12 +561,14 @@ export function SuspectRow({ c, state, act, big, now }: { c: Case; state: RoomSt
 }
 
 export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomState; big?: boolean; act?: Act; now?: () => number }) {
-  const { s, f } = useT();
+  const { s, f, lang } = useT();
   const look = useLook(state, now);
   const lookable = !!act && !!state.remote && state.phase === 'playing';
   const clues = boardClues(c, state).slice().reverse();
   const player = (id: string) => state.players.find((p) => p.id === id);
   const [picking, setPicking] = useState<string | null>(null);
+  const twists = foundTwists(c, state);
+  const [replay, setReplay] = useState<FoundTwist | null>(null);
   if (!clues.length) return <p className="muted center">{s.play.emptyBoard}</p>;
   const pins = state.pins ?? {};
   return (
@@ -549,17 +576,23 @@ export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomSta
       <div className={`cork ${big ? 'big' : ''}`}>
         {clues.map(({ clue, task, by }, i) => {
           const p = player(by);
+          const tw = twists.find((x) => x.clue === clue.id);
           const pinned = pins[clue.id] ? c.suspects.find((x) => x.id === pins[clue.id]) : undefined;
           return (
             <div
               key={clue.id}
-              className={`note ${look?.clue === clue.id ? 'looked' : ''}`}
+              className={`note ${look?.clue === clue.id ? 'looked' : ''}${tw ? ' twist' : ''}`}
               data-clue={clue.id}
               data-src={task.role}
               style={{ ['--rot' as any]: `${((i * 37) % 7) - 3}deg`, ['--pc' as any]: p ? PLAYER_COLORS[p.color] : '#999' }}
             >
               <i className="pin" />
               {lookable && <LookButton act={act!} clueId={clue.id} />}
+              {tw && (
+                <button className="note-twist" data-act="twist" onClick={() => setReplay(tw)}>
+                  ⚡ {TWIST_TEXT[lang].title}
+                </button>
+              )}
               <p>{clue.text}</p>
               <span className="note-by">
                 <RoleIcon role={task.role} /> {f(s.play.foundBy, { name: p?.name ?? '?', role: s.roles[task.role] })}
@@ -578,6 +611,7 @@ export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomSta
           );
         })}
       </div>
+      {replay && <TwistCard c={c} state={state} tw={replay} tv={false} stay onClose={() => setReplay(null)} />}
       {act && (
         <Sheet open={!!picking} onClose={() => setPicking(null)} title={`🧵 ${s.play.pinTitle}`}>
           {picking && (

@@ -4,11 +4,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boardClues, timelineUnlocked } from '../game/engine';
 import { clueHeadline } from '../game/headline';
+import { foundTwists, type FoundTwist } from '../game/twists';
 import type { Case, RoleId, RoomState } from '../game/types';
 import { useT } from '../i18n';
 import { PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { clueMs, noteSize } from '../lib/tvLayout';
-import { fitText, onFontsReady } from '../lib/tvDevice';
+import { fitText, onFontsReady, type Stage } from '../lib/tvDevice';
+import { sfx } from '../lib/sfx';
+import { TWIST_AT, twistMs } from '../lib/twistTime';
+import { TwistScene } from '../ui/TwistScene';
+import { reducedMotion } from '../ui/TwistCard';
 
 interface ClueEv {
   id: string;
@@ -17,6 +22,8 @@ interface ClueEv {
   color: string;
   role: RoleId;
   task: string;
+  /** Si es un giro (fase 49), sale su escena en vez de la nota. */
+  tw?: FoundTwist;
 }
 interface BannerEv {
   id: string;
@@ -27,9 +34,11 @@ interface BannerEv {
 
 const FLY_MS = 700;
 const BANNER_MS = 8000;
+/** Lo que se queda en pantalla: una pista, lo que se tarda en leerla; un giro, además su montaje. */
+const holdMs = (e: ClueEv) => (e.tw ? twistMs(e.text) : clueMs(e.text));
 const clip = (t: string, n = 70) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
-export function TvSpotlight({ c, state, lite }: { c: Case; state: RoomState; lite: boolean }) {
+export function TvSpotlight({ c, state, lite, stage }: { c: Case; state: RoomState; lite: boolean; stage: Stage }) {
   const { s, f } = useT();
   const board = boardClues(c, state);
   const player = (id?: string) => state.players.find((p) => p.id === id);
@@ -61,11 +70,14 @@ export function TvSpotlight({ c, state, lite }: { c: Case; state: RoomState; lit
       return;
     }
     const newClues: ClueEv[] = [];
+    const twists = new Map(foundTwists(c, state).map((t) => [t.clue, t]));
     for (const b of board) {
       if (seenClues.current.has(b.clue.id)) continue;
       seenClues.current.add(b.clue.id);
-      newClues.push({ id: b.clue.id, text: b.clue.text, name: player(b.by)?.name ?? '?', color: colorOf(b.by), role: b.task.role, task: b.task.title });
+      newClues.push({ id: b.clue.id, text: b.clue.text, name: player(b.by)?.name ?? '?', color: colorOf(b.by), role: b.task.role, task: b.task.title, tw: twists.get(b.clue.id) });
     }
+    // Si una tarea destapa varias pistas a la vez, el giro va primero.
+    newClues.sort((a, b) => Number(!!b.tw) - Number(!!a.tw));
     const newBanners: BannerEv[] = [];
     for (const e of state.log) {
       if (e.at <= logAt.current!) continue;
@@ -94,11 +106,18 @@ export function TvSpotlight({ c, state, lite }: { c: Case; state: RoomState; lit
   useEffect(() => {
     if (!cur) return;
     setLeaving(false);
-    const t1 = setTimeout(() => setLeaving(true), clueMs(cur.text));
-    const t2 = setTimeout(() => setClues((q) => q.slice(1)), clueMs(cur.text) + (lite ? 0 : FLY_MS));
+    const t1 = setTimeout(() => setLeaving(true), holdMs(cur));
+    const t2 = setTimeout(() => setClues((q) => q.slice(1)), holdMs(cur) + (lite ? 0 : FLY_MS));
+    // El golpe de orquesta cae con el título; el tampón, con el sello.
+    let t3: ReturnType<typeof setTimeout> | undefined;
+    if (cur.tw) {
+      sfx('twist');
+      if (!lite) t3 = setTimeout(() => sfx('stamp'), TWIST_AT.stamp + 120);
+    }
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      clearTimeout(t3);
     };
   }, [cur?.id, lite]);
 
@@ -126,7 +145,12 @@ export function TvSpotlight({ c, state, lite }: { c: Case; state: RoomState; lit
           <span>{ban.text}</span>
         </div>
       )}
-      {cur && (
+      {cur?.tw && (
+        <div key={cur.id} className="tv-twist" role="alert" data-spot={cur.id}>
+          <TwistScene c={c} state={state} tw={cur.tw} w={stage.w} h={stage.h} still={lite || reducedMotion()} leaving={leaving} />
+        </div>
+      )}
+      {cur && !cur.tw && (
         <div className={`tv-spot ${leaving ? 'leaving' : ''}`} role="alert" data-spot={cur.id} ref={spotRef}>
           <div className={`tv-spot-note size-${noteSize(cur.text)}`} style={{ ['--pc' as string]: cur.color }}>
             <i className="pin" />

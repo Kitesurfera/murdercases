@@ -13,7 +13,7 @@ import { local } from './storage';
 import { SFX_SAMPLES } from './sfxSamples';
 
 /** `solved` y `wrong`: el caso resuelto y la acusación equivocada. */
-export type Sfx = 'tap' | 'type' | 'success' | 'error' | 'clue' | 'unlock' | 'stamp' | 'siren' | 'shutter' | 'solved' | 'wrong';
+export type Sfx = 'tap' | 'type' | 'success' | 'error' | 'clue' | 'unlock' | 'stamp' | 'siren' | 'shutter' | 'solved' | 'wrong' | 'twist';
 
 // ---------- Preferencias de audio de este aparato (no viajan con la cuenta: la tele no es el móvil) ----------
 
@@ -249,7 +249,7 @@ function noise(a: AudioContext, start: number, dur: number, filter: BiquadFilter
 }
 
 // ---------- Efectos grabados ----------
-// Se descargan en el primer toque (unos 175 KB en total, y el service worker los guarda) y se decodifican
+// Se descargan en el primer toque (unos 220 KB en total, y el service worker los guarda) y se decodifican
 // en el contexto de audio. Mientras no están, o si algo falla, suena la versión sintetizada.
 
 /** Volumen de los efectos grabados (ya igualados entre sí): parecido al de los sintetizados. */
@@ -355,6 +355,14 @@ export function sfx(name: Sfx) {
       break;
     case 'solved':
       for (const [i, f] of [523, 659, 784, 1047].entries()) tone(a, f, t + i * 0.1, 0.35, 'triangle', 0.4);
+      break;
+    case 'twist':
+      // Redoble que crece y golpe grave a los 0,85 s, cuando cae el título.
+      for (let i = 0; i < 12; i++) tone(a, 73, t + i * 0.07, 0.07, 'sine', 0.12 + i * 0.05, 60);
+      tone(a, 73, t + 0.85, 1.6, 'sawtooth', 0.16, 55);
+      tone(a, 78, t + 0.85, 1.3, 'sawtooth', 0.12, 58);
+      tone(a, 110, t + 0.85, 0.5, 'sine', 0.95, 40);
+      noise(a, t + 0.85, 0.25, 'lowpass', 700, 0.7);
       break;
     case 'wrong':
       tone(a, 150, t, 0.45, 'sawtooth', 0.12, 75);

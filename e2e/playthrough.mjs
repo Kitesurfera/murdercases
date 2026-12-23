@@ -624,6 +624,9 @@ try {
   const A = await ctxA.newPage();
   const B = await ctxB.newPage();
   const TV = await ctxTv.newPage();
+  // Un giro (fase 49) sale a pantalla completa: se cierra con un toque, como haría cualquiera.
+  await A.addLocatorHandler(A.locator('.gx-phone'), (el) => el.click());
+  await B.addLocatorHandler(B.locator('.gx-phone'), (el) => el.click());
   for (const p of [A, B]) p.on('dialog', (d) => d.accept());
   for (const p of [A, B, TV]) await p.addInitScript(fakeSpeech, FAKE_VOICES);
   const errors = [];
@@ -901,6 +904,8 @@ try {
   await A.waitForTimeout(1500); // deja terminar la sincronización
   const ctxC = await browser.newContext(phone);
   const C = await ctxC.newPage();
+  // Un giro (fase 49) sale a pantalla completa: se cierra con un toque, como haría cualquiera.
+  await C.addLocatorHandler(C.locator('.gx-phone'), (el) => el.click());
   await C.addInitScript(fakeSpeech, FAKE_VOICES);
   C.on('pageerror', (e) => errors.push(e.message));
   await C.goto(BASE);

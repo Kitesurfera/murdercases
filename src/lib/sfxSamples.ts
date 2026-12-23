@@ -57,5 +57,12 @@ export const SFX_SAMPLES: SfxSample[] = [
     "seconds": 4.0,
     "gain": -2.02,
     "kb": 31.5
+  },
+  {
+    "id": "twist",
+    "file": "/sfx/twist.5ca4fc8a.mp3",
+    "seconds": 5.1,
+    "gain": -2.9,
+    "kb": 40.7
   }
 ];

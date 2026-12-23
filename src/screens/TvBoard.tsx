@@ -6,6 +6,7 @@ import { boardClues, taskStatus, timelineClues, timelineUnlocked } from '../game
 import { formatClock } from '../game/gen';
 import { clueHeadline, stripClock } from '../game/headline';
 import { tvTip } from '../game/tutorial';
+import { foundTwists } from '../game/twists';
 import type { Case, Clue, Lang, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
@@ -81,13 +82,17 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
   const total = page ? every.slice(page.from, page.to).length : every.length;
   const dense = total > (heads ? 6 : 12);
   const [area, setArea] = useState({ w: Math.max(600, stage.w - 640), h: Math.max(300, stage.h - (dense ? 380 : 470)) });
-  const shown = heads ? pickNotes(every.map((d) => d.clue.id), new Set([...Object.keys(pins), ...(look?.clue ? [look.clue] : [])]), boardCap(area)) : null;
+  // Los giros no se esconden nunca del corcho: son lo que más cuenta.
+  const twists = new Set(foundTwists(c, state).map((t) => t.clue));
+  const shown = heads ? pickNotes(every.map((d) => d.clue.id), new Set([...Object.keys(pins), ...twists, ...(look?.clue ? [look.clue] : [])]), boardCap(area)) : null;
   const all = page ? every.slice(page.from, page.to) : every.filter((d) => shown!.has(d.clue.id));
   const hidden = total - all.length;
   // La última pista va en grande solo en la página donde está.
   const latest = !page || page.from === 0;
   const n = all.length;
-  const photo = dense ? (heads ? 92 : 72) : heads ? 116 : 104;
+  // Con muchos sospechosos y la cronología al lado, el nombre no cabe junto a la foto: va debajo.
+  const tight = heads && dense && area.w / (c.suspects.length + 1) < 225;
+  const photo = dense ? (heads ? (tight ? 84 : 92) : 72) : heads ? 116 : 104;
   const player = (id: string) => state.players.find((p) => p.id === id);
   const counts: Record<string, number> = {};
   for (const sid of Object.values(pins)) counts[sid] = (counts[sid] ?? 0) + 1;
@@ -208,7 +213,7 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
   }, [boardKey, pinKey, scale, stage.w, stage.h, straight]);
 
   return (
-    <div className={`tv-cork${dense ? ' dense' : ''}${straight ? ' straight' : ''}${heads ? ' heads' : ''}`} ref={root} data-notes={n} data-hidden={hidden || undefined} data-timeline-moved={toTimeline.length || undefined}>
+    <div className={`tv-cork${dense ? ' dense' : ''}${straight ? ' straight' : ''}${heads ? ' heads' : ''}${tight ? ' tight' : ''}`} ref={root} data-notes={n} data-hidden={hidden || undefined} data-timeline-moved={toTimeline.length || undefined}>
       <div className="tv-suspects">
         <div className="tv-suspect victim">
           <Mugshot person={c.victim} victim label={c.victim.name} size={photo} />
@@ -252,7 +257,7 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
             return (
               <div
                 key={clue.id}
-                className={`tv-note size-${size}${big ? ' featured' : ''}${lay.compact && !big ? ' compact' : ''}${sid ? ' strung' : ''}${look?.clue === clue.id ? ' looked' : ''}`}
+                className={`tv-note size-${size}${big ? ' featured' : ''}${lay.compact && !big ? ' compact' : ''}${sid ? ' strung' : ''}${look?.clue === clue.id ? ' looked' : ''}${twists.has(clue.id) ? ' twist' : ''}`}
                 data-note={clue.id}
                 data-src={task.role}
                 style={{ ['--rot' as string]: `${((i * 37) % 5) - 2}deg`, ['--pc' as string]: p ? PLAYER_COLORS[p.color] : '#999' }}

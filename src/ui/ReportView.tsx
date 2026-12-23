@@ -1,8 +1,11 @@
 // Informe final de la partida (fase 42) en el móvil y en el archivo: un premio para cada uno, las pruebas que lo
 // destaparon, dónde se equivocó el equipo (con la prueba que dejaba libre al acusado y el señuelo) y la
 // investigación paso a paso.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { buildReport, type Beat, type PlayerAward, type ReportInput } from '../game/report';
+import { TWIST_TEXT } from '../game/twistText';
+import { STAMP_OF, foundTwists, type FoundTwist } from '../game/twists';
+import { TwistCard } from './TwistCard';
 import type { Case } from '../game/types';
 import { useT } from '../i18n';
 import { Mugshot, PLAYER_COLORS, RoleIcon, Stamp } from './Art';
@@ -63,8 +66,12 @@ export function useBeatText(c: Case, input: Pick<ReportInput, 'players'>) {
 const minute = (ms: number) => Math.max(0, Math.floor(ms / 60_000));
 
 export function ReportView({ c, input }: { c: Case; input: ReportInput }) {
-  const { s, f } = useT();
+  const { s, f, lang } = useT();
   const r = useMemo(() => buildReport(c, input), [c, input]);
+  // Los giros que vivió el equipo (fase 49), por capítulos; se pueden volver a ver.
+  const T = TWIST_TEXT[lang];
+  const twists = useMemo(() => foundTwists(c, input), [c, input]);
+  const [again, setAgain] = useState<FoundTwist | null>(null);
   const awardText = useAwardText(c);
   const player = (id?: string) => input.players.find((p) => p.id === id);
   const pname = (id?: string) => player(id)?.name ?? '?';
@@ -101,6 +108,27 @@ export function ReportView({ c, input }: { c: Case; input: ReportInput }) {
           );
         })}
       </ul>
+
+      {twists.length > 0 && (
+        <>
+          <h4 className="report-sub">⚡ {T.title}</h4>
+          <ol className="rp-twists" data-twists={twists.length}>
+            {twists.map((tw) => (
+              <li key={tw.clue}>
+                <button className={`rp-twist ${STAMP_OF[tw.kind] === 'alibi' ? 'blue' : ''}`} data-act="twist" data-clue={tw.clue} onClick={() => setAgain(tw)}>
+                  <b>{f(T.chapter, { n: tw.n })}</b>
+                  <span>{clue(tw.clue)}</span>
+                  <em>
+                    {T.kinds[tw.kind]} · {f(s.report.foundBy, { name: pname(tw.by), t: minute(tw.at - (input.startedAt ?? 0)) })}
+                  </em>
+                  <i>{T.stamps[tw.stamp ?? STAMP_OF[tw.kind]]}</i>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {again && <TwistCard c={c} state={input} tw={again} tv={false} stay onClose={() => setAgain(null)} />}
+        </>
+      )}
 
       {r.keyFound.length > 0 && (
         <>

@@ -351,7 +351,7 @@ export function Tv({ code }: { code: string }) {
         {playing ? (c.tutorial || paged) && <TvTicker c={c} state={state} lite={lite} /> : <Tape text={s.brand.toUpperCase()} />}
       </div>
       {playing && <TvPhotoSpot c={c} state={state} lite={lite} />}
-      {playing && <TvSpotlight c={c} state={state} lite={lite} />}
+      {playing && <TvSpotlight c={c} state={state} lite={lite} stage={stage} />}
       {playing && opening && <TvOpening c={c} state={state} lite={lite} onDone={() => setOpening(false)} />}
       {help && (
         <div className="tv-overlay" role="dialog" aria-modal="true" aria-label={s.tvHelp.title}>

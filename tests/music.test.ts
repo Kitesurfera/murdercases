@@ -39,7 +39,7 @@ describe('banda sonora', () => {
 
 describe('efectos grabados', () => {
   it('están todos los que tienen versión grabada, son cortos y pesan poco', () => {
-    expect(SFX_SAMPLES.map((x) => x.id).sort()).toEqual(['clue', 'error', 'solved', 'stamp', 'success', 'unlock', 'wrong']);
+    expect(SFX_SAMPLES.map((x) => x.id).sort()).toEqual(['clue', 'error', 'solved', 'stamp', 'success', 'twist', 'unlock', 'wrong']);
     let total = 0;
     for (const x of SFX_SAMPLES) {
       expect(x.file).toMatch(/^\/sfx\/[a-z]+\.[0-9a-f]{8}\.mp3$/);
