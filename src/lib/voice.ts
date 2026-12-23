@@ -219,8 +219,9 @@ function emitSpeech(e: SpeechEvent) {
 }
 
 export interface SpeakOptions {
-  /** Corta lo que se esté diciendo (interrogatorios). Por defecto se encola (narrador). */
-  interrupt?: boolean;
+  /** Corta lo que se esté diciendo (interrogatorios). Por defecto se encola (narrador). Con 'narrator', solo si lo que
+   *  suena es el narrador: a un sospechoso no se le pisa. */
+  interrupt?: boolean | 'narrator';
   /** Habla aunque la voz esté apagada en Ajustes (botón «Escuchar», prueba de voz). */
   force?: boolean;
   /** Nervios del sospechoso (0–100, el medidor del interrogatorio): la voz se acelera y tiembla. */
@@ -257,6 +258,54 @@ interface Job {
   lang: Lang;
   spec: VoiceSpec;
   fx: VoiceFx;
+  line: LineState;
+}
+
+/** Lo que se dijo de una vez con `say()`: avisa de cuándo empieza a oírse y de cuándo acaba. */
+export interface Line {
+  /** true cuando empieza a sonar; false si se corta antes. */
+  started: Promise<boolean>;
+  /** true cuando se ha dicho entero; false si se corta. */
+  done: Promise<boolean>;
+  /** Se calla (solo esta: lo demás sigue en la cola). */
+  stop(): void;
+}
+class LineState implements Line {
+  left = 0;
+  private start!: (ok: boolean) => void;
+  private end!: (ok: boolean) => void;
+  started = new Promise<boolean>((res) => (this.start = res));
+  done = new Promise<boolean>((res) => (this.end = res));
+  over = false;
+  begin() {
+    this.start(true);
+  }
+  said() {
+    if (--this.left <= 0) this.finish(true);
+  }
+  finish(ok: boolean) {
+    this.over = true;
+    this.start(ok);
+    this.end(ok);
+  }
+  stop() {
+    if (this.over) return;
+    if (current?.line === this) {
+      // Lo que otros tengan en la cola se sigue diciendo.
+      const rest = queue.filter((j) => j.line !== this);
+      queue.length = 0;
+      stopSpeaking();
+      queue.push(...rest);
+      setPending(rest.length);
+    } else {
+      const mine = queue.filter((j) => j.line === this).length;
+      const rest = queue.filter((j) => j.line !== this);
+      queue.length = 0;
+      queue.push(...rest);
+      setPending(pending - mine);
+    }
+    this.finish(false);
+  }
 }
 
 /** Lo que ha sonado (para las pruebas: window.__voice). */
@@ -269,10 +318,11 @@ export interface VoiceLogEntry {
   fx?: VoiceFx;
 }
 const log: VoiceLogEntry[] = [];
-if (typeof window !== 'undefined') (window as any).__voice = { log };
+if (typeof window !== 'undefined') (window as any).__voice = { log, now: () => (source ? current?.text : undefined) };
 
 const queue: Job[] = [];
 let busy = false;
+let current: Job | null = null;
 // Cada «interrupt» abre una generación nueva: lo que estaba en marcha deja de contar.
 let generation = 0;
 let source: { node: AudioBufferSourceNode; chain: VoiceChain } | null = null;
@@ -289,25 +339,62 @@ function realVoices(): boolean {
 
 /** Dice un texto con la voz de un personaje (o del narrador). Devuelve si hay algo que decir. */
 export function speak(text: string | string[], lang: Lang, spec: VoiceSpec, opts: SpeakOptions = {}): boolean {
-  if (!opts.force && !voiceOn()) return false;
+  return !!say(text, lang, spec, opts);
+}
+
+/** Como `speak`, y devuelve la frase para seguirla (o null si no hay nada que decir). */
+export function say(text: string | string[], lang: Lang, spec: VoiceSpec, opts: SpeakOptions = {}): Line | null {
+  if (!opts.force && !voiceOn()) return null;
+  const line = new LineState();
   const real = realVoices() && webAudio();
   const fx: VoiceFx = {};
   if (opts.nerves !== undefined) fx.nerves = opts.nerves;
   if (opts.space) fx.space = opts.space;
   if (opts.tone) fx.tone = opts.tone;
-  const job = (t: string, who: VoiceSpec, f: VoiceFx): Job => ({ text: t, clip: real ? findClip(who.narrator ? NARRATOR_SEED : who.seed, t) : null, lang, spec: who, fx: f });
+  const job = (t: string, who: VoiceSpec, f: VoiceFx): Job => ({ text: t, clip: real ? findClip(who.narrator ? NARRATOR_SEED : who.seed, t) : null, lang, spec: who, fx: f, line });
   const jobs: Job[] = (Array.isArray(text) ? text : [text])
     .filter((t) => cleanForSpeech(t))
     // Un personaje no lee sus acotaciones: las dice el narrador, fuera de la sala.
     .flatMap((t) => (spec.narrator ? [job(t, spec, fx)] : splitStage(t).map((p) => (p.aside ? job(p.text, NARRATOR_SPEC, { aside: true }) : job(p.text, spec, fx)))));
   // Sin voz del sistema solo se puede decir lo grabado.
   const usable = synth() ? jobs : jobs.filter((j) => j.clip);
-  if (!usable.length) return false;
-  if (opts.interrupt) stopSpeaking();
+  if (!usable.length) return null;
+  if (opts.interrupt === true || (opts.interrupt && current?.spec.narrator)) stopSpeaking();
+  line.left = usable.length;
   queue.push(...usable);
   setPending(pending + usable.length);
   if (!busy) void run();
-  return true;
+  return line;
+}
+
+/** ¿Puede sonar ya la voz? Los navegadores no dejan hasta que alguien toca la página (salvo en modo quiosco). */
+export function voiceAwake(): boolean {
+  return (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive !== false || audio()?.state === 'running';
+}
+
+// A qué ritmo lee de verdad la voz del aparato (letras por segundo a velocidad 1), según va hablando.
+const pace = new Map<Lang, number>();
+
+/** Lo que tardará en decirse un texto (ms). Con grabación, lo que dura (y la deja lista para sonar); si no, a ojo. */
+export async function speechMs(text: string | string[], lang: Lang, spec: VoiceSpec, style: VoiceStyle = {}): Promise<{ ms: number; exact: boolean }> {
+  let ms = 0;
+  let exact = true;
+  for (const t of Array.isArray(text) ? text : [text]) {
+    const clip = realVoices() && webAudio() ? findClip(spec.narrator ? NARRATOR_SEED : spec.seed, t) : null;
+    const buf = clip && (await clipBuffer(clip));
+    if (buf) ms += buf.duration * 1000;
+    else {
+      exact = false;
+      ms += guessMs(t, lang, spec, style);
+    }
+  }
+  return { ms, exact };
+}
+
+/** A ojo: por lo largo que es, al ritmo de esa voz. */
+export function guessMs(text: string, lang: Lang, spec: VoiceSpec, style: VoiceStyle = {}): number {
+  const rate = ttsTone(pickVoice(voices(), lang, spec), { nerves: style.nerves, tone: style.tone }).rate;
+  return 250 + (cleanForSpeech(text).length / ((pace.get(lang) ?? TTS_CPS) * rate)) * 1000;
 }
 
 async function run() {
@@ -315,12 +402,15 @@ async function run() {
   while (queue.length) {
     const gen = generation;
     const job = queue.shift()!;
+    current = job;
     const stop = aborted;
     const played = job.clip ? await Promise.race([playClip(job, gen), stop]) : false;
     if (gen !== generation) continue;
     if (!played) await Promise.race([sayTts(job, gen), stop]);
     if (gen !== generation) continue;
+    current = null;
     setPending(pending - 1);
+    job.line.said();
   }
   busy = false;
 }
@@ -357,6 +447,7 @@ async function playClip(job: Job, gen: number): Promise<boolean> {
     source = me;
     const t0 = ctx.currentTime;
     chain.start(t0);
+    job.line.begin();
     const track = clipMouth(buf);
     emitSpeech({
       seed,
@@ -386,7 +477,9 @@ function sayTts(job: Job, gen: number): Promise<void> {
   const offsets: number[] = [];
   parts.reduce((at, p) => (offsets.push(at), at + p.length + 1), 0);
   const words = textTrack(parts.join(' '), TTS_CPS * tone.rate);
-  const lips = new TextMouth(words.track, words.charTimes, nowS());
+  const began = nowS();
+  const lips = new TextMouth(words.track, words.charTimes, began);
+  job.line.begin();
   return new Promise<void>((resolve) => {
     let finished = false;
     const res = () => {
@@ -410,7 +503,12 @@ function sayTts(job: Job, gen: number): Promise<void> {
       const end = () => {
         if (done) return;
         done = true;
-        if (--left === 0 || gen !== generation) res();
+        if (--left === 0 || gen !== generation) {
+          // Con una frase larga dicha entera, se aprende su ritmo.
+          const cps = job.text.length / Math.max(0.1, nowS() - began) / tone.rate;
+          if (gen === generation && job.text.length > 60 && cps > 6 && cps < 30) pace.set(job.lang, (pace.get(job.lang) ?? cps) * 0.5 + cps * 0.5);
+          res();
+        }
       };
       u.onend = end;
       u.onerror = end;
@@ -427,6 +525,9 @@ export function stopSpeaking() {
   generation++;
   abortNow();
   aborted = newAbort();
+  const cut = new Set(queue.map((j) => j.line));
+  if (current) cut.add(current.line);
+  current = null;
   queue.length = 0;
   const playing = source;
   source = null;
@@ -438,6 +539,7 @@ export function stopSpeaking() {
   playing?.chain.dispose();
   synth()?.cancel();
   setPending(0);
+  cut.forEach((l) => l.finish(false));
 }
 
 let unlocked = false;

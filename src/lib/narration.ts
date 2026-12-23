@@ -1,18 +1,18 @@
 // El narrador: lee el parte al empezar, cada pista nueva del tablón y el desenlace.
-// Lo hace la tele; sin tele, el móvil que tenga activado «Narrador en este móvil» (Ajustes).
+// Lo hace la tele; sin tele, el móvil que tenga activado «Narrador en este móvil» (Ajustes). En la tele, lo que sale en
+// una escena (la apertura, cada pista en grande, el desenlace) lo lee la propia escena, para que la voz y la imagen
+// vayan a la vez (lib/tvScenes); aquí queda el parte cuando no hay apertura.
 import { useEffect, useRef } from 'react';
 import { boardClues } from '../game/engine';
 import { foundTwists } from '../game/twists';
 import type { Case, Lang, RoomState } from '../game/types';
 import type { Strings } from '../i18n/strings';
-import { briefingSpeech, clueSpeech, resultSpeech } from './speechLines';
+import { NARRATOR, briefingSpeech, clueSpeech, resultSpeech } from './speechLines';
 import { clueMs } from './tvLayout';
 import { TWIST_AT, twistMs } from './twistTime';
 import { speak, VOICE_STYLE } from './voice';
 
-export { briefingSpeech, clueSpeech, resultSpeech };
-
-export const NARRATOR = { narrator: true, seed: 'narrador' } as const;
+export { NARRATOR, briefingSpeech, clueSpeech, resultSpeech };
 
 // Una partida se narra una vez por aparato aunque se recargue la página.
 function once(key: string): boolean {
@@ -28,8 +28,11 @@ function once(key: string): boolean {
 /** Al cargar a mitad de partida no se lee lo que pasó hace rato: solo lo de los últimos 90 s. */
 const FRESH_MS = 90_000;
 
-/** Narra la partida en este aparato mientras `active` (tele, o móvil narrador). */
-export function useNarrator(c: Case | undefined, state: RoomState | null | undefined, lang: Lang, s: Strings, active: boolean) {
+/**
+ * Narra la partida en este aparato mientras `active` (tele, o móvil narrador). `tv`: en la tele, las pistas y el
+ * desenlace los leen sus escenas, y el parte también si sale la apertura (`tv()`).
+ */
+export function useNarrator(c: Case | undefined, state: RoomState | null | undefined, lang: Lang, s: Strings, active: boolean, tv?: () => boolean) {
   const phase = state?.phase;
   const code = state?.code;
   const board = c && state ? boardClues(c, state) : [];
@@ -47,13 +50,13 @@ export function useNarrator(c: Case | undefined, state: RoomState | null | undef
   useEffect(() => {
     if (!active || !c || !state || phase !== 'playing' || !state.startedAt) return;
     if (Date.now() - state.startedAt > FRESH_MS) return;
-    if (!once(`mc:narr:${code}:brief`)) return;
+    if (!once(`mc:narr:${code}:brief`) || tv?.()) return;
     speak(briefingSpeech(c, s), lang, NARRATOR);
   }, [active, phase, code, !!c]);
 
   // Pistas nuevas en el tablón (de cualquiera).
   useEffect(() => {
-    if (!c || !state || phase !== 'playing') return;
+    if (!c || !state || phase !== 'playing' || tv) return;
     if (seen.current === null || !active) {
       seen.current = board.length;
       return;
@@ -84,7 +87,7 @@ export function useNarrator(c: Case | undefined, state: RoomState | null | undef
 
   // El desenlace.
   useEffect(() => {
-    if (!active || !c || !state || phase !== 'ended' || !state.result) return;
+    if (!active || !c || !state || phase !== 'ended' || !state.result || tv) return;
     const at = state.endedAt ?? Date.now();
     if (Date.now() - at > FRESH_MS) return;
     if (!once(`mc:narr:${code}:result`)) return;

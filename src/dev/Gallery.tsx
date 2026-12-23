@@ -182,7 +182,7 @@ function Recon({ q }: { q: URLSearchParams }) {
   return (
     <div style={{ width: w, maxWidth: '100%', margin: '0 auto' }}>
       <Suspense fallback={null}>
-        <ReconView c={c} label={c.title} time={t !== null ? Number(t) : undefined} duration={dur !== null ? Number(dur) : undefined} subtitles={q.has('tv')} />
+        <ReconView c={c} label={c.title} time={t !== null ? Number(t) : undefined} duration={dur !== null ? Number(dur) : undefined} strike={q.has('strike') ? Number(q.get('strike')) : undefined} subtitles={q.has('tv')} />
       </Suspense>
     </div>
   );

@@ -1400,6 +1400,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
         ...(s.micro ? [T.micro.story(culprit.first)] : []),
         T.story.evidence(evidence),
       ],
+      // El golpe se cuenta en la frase del método: hacia el final (el veneno, cuando ya ha hecho efecto).
+      strike: [1 + (s.tox ? 1 : 0) + (s.toolmark ? 1 : 0), s.method === 'poison' ? 0.97 : 0.68],
     },
     tasks,
     clues,

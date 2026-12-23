@@ -11,14 +11,21 @@ import { type ReconFrame, ReconPlayer, castOf, geoOfRoom } from './reconPlayer';
 import { SceneViewer } from './sceneViewer';
 import { loadTextures } from './textures';
 
+/** A partir de cuánto retraso (s) salta en vez de correr, y cuánto corre para ponerse al día. */
+const LOST = 2.5;
+const HURRY = 1.35;
+
 interface Props {
   c: Case;
   /** Lo que debe durar (s): lo que tarda el narrador en contar la historia. */
   duration?: number;
   /** Un instante fijo (s), si lo lleva otro; si no, se reproduce sola. */
   time?: number;
-  /** Desde dónde sigue (s): al cambiar, salta ahí y sigue sola (la tele la pone al día con cada subtítulo). */
-  start?: number;
+  /** Cuándo debería caer el golpe (s): cuando lo cuenta la voz. */
+  strike?: number;
+  /** Por dónde debería ir ahora mismo (s): lo dice quien lleva la voz (la tele, según el subtítulo). Si se queda un poco
+   *  atrás, aprieta el paso; si es mucho (se ha saltado un subtítulo), salta. */
+  follow?: () => number;
   paused?: boolean;
   /** Cuando ya se ve: lo que dura de verdad. */
   onReady?: (duration: number) => void;
@@ -31,14 +38,14 @@ interface Props {
   className?: string;
 }
 
-export default function ReconView({ c, duration, time, start, paused, onReady, onEnd, labels = true, subtitles, label, className }: Props) {
+export default function ReconView({ c, duration, strike, time, follow, paused, onReady, onEnd, labels = true, subtitles, label, className }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [drop, setDrop] = useState<ReconFrame['drop']>();
-  const live = useRef({ c, time, start, paused, onReady, onEnd });
-  live.current = { c, time, start, paused, onReady, onEnd };
+  const live = useRef({ c, time, follow, paused, onReady, onEnd });
+  live.current = { c, time, follow, paused, onReady, onEnd };
   // El mismo caso aunque llegue como otro objeto (la tele lo vuelve a montar con cada consulta de la sala).
   const caseKey = `${c.id}|${c.title}|${c.solution.suspectId}|${c.solution.story.length}`;
 
@@ -57,7 +64,7 @@ export default function ReconView({ c, duration, time, start, paused, onReady, o
       if (!alive) return;
       const room = buildRoom(sc.room, sc.blood, sc.gun, { ...sceneInfo(c, () => true), tex });
       const geo = geoOfRoom(room, sc);
-      const script = reconScript(c, geo, { duration });
+      const script = reconScript(c, geo, { duration, strike });
       let v: SceneViewer;
       try {
         v = new SceneViewer(canvas, room, { theta: 35, phi: 62, r: 6.5, minR: 0.6, maxR: 9, fov: 42 });
@@ -69,23 +76,25 @@ export default function ReconView({ c, duration, time, start, paused, onReady, o
       let clock = 0;
       v.clockTime = () => clock;
       let forced: number | null = null;
+      let elapsed = 0;
       // Para las pruebas: el guion, el reproductor y saltar a un instante.
-      (window as any).__recon = { player, script, viewer: v, seek: (x: number | null) => (forced = x) };
+      (window as any).__recon = { player, script, viewer: v, seek: (x: number | null) => (forced = x), at: () => elapsed };
       let raf = 0;
       let last = -1;
-      let elapsed = 0;
       let ended = false;
       let shown = -1;
       let shownAt = -1;
-      let from: number | undefined;
       const loop = (now: number) => {
         raf = requestAnimationFrame(loop);
         const L = live.current;
-        const dt = last < 0 ? 0 : Math.min(0.1, (now - last) / 1000);
+        const real = last < 0 ? 0 : (now - last) / 1000;
+        const dt = Math.min(0.1, real);
         last = now;
-        if (L.start !== from) {
-          from = L.start;
-          elapsed = from ?? 0;
+        const goal = L.follow?.();
+        if (goal !== undefined) {
+          const lag = goal - elapsed;
+          if (Math.abs(lag) > LOST) elapsed = goal;
+          else if (lag > 0) elapsed += Math.min(lag, Math.max(dt, real) * HURRY);
         } else if (!L.paused) elapsed += dt;
         const t = Math.max(0, Math.min(script.duration, forced ?? L.time ?? elapsed));
         // En pausa (en la tele, detrás del título), nada se pinta después del primer fotograma, ni siquiera la
@@ -126,7 +135,7 @@ export default function ReconView({ c, duration, time, start, paused, onReady, o
       alive = false;
       stop?.();
     };
-  }, [caseKey, duration]);
+  }, [caseKey, duration, strike]);
 
   if (failed) return null;
   return (

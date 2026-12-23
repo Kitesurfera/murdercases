@@ -1,49 +1,35 @@
 // Apertura de película (Tele 3): al empezar la partida, la tele presenta el caso como el principio de una
-// película (título, el parte como subtítulos mientras el narrador lo lee, la víctima, los sospechosos y el
+// película (título, el parte como subtítulos, cada párrafo mientras el narrador lo lee, la víctima, los sospechosos y el
 // equipo). Se puede saltar, y se corta sola en cuanto alguien envía algo a la tele.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Case, RoomState } from '../game/types';
 import { useT } from '../i18n';
+import { briefingSpeech } from '../lib/speechLines';
+import { useScenes, type Scene as Spoken } from '../lib/tvScenes';
 import { DiffPips, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { Mugshot } from '../ui/Portrait';
 
-type Scene = { k: 'presents' | 'title' | 'victim' | 'suspects' | 'team'; ms: number } | { k: 'intro'; i: number; ms: number };
+type Scene = Spoken & ({ k: 'presents' | 'title' | 'victim' | 'suspects' | 'team' } | { k: 'intro'; i: number });
 
-/** Escenas y duración: el parte va al ritmo aproximado del narrador (~0,38 s por palabra). */
+/** Escenas, lo que lee el narrador en cada una y lo que duran sin voz (el parte, ~0,38 s por palabra). */
 export function openingScenes(c: Case): Scene[] {
+  const intro = briefingSpeech(c).length - c.intro.length;
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
   return [
     { k: 'presents', ms: 3000 },
-    { k: 'title', ms: 6000 },
-    ...c.intro.map((p, i) => ({ k: 'intro' as const, i, ms: Math.min(12_000, Math.max(4500, words(p) * 380)) })),
+    { k: 'title', ms: 6000, say: briefingSpeech(c).slice(0, intro), after: 900, min: 5000 },
+    ...c.intro.map((p, i) => ({ k: 'intro' as const, i, ms: Math.min(12_000, Math.max(4500, words(p) * 380)), say: [p] })),
     { k: 'victim', ms: 5000 },
     { k: 'suspects', ms: 2600 + 1100 * c.suspects.length },
     { k: 'team', ms: 5000 },
   ];
 }
 
-export function TvOpening({ c, state, lite, onDone }: { c: Case; state: RoomState; lite: boolean; onDone: () => void }) {
-  const { s, f } = useT();
+export function TvOpening({ c, state, lite, voice, onDone }: { c: Case; state: RoomState; lite: boolean; voice: boolean; onDone: () => void }) {
+  const { s, f, lang } = useT();
   const scenes = useMemo(() => openingScenes(c), [c]);
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (i >= scenes.length) {
-      onDone();
-      return;
-    }
-    const t = setTimeout(() => setI((n) => n + 1), scenes[i].ms);
-    return () => clearTimeout(t);
-  }, [i]);
-  // Mando: Atrás la salta entera; la flecha derecha pasa a la escena siguiente.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack') onDone();
-      else if (e.key === 'ArrowRight' || e.key === 'MediaFastForward') setI((n) => n + 1);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-  const sc = scenes[Math.min(i, scenes.length - 1)];
+  const { i } = useScenes(scenes, { voice, lang }, onDone);
+  const sc = scenes[i];
   const total = scenes.reduce((a, x) => a + x.ms, 0);
   const done = scenes.slice(0, i).reduce((a, x) => a + x.ms, 0);
 

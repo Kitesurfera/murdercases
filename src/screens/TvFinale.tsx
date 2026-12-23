@@ -3,14 +3,17 @@
 // de la partida (la investigación repetida, dónde os equivocasteis y un premio para cada uno) y luego las
 // puntuaciones en el escenario de la tele, con el cartel para guardar. Mientras se cuenta la historia, detrás, la
 // reconstrucción en 3D (fase 46): los maniquíes en la habitación de la maqueta.
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { buildCase } from '../game/catalog';
 import { nextChapter } from '../game/campaign';
 import type { AwardId, Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { makePoster } from '../lib/poster';
-import { hasRecon, storyParagraphMs } from '../lib/storyTime';
+import { NARRATOR, resultSpeech } from '../lib/speechLines';
+import { hasRecon, storyAt, storyPlan, type StoryPlan } from '../lib/storyTime';
 import { oncePerRoom, type Stage } from '../lib/tvDevice';
+import { useScenes, type Scene as Spoken } from '../lib/tvScenes';
+import { VOICE_STYLE, speechMs } from '../lib/voice';
 import { buildReport } from '../game/report';
 import { Chapa, DiffPips, PLAYER_COLORS, RoleIcon, Stamp } from '../ui/Art';
 import { feedback } from '../ui/Kit';
@@ -18,13 +21,13 @@ import { Mugshot } from '../ui/Portrait';
 import { AWARD_ICON, useAwardText } from '../ui/ReportView';
 import { TvReport } from './TvReport';
 
-type Scene = { k: 'title'; ms: number } | { k: 'story'; i: number; ms: number } | { k: 'lineup'; ms: number };
+type Scene = Spoken & ({ k: 'title' } | { k: 'story'; i: number } | { k: 'lineup' });
 
-/** Lo que dura cada escena; la historia va al ritmo aproximado del narrador. */
-export function finaleScenes(c: Case): Scene[] {
+/** Cada escena, lo que lee el narrador en ella (el fallo y la historia) y lo que dura. */
+export function finaleScenes(c: Case, plan: StoryPlan = storyPlan(c, null), verdict?: string): Scene[] {
   return [
-    { k: 'title', ms: 4500 },
-    ...c.solution.story.map((p, i) => ({ k: 'story' as const, i, ms: storyParagraphMs(p) })),
+    { k: 'title', ms: 4500, say: verdict ? [verdict] : undefined, after: 700, min: 4500 },
+    ...c.solution.story.map((p, i) => ({ k: 'story' as const, i, ms: plan.ms[i], say: [p] })),
     { k: 'lineup', ms: lineupMs(c) },
   ];
 }
@@ -35,17 +38,22 @@ const stampAt = (c: Case) => 1.2 + LINEUP_STEP * (c.suspects.length - 1) + 1.4;
 
 const ReconView = lazy(() => import('../ar/ReconView'));
 
+/** Lo que se espera a saber cuánto dura la voz (el título dura 4,5 s y la 3D también tiene que cargar). */
+const PLAN_WAIT_MS = 2500;
+/** Lo que el último párrafo puede quedarse de más hasta que acabe la 3D (ms). */
+const SPARE_MS = 12_000;
+
 /** Se decide una vez por sala (aunque React monte dos veces en desarrollo). */
 const recon = new Map<string, boolean>();
 const FRESH_MS = 3 * 60_000;
 
-export function TvFinale({ c, state, lite, stage }: { c: Case; state: RoomState; lite: boolean; stage: Stage }) {
+export function TvFinale({ c, state, lite, stage, voice }: { c: Case; state: RoomState; lite: boolean; stage: Stage; voice: boolean }) {
   const { s } = useT();
   if (!recon.has(state.code)) recon.set(state.code, Date.now() - (state.endedAt ?? 0) < FRESH_MS && oncePerRoom(`mc:finale:${state.code}`));
   const [view, setView] = useState<'recon' | 'report' | 'scores'>(recon.get(state.code) ? 'recon' : 'scores');
   // La primera vez, tras la reconstrucción viene el informe; si se vuelve a ver desde las puntuaciones, se vuelve a ellas.
   const [again, setAgain] = useState(false);
-  if (view === 'recon') return <Reconstruction c={c} state={state} lite={lite} onDone={() => setView(again ? 'scores' : 'report')} />;
+  if (view === 'recon') return <Reconstruction c={c} state={state} lite={lite} voice={voice} onDone={() => setView(again ? 'scores' : 'report')} />;
   if (view === 'report') return <TvReport c={c} state={state} stage={stage} lite={lite} onDone={() => setView('scores')} />;
   return (
     <Scores
@@ -61,32 +69,41 @@ export function TvFinale({ c, state, lite, stage }: { c: Case; state: RoomState;
   );
 }
 
-function Reconstruction({ c, state, lite, onDone }: { c: Case; state: RoomState; lite: boolean; onDone: () => void }) {
-  const { s, f } = useT();
-  const scenes = useMemo(() => finaleScenes(c), [c]);
-  const [i, setI] = useState(0);
+function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: RoomState; lite: boolean; voice: boolean; onDone: () => void }) {
+  const { s, f, lang } = useT();
+  // Durante el título se mide lo que va a tardar la voz en cada párrafo: con eso se escribe la reconstrucción 3D, que
+  // dura lo mismo y en la que el golpe cae cuando el narrador lo cuenta.
+  const [plan, setPlan] = useState<StoryPlan | null>(() => (voice ? null : storyPlan(c, null)));
   useEffect(() => {
-    if (i >= scenes.length) {
-      onDone();
-      return;
-    }
-    const t = setTimeout(() => setI((n) => n + 1), scenes[i].ms);
-    return () => clearTimeout(t);
-  }, [i]);
-  // Mando: Atrás la salta entera; la flecha derecha pasa a la escena siguiente.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Backspace' || e.key === 'GoBack') onDone();
-      else if (e.key === 'ArrowRight' || e.key === 'MediaFastForward') setI((n) => n + 1);
+    if (plan) return;
+    let alive = true;
+    const set = (p: StoryPlan) => alive && setPlan((was) => was ?? p);
+    Promise.all(c.solution.story.map((p) => speechMs(p, lang, NARRATOR, VOICE_STYLE.verdict))).then(
+      (x) => set(storyPlan(c, x)),
+      () => set(storyPlan(c, null)),
+    );
+    const t = setTimeout(() => set(storyPlan(c, null)), PLAN_WAIT_MS);
+    return () => {
+      alive = false;
+      clearTimeout(t);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const sc = scenes[Math.min(i, scenes.length - 1)];
-  // La reconstrucción 3D: se carga durante el título y avanza con los subtítulos (cada uno la pone al día).
+  // La 3D puede necesitar algo más que la voz (historias muy cortas): el último párrafo la espera.
+  const spare = useRef(0);
+  const scenes = useMemo(() => {
+    const p = plan ?? storyPlan(c, null);
+    const list = finaleScenes(c, p, resultSpeech(c, !!state.result?.solved, s)[0]);
+    const last = list[list.length - 2];
+    const ms = last.ms;
+    last.min = () => ms + spare.current;
+    return list;
+  }, [c, plan]);
+  // El fallo corta lo que se estuviera diciendo.
+  const { i, at } = useScenes(scenes, { voice, lang, speak: { ...VOICE_STYLE.verdict, interrupt: true } }, onDone);
+  const sc = scenes[i];
+  // La reconstrucción 3D: se carga durante el título y sigue al párrafo que se está contando.
   const show3d = !lite && hasRecon(c);
-  const storyMs = useMemo(() => scenes.filter((x) => x.k === 'story').reduce((a, x) => a + x.ms, 0), [scenes]);
-  const storyAt = useMemo(() => scenes.slice(0, i).reduce((a, x) => a + (x.k === 'story' ? x.ms : 0), 0), [scenes, i]);
+  const follow = () => (sc.k === 'story' && plan ? storyAt(plan, sc.i, performance.now() - at.current) / 1000 : 0);
   // El golpe del sello suena cuando cae.
   useEffect(() => {
     if (sc.k !== 'lineup') return;
@@ -103,10 +120,19 @@ function Reconstruction({ c, state, lite, onDone }: { c: Case; state: RoomState;
 
   return (
     <div className={`tv-recon ${lite ? 'lite' : ''} ${show3d && sc.k === 'story' ? 'with3d' : ''}`} data-recon={sc.k} role="dialog" aria-modal="true" aria-label={s.finale.reconstruction}>
-      {show3d && sc.k !== 'lineup' && (
+      {show3d && plan && sc.k !== 'lineup' && (
         <div className={`tv-recon-3d ${sc.k === 'story' ? 'on' : ''}`} data-recon3d={sc.k === 'story' ? 'on' : 'wait'}>
           <Suspense fallback={null}>
-            <ReconView c={c} duration={storyMs / 1000} start={storyAt / 1000} paused={sc.k !== 'story'} subtitles label={s.finale.recon3d} />
+            <ReconView
+              c={c}
+              duration={plan!.total / 1000}
+              strike={plan!.strike / 1000}
+              follow={follow}
+              paused={sc.k !== 'story'}
+              onReady={(d) => (spare.current = Math.max(0, Math.min(SPARE_MS, d * 1000 - plan!.total)))}
+              subtitles
+              label={s.finale.recon3d}
+            />
           </Suspense>
         </div>
       )}

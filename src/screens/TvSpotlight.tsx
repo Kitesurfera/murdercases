@@ -1,4 +1,4 @@
-// «Lo nuevo en grande»: cada pista nueva ocupa la tele unos segundos (mientras el narrador la lee) y
+// «Lo nuevo en grande»: cada pista nueva ocupa la tele mientras el narrador la lee (la voz sale con ella) y
 // luego vuela al tablón. Los hilos nuevos, las notas del equipo y la cronología desbloqueada salen en
 // un aviso más pequeño arriba. Al abrir la tele a mitad de partida no se repite lo que ya había.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -12,6 +12,10 @@ import { PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { clueMs, noteSize } from '../lib/tvLayout';
 import { fitText, onFontsReady, type Stage } from '../lib/tvDevice';
 import { sfx } from '../lib/sfx';
+import { NARRATOR, clueSpeech } from '../lib/speechLines';
+import { SAY_AFTER, spokenMs } from '../lib/storyTime';
+import { playScene } from '../lib/tvScenes';
+import { speechMs } from '../lib/voice';
 import { TWIST_AT, twistMs } from '../lib/twistTime';
 import { TwistScene } from '../ui/TwistScene';
 import { reducedMotion } from '../ui/TwistCard';
@@ -37,11 +41,13 @@ interface BannerEv {
 
 const FLY_MS = 700;
 const BANNER_MS = 8000;
+/** Con voz, una pista se queda como poco esto (ms). */
+const CLUE_MIN = 5500;
 /** Lo que se queda en pantalla: una pista, lo que se tarda en leerla; un giro, además su montaje. */
 const holdMs = (e: ClueEv) => (e.tw ? twistMs(e.text) : clueMs(e.text));
 const clip = (t: string, n = 70) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
-export function TvSpotlight({ c, state, lite, stage }: { c: Case; state: RoomState; lite: boolean; stage: Stage }) {
+export function TvSpotlight({ c, state, lite, stage, voice }: { c: Case; state: RoomState; lite: boolean; stage: Stage; voice: boolean }) {
   const { s, f, lang } = useT();
   const board = boardClues(c, state);
   const player = (id?: string) => state.players.find((p) => p.id === id);
@@ -106,11 +112,25 @@ export function TvSpotlight({ c, state, lite, stage }: { c: Case; state: RoomSta
 
   // La pista de turno: se queda su tiempo y luego vuela al tablón.
   const cur = clues[0];
+  // La barra de tiempo de la nota: lo que va a tardar la voz (o en leerse).
+  const [bar, setBar] = useState(0);
   useEffect(() => {
     if (!cur) return;
     setLeaving(false);
-    const t1 = setTimeout(() => setLeaving(true), holdMs(cur));
-    const t2 = setTimeout(() => setClues((q) => q.slice(1)), holdMs(cur) + (lite ? 0 : FLY_MS));
+    setBar(clueMs(cur.text));
+    const lines = clueSpeech(cur.text, s);
+    let t1: ReturnType<typeof setTimeout> | undefined;
+    let alive = true;
+    // La voz sale con la nota (en un giro, cuando sale su texto) y la nota no se va hasta que acaba.
+    if (voice && !cur.tw) void speechMs(lines, lang, NARRATOR).then((x) => alive && setBar(spokenMs(x.ms, CLUE_MIN)));
+    const off = playScene(
+      { ms: holdMs(cur), say: lines, after: cur.tw ? TWIST_AT.text + 250 : SAY_AFTER, gap: cur.tw ? 1300 : undefined, min: cur.tw ? TWIST_AT.stamp + 2500 : CLUE_MIN },
+      { voice, lang, speak: { interrupt: 'narrator' } },
+      () => {
+        setLeaving(true);
+        t1 = setTimeout(() => setClues((q) => q.slice(1)), lite ? 0 : FLY_MS);
+      },
+    );
     // El golpe de orquesta cae con el título; el tampón, con el sello.
     let t3: ReturnType<typeof setTimeout> | undefined;
     if (cur.tw) {
@@ -118,8 +138,9 @@ export function TvSpotlight({ c, state, lite, stage }: { c: Case; state: RoomSta
       if (!lite) t3 = setTimeout(() => sfx('stamp'), TWIST_AT.stamp + 120);
     }
     return () => {
+      alive = false;
+      off();
       clearTimeout(t1);
-      clearTimeout(t2);
       clearTimeout(t3);
     };
   }, [cur?.id, lite]);
@@ -166,7 +187,7 @@ export function TvSpotlight({ c, state, lite, stage }: { c: Case; state: RoomSta
                 </>
               )}
             </div>
-            {!lite && <i className="tv-spot-timer" style={{ animationDuration: `${clueMs(cur.text)}ms` }} />}
+            {!lite && <i className="tv-spot-timer" style={{ animationDuration: `${bar || clueMs(cur.text)}ms` }} />}
             {clues.length > 1 && <span className="tv-spot-more">+{clues.length - 1}</span>}
           </div>
         </div>

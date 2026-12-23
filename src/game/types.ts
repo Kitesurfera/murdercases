@@ -1140,7 +1140,15 @@ export interface Case {
   suspects: Person[];
   methods: Option[];
   motives: Option[];
-  solution: { suspectId: string; methodId: string; motiveId: string; story: string[] };
+  solution: {
+    suspectId: string;
+    methodId: string;
+    motiveId: string;
+    story: string[];
+    /** Dónde cuenta la historia el golpe: qué párrafo y por dónde va (0–1). Los generados lo traen; los escritos, en
+     *  `cases/strikes.ts`. La reconstrucción 3D de la tele cae a la vez que la voz. */
+    strike?: [number, number];
+  };
   /** Tarea que, al resolverse, desbloquea la cronología del tablón. */
   timelineTask?: string;
   tasks: Task[];

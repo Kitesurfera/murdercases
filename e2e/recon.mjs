@@ -73,6 +73,8 @@ try {
   await tvCtx.addInitScript(() => {
     localStorage.setItem('mc:tv:paged', '0');
     localStorage.setItem('mc:tv:opening', '0');
+    // Sin voz: la historia va al ritmo de lectura (con voz, lo mira tvsync.mjs).
+    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: 'tele', name: 'Tele', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
   });
   const tv = await tvCtx.newPage();
   tv.on('pageerror', (e) => errors.push(`tele: ${e.message}`));

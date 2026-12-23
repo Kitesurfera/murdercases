@@ -10,6 +10,7 @@ import { GEN_VERSION, lengthOptions } from '../src/game/gen/data';
 import { generateCase } from '../src/game/gen/index';
 import { WALL_T } from '../src/game/roomLayout';
 import type { Case } from '../src/game/types';
+import { storyPlan } from '../src/lib/storyTime';
 
 // three dibuja las texturas en un <canvas>: en Node basta con uno de mentira.
 beforeAll(() => {
@@ -189,6 +190,30 @@ describe('el guion', () => {
       expect(reconScript(c, g, { duration: 5 }).duration).toBe(s0.duration);
     }
   });
+
+  it('en la tele, el golpe cae cuando lo cuenta la voz (y dura lo que la historia)', () => {
+    const errs: string[] = [];
+    // La voz lee a unas 14 letras por segundo; la historia más larga pasa del minuto y medio.
+    const say = (c: Case) => storyPlan(c, c.solution.story.map((p) => ({ ms: (p.length / 14) * 1000, exact: true })));
+    for (const c of [...written, ...generated.slice(0, 60)]) {
+      const g = written.includes(c) ? builtGeo(c) : plainGeo(c);
+      const plan = say(c);
+      const s = reconScript(c, g, { duration: plan.total / 1000, strike: plan.strike / 1000 });
+      errs.push(...problems(c, g, s));
+      const late = s.strike - plan.strike / 1000;
+      // En una historia muy corta, la 3D puede no llegar a tiempo: nunca se adelanta, y como mucho tarda unos segundos.
+      if (late < -0.1 || late > (written.includes(c) ? 0.1 : 6)) errs.push(`${c.id}: el golpe cae ${late.toFixed(1)} s tarde`);
+      const extra = s.duration - plan.total / 1000;
+      // (si el golpe se cuenta al final, las pruebas caen cuando la voz ya ha acabado)
+      if (extra < -0.1 || extra > (written.includes(c) ? 8 : 12)) errs.push(`${c.id}: dura ${extra.toFixed(1)} s de más`);
+      // Mientras espera, la víctima no se queda clavada en un plano fijo: hay un plano nuevo cada diez segundos.
+      const cuts = s.shots.filter((x) => x.cut || x.t === 0).map((x) => x.t);
+      const enter = s.beats.find((b) => b.k === 'enter')!.t;
+      const gaps = [...cuts.filter((t) => t < enter), enter].slice(1).map((t, i) => t - cuts[i]);
+      if (Math.max(0, ...gaps) > 13) errs.push(`${c.id}: un plano de ${Math.max(...gaps).toFixed(0)} s`);
+    }
+    expect(errs).toEqual([]);
+  }, 180000);
 
   it('el culpable dispara desde donde dicen las trayectorias, aunque la víctima esté lejos', () => {
     const c = generated.find((x) => reconScene(x)!.gun && attackOf(x).kind === 'shot');

@@ -82,7 +82,6 @@ export function Tv({ code }: { code: string }) {
   const voice = profile.sound && prefs.voice && voiceSupported();
   useVoicePack(state && !state.caseRef.gen ? state.caseRef.id : undefined, lang, voice && prefs.realVoice);
   useGenVoices(state?.caseRef, lang, voice && prefs.realVoice);
-  useNarrator(c, state, lang, s, voice);
   // Chrome no deja hablar hasta que alguien toca la página: el botón de sonido también sirve para eso.
   const activated = (navigator as any).userActivation?.hasBeenActive ?? true;
   const needSound = profile.sound && (audioState() !== 'running' || (voice && !activated));
@@ -123,13 +122,17 @@ export function Tv({ code }: { code: string }) {
   if (phase === 'lobby') sawLobby.current = true;
   const clues = c && state ? boardClues(c, state).length : 0;
   const cluesAtOpening = useRef(0);
+  const presented = useRef(false);
   useEffect(() => {
     if (phase !== 'playing' || !state?.startedAt || !openingOn || !c || !sawLobby.current) return;
     if (now() - state.startedAt > 60_000) return;
     if (!oncePerRoom(`mc:opening:${code}`)) return;
     cluesAtOpening.current = clues;
+    presented.current = true;
     setOpening(true);
   }, [phase, !!c]);
+  // (Después de decidir si sale la apertura: si sale, el parte lo lee ella.)
+  useNarrator(c, state, lang, s, voice, () => presented.current);
   const busy = !!state && (!!liveCast(state, now()) || !!state.vote || clues > cluesAtOpening.current);
   useEffect(() => {
     if (opening && busy) setOpening(false);
@@ -164,7 +167,7 @@ export function Tv({ code }: { code: string }) {
               {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
             </span>
           </header>
-          <TvFinale c={c} state={state} lite={lite} stage={stage} />
+          <TvFinale c={c} state={state} lite={lite} stage={stage} voice={voice} />
           <Tape text={s.brand.toUpperCase()} />
         </div>
       </TvFrame>
@@ -351,8 +354,8 @@ export function Tv({ code }: { code: string }) {
         {playing ? (c.tutorial || paged) && <TvTicker c={c} state={state} lite={lite} /> : <Tape text={s.brand.toUpperCase()} />}
       </div>
       {playing && <TvPhotoSpot c={c} state={state} lite={lite} />}
-      {playing && <TvSpotlight c={c} state={state} lite={lite} stage={stage} />}
-      {playing && opening && <TvOpening c={c} state={state} lite={lite} onDone={() => setOpening(false)} />}
+      {playing && <TvSpotlight c={c} state={state} lite={lite} stage={stage} voice={voice} />}
+      {playing && opening && <TvOpening c={c} state={state} lite={lite} voice={voice} onDone={() => setOpening(false)} />}
       {help && (
         <div className="tv-overlay" role="dialog" aria-modal="true" aria-label={s.tvHelp.title}>
           <div className="tv-overlay-card">

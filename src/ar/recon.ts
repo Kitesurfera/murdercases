@@ -474,6 +474,8 @@ class Track {
 export interface ReconOpts {
   /** Lo que debería durar (s): la historia que lee el narrador. Se estiran los ratos tranquilos; nada más. */
   duration?: number;
+  /** Cuándo debería caer el golpe (s): cuando lo cuenta el narrador. Nunca antes de lo que se tarda en llegar a él. */
+  strike?: number;
 }
 
 /**
@@ -486,6 +488,7 @@ export function reconScript(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>
   // Lo tranquilo se puede estirar: el principio, la discusión, el ritmo de las pruebas y el final.
   const base = plan(c, geo, attack, items, { establish: 3, confront: 2.2, drop: 1.1, end: 2.2 });
   const want = opts.duration ?? 0;
+  if (opts.strike !== undefined) return timed(base, (pace) => plan(c, geo, attack, items, pace), opts.strike, want);
   if (want <= base.duration + 0.05) return base;
   let extra = want - base.duration;
   const nDrops = Math.max(1, base.drops.length);
@@ -500,6 +503,39 @@ export function reconScript(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>
   const first = plan(c, geo, attack, items, pace);
   pace.end = Math.max(1.2, pace.end + want - first.duration);
   return plan(c, geo, attack, items, pace);
+}
+
+/** El guion con el golpe a su hora: antes se estira la espera (y algo la discusión); después, las pruebas y el final. */
+function timed(base: ReconScript, make: (pace: Pace) => ReconScript, strike: number, want: number): ReconScript {
+  const pace: Pace = { establish: 3, confront: 2.2, drop: 1.1, end: 2.2 };
+  let s = base;
+  const before = strike - base.strike;
+  if (before > 0.05) {
+    const conf = Math.min(3, before * 0.25);
+    pace.confront += conf;
+    pace.establish += before - conf;
+    // (por la espalda o con el veneno, la discusión no pesa igual: se corrige con la espera)
+    for (let k = 0; k < 3; k++) {
+      s = make(pace);
+      const err = strike - s.strike;
+      if (Math.abs(err) < 0.03) break;
+      pace.establish = Math.max(3, pace.establish + err);
+    }
+  }
+  const after = want - s.duration;
+  if (Math.abs(after) < 0.03) return s;
+  const n = Math.max(1, s.drops.length);
+  if (after > 0) {
+    const drop = Math.min(0.9, (after * 0.6) / n);
+    pace.drop += drop;
+    pace.end += after - drop * n;
+  } else pace.end = Math.max(1.4, pace.end + after);
+  s = make(pace);
+  // Lo que falte (el culpable, que aún sale cuando ya han caído las pruebas), al final.
+  const left = want - s.duration;
+  if (Math.abs(left) < 0.03 || pace.end + left < 1.4) return s;
+  pace.end += left;
+  return make(pace);
 }
 
 type Pace = { establish: number; confront: number; drop: number; end: number };
@@ -530,6 +566,44 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
       if (d < 2.6 && (!best || d < best.d)) best = { p, yaw: Math.atan2(-f.x, -f.z), d };
     }
     return best;
+  };
+  // Si la espera es larga (el narrador aún cuenta el motivo), la víctima no se queda clavada: va de un mueble a otro
+  // y, a tiempo, vuelve a donde estaba.
+  const wander = (v: Track, until: number) => {
+    const home = { p: v.p, yaw: v.yaw, pose: v.pose };
+    const room = until - v.t;
+    if (room < 15) return;
+    const fl = floor0;
+    const go = WALK * 0.7;
+    const spots: { p: Pt; yaw: number }[] = [];
+    for (const pr of geo.props) {
+      const f = { x: Math.sin(pr.rot), z: Math.cos(pr.rot) };
+      const p = fl.near(add(pr, f, pr.d / 2 + pr.front + 0.3), 0.35);
+      if (fl.free(p) && dist(p, home.p) > 0.7 && spots.every((q) => dist(q.p, p) > 0.7)) spots.push({ p, yaw: Math.atan2(-f.x, -f.z) });
+    }
+    const len = (path: Pt[]) => path.reduce((a, q, i) => a + (i ? dist(path[i - 1], q) : 0), 0);
+    for (let n = Math.min(4, Math.floor(room / 10)); n > 0 && spots.length; n--) {
+      const ring = [...spots, home];
+      const stops = Array.from({ length: n }, (_, i) => ring[i % ring.length]);
+      if (stops[n - 1] === home) stops.pop();
+      const legs = [...stops.map((q) => q.p), home.p].map((p, i, a) => fl.find(i ? a[i - 1] : home.p, p));
+      if (legs.some((l) => !l)) {
+        spots.pop();
+        n++;
+        continue;
+      }
+      const stay = (room - legs.reduce((a, l) => a + len(l!) / go + 0.5, 0)) / legs.length;
+      if (stay < 4) continue;
+      legs.forEach((leg, i) => {
+        const to = i < stops.length && stops[i] !== home ? { yaw: stops[i].yaw, pose: 'busy' as Pose } : home;
+        v.hold(stay);
+        v.set('stand');
+        v.walk(leg!, go);
+        v.hold(0.5);
+        v.set(to.pose, to.yaw);
+      });
+      return;
+    }
   };
   // Donde está la víctima cuando se abre la puerta: el culpable da el primer paso dentro sin echársele encima.
   const away = kind === 'poison' || kind === 'absent' ? busySpot(V, floor0) : null;
@@ -611,6 +685,7 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
     const fl = floor0.with(V, 0.3);
     const b = away ?? { p: V, yaw: faceV };
     victim = new Track(b.p, b.yaw, 'busy');
+    wander(victim, pace.establish - 0.3);
     beat(0, 'establish');
     shots.push({ t: 0, pos: wide, at: [b.p.x, 1.1, b.p.z] });
     culprit.hold(pace.establish);
@@ -677,12 +752,14 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
       const steps = floor0.path(startB.p, V);
       let len = 0;
       for (let i = 1; i < steps.length; i++) len += dist(steps[i - 1], steps[i]);
-      victim.hold(Math.max(1.2, pace.establish - len / (WALK * 0.85) - 0.8));
+      const leave = Math.max(1.2, pace.establish - len / (WALK * 0.85) - 0.8);
+      wander(victim, leave);
+      victim.t = Math.max(victim.t, leave);
       victim.set('stand');
       victim.walk(steps, WALK * 0.85);
       victim.turn(inDoor, 'stand', 0.5);
       tIn = Math.max(tIn, victim.t + 0.3);
-    }
+    } else wander(victim, pace.establish - 0.3);
     culprit.hold(tIn);
     beat(culprit.t, 'enter');
     openDoor(culprit.t - 0.3);
@@ -830,6 +907,37 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
     clock.push({ t: tEnd, min: minutes + 2 });
   }
 
+  // ---- La espera larga, en planos de unos ocho segundos: el general y, entre medias, la víctima de cerca.
+  const waits: Shot[] = [];
+  const tEnter = beats.find((b) => b.k === 'enter')!.t;
+  const parts = tEnter > 12 ? Math.round(tEnter / 8) : 0;
+  const from = shots[0].at;
+  for (let k = 1; k < parts; k++) {
+    const t0 = (tEnter * k) / parts;
+    const t1 = (tEnter * (k + 1)) / parts;
+    if (k % 2 === 0) {
+      shots.push({ t: t0, pos: wide, at: kind !== 'smother' ? { follow: 'victim', y: 1.1 } : k % 4 === 2 ? [D.x, 1.1, D.z] : from, cut: true });
+      continue;
+    }
+    const see: Pt[] = [];
+    for (let t = t0; t <= t1; t += 0.5) see.push(kind === 'smother' ? geo.body : actorAt(victim.keys, t));
+    const mid = see[Math.floor(see.length / 2)];
+    const y = kind === 'smother' ? 0.4 : 1.15;
+    const cands: V3[] = [];
+    for (const cy of [1.5, 1.9]) for (const r of [2, 1.7, 2.4]) for (const a of [0.2, -0.5, 0.9, -1.1, 1.6, -1.8, 2.4]) cands.push(clampCam(add(mid, turn(unit({ x: 0, z: 0 }, { x: h, z: h }), k % 4 === 1 ? a : -a), r), cy));
+    const pos = pickCam(
+      geo,
+      cands,
+      see.map((p): V3 => [p.x, y, p.z]),
+      (q) => (see.some((p) => Math.hypot(p.x - q[0], p.z - q[2]) < 1.15) ? 6 : 0) + 2 * crowd(geo, q, mid),
+    );
+    const at: Shot['at'] = kind === 'smother' ? [geo.body.x, y, geo.body.z] : { follow: 'victim', y };
+    // Se acerca despacio.
+    const near = add({ x: pos[0], z: pos[2] }, unit({ x: pos[0], z: pos[2] }, mid), 0.3);
+    waits.push({ t: t0, pos, at, cut: true }, { t: t1 - 0.02, pos: [near.x, pos[1] - 0.05, near.z], at });
+  }
+  if (parts > 1) for (const sh of shots) if (Math.abs(sh.t - tEnter) < 0.01) sh.cut = true;
+
   victim.t = Math.max(victim.t, tEnd);
   victim.set(victim.pose);
   culprit.t = Math.max(culprit.t, tEnd);
@@ -876,6 +984,7 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
       return (k > 0.15 ? 2.5 * k : 0) + edges(c);
     });
     for (const sh of shots) if (sh.pos === wide) sh.pos = w;
+    shots.push(...waits);
   }
   for (const sh of shots) sh.t = Math.min(+tEnd.toFixed(3), +sh.t.toFixed(3));
   shots.sort((a, b) => a.t - b.t);

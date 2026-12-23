@@ -3,8 +3,11 @@
 import type { Case } from '../game/types.js';
 import { fmt, type Strings } from '../i18n/strings.js';
 
+/** La voz del narrador. */
+export const NARRATOR = { narrator: true, seed: 'narrador' } as const;
+
 /** El parte: título, lugar e introducción del caso. */
-export function briefingSpeech(c: Case, _s: Strings): string[] {
+export function briefingSpeech(c: Case, _s?: Strings): string[] {
   return [`${c.title}.`, `${c.place}.`, ...c.intro];
 }
 
