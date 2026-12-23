@@ -45,7 +45,7 @@ const shot = async (p, name, el) => SHOTS && (await (el ?? p).screenshot({ path:
 const drawn = (p) =>
   p.evaluate(() => {
     const r = window.__recon;
-    return r ? { tris: r.viewer.renderer.info.render.triangles, dur: r.script.duration } : null;
+    return r ? { tris: r.viewer.renderer.info.render.triangles, dur: r.script.duration, real: !!r.player.moves } : null;
   });
 
 try {
@@ -100,6 +100,7 @@ try {
   await tv.locator('.tv-recon-3d[data-recon3d="on"] .recon[data-recon="ready"]').waitFor({ timeout: 20_000 });
   const d = await drawn(tv);
   assert(d && d.tris > 2000, `la habitación se pinta (${d?.tris} triángulos)`);
+  assert(d.real, 'los maniquíes son los de movimientos reales (fase 48)');
   assert(Math.abs(d.dur - storySeconds(c)) < 1.5, `la reconstrucción dura lo que la historia (${d.dur.toFixed(1)} s / ${storySeconds(c).toFixed(1)} s)`);
   // Las fichas del arma y el móvil van en la banda negra de arriba (no tapan la imagen). Se miden de una vez: con
   // cada párrafo la escena se vuelve a montar y una ficha medida suelta puede no estar ya.

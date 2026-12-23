@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Case } from '../game/types';
 import { buildRoom } from './diorama';
 import { sceneInfo } from './era';
+import { loadMocap } from './mocap';
 import { TV_LIFT, reconScene, reconScript } from './recon';
 import { type ReconFrame, ReconPlayer, castOf, geoOfRoom } from './reconPlayer';
 import { SceneViewer } from './sceneViewer';
@@ -51,10 +52,12 @@ export default function ReconView({ c, duration, time, start, paused, onReady, o
       const sc = reconScene(c);
       const canvas = canvasRef.current;
       if (!sc || !canvas) return setFailed(true);
-      const tex = await loadTextures();
+      // Sin los movimientos reales (no han llegado), salen los maniquíes sencillos.
+      const [tex, mocap] = await Promise.all([loadTextures(), loadMocap()]);
       if (!alive) return;
       const room = buildRoom(sc.room, sc.blood, sc.gun, { ...sceneInfo(c, () => true), tex });
-      const script = reconScript(c, geoOfRoom(room, sc), { duration });
+      const geo = geoOfRoom(room, sc);
+      const script = reconScript(c, geo, { duration });
       let v: SceneViewer;
       try {
         v = new SceneViewer(canvas, room, { theta: 35, phi: 62, r: 6.5, minR: 0.6, maxR: 9, fov: 42 });
@@ -62,7 +65,7 @@ export default function ReconView({ c, duration, time, start, paused, onReady, o
         return setFailed(true);
       }
       v.enterRecon(42, subtitles ? TV_LIFT : 0.5);
-      const player = new ReconPlayer(room, script, castOf(c));
+      const player = new ReconPlayer(room, script, castOf(c), mocap, geo);
       let clock = 0;
       v.clockTime = () => clock;
       let forced: number | null = null;

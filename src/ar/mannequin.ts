@@ -40,6 +40,9 @@ const KNEEL_R = L(-0.08, 0.06, 1.8);
 
 const mixL = (a: Limb, b: Limb, k: number): Limb => ({ fwd: a.fwd + (b.fwd - a.fwd) * k, out: a.out + (b.out - a.out) * k, bend: a.bend + (b.bend - a.bend) * k });
 
+/** El golpe del que levanta el arma, ya dado: el brazo por delante, a la altura de la cabeza. */
+export const SWUNG: Rig = { ...STAND, lean: 0.16, twist: 0.3, head: 0.1, ra: L(1.6, -0.05, 1.0), la: L(-0.45, 0.25, 0.5), ll: L(0.4, 0.06, 0.35), rl: L(-0.35, 0.05, 0.12) };
+
 /** Una postura entre dos (k de 0 a 1). */
 export function mixRig(a: Rig, b: Rig, k: number): Rig {
   const n = (x: number, y: number) => x + (y - x) * k;
@@ -388,7 +391,7 @@ export class Mannequin {
 }
 
 /** El arma (o el vaso), sin detalles: se reconoce de lejos y no adelanta nada que no se sepa ya. */
-function prop(g: Grip): THREE.Group {
+export function prop(g: Grip): THREE.Group {
   const out = new THREE.Group();
   out.name = `en-la-mano-${g}`;
   const dark = new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: 0.35, metalness: 0.6 });
@@ -401,19 +404,41 @@ function prop(g: Grip): THREE.Group {
   };
   switch (g) {
     case 'club':
-      // Algo contundente: una barra que sale del puño.
-      add(new THREE.CylinderGeometry(0.022, 0.03, 0.5, 12), dark, 0, -0.2, 0.015);
+      // Algo contundente: una barra que sale del puño, más gruesa hacia la punta.
+      add(new THREE.CylinderGeometry(0.019, 0.027, 0.48, 14), dark, 0, -0.19, 0.01);
+      add(new THREE.SphereGeometry(0.027, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark, 0, -0.43, 0.01, Math.PI);
+      add(new THREE.SphereGeometry(0.019, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark, 0, 0.05, 0.01);
       break;
     case 'knife': {
-      const blade = new THREE.MeshStandardMaterial({ color: '#c9ccd1', roughness: 0.2, metalness: 0.9 });
-      add(new THREE.BoxGeometry(0.022, 0.11, 0.026), dark, 0, -0.03, 0.01);
-      add(new THREE.BoxGeometry(0.004, 0.16, 0.03), blade, 0, -0.16, 0.012);
+      const steel = new THREE.MeshStandardMaterial({ color: '#c9ccd1', roughness: 0.2, metalness: 0.9, side: THREE.DoubleSide });
+      add(new THREE.CapsuleGeometry(0.012, 0.085, 4, 10), dark, 0, -0.005, 0.01);
+      add(new THREE.BoxGeometry(0.016, 0.01, 0.036), dark, 0, -0.062, 0.01);
+      // La hoja: recta por el lomo y curva por el filo, hasta la punta.
+      const sh = new THREE.Shape();
+      sh.moveTo(-0.014, 0);
+      sh.lineTo(0.014, 0);
+      sh.lineTo(0.014, 0.09);
+      sh.quadraticCurveTo(0.012, 0.14, -0.012, 0.17);
+      sh.lineTo(-0.014, 0);
+      const g3 = new THREE.ExtrudeGeometry(sh, { depth: 0.0025, bevelEnabled: false });
+      // De su plano (x, y) al de la mano: la punta hacia −y y el filo hacia +z.
+      g3.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0)));
+      add(g3, steel, -0.00125, -0.066, 0.01);
       break;
     }
-    case 'gun':
-      add(new THREE.BoxGeometry(0.03, 0.17, 0.045), dark, 0, -0.09, 0.02);
-      add(new THREE.BoxGeometry(0.028, 0.045, 0.11), dark, 0, -0.01, -0.02);
+    case 'gun': {
+      // Corredera, armazón, empuñadura inclinada, guardamonte y el punto de mira.
+      add(new THREE.BoxGeometry(0.024, 0.185, 0.03), dark, 0, -0.0825, 0.034);
+      add(new THREE.BoxGeometry(0.021, 0.13, 0.016), dark, 0, -0.06, 0.012);
+      add(new THREE.BoxGeometry(0.026, 0.046, 0.1), dark, 0, 0.004, -0.036, -0.22);
+      add(new THREE.BoxGeometry(0.004, 0.008, 0.006), dark, 0, -0.165, 0.052);
+      const guard = new THREE.TorusGeometry(0.017, 0.003, 6, 14);
+      guard.rotateY(Math.PI / 2);
+      add(guard, dark, 0, -0.048, -0.008);
+      const barrel = new THREE.MeshStandardMaterial({ color: '#0c0c0d', roughness: 0.6 });
+      add(new THREE.CircleGeometry(0.007, 12), barrel, 0, -0.1755, 0.034, Math.PI / 2);
       break;
+    }
     case 'cup': {
       const g2 = new THREE.CylinderGeometry(0.036, 0.03, 0.1, 16, 1, true);
       const cm = new THREE.MeshStandardMaterial({ color: '#efece6', roughness: 0.3, side: THREE.DoubleSide });

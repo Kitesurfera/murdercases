@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import type { BloodSpec, Case, DioramaSpec, Person, TrajectorySpec } from '../game/types';
 import { DOOR_W, floorBefore } from './diorama';
 import { FEET_X, statureOf } from './figure';
-import { type Grip, Mannequin, type Rig, mixRig, rigOf } from './mannequin';
+import { type Grip, Mannequin, SWUNG, type Rig, mixRig, rigOf } from './mannequin';
+import type { MocapData } from './mocap';
+import { Moves } from './reconMoves';
 import { type AttackKind, type Key, type Pose, type ReconGeo, type ReconScript, type RoomDoor, type Shot, actorAt, fadeAt, reconGeo } from './recon';
 
 type V3 = [number, number, number];
@@ -92,9 +94,14 @@ function walked(keys: Key[], t: number): number {
   return d;
 }
 
+/** Lo que el reproductor necesita de un maniquí, sea el sencillo o el de movimientos reales. */
+type Dummy = Pick<Mannequin, 'root' | 'body' | 'mat' | 'height' | 's' | 'hand' | 'tips' | 'fade' | 'dispose'>;
+
 /** Un maniquí con su guion. */
 class Actor {
-  readonly m: Mannequin;
+  readonly m: Dummy;
+  /** El sencillo, si no se han podido cargar los movimientos reales. */
+  readonly simple: Mannequin | null;
   private readonly runs: Run[];
   constructor(
     readonly keys: Key[],
@@ -103,8 +110,10 @@ class Actor {
     height: number,
     color: string,
     culprit: boolean,
+    real?: Dummy,
   ) {
-    this.m = new Mannequin({ height, female, color, rough: culprit ? 0.45 : 0.55 });
+    this.simple = real ? null : new Mannequin({ height, female, color, rough: culprit ? 0.45 : 0.55 });
+    this.m = real ?? this.simple!;
     if (culprit) {
       this.m.mat.emissive.set(color);
       this.m.mat.emissiveIntensity = 0.08;
@@ -174,15 +183,21 @@ export class ReconPlayer {
   private readonly armed: number;
   private readonly giveEnd: number;
   private readonly drinkEnd: number;
+  /** Los movimientos reales (fase 48), si se han cargado. */
+  readonly moves: Moves | null;
 
   constructor(
     readonly room: THREE.Object3D,
     readonly s: ReconScript,
     cast: ReconCast,
+    mocap?: MocapData | null,
+    geo?: ReconGeo,
   ) {
     const end = s.duration;
-    this.victim = new Actor(s.victim, end, cast.victim.female, cast.victim.height, VICTIM_COLOR, false);
-    this.culprit = new Actor(s.culprit, end, cast.culprit.female, cast.culprit.height, CULPRIT_COLOR, true);
+    this.moves = mocap ? new Moves(mocap, s, { victim: { ...cast.victim, color: VICTIM_COLOR }, culprit: { ...cast.culprit, color: CULPRIT_COLOR } }, geo) : null;
+    this.victim = new Actor(s.victim, end, cast.victim.female, cast.victim.height, VICTIM_COLOR, false, this.moves?.victim.m);
+    this.culprit = new Actor(s.culprit, end, cast.culprit.female, cast.culprit.height, CULPRIT_COLOR, true, this.moves?.culprit.m);
+    if (this.moves) room.add(this.moves.extras);
     this.victim.m.root.name = 'maniqui-victima';
     this.culprit.m.root.name = 'maniqui-culpable';
     room.add(this.victim.m.root, this.culprit.m.root);
@@ -262,6 +277,8 @@ export class ReconPlayer {
       this.leaf.rotation.y = this.hinge * this.swing * this.doorAt(t) * DOOR_OPEN;
     }
     const view = this.look(t);
+    this.moves?.update(t);
+    if (this.moves) this.moves.extras.visible = !dark;
     this.place(this.victim, t, true, view);
     this.place(this.culprit, t, false, view);
     return { fade: fadeAt(s.fade, t), cam: this.camAt(t), clock: this.clockAt(t), drop };
@@ -317,7 +334,12 @@ export class ReconPlayer {
 
   private place(a: Actor, t: number, isVictim: boolean, view?: { pos: V3; at: V3 }) {
     const s = this.s;
-    const m = a.m;
+    const m = a.simple;
+    if (!m) {
+      if (isVictim && t >= s.fade.black) return a.m.fade(0);
+      const { x, z } = a.m.root.position;
+      return a.m.fade(Math.min(this.near(a, x, z, view), this.seen(x, z, t)));
+    }
     const other = isVictim ? this.culprit : this.victim;
     // Lo que sobresale de la mano: la pistola, el vaso o nada (el puño).
     const held = !isVictim && t >= this.armed && t < s.fade.black ? this.weapon : 'none';
@@ -345,19 +367,23 @@ export class ReconPlayer {
     } else if (r.pose === 'give') grip = 'cup';
     else if (t >= this.armed && t < s.fade.black) grip = this.weapon;
     m.hold(grip);
-    m.pose(r.rig);
-    // Al pasar por delante de la cámara (entre ella y lo que se mira), se desvanece en vez de tapar media
-    // pantalla; si es a quien se mira, solo pegado del todo.
-    let near = 1;
-    if (view) {
-      const [cx, cy, cz] = view.pos;
-      // Lo más cercano de su eje, de las rodillas a la coronilla.
-      const y = THREE.MathUtils.clamp(cy, 0.3 * m.s, m.height - 0.05);
-      const d = Math.hypot(cx - r.x, cy - y, cz - r.z);
-      const ahead = Math.hypot(view.at[0] - cx, view.at[1] - cy, view.at[2] - cz) - d;
-      near = ahead > 0.6 ? clamp01((d - 0.8) / 0.7) : clamp01((d - 0.35) / 0.3);
-    }
-    m.fade(Math.min(near, this.seen(r.x, r.z, t)));
+    // El golpe cae cuando toca (el resto de gestos ya van con el guion).
+    m.pose(!isVictim && r.pose === 'raise' ? mixRig(r.rig, SWUNG, smooth((t - s.strike + 0.17) / 0.17)) : r.rig);
+    m.fade(Math.min(this.near(a, r.x, r.z, view), this.seen(r.x, r.z, t)));
+  }
+
+  /**
+   * Al pasar por delante de la cámara (entre ella y lo que se mira), se desvanece en vez de tapar media pantalla; si
+   * es a quien se mira, solo pegado del todo.
+   */
+  private near(a: Actor, x: number, z: number, view?: { pos: V3; at: V3 }): number {
+    if (!view) return 1;
+    const [cx, cy, cz] = view.pos;
+    // Lo más cercano de su eje, de las rodillas a la coronilla.
+    const y = THREE.MathUtils.clamp(cy, 0.3 * a.m.s, a.m.height - 0.05);
+    const d = Math.hypot(cx - x, cy - y, cz - z);
+    const ahead = Math.hypot(view.at[0] - cx, view.at[1] - cy, view.at[2] - cz) - d;
+    return ahead > 0.6 ? clamp01((d - 0.8) / 0.7) : clamp01((d - 0.35) / 0.3);
   }
 
   /** Lo que se ve un maniquí: fuera de la habitación, tras la puerta cerrada no; por el lado abierto, se desvanece. */
@@ -440,7 +466,11 @@ export class ReconPlayer {
     }
     for (const a of [this.victim, this.culprit]) {
       this.room.remove(a.m.root);
-      a.m.dispose();
+      a.simple?.dispose();
+    }
+    if (this.moves) {
+      this.room.remove(this.moves.extras);
+      this.moves.dispose();
     }
     if (this.corridor) {
       this.room.remove(this.corridor);

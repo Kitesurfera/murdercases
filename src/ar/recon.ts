@@ -61,6 +61,14 @@ export function attackOf(c: Pick<Case, 'id' | 'tasks' | 'solution'>): Attack {
   return { kind: 'blow', back: false };
 }
 
+/** Estrangulamiento con lazo: lo dice el surco de la autopsia o, sin ella, el arma. */
+function corded(c: Pick<Case, 'tasks' | 'solution'>): boolean {
+  const body = c.tasks.find((t) => t.kind === 'body');
+  const marks: BodyMark[] = body?.kind === 'body' ? (body.marks ?? []) : [];
+  if (marks.some((m) => m.kind === 'ligature')) return true;
+  return !marks.some((m) => m.kind === 'throttle') && /cord|cable|scarf/.test(c.solution.methodId);
+}
+
 /** Casos con más de una búsqueda: cuál es la de la habitación de la maqueta (por defecto, la primera). */
 const SCENE_SEARCH: Record<string, number> = { ventisca: 1 };
 
@@ -231,6 +239,10 @@ export interface ReconScript {
   culprit: Key[];
   /** La puerta: 0 cerrada, 1 abierta (se interpola entre claves). */
   door: { t: number; open: number }[];
+  /** El instante del golpe (o cuando cae, si nadie le toca). */
+  strike: number;
+  /** Con un lazo (y no a mano). */
+  cord?: boolean;
   /** Fundido: empieza a oscurecer, negro del todo, empieza a aclarar, clara del todo. */
   fade: { out: number; black: number; in: number; clear: number };
   /** Cada marcador, por orden, con su prueba (si la hay) cayendo a su lado. */
@@ -553,7 +565,8 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
   let A: Pt;
   if (kind === 'shot' && geo.shooter) A = fV.tight(0.16).near(geo.shooter);
   else if (kind === 'shot') A = lineOfFire(floor0, fV, V, { x: -fall.x, z: -fall.z }, shotStandoff(c), reach);
-  else A = lineOfFire(floor0, fV, V, { x: -fall.x, z: -fall.z }, 0.6, reach, 0.5);
+  // Un golpe o una puñalada piden sitio para el brazo; las manos, estar más cerca.
+  else A = lineOfFire(floor0, fV, V, { x: -fall.x, z: -fall.z }, kind === 'blow' ? 0.74 : kind === 'stab' ? 0.68 : 0.58, reach, 0.5);
   // La víctima mira al culpable (de frente) o hacia donde cayó (por la espalda).
   const faceV = back ? Math.atan2(fall.x, fall.z) : yawTo(V, A);
 
@@ -715,9 +728,10 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
     tStrike = culprit.t;
   }
 
-  // ---- Fundido a negro justo antes del golpe; al volver, la víctima está donde se encontró.
+  // ---- Fundido a negro con el golpe: se ve llegar y la imagen se va mientras la víctima se dobla. Al volver, está
+  // donde se encontró.
   beat(tStrike - 0.6, 'strike');
-  const fade = { out: +(tStrike - 0.45).toFixed(3), black: +(tStrike - 0.45 + FADE_OUT).toFixed(3), in: 0, clear: 0 };
+  const fade = { out: +(tStrike - 0.05).toFixed(3), black: +(tStrike - 0.05 + FADE_OUT).toFixed(3), in: 0, clear: 0 };
   fade.in = +(fade.black + BLACK).toFixed(3);
   fade.clear = +(fade.in + FADE_IN).toFixed(3);
   // Quietos hasta el negro (nada se mueve a oscuras) y, entonces, la víctima donde se encontró.
@@ -886,6 +900,8 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
     entry: D,
     exit,
     duration: +tEnd.toFixed(3),
+    strike: +tStrike.toFixed(3),
+    ...(kind === 'strangle' && corded(c) ? { cord: true } : {}),
     victim: victim.keys,
     culprit: culprit.keys,
     door: door.sort((a, b) => a.t - b.t),
