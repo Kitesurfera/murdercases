@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boardClues, refutedClues, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
 import { formatClock } from '../game/gen';
-import { clueHeadline, stripClock } from '../game/headline';
+import { clueHeadline, glueUnits, stripClock } from '../game/headline';
 import { tvTip } from '../game/tutorial';
 import { TWIST_TEXT, callLine } from '../game/twistText';
 import { foundTwists } from '../game/twists';
@@ -320,9 +320,6 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
     </div>
   );
 }
-
-/** Un número no se separa de su unidad ni un intervalo se parte al saltar de línea («1,60–1,70 m», «60.000 €»). */
-const glueUnits = (t: string) => t.replace(/(\d)–(?=\d)/g, '$1\u2060–\u2060').replace(/(\d) (?=(?:m|cm|mm|km|s|h|€|%)(?:\W|$))/g, '$1\u00a0');
 
 /** Nombre en la ficha: en la tele, el de pila en grande (como en los titulares) y el apellido debajo. */
 function SuspectName({ name, big }: { name: string; big: boolean }) {

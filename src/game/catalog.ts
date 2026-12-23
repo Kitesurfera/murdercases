@@ -134,12 +134,11 @@ onDicts(() => cache.clear());
 
 function builtin(id: string, lang: Lang): Case {
   const make = BUILTIN[id];
-  // Los titulares de la tele (fase 47) van aparte y se añaden en el idioma en que está escrito el caso.
+  // Los titulares de la tele (fase 47) van aparte y se añaden en el idioma en que se juega.
   if ((NATIVE[id] ?? NATIVE_DEFAULT).includes(lang)) return withHeadlines(make(lang), id, lang);
-  const base = withHeadlines(make('es'), id, 'es');
   const dict = dictFor(lang, id);
   // Sin traducción a este idioma (todavía): se juega en español y la ficha lo avisa.
-  return dict ? localizeCase(base, dict) : { ...base, onlyLang: 'es' };
+  return dict ? withHeadlines(localizeCase(make('es'), dict), id, lang) : { ...withHeadlines(make('es'), id, 'es'), onlyLang: 'es' };
 }
 
 /** ¿Está este caso traducido (o escrito) en este idioma? */

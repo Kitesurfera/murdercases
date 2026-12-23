@@ -47,3 +47,15 @@ export function clueHeadline(c: Pick<Clue, 'text' | 'headline'>): string {
   const h = c.headline && stripClock(c.headline).trim();
   return h || autoHeadline(c.text);
 }
+
+/**
+ * Lo que no se separa al saltar de línea: un número y su unidad, un intervalo («1,60–1,70 m», «60.000 €»), la hora
+ * francesa («22 h 45») y, en francés, los signos que llevan un espacio delante («mort : …», « … »).
+ */
+export const glueUnits = (t: string) =>
+  t
+    .replace(/(\d)–(?=\d)/g, '$1\u2060–\u2060')
+    .replace(/(\d) (?=(?:m|cm|mm|km|s|h|€|%)(?:\W|$))/g, '$1\u00a0')
+    .replace(/(\d[\s\u00a0]h) (?=\d)/g, '$1\u00a0')
+    .replace(/ (?=[:;!?»])/g, '\u00a0')
+    .replace(/« /g, '«\u00a0');

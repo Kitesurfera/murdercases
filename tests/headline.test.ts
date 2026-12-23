@@ -2,13 +2,20 @@
 // el móvil. Blinda el recorte automático (casos sin titular escrito), que los generados traigan titular en los
 // seis idiomas, y que un titular sin traducir no salga en español en una partida en otro idioma.
 import { describe, expect, it } from 'vitest';
-import { HEADLINE_MAX, autoHeadline, clueHeadline, stripClock } from '../src/game/headline';
+import { HEADLINE_MAX, autoHeadline, clueHeadline, glueUnits, stripClock } from '../src/game/headline';
 import { generateCase } from '../src/game/gen/index';
 import { GEN_VERSION } from '../src/game/gen/data';
-import { localizeCase, textHash } from '../src/game/i18n';
-import { LANGS, type Case, type Difficulty } from '../src/game/types';
+import { localizeCase, registerDicts, textHash, type Dict } from '../src/game/i18n';
+import { LANGS, type Case, type Difficulty, type Lang } from '../src/game/types';
 import { BUILTIN_REFS, buildCase } from '../src/game/catalog';
-import { HEADLINES } from '../src/game/cases/headlines/index';
+import { HEADLINES, registerHeadlines, type Heads } from '../src/game/cases/headlines/index';
+
+const LOADED = import.meta.glob<{ default: Record<string, Dict>; heads: Heads }>('../src/game/cases/i18n/*/index.ts', { eager: true });
+for (const [path, m] of Object.entries(LOADED)) {
+  const lang = path.split('/').at(-2) as Lang;
+  registerHeadlines(lang, m.heads);
+  registerDicts(lang, m.default);
+}
 
 describe('titulares: hora y recorte', () => {
   it('quita la hora del principio (sola o en franja, con dos puntos, «h» o punto)', () => {
@@ -51,6 +58,15 @@ describe('titulares: hora y recorte', () => {
     expect(clueHeadline({ text: 'Un texto muy largo que no se va a usar', headline: '22:52 · Alguien entra en la lampistería' })).toBe('Alguien entra en la lampistería');
     expect(clueHeadline({ text: 'El agresor es zurdo.' })).toBe('El agresor es zurdo');
     expect(clueHeadline({ text: 'El agresor es zurdo.', headline: '  ' })).toBe('El agresor es zurdo');
+  });
+});
+
+describe('titulares: lo que no se parte al saltar de línea', () => {
+  it('número y unidad, intervalos, hora francesa y signos franceses', () => {
+    expect(glueUnits('Alguien de 1,60–1,70 m')).toBe('Alguien de 1,60\u2060–\u20601,70\u00a0m');
+    expect(glueUnits('Mort entre 22 h 45 et 23 h 15')).toBe('Mort entre 22\u00a0h\u00a045 et 23\u00a0h\u00a015');
+    expect(glueUnits('Un billet : « Aller simple »')).toBe('Un billet\u00a0: «\u00a0Aller simple\u00a0»');
+    expect(glueUnits('Elena, a las 23 horas')).toBe('Elena, a las 23 horas');
   });
 });
 
@@ -122,13 +138,13 @@ describe('titulares en la traducción de los casos escritos', () => {
   });
 });
 
-describe('titulares escritos de los casos escritos (español)', () => {
-  const es = HEADLINES.es ?? {};
+describe.each([...LANGS])('titulares escritos de los casos escritos (%s)', (lang) => {
+  const es = HEADLINES[lang] ?? {};
 
   it('cada pista del tablón de cada caso escrito tiene titular escrito, corto y sin la hora delante', () => {
     let n = 0;
     for (const ref of BUILTIN_REFS) {
-      const c = buildCase(ref, 'es')!;
+      const c = buildCase(ref, lang)!;
       for (const [id, k] of Object.entries(c.clues)) {
         if (k.private) continue;
         n++;
@@ -140,6 +156,9 @@ describe('titulares escritos de los casos escritos (español)', () => {
         expect(h!.length, `${ref.id} · ${id}: ${h}`).toBeLessThanOrEqual(HEADLINE_MAX);
         expect(h!.trim(), `${ref.id} · ${id}`).toBe(h);
         expect(h, `${ref.id} · ${id}: sin punto final`).not.toMatch(/\.$/);
+        // Ni comillas ni apóstrofos de máquina de escribir, ni comillas sin cerrar.
+        expect(h, `${ref.id} · ${id}`).not.toMatch(/["']/);
+        expect(h!.split('«').length, `${ref.id} · ${id}: ${h}`).toBe(h!.split('»').length);
       }
     }
     expect(n).toBeGreaterThan(1000);
@@ -149,7 +168,7 @@ describe('titulares escritos de los casos escritos (español)', () => {
     const ids = new Set(BUILTIN_REFS.map((r) => r.id));
     for (const [caseId, heads] of Object.entries(es)) {
       expect(ids.has(caseId), `caso desconocido: ${caseId}`).toBe(true);
-      const c = buildCase({ id: caseId }, 'es')!;
+      const c = buildCase({ id: caseId }, lang)!;
       for (const id of Object.keys(heads)) {
         expect(c.clues[id], `${caseId} · ${id}: no existe`).toBeTruthy();
         expect(c.clues[id].private, `${caseId} · ${id}: es privada`).toBeFalsy();

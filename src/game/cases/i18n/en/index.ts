@@ -65,3 +65,6 @@ const dicts: Record<string, Dict> = {
 };
 
 export default dicts;
+
+// Los titulares de la tele en este idioma, en el mismo fragmento.
+export { default as heads } from '../../headlines/en';
