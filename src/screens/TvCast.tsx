@@ -255,7 +255,6 @@ function LiveInterview({ c, state, task, cast, voice }: { c: Case; state: RoomSt
     heard.current = asked.length;
   }, [asked.length]);
   const mood = nerves >= 100 ? '🤬' : nerves >= 75 ? '😰' : nerves >= 45 ? '😟' : '😐';
-  const before = run.asked.slice(Math.max(0, run.asked.length - 3), -1);
   const tips = (cast.tips ?? []).map((t) => ({ q: task.questions.find((q) => q.id === t.q), by: state.players.find((p) => p.id === t.by)?.name ?? '?' })).filter((t) => t.q);
   return (
     <div className="tv-iv" data-nerves={nerves}>
@@ -274,15 +273,7 @@ function LiveInterview({ c, state, task, cast, voice }: { c: Case; state: RoomSt
       <div className="tv-iv-talk">
         <div className="tv-iv-transcript" data-fit>
           {!lastQ && <p className="tv-iv-intro">{task.intro}</p>}
-          {before.map((id) => {
-            const q = task.questions.find((x) => x.id === id)!;
-            return (
-              <div key={id} className="tv-iv-old">
-                <p className="q">— {q.text}</p>
-                <p className="a">— {q.reply}</p>
-              </div>
-            );
-          })}
+          {/* Solo la última pregunta y su respuesta, en grande (las de antes, en el móvil). */}
           {lastQ && (
             <div className="tv-iv-now" key={lastQ.id}>
               <p className="q">— {lastQ.text}</p>
@@ -295,7 +286,7 @@ function LiveInterview({ c, state, task, cast, voice }: { c: Case; state: RoomSt
           <div className="tv-tips" data-tips={tips.length}>
             <h3>💡 {s.cast.tvTips}</h3>
             <ul>
-              {tips.slice(-3).map((t) => (
+              {tips.slice(-2).map((t) => (
                 <li key={t.q!.id}>
                   {t.q!.text} <em>· {t.by}</em>
                 </li>

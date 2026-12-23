@@ -176,14 +176,13 @@ export function Tv({ code }: { code: string }) {
   const over = playing && now() - state.startedAt! > c.minutes * 60_000;
   // Lo que un móvil está enseñando en la tele ocupa el sitio del tablón hasta que lo quita; una votación
   // secreta, por encima de todo (hasta un minuto después de abrir los sobres).
-  // Columna derecha: con la cronología cerrada, el equipo ocupa el sitio; abierta, se queda en una tira.
+  // Columna derecha (fase 47D: la letra grande manda). Con la cronología abierta, solo la cronología; cerrada, el
+  // equipo y sus notas mientras hay pocas pistas; con más, la columna se quita y el corcho ocupa toda la tele.
   const timelineOpen = timelineUnlocked(c, state);
   const withRoles = state.players.filter((p) => p.roles.length).length;
-  // De pie (iPad), los paneles van en fila con poca altura: con muchos jugadores, también en tira.
-  // Con notas del equipo, las fichas detalladas solo para dos jugadores: así las notas caben debajo.
-  const full = withRoles <= 2 || (withRoles === 3 && !(state.notes ?? []).length);
-  const teamMode: TeamMode = timelineOpen ? 'chips' : stage.portrait ? (withRoles <= 4 ? 'rows' : 'chips') : full ? 'full' : 'rows';
-  const notesMax = timelineOpen ? 2 : 3;
+  const teamMode: TeamMode = withRoles <= 2 && !stage.portrait ? 'full' : 'rows';
+  const teamAside = !timelineOpen && clues <= 6;
+  const aside = timelineOpen || teamAside;
   const cast = liveCast(state, now());
   const vote = playing && voteOnTv(state, now()) ? state.vote : undefined;
 
@@ -241,9 +240,9 @@ export function Tv({ code }: { code: string }) {
       <div className={`tv tv-staged ${playing ? 'is-playing' : 'is-lobby'}`}>
         <header className="tv-head">
           <Siren />
-          <span className="brand-sm">{s.brand}</span>
+          {!playing && <span className="brand-sm">{s.brand}</span>}
           <span className="tv-case">
-            {c.emoji} {c.title} <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
+            {c.emoji} {c.title} {!playing && <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />}
           </span>
           {playing && (
             <>
@@ -254,11 +253,9 @@ export function Tv({ code }: { code: string }) {
                 <div className="progress">
                   <i style={{ width: `${(solved / c.tasks.length) * 100}%` }} />
                 </div>
-                <span className="tv-estimate">{f(s.tv.estimate, { n: c.minutes })}</span>
               </div>
               <span className={`timer big ${over ? 'over' : ''}`}>⏱ {formatDuration(now() - state.startedAt!)}</span>
               <div className="tv-mini-join">
-                <Qr value={url} size={88} />
                 <span className="code-big">{state.code}</span>
               </div>
             </>
@@ -331,18 +328,27 @@ export function Tv({ code }: { code: string }) {
           </div>
         )}
         {playing && !vote && !cast && !paged && (
-          <div className="tv-play">
+          <div className={`tv-play board${aside ? '' : ' wide'}`}>
             <section className="tv-board" aria-label={s.play.board}>
               <TvCork c={c} state={state} stage={stage} now={now} timeline />
             </section>
-            <aside className="tv-aside">
-              <TvTeam c={c} state={state} mode={teamMode} title={!timelineOpen} now={now} />
-              <TvTimeline c={c} state={state} perPage={(state.notes ?? []).length ? 5 : 7} heads />
-              <TvTeamNotes state={state} max={notesMax} fit={`${teamMode}:${withRoles}:${Object.keys(state.solved).length}:${stage.w}x${stage.h}`} />
-            </aside>
+            {aside && (
+              <aside className="tv-aside">
+                {timelineOpen ? (
+                  <TvTimeline c={c} state={state} perPage={stage.portrait ? 4 : 7} heads />
+                ) : (
+                  <>
+                    <TvTeam c={c} state={state} mode={teamMode} title now={now} />
+                    <TvTeamNotes state={state} max={2} fit={`${teamMode}:${withRoles}:${Object.keys(state.solved).length}:${stage.w}x${stage.h}`} />
+                  </>
+                )}
+              </aside>
+            )}
           </div>
         )}
-        {playing ? <TvTicker c={c} state={state} lite={lite} /> : <Tape text={s.brand.toUpperCase()} />}
+        {/* La radio se queda en los móviles (en la tele robaba sitio a la letra); la cinta solo sale con los consejos
+            del tutorial y en el tablón por páginas. */}
+        {playing ? (c.tutorial || paged) && <TvTicker c={c} state={state} lite={lite} /> : <Tape text={s.brand.toUpperCase()} />}
       </div>
       {playing && <TvPhotoSpot c={c} state={state} lite={lite} />}
       {playing && <TvSpotlight c={c} state={state} lite={lite} />}

@@ -53,6 +53,42 @@ export function boardLayout(n: number, area: { w: number; h: number }, allowBig 
   return best ?? { cols: 1, rows: 1, big: false, gap, cellW: area.w, cellH: area.h, compact: true };
 }
 
+/** Hueco mínimo de una nota en la tele (px del escenario): con menos, el titular ya no se lee desde el sofá. */
+export const TV_CELL = { w: 265, h: 180 };
+/** Y nunca más de estas (5×3 a todo lo ancho): con más, la letra baja de 36 px. */
+export const TV_MAX_NOTES = 15;
+
+/** Cuántas notas caben en el corcho de la tele con la letra grande (fase 47D). */
+export function boardCap(area: { w: number; h: number }, gap = 22): number {
+  const cols = Math.max(1, Math.floor((area.w + gap) / (TV_CELL.w + gap)));
+  const rows = Math.max(1, Math.floor((area.h + gap) / (TV_CELL.h + gap)));
+  return Math.min(TV_MAX_NOTES, Math.max(6, cols * rows));
+}
+
+/**
+ * Qué pistas se quedan en el corcho de la tele cuando no caben todas con la letra grande. `ids` va de la más nueva
+ * a la más vieja. Mandan las que el equipo ha atado con un hilo (y las de `keep`: «Mirad esto»), después las tres
+ * últimas y luego las más nuevas; el resto se lee en los móviles. No se elige por importancia, para no dar pistas
+ * de la solución. Los hilos no se esconden nunca: si hay más hilos que huecos, el corcho encoge un poco.
+ */
+export function pickNotes(ids: string[], kept: ReadonlySet<string>, cap: number): Set<string> {
+  const out = new Set(ids.filter((id) => kept.has(id)));
+  for (const id of ids.slice(0, 3)) out.add(id);
+  for (const id of ids) {
+    if (out.size >= cap) break;
+    out.add(id);
+  }
+  return out;
+}
+
+/** Nombre de una ficha de la tele: el de pila, en grande (es el que usan los titulares), y el apellido debajo. */
+export function splitName(name: string): [string, string] {
+  const w = name.trim().split(/\s+/);
+  const two = w.length > 2 && /^(Mari|María|José|Juan|Ana|Jean|Don|Doña|Dr\.?|Dra\.?|Sr\.?|Sra\.?)$/i.test(w[0]);
+  const k = two ? 2 : 1;
+  return [w.slice(0, k).join(' '), w.slice(k).join(' ')];
+}
+
 /** Lo que se queda una pista nueva en grande: lo que tarda el narrador en leerla, entre 6,5 y 14 s. */
 export const clueMs = (text: string) => Math.min(14000, Math.max(6500, 3500 + text.length * 45));
 

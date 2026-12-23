@@ -32,6 +32,9 @@ const tasks = {
   suspects: c.suspects.map((s) => s.id),
 };
 
+/** Cuántas pistas del tablón ha encontrado ya el equipo. */
+const boardCount = (state) => new Set(tasks.order.filter((t) => state.solved[t.id]).flatMap((t) => t.reveals)).size;
+
 const A = `tv-${Date.now().toString(36)}`;
 const B = `${A}-b`;
 const created = await post({ playerId: A, action: { type: 'create', caseRef: { id: 'europa-1' }, name: 'Ana' } });
@@ -59,6 +62,9 @@ const boardCheck = (page) =>
     const grid = cork.querySelector('.tv-notes-grid');
     return {
       n: Number(cork.dataset.notes),
+      hidden: Number(cork.dataset.hidden ?? 0),
+      moved: Number(cork.dataset.timelineMoved ?? 0),
+      more: !!cork.querySelector('.tv-cork-more'),
       rendered: notes.length,
       dots: cork.querySelectorAll('.tv-dots').length,
       featured: cork.querySelectorAll('.tv-note.featured').length,
@@ -194,7 +200,6 @@ try {
   await phone.locator(`[data-clue="${clue}"] .note-string.on`).waitFor();
   await tv.locator('.tv-banner[data-banner="pin"]').waitFor({ timeout: 6000 });
   await tv.locator(`.tv-strings [data-string="${clue}>${sus}"]`).waitFor({ state: 'attached', timeout: 6000 });
-  await tv.locator(`.tv-suspect[data-suspect="${sus}"] .tv-sus-count[data-count="1"]`).waitFor();
   assert((await get(code)).pins[clue] === sus, 'el hilo queda guardado en la sala');
 
   // Bea lo corta desde el móvil y desaparece de la tele.
@@ -202,7 +207,7 @@ try {
   await phone.locator('.pin-picker [data-act="unpin"]').click();
   await tv.locator(`.tv-strings [data-string="${clue}>${sus}"]`).waitFor({ state: 'detached', timeout: 6000 });
 
-  // 5. Con muchas pistas, todas siguen en el tablón a la vez (sin páginas): encogen, la última va en grande,
+  // 5. Con muchas pistas, sigue siendo una sola página con la letra grande: se quedan las que caben,
   //    ninguna se monta sobre otra ni se sale de su nota, y la partida sigue sin salirse de la pantalla.
   for (let i = 0; i < 12; i++) await solveOne().catch(() => {});
   await tv.reload();
@@ -220,11 +225,13 @@ try {
     assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `la partida cabe a ${w}×${h}: ${r.out.join(', ')}`);
     board = await boardCheck(tv);
     assert(board.n >= 10, `hay muchas pistas en el tablón (${board.n})`);
-    assert(board.rendered === board.n && board.dots === 0, `todas las pistas a la vez, sin páginas (${board.rendered}/${board.n})`);
-    assert(board.featured === 1, 'la última pista va en grande');
+    assert(board.rendered === board.n && board.dots === 0, `sin páginas (${board.rendered}/${board.n})`);
+    // Letra grande (fase 47D): como mucho 15 notas; de las demás se dice cuántas hay en los móviles.
+    assert(board.n <= 15 && board.n + board.hidden + board.moved === boardCount(await get(code)), `las que no caben se cuentan (${board.n} + ${board.hidden} + ${board.moved})`);
+    assert(board.hidden === 0 || board.more, 'la etiqueta dice cuántas hay más en los móviles');
     assert(board.overlaps === 0, `ninguna nota se monta sobre otra (${board.overlaps})`);
     assert(board.overflow === 0, `ningún texto se sale de su nota (${board.overflow})`);
-    assert(board.minFont >= 13, `la letra más pequeña se lee (${board.minFont} px del escenario)`);
+    assert(board.minFont >= 28, `la letra más pequeña se lee (${board.minFont} px del escenario)`);
     if (process.env.SHOTS && w === 1920) {
       await tv.locator('.tv-controls.idle').waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
       await tv.screenshot({ path: 'e2e/shots/tv-tablon-entero.png' });
@@ -248,8 +255,9 @@ try {
   const stv = await smart.newPage();
   await stv.goto(`${BASE}/tv/${code}`);
   await stv.locator('.tv-screen.lite .tv-cork').waitFor();
-  const anim = await stv.evaluate(() => getComputedStyle(document.querySelector('.tv-ticker-text')).animationName);
-  assert(anim === 'none', `en modo ligero la cinta no se mueve (${anim})`);
+  const anim = await stv.evaluate(() => getComputedStyle(document.querySelector('.tv-note')).animationName);
+  assert(anim === 'none', `en modo ligero las notas no se mueven (${anim})`);
+  assert((await stv.locator('.tv-ticker').count()) === 0, 'en la tele no hay cinta de radio (sitio para la letra)');
   await stv.locator('[data-act="tv-lite"]').click();
   await stv.locator('.tv-screen:not(.lite)').waitFor();
   // La tele pone la música policiaca (y se puede quitar desde sus botones).
@@ -377,19 +385,19 @@ try {
   r = await stageCheck(ipad);
   b2 = await boardCheck(ipad);
   assert(!r.portrait && b2.cols >= b2.rows, `tumbado, al menos tantas columnas como filas (${b2.cols}×${b2.rows})`);
-  assert(b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `tumbado, todas las pistas a la vez y sin montarse`);
+  assert(b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `tumbado, las notas sin montarse`);
   assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `tumbado cabe entero: ${r.out.join(', ')}`);
   // Fase 47: en una sola página van titulares (letra grande); por páginas, el texto entero.
   assert(await ipad.locator('.tv-cork.heads').count(), 'en una sola página, cada nota lleva su titular');
-  assert(b2.minFont >= 16 && b2.minFont >= pagedFontWide * 0.75, `los titulares se leen (${b2.minFont} px; por páginas, ${pagedFontWide} px)`);
+  assert(b2.minFont >= 28 && b2.minFont >= pagedFontWide, `los titulares se leen (${b2.minFont} px; por páginas, ${pagedFontWide} px)`);
   await ipad.setViewportSize({ width: 834, height: 1194 });
   await ipad.waitForTimeout(800);
   r = await stageCheck(ipad);
   b2 = await boardCheck(ipad);
   assert(r.portrait && b2.rows >= b2.cols, `de pie, el tablón tiene al menos tantas filas como columnas (${b2.cols}×${b2.rows})`);
-  assert(b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `de pie, todas las pistas a la vez y sin montarse`);
+  assert(b2.rendered === b2.n && b2.overlaps === 0 && b2.overflow === 0, `de pie, las notas sin montarse`);
   assert(r.scroll[0] <= 0 && r.scroll[1] <= 0 && r.out.length === 0, `de pie cabe entero: ${r.out.join(', ')}`);
-  assert(b2.minFont >= 16 && b2.minFont >= pagedFont * 0.75, `de pie, los titulares se leen (${b2.minFont} px; por páginas, ${pagedFont} px)`);
+  assert(b2.minFont >= 28 && b2.minFont >= pagedFont, `de pie, los titulares se leen (${b2.minFont} px; por páginas, ${pagedFont} px)`);
   assert(await ipad.locator('.tv-strings').count(), 'los hilos también se dibujan en el iPad');
   await ipad.reload();
   await ipad.locator('.tv-cork .tv-note').first().waitFor();

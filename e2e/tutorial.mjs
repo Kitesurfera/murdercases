@@ -187,7 +187,7 @@ try {
   const over = await a.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert(over <= 0, `la tarjeta no desborda a 320 px (${over})`);
 
-  // 8. Un caso normal no lleva guía ni consejos, y su tele sigue con la radio.
+  // 8. Un caso normal no lleva guía ni consejos, tampoco en la tele.
   const C = `${A}-c`;
   const code2 = (await post({ playerId: C, action: { type: 'create', caseRef: { id: 'europa-1' }, name: 'Carla' } })).state.code;
   await post({ code: code2, playerId: `${C}-d`, action: { type: 'join', name: 'Dani' } });
@@ -198,7 +198,8 @@ try {
   await cpage.locator('.task-card').first().waitFor();
   assert((await cpage.locator('.guide, .tut-tip').count()) === 0, 'un caso normal no lleva guía');
   await tv.goto(`${BASE}/tv/${code2}`);
-  await tv.locator('.tv-ticker:not(.tip) .tv-ticker-text').waitFor();
+  await tv.locator('.tv-cork').waitFor();
+  assert((await tv.locator('.tv-ticker').count()) === 0, 'un caso normal no lleva consejos en la tele (ni radio: el sitio es para la letra)');
 
   const errors = [...a.errors, ...b.errors, ...cpage.errors];
   assert(!errors.length, `sin errores de página: ${errors.join(' | ')}`);

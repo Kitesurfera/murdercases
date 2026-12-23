@@ -26,7 +26,7 @@ interface BannerEv {
 }
 
 const FLY_MS = 700;
-const BANNER_MS = 6000;
+const BANNER_MS = 8000;
 const clip = (t: string, n = 70) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
 export function TvSpotlight({ c, state, lite }: { c: Case; state: RoomState; lite: boolean }) {
@@ -104,7 +104,7 @@ export function TvSpotlight({ c, state, lite }: { c: Case; state: RoomState; lit
 
   const spotRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const fit = () => spotRef.current && fitText(spotRef.current.querySelectorAll<HTMLElement>('.tv-spot-note p'), 24);
+    const fit = () => spotRef.current && fitText(spotRef.current.querySelectorAll<HTMLElement>('.tv-spot-note p'), 32);
     fit();
     return onFontsReady(fit);
   }, [cur?.id]);

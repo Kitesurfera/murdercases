@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardGap, boardLayout, clueMs, noteSize, roundedPath, stringRoute } from '../src/lib/tvLayout';
+import { TV_MAX_NOTES, boardCap, boardGap, boardLayout, clueMs, noteSize, pickNotes, roundedPath, splitName, stringRoute } from '../src/lib/tvLayout';
 import { isPhone, isSmartTv, isTablet, stageFor } from '../src/lib/tvDevice';
 
 describe('tablón de la tele', () => {
@@ -255,5 +255,38 @@ describe('Tele 3 (sin servidor)', () => {
     const fin = finaleScenes(c);
     expect(fin.map((x) => x.k)).toEqual(['title', ...c.solution.story.map(() => 'story'), 'lineup']);
     for (const x of fin) expect(x.ms).toBeGreaterThanOrEqual(4500);
+  });
+});
+
+describe('letra grande en la tele (fase 47D)', () => {
+  const ids = Array.from({ length: 40 }, (_, i) => `p${i}`); // De la más nueva a la más vieja.
+
+  it('el corcho tiene un tope de notas, según el sitio', () => {
+    expect(boardCap({ w: 1770, h: 700 })).toBe(TV_MAX_NOTES);
+    expect(boardCap({ w: 1170, h: 700 })).toBe(12);
+    expect(boardCap({ w: 300, h: 200 })).toBe(6);
+  });
+
+  it('se quedan las que tienen hilo y las más nuevas', () => {
+    const got = pickNotes(ids, new Set(['p30', 'p39', 'no-existe']), 12);
+    expect(got.size).toBe(12);
+    expect([...got]).toEqual(expect.arrayContaining(['p30', 'p39', 'p0', 'p1', 'p9']));
+    expect(got.has('p10')).toBe(false);
+    expect(got.has('no-existe')).toBe(false);
+  });
+
+  it('ningún hilo se esconde, y las tres últimas siempre salen', () => {
+    const strung = new Set(ids.slice(20));
+    const got = pickNotes(ids, strung, 12);
+    expect(got.size).toBe(23);
+    for (const id of [...strung, 'p0', 'p1', 'p2']) expect(got.has(id)).toBe(true);
+    expect(pickNotes(ids.slice(0, 5), new Set(), 12).size).toBe(5);
+  });
+
+  it('el nombre de pila va en grande; los compuestos y los tratamientos no se parten', () => {
+    expect(splitName('Lucas Barrachina')).toEqual(['Lucas', 'Barrachina']);
+    expect(splitName('Mari Carmen Ortega')).toEqual(['Mari Carmen', 'Ortega']);
+    expect(splitName('Ignacio Ruiz de la Prada')).toEqual(['Ignacio', 'Ruiz de la Prada']);
+    expect(splitName('Montserrat')).toEqual(['Montserrat', '']);
   });
 });

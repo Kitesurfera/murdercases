@@ -11,7 +11,7 @@ import { formatDuration, useT } from '../i18n';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { radioLine } from './Play';
 import { clampClipped, fitText, onFontsReady, unclamp, type Stage } from '../lib/tvDevice';
-import { boardLayout, noteSize, roundedPath, stringRoute, type Pt } from '../lib/tvLayout';
+import { boardCap, boardLayout, noteSize, pickNotes, roundedPath, splitName, stringRoute, type Pt } from '../lib/tvLayout';
 import { sagPath } from '../lib/tvPages';
 import { useLook } from '../ui/Remote';
 
@@ -57,7 +57,9 @@ export function clueClock(clue: Clue, lang: Lang): string {
 /**
  * El corcho. En la tele, todas las pistas a la vez, con su titular en letra grande (fase 47: el texto entero se lee
  * en el móvil), la hora aparte y los hilos por los pasillos entre notas; con la cronología abierta, las pistas con
- * hora que no tienen hilo se quedan solo en la cronología (si está al lado: `timeline`). En el tablón por páginas (iPad, ordenador), solo las
+ * hora que no tienen hilo se quedan solo en la cronología (si está al lado: `timeline`). La letra grande manda
+ * (fase 47D): si no caben todas, se quedan las que tienen hilo y las más nuevas, y una etiqueta dice cuántas hay
+ * más en los móviles. En el tablón por páginas (iPad, ordenador), solo las
  * pistas de su página (`page`: desde y hasta, contando desde la más nueva), con el texto entero, más grandes, y
  * los hilos tendidos por encima de todo, de la chincheta a la ficha (`straight`).
  */
@@ -75,19 +77,23 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
   const found = boardClues(c, state).slice().reverse();
   const toTimeline = heads && timeline && timelineUnlocked(c, state) ? found.filter((d) => d.clue.time !== undefined && !pins[d.clue.id]) : [];
   const every = toTimeline.length ? found.filter((d) => !toTimeline.includes(d)) : found;
-  const all = page ? every.slice(page.from, page.to) : every;
+  // Con muchas pistas, las fichas de los sospechosos se tumban para dejar más sitio a las notas.
+  const total = page ? every.slice(page.from, page.to).length : every.length;
+  const dense = total > (heads ? 6 : 12);
+  const [area, setArea] = useState({ w: Math.max(600, stage.w - 640), h: Math.max(300, stage.h - (dense ? 380 : 470)) });
+  const shown = heads ? pickNotes(every.map((d) => d.clue.id), new Set([...Object.keys(pins), ...(look?.clue ? [look.clue] : [])]), boardCap(area)) : null;
+  const all = page ? every.slice(page.from, page.to) : every.filter((d) => shown!.has(d.clue.id));
+  const hidden = total - all.length;
   // La última pista va en grande solo en la página donde está.
   const latest = !page || page.from === 0;
   const n = all.length;
-  // Con muchas pistas, las fichas de los sospechosos se tumban para dejar más sitio a las notas.
-  const dense = n > 12;
+  const photo = dense ? (heads ? 92 : 72) : heads ? 116 : 104;
   const player = (id: string) => state.players.find((p) => p.id === id);
   const counts: Record<string, number> = {};
   for (const sid of Object.values(pins)) counts[sid] = (counts[sid] ?? 0) + 1;
 
   // El hueco de las notas se mide (en px del escenario) y con él se eligen columnas y filas.
   const root = useRef<HTMLDivElement>(null);
-  const [area, setArea] = useState({ w: Math.max(600, stage.w - 640), h: Math.max(300, stage.h - (dense ? 380 : 470)) });
   useLayoutEffect(() => {
     const g = root.current?.querySelector<HTMLElement>('.tv-notes-grid');
     if (!g) return;
@@ -96,17 +102,16 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
     const h = g.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     if (w > 0 && h > 0 && (Math.abs(w - area.w) > 2 || Math.abs(h - area.h) > 2)) setArea({ w, h });
   });
-  // Con el corcho muy lleno, la última pista no ocupa cuatro huecos en la tele (ya salió en grande al llegar).
-  // Con los titulares y el corcho muy lleno, los pasillos entre notas se estrechan (los hilos caben igual).
-  const lay = boardLayout(n, area, latest && !(heads && n > 18), heads && n > 24 ? 16 : undefined);
+  // En la tele, la última pista no ocupa cuatro huecos (ya salió en grande al llegar): así todas se leen mejor.
+  const lay = boardLayout(n, area, latest && !heads);
   // Letra de los titulares según el hueco de cada nota (luego encoge si no cabe).
-  const headPx = Math.round(Math.max(24, Math.min(46, lay.cellH * 0.2, lay.cellW * 0.12)));
-  // Lo más que encoge un titular: con el corcho a rebosar (más de 30 notas), un poco más.
-  const headMin = n > 30 ? 16 : 18;
+  const headPx = Math.round(Math.max(34, Math.min(64, lay.cellH * 0.21, lay.cellW * 0.135)));
+  // Lo más que encoge un titular (con más hilos que huecos, un poco más).
+  const headMin = n > 18 ? 22 : 28;
 
   const [lines, setLines] = useState<Line[]>([]);
   const pinKey = JSON.stringify(pins);
-  const boardKey = `${all.map((b) => b.clue.id).join()}|${lay.cols}x${lay.rows}|${lay.big}`;
+  const boardKey = `${hidden}|${all.map((b) => b.clue.id).join()}|${lay.cols}x${lay.rows}|${lay.big}`;
   useLayoutEffect(() => {
     const fit = () => {
       if (!root.current) return;
@@ -203,22 +208,23 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
   }, [boardKey, pinKey, scale, stage.w, stage.h, straight]);
 
   return (
-    <div className={`tv-cork${dense ? ' dense' : ''}${straight ? ' straight' : ''}${heads ? ' heads' : ''}`} ref={root} data-notes={n} data-timeline-moved={toTimeline.length || undefined}>
+    <div className={`tv-cork${dense ? ' dense' : ''}${straight ? ' straight' : ''}${heads ? ' heads' : ''}`} ref={root} data-notes={n} data-hidden={hidden || undefined} data-timeline-moved={toTimeline.length || undefined}>
       <div className="tv-suspects">
         <div className="tv-suspect victim">
-          <Mugshot person={c.victim} victim label={c.victim.name} size={dense ? 72 : 104} />
-          <b>{c.victim.name}</b>
-          <span className="tv-sus-tag">✝ {s.play.victim}</span>
+          <Mugshot person={c.victim} victim label={c.victim.name} size={photo} />
+          <SuspectName name={c.victim.name} big={heads} />
+          {!heads && <span className="tv-sus-tag">✝ {s.play.victim}</span>}
         </div>
         {c.suspects.map((x) => {
           const m = state.marks[x.id];
           return (
             <div key={x.id} className={`tv-suspect mark-${m ?? 'none'}${look?.suspect === x.id ? ' looked' : ''}`} data-suspect={x.id}>
               {look?.suspect === x.id && <span className="tv-look">👀 {lookBy}</span>}
-              <Mugshot person={x} label={x.name} size={dense ? 72 : 104} marked={m} />
-              <b>{x.name}</b>
-              <span className={`tv-sus-tag mark mark-${m ?? 'none'}`}>{m === 'cleared' ? s.play.cleared : m === 'suspect' ? s.play.suspect : s.play.unmarked}</span>
-              {counts[x.id] ? (
+              <Mugshot person={x} label={x.name} size={photo} marked={m} />
+              <SuspectName name={x.name} big={heads} />
+              {/* En la tele, sin letra pequeña: «Sin marcar» no se escribe y los hilos ya se ven. */}
+              {(!heads || m) && <span className={`tv-sus-tag mark mark-${m ?? 'none'}`}>{m === 'cleared' ? s.play.cleared : m === 'suspect' ? s.play.suspect : s.play.unmarked}</span>}
+              {!heads && counts[x.id] ? (
                 <span className="tv-sus-count" data-count={counts[x.id]}>
                   🧵 {counts[x.id]}
                 </span>
@@ -241,7 +247,7 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
             const p = player(by);
             const sid = pins[clue.id];
             const big = lay.big && i === 0;
-            const text = heads ? clueHeadline(clue) : clue.text;
+            const text = heads ? glueUnits(clueHeadline(clue)) : clue.text;
             const size = heads ? 'h' : big || !lay.compact ? noteSize(text) : 'c';
             return (
               <div
@@ -263,19 +269,22 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
                       {clueClock(clue, lang)}
                     </span>
                   )}
-                  <span className="tv-note-by" title={`${s.roles[task.role]} · ${p?.name ?? '?'}`}>
-                    <RoleIcon role={task.role} /> <span className="who">{p?.name ?? '?'}</span>
-                  </span>
+                  {/* En la tele no se escribe quién la encontró: lo dicen el papel y el color de la chincheta. */}
+                  {!heads && (
+                    <span className="tv-note-by" title={`${s.roles[task.role]} · ${p?.name ?? '?'}`}>
+                      <RoleIcon role={task.role} /> <span className="who">{p?.name ?? '?'}</span>
+                    </span>
+                  )}
                 </span>
               </div>
             );
           })}
         </div>
       )}
-      {all.length > 0 && toTimeline.length > 0 && (
-        <span className="tv-cork-moved" data-moved={toTimeline.length}>
-          🕰️ {f(s.tv.onTimeline, { n: toTimeline.length })}
-        </span>
+      {hidden > 0 && timeline && (
+        <p className="tv-cork-more" data-more={hidden}>
+          📱 {f(s.tv.morePhones, { n: hidden })}
+        </p>
       )}
       <svg className="tv-strings" width="100%" height="100%" aria-hidden>
         <defs>
@@ -297,6 +306,20 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
   );
 }
 
+/** Un número no se separa de su unidad ni un intervalo se parte al saltar de línea («1,60–1,70 m», «60.000 €»). */
+const glueUnits = (t: string) => t.replace(/(\d)–(?=\d)/g, '$1\u2060–\u2060').replace(/(\d) (?=(?:m|cm|mm|km|s|h|€|%)(?:\W|$))/g, '$1\u00a0');
+
+/** Nombre en la ficha: en la tele, el de pila en grande (como en los titulares) y el apellido debajo. */
+function SuspectName({ name, big }: { name: string; big: boolean }) {
+  if (!big) return <b>{name}</b>;
+  const [first, last] = splitName(name);
+  return (
+    <b className="tv-sus-name">
+      <span className="fn">{first}</span> {last && <span className="ln">{last}</span>}
+    </b>
+  );
+}
+
 /** Cronología de la tele: por páginas si no cabe. En la tele (`heads`), con los titulares de las pistas. */
 export function TvTimeline({ c, state, perPage, heads }: { c: Case; state: RoomState; perPage: number; heads?: boolean }) {
   const { s, lang } = useT();
@@ -315,7 +338,7 @@ export function TvTimeline({ c, state, perPage, heads }: { c: Case; state: RoomS
       const els = [...ref.current.querySelectorAll<HTMLElement>('.tl-text')];
       const inner = (el: HTMLElement) => el.querySelector<HTMLElement>('.tl-t') ?? el;
       for (const el of els) unclamp(el, inner(el));
-      fitText(els, heads ? 18 : 16);
+      fitText(els, heads ? 28 : 16);
       // Con titulares, lo que no cabe se corta en la última línea entera con «…» (sin media línea asomando).
       if (heads) for (const el of els) clampClipped(el, inner(el));
     };
@@ -337,9 +360,9 @@ export function TvTimeline({ c, state, perPage, heads }: { c: Case; state: RoomS
                 {formatClock(clue.time!, lang)}
                 {clue.until !== undefined && <small>–{formatClock(clue.until, lang)}</small>}
               </span>
-              <span className="tl-dot">{clue.tod ? '✝' : <RoleIcon role={task.role} />}</span>
+              {!heads && <span className="tl-dot">{clue.tod ? '✝' : <RoleIcon role={task.role} />}</span>}
               <span className="tl-text">
-                <span className="tl-t">{heads ? clueHeadline(clue) : stripClock(clue.text)}</span>
+                <span className="tl-t">{heads ? `${clue.tod ? '✝ ' : ''}${glueUnits(clueHeadline(clue))}` : stripClock(clue.text)}</span>
               </span>
             </li>
           ))}

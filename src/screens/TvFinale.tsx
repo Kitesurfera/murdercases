@@ -6,7 +6,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { buildCase } from '../game/catalog';
 import { nextChapter } from '../game/campaign';
-import type { Case, RoomState } from '../game/types';
+import type { AwardId, Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { makePoster } from '../lib/poster';
 import { hasRecon, storyParagraphMs } from '../lib/storyTime';
@@ -187,6 +187,8 @@ function Scores({ c, state, onReplay, onReport, skipLabel }: { c: Case; state: R
   const awardText = useAwardText(c);
   const culprit = c.suspects.find((x) => x.id === c.solution.suspectId)!;
   const label = (list: { id: string; label: string }[], id: string) => list.find((x) => x.id === id)?.label ?? '—';
+  // Las medallas repetidas (una por rol) van juntas, con su número: así caben en grande.
+  const medals = [...(r.score?.awards ?? []).reduce((m, a) => m.set(a.id, (m.get(a.id) ?? 0) + 1), new Map<AwardId, number>())];
   const tasksBy = (id: string) => Object.values(state.solved).filter((x) => x.by === id).length;
   const nextChId = c.campaign && r.solved ? nextChapter(c.id) : null;
   const nextCh = nextChId ? buildCase({ id: nextChId }, lang) : undefined;
@@ -291,14 +293,10 @@ function Scores({ c, state, onReplay, onReport, skipLabel }: { c: Case; state: R
         </ul>
         {r.score && r.score.awards.length > 0 && (
           <ul className="tv-fs-awards">
-            {r.score.awards.map((a, k) => (
-              <li key={k}>
-                <span aria-hidden>🏅</span> <b>{s.result.award[a.id][0]}</b>
-                {a.role && (
-                  <span className="muted">
-                    <RoleIcon role={a.role} /> {s.roles[a.role]}
-                  </span>
-                )}
+            {medals.slice(0, 4).map(([id, n]) => (
+              <li key={id}>
+                <span aria-hidden>🏅</span> <b>{s.result.award[id][0]}</b>
+                {n > 1 && ` ×${n}`}
               </li>
             ))}
           </ul>

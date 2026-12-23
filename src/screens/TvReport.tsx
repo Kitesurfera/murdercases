@@ -2,6 +2,7 @@
 // nota a nota e hilo a hilo; después, cada sospechoso al que el equipo señaló por error (con la prueba que lo
 // dejaba libre y el señuelo que despistó) y, para cerrar, un premio para cada jugador.
 import { useEffect, useMemo, useState } from 'react';
+import { clueHeadline } from '../game/headline';
 import { boardAt, buildReport, replayTimes, reportData, type Beat, type GameReport, type WrongTurn } from '../game/report';
 import type { Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
@@ -133,7 +134,7 @@ function Replay({ c, state, r, stage, onDone }: { c: Case; state: RoomState; r: 
             {keyClue && (
               <div className="tv-rp-key" data-key-clue={keyClue}>
                 <em>★ {s.report.keyTag}</em>
-                <p>{c.clues[keyClue]?.text}</p>
+                <p>{c.clues[keyClue] && clueHeadline(c.clues[keyClue])}</p>
               </div>
             )}
             {b.kind === 'accuse' && suspect && (
