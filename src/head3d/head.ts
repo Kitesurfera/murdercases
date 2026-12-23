@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { CURLS, curls } from './curls';
 import { earrings, extra, frontOf, glasses, type Body } from './extras';
-import { centre, fit, morph, pieceNormals, reach, skinIndex, smooth, smoothNormals, smoothOf, spread } from './mesh';
+import { centre, fit, morph, pieceNormals, reach, relax, skinIndex, smooth, smoothNormals, smoothOf, spread } from './mesh';
 import { headUrl, loadBase, loadIndex, loadPiece, type Base, type HeadIndex, type Piece } from './pack';
+import { toonWarp, type Warp } from './toon';
 import { UNITS, type HeadSpec, type Pose } from './spec';
 
 const texs = new Map<string, Promise<THREE.Texture>>();
@@ -74,20 +75,24 @@ function skinMaterial(ix: HeadIndex, spec: HeadSpec, map: THREE.Texture) {
   // El tono de la ficha es el de una cara ya iluminada: se baja y se calienta un poco para que el foco no la queme.
   const t = lin(spec.tone);
   const lum = t.r * 0.3 + t.g * 0.59 + t.b * 0.11;
-  const sat = 0.92 + 0.45 * Math.min(1, lum / 0.7);
-  const k = 1 - 0.36 * Math.min(1, lum / 0.6);
-  t.setRGB((lum + (t.r - lum) * sat) * k, (lum + (t.g - lum) * sat) * k, (lum + (t.b - lum) * sat) * k);
-  const mat = new THREE.MeshPhysicalMaterial({ map, roughness: 0.55, bumpMap: map, bumpScale: 1.4, specularIntensity: 0.55, sheen: 0.22, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffd9c0') });
+  const sat = 0.95 + 0.25 * Math.min(1, lum / 0.7);
+  const k = 1.12 - 0.24 * Math.min(1, lum / 0.6);
+  t.setRGB((lum + (t.r - lum) * sat) * k * 1.04, (lum + (t.g - lum) * sat) * k * 0.99, (lum + (t.b - lum) * sat) * k * 0.95);
+  const mat = new THREE.MeshPhysicalMaterial({ map, roughness: 0.5, specularIntensity: 0.5, sheen: 0.5, sheenRoughness: 0.42, sheenColor: new THREE.Color('#ffd2b4') });
   const beard = spec.beard;
   const uniforms = {
     uTone: { value: new THREE.Vector3(t.r / m.r, t.g / m.g, t.b / m.b) },
+    uBase: { value: new THREE.Vector3(m.r, m.g, m.b) },
     uHair: { value: lin(spec.hairColor) },
     uGrey: { value: spec.grey },
+    uBrow: { value: spec.brows && (spec.toon ?? 1) > 0 ? new THREE.Vector4(spec.brows.tilt, spec.brows.arch, spec.brows.thick, spec.brows.lift ?? 0) : new THREE.Vector4() },
     // sombra de barba, bigote, perilla, pelo rapado de los lados y de arriba
     uFace: { value: new THREE.Vector3(spec.stubble, beard ? 0.7 : 0, beard === 'goatee' ? 0.8 : 0) },
     uHead: { value: spec.hair && spec.hair in CURLS ? new THREE.Vector2(1.2, 1.2) : new THREE.Vector2(spec.shaved?.sides ?? 0, spec.shaved?.top ?? 0) },
     uLip: { value: spec.lipstick ? lin(spec.lipstick) : new THREE.Color('#000') },
     uLipK: { value: spec.lipstick ? 0.72 : 0 },
+    // cuánto se ve de la piel fotografiada: casi nada en jóvenes, unas arrugas en mayores
+    uFine: { value: spec.skin.includes('-old-') ? 0.5 : spec.skin.includes('-mid-') ? 0.22 : 0.06 },
     uFlush: { value: 0 },
     uSweat: { value: 0 },
   };
@@ -98,45 +103,98 @@ function skinMaterial(ix: HeadIndex, spec: HeadSpec, map: THREE.Texture) {
       ['#include <begin_vertex>', '#include <begin_vertex>\nvRest=rest;vMark=mark;'],
     ],
     fragment: [
-      ['#include <common>', `#include <common>\nvarying vec3 vRest;varying vec2 vMark;uniform vec3 uTone,uHair,uLip,uFace;uniform vec2 uHead;uniform float uGrey,uLipK,uFlush,uSweat;${ZONES}
+      ['#include <common>', `#include <common>\nvarying vec3 vRest;varying vec2 vMark;uniform vec3 uTone,uBase,uHair,uLip,uFace;uniform vec2 uHead;uniform vec4 uBrow;uniform float uGrey,uLipK,uFlush,uSweat,uFine;${ZONES}
 float bristle(vec2 uv,float s){vec2 g=uv*vec2(s,s*.62);vec2 i=floor(g),f=fract(g)-.5;f-=(vec2(h21(i),h21(i+9.))-.5)*.5;float a=(h21(i+3.)-.5)*1.4;f=mat2(cos(a),-sin(a),sin(a),cos(a))*f;return smoothstep(.17,.05,abs(f.x))*smoothstep(.46,.25,abs(f.y))*(.5+.5*h21(i+5.));}`],
       ['#include <map_fragment>', /* glsl */ `#include <map_fragment>
 {
+  // piel lisa: de la foto quedan la forma suave de los colores y, con la edad, algo de detalle
+  vec3 flatc=texture2D(map,vMapUv,4.5).rgb;flatc=mix(vec3(dot(flatc,vec3(.3,.59,.11))),flatc,1.1);
+  vec3 fine=diffuseColor.rgb/max(texture2D(map,vMapUv,3.).rgb,vec3(.02));
+  diffuseColor.rgb=mix(uBase,flatc,.34)*mix(vec3(1.),clamp(fine,.5,1.4),uFine);
   vec3 c=diffuseColor.rgb*uTone; float x=abs(vRest.x);
   // rubor de los nervios: mejillas, nariz y frente
   float ch=smoothstep(.34,.05,length(vec2(x-.46,vRest.y+.42)))+.5*smoothstep(.2,.02,length(vec2(x,vRest.y+.36)))+.35*smoothstep(.5,.1,length(vec2(x,vRest.y-.45)));
-  c*=mix(vec3(1.),vec3(1.12,.74,.7),clamp(ch,0.,1.)*(uFlush*.75+.08));
-  // la piel no es de un solo color: manchas suaves rojizas y amarillentas, y poros
-  float mo=vn(vRest.xy*5.+vRest.z*3.)*.6+vn(vRest.xy*13.+vRest.z*9.)*.4;c*=mix(vec3(1.05,.95,.93),vec3(.97,1.02,1.),mo);c*=.965+.07*vn(vMapUv*520.);
+  c*=mix(vec3(1.),vec3(1.14,.72,.68),clamp(ch,0.,1.)*(uFlush*.7+.3));
+  // labios: el mismo tono, más rosado
+  float lp=smoothstep(.12,.36,vMark.x);c=mix(c,c*vec3(1.02,.62,.6),lp*.75);
   // carmín
-  float lp=smoothstep(.16,.42,vMark.x); float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11));
-  c=mix(c,uLip*(.55+lu*1.6),lp*uLipK);
+  c=mix(c,uLip*1.25,lp*uLipK);
   // pelo corto: sombra bajo la piel y cañones
   float bz=max(zBeard(vRest,x)*uFace.x,max(zMo(vRest,x)*max(uFace.y,uFace.x),zChin(vRest,x)*uFace.z));
   float hz=max(zSide(vRest,x)*(1.-zCrown(vRest))*uHead.x,zFront(vRest,x)*step(vRest.z,.2)*uHead.y)*max(smoothstep(.45,.2,vMark.y),smoothstep(.08,.2,vRest.y));
   float k=clamp(max(bz,hz),0.,1.);
   if(k>.001){float n=max(bristle(vMapUv,430.),bristle(vMapUv+.37,610.));float g=step(1.-uGrey,h21(floor(vMapUv*430.)));
     vec3 hc=mix(uHair,vec3(.5,.48,.46),g);
-    c=mix(c,c*vec3(.70,.72,.76),k*.75);c=mix(c,mix(c,uHair,.55),hz*.8);c=mix(c,hc,k*n*.8);}
+    c=mix(c,c*vec3(.66,.66,.70),k*.85);c=mix(c,uHair*1.15,hz*.92);c=mix(c,hc,k*n*mix(.3,.8,step(.5,hz)));}
+  // cejas dibujadas: gruesas junto a la nariz y afiladas hacia fuera
+  if(uBrow.z>0.&&vRest.z>-.75){float t=(x-.105)/.47;float yc=.178+uBrow.w+uBrow.y*(1.-pow(abs(t*1.7-1.),2.))+uBrow.x*(t-.5);
+    float th=uBrow.z*(1.-.72*smoothstep(.25,1.05,t))*(.75+.25*smoothstep(-.02,.2,t));float dd=length(vec2(max(max(-t,t-1.)*.47,0.),vRest.y-yc));
+    float e=fwidth(vRest.y)*1.2+.006;float st=.88+.12*sin((x*60.+(vRest.y-yc)*90.));c=mix(c,uHair*1.1*st,(1.-smoothstep(th-e,th+e,dd))*.94);}
   // por dentro, la boca es oscura (su trozo de la textura está aparte)
   if(vMapUv.x>.6435&&vMapUv.y<.846&&vMapUv.y>.662)c*=vec3(.2,.13,.13);
   diffuseColor.rgb=c;
 }`],
       ['#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-{float x=abs(vRest.x);float tz=smoothstep(.35,.0,length(vec2(x*1.1,vRest.y-.42)))+.7*smoothstep(.12,.0,length(vec2(x,vRest.y+.38)));roughnessFactor-=.10*clamp(tz,0.,1.);roughnessFactor-=smoothstep(.2,.5,vMark.x)*(.12+uLipK*.18);
+{float x=abs(vRest.x);float tz=smoothstep(.35,.0,length(vec2(x*1.1,vRest.y-.42)))+.7*smoothstep(.12,.0,length(vec2(x,vRest.y+.38)));roughnessFactor-=.08*clamp(tz,0.,1.);roughnessFactor-=smoothstep(.2,.5,vMark.x)*(.12+uLipK*.18);
  float d=h21(floor(vMapUv*260.));roughnessFactor=mix(roughnessFactor,.16,uSweat*clamp(tz+.25,0.,1.)*(.35+.65*step(.72,d)));}`],
-      ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ // poros: relieve muy fino, más marcado en nariz, frente y mejillas
-  vec2 q=vMapUv*vec2(620.,560.);float a=vn(q),b=vn(q+vec2(.6,0.)),d=vn(q+vec2(0.,.6));float zone=.5+.7*smoothstep(.55,.1,length(vec2(abs(vRest.x)-.2,vRest.y+.3)));
-  float fade=smoothstep(3.5,.8,length(fwidth(q)));normal=normalize(normal+(vec3(a-b,a-d,0.))*.16*zone*fade); }`],
       // Luz que se cuela bajo la piel: la penumbra se alarga y se enrojece.
       ['#include <lights_fragment_begin>', `#include <lights_fragment_begin>
 #if NUM_DIR_LIGHTS > 0
-{vec3 L=directionalLights[0].direction;float nl=dot(normal,L);float w=clamp((nl+.42)/1.42,0.,1.)-clamp(nl,0.,1.);reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*vec3(.52,.19,.11)*w*.42*RECIPROCAL_PI;}
+{vec3 L=directionalLights[0].direction;float nl=dot(normal,L);float w=clamp((nl+.42)/1.42,0.,1.)-clamp(nl,0.,1.);reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*vec3(.55,.3,.22)*w*.6*RECIPROCAL_PI;}
 #endif`],
     ],
   });
   return { mat, uniforms };
+}
+
+const IRIS: Record<string, string> = { brown: '#5a3524', brownlight: '#84593a', green: '#5c8158', grey: '#7d93a0', blue: '#3f86bd' };
+
+/** Ojos pintados: iris grande con su aro, pupila, brillo y la sombra del párpado. */
+function eyeMaterial(spec: HeadSpec) {
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.05, envMapIntensity: 0.5 });
+  return patch(m, 'head-eye', {
+    uniforms: { uIris: { value: lin(IRIS[spec.eyes] ?? IRIS.brown) } },
+    vertex: [
+      ['#include <common>', '#include <common>\nvarying vec3 vBall;varying vec3 vWay;'],
+      ['#include <begin_vertex>', '#include <begin_vertex>\nvBall=position;vWay=mat3(modelMatrix)*position;'],
+    ],
+    fragment: [
+      ['#include <common>', '#include <common>\nvarying vec3 vBall;varying vec3 vWay;uniform vec3 uIris;'],
+      ['#include <map_fragment>', /* glsl */ `#include <map_fragment>
+{ vec3 d=normalize(vBall);vec3 g=normalize(vWay);float a=acos(clamp(d.z,-1.,1.));float an=atan(d.y,d.x);
+  float R=.66,P=.30,e=fwidth(a)+.008;
+  vec3 white=vec3(.86,.85,.84);
+  float ray=.5+.5*sin(an*23.+sin(an*7.)*2.);
+  float t=clamp((a-P)/(R-P),0.,1.);
+  // más claro abajo, como si la luz entrara por arriba
+  vec3 iris=uIris*(.7+1.2*smoothstep(.35,-.5,d.y)+.25*ray*(1.-t))*mix(1.15,.8,t);
+  iris=mix(iris,uIris*.18,smoothstep(R-.12,R-.02,a));
+  vec3 c=mix(iris,white,smoothstep(R-e,R+e,a));
+  c=mix(vec3(.012,.01,.012),c,smoothstep(P-e,P+e,a));
+  c*=mix(1.,.55,smoothstep(.12,.55,g.y));
+  diffuseColor.rgb=c; }`],
+      ['#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
+{ vec3 g=normalize(vWay);float e=.02;
+  float s1=1.-smoothstep(.15-e,.15+e,length(g.xy-vec2(-.2,.16)));float s2=1.-smoothstep(.06-e,.06+e,length(g.xy-vec2(.2,-.18)));
+  totalEmissiveRadiance+=vec3(1.)*(s1*.95+s2*.4)*step(0.,g.z); }`],
+    ],
+  });
+}
+
+/** Pestañas: en el estilo del juego solo las de arriba, que hacen de línea del ojo. */
+function lashMaterial(map: THREE.Texture, y: number, toon: number, female: boolean) {
+  const m = new THREE.MeshStandardMaterial({ map, color: '#0c0a09', roughness: 0.9, transparent: true, opacity: toon && !female ? 0.75 : 1, depthWrite: false, side: THREE.DoubleSide });
+  return patch(m, 'head-lash', {
+    uniforms: { uCut: { value: toon ? y - 0.02 : -99 } },
+    vertex: [
+      ['#include <common>', '#include <common>\nvarying float vUp;'],
+      ['#include <begin_vertex>', '#include <begin_vertex>\nvUp=position.y;'],
+    ],
+    fragment: [
+      ['#include <common>', '#include <common>\nvarying float vUp;uniform float uCut;'],
+      ['#include <map_fragment>', '#include <map_fragment>\nif(vUp<uCut)discard;'],
+    ],
+  });
 }
 
 let strand: THREE.Texture | undefined;
@@ -157,8 +215,25 @@ function strands(): THREE.Texture {
   return strand;
 }
 
+const TRIM = `{float jag=h11(floor(vMapUv.x*60.))*.03;vec2 q=vec2(abs(vAt.x)-uEyes.x*.9,vAt.y-uEyes.y);if(vAt.z>uEyes.z-.12&&q.y>-.9&&q.y<.17+jag&&q.x<.27+.12*smoothstep(0.,-.15,q.y)-jag)discard;}`;
+/** La sombra del pelo, con el mismo recorte que el pelo. */
+function hairShadow(map: THREE.Texture, eyes: [number, number, number]) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.5, side: THREE.DoubleSide });
+  return patch(m, 'head-hair-shadow', {
+    uniforms: { uEyes: { value: new THREE.Vector3(...eyes) } },
+    vertex: [
+      ['#include <common>', '#include <common>\nvarying vec3 vAt;'],
+      ['#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;'],
+    ],
+    fragment: [
+      ['#include <common>', '#include <common>\nvarying vec3 vAt;uniform vec3 uEyes;float h11(float n){return fract(sin(n*91.3458)*47453.5453);}'],
+      ['#include <map_fragment>', `#include <map_fragment>\n${TRIM}`],
+    ],
+  });
+}
+
 /** Pelo, cejas, pestañas y barba: la textura es gris y el color se pone aquí, con unas canas repartidas por mechones. */
-function hairMaterial(map: THREE.Texture, spec: HeadSpec, opts: { gain?: number; dark?: number; second?: boolean; hat?: number }) {
+function hairMaterial(map: THREE.Texture, spec: HeadSpec, opts: { gain?: number; dark?: number; second?: boolean; hat?: number; eyes?: [number, number, number] }) {
   const m = new THREE.MeshPhysicalMaterial({
     map,
     roughness: 0.46,
@@ -168,18 +243,21 @@ function hairMaterial(map: THREE.Texture, spec: HeadSpec, opts: { gain?: number;
     ...(opts.second ? { transparent: true, depthWrite: false } : { alphaTest: 0.5 }),
   });
   patch(m, 'head-hair', {
-    uniforms: { uHair: { value: lin(spec.hairColor) }, uGrey: { value: opts.dark ? spec.grey * 0.6 : spec.grey }, uGain: { value: opts.gain ?? 1 }, uHat: { value: opts.hat ?? 99 } },
+    uniforms: { uHair: { value: lin(spec.hairColor) }, uGrey: { value: opts.dark ? spec.grey * 0.6 : spec.grey }, uGain: { value: opts.gain ?? 1 }, uHat: { value: opts.hat ?? 99 }, uEyes: { value: new THREE.Vector3(...(opts.eyes ?? [0, -99, 99])) } },
     // bajo el sombrero, el pelo se corta: si no, atraviesa la copa
     vertex: [
       ['#include <common>', '#include <common>\nvarying vec3 vAt;'],
       ['#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;'],
     ],
     fragment: [
-      ['#include <common>', '#include <common>\nuniform vec3 uHair;uniform float uGrey,uGain,uHat;varying vec3 vAt;float h11(float n){return fract(sin(n*91.3458)*47453.5453);}'],
+      ['#include <common>', '#include <common>\nuniform vec3 uHair,uEyes;uniform float uGrey,uGain,uHat;varying vec3 vAt;float h11(float n){return fract(sin(n*91.3458)*47453.5453);}'],
       ['#include <map_fragment>', `#include <map_fragment>
-{if(vAt.y>uHat+vAt.z*.12)discard;float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));float st=h11(floor(vMapUv.x*190.))*.6+h11(floor(vMapUv.x*67.)+7.)*.4;
+{if(vAt.y>uHat+vAt.z*.12)discard;
+ // el flequillo no tapa los ojos: se recorta por encima, hebra a hebra
+ ${TRIM}
+ float l=mix(dot(diffuseColor.rgb,vec3(.3,.59,.11)),dot(texture2D(map,vMapUv,3.5).rgb,vec3(.3,.59,.11)),.7);float st=h11(floor(vMapUv.x*190.))*.6+h11(floor(vMapUv.x*67.)+7.)*.4;
  vec3 base=mix(uHair,vec3(.46,.45,.44),smoothstep(1.-uGrey-.18,1.-uGrey+.18,st)*step(.01,uGrey));
- diffuseColor.rgb=base*(.18+l*3.6)*uGain;}`],
+ diffuseColor.rgb=base*(.45+l*3.4)*uGain;}`],
     ],
   });
   return m;
@@ -276,24 +354,29 @@ export class Head3D {
   private own: { dispose(): void }[] = [];
 
   static async build(spec: HeadSpec, opts: HeadOptions = {}): Promise<Head3D> {
-    const names = [spec.brow, 'eyes', 'lash1', 'teeth', 'tongue', spec.cloth.piece, spec.hair && !(spec.hair in CURLS) ? spec.hair : undefined, spec.beardPiece, spec.hat?.piece].filter((x): x is string => !!x);
+    const drawn = !!spec.brows && (spec.toon ?? 1) > 0;
+    const names = [drawn ? undefined : spec.brow, 'eyes', 'lash1', 'teeth', 'tongue', spec.cloth.piece, spec.hair && !(spec.hair in CURLS) ? spec.hair : undefined, spec.beardPiece, spec.hat?.piece].filter((x): x is string => !!x);
     const [ix, base, ...ps] = await Promise.all([loadIndex(), loadBase(), ...names.map(loadPiece)]);
     const tex = (f: unknown, srgb = true) => (typeof f === 'string' ? texture(headUrl(ix, f), srgb) : Promise.resolve(null));
-    const [skinTex, eyeTex, ...maps] = await Promise.all([tex(ix.skins[spec.skin].tex), tex(`eye-${spec.eyes}.webp`), ...ps.map((p) => tex(p.meta.tex))]);
+    const [skinTex, ...maps] = await Promise.all([tex(ix.skins[spec.skin].tex), ...ps.map((p) => tex(p.meta.tex))]);
     const nors = await Promise.all(ps.map((p) => tex(p.meta.nor, false)));
     const h = new Head3D();
-    h.assemble(ix, base, spec, opts, new Map(ps.map((p, i) => [p.name, { p, map: maps[i], nor: nors[i] }])), skinTex!, eyeTex!);
+    h.assemble(ix, base, spec, opts, new Map(ps.map((p, i) => [p.name, { p, map: maps[i], nor: nors[i] }])), skinTex!);
     return h;
   }
 
-  private assemble(ix: HeadIndex, b: Base, spec: HeadSpec, opts: HeadOptions, parts: Map<string, { p: Piece; map: THREE.Texture | null; nor: THREE.Texture | null }>, skinTex: THREE.Texture, eyeTex: THREE.Texture) {
-    const V = morph(b, spec.shape);
+  private assemble(ix: HeadIndex, b: Base, spec: HeadSpec, opts: HeadOptions, parts: Map<string, { p: Piece; map: THREE.Texture | null; nor: THREE.Texture | null }>, skinTex: THREE.Texture) {
+    const raw = morph(b, spec.shape);
+    const toon = spec.toon ?? 1;
+    const bend = toonWarp(centre(raw, b.eyeL), centre(raw, b.eyeR), spec.skin.startsWith('f'), toon);
+    const warp: Warp = (X) => (toon ? relax(b, bend(X), 16, Math.min(1, toon)) : X);
+    const V = warp(raw);
     const eyeL = centre(V, b.eyeL);
     const eyeR = centre(V, b.eyeR);
     this.eyes = [Math.abs(eyeL[0] - eyeR[0]) / 2, (eyeL[1] + eyeR[1]) / 2, (eyeL[2] + eyeR[2]) / 2];
     const pose = Object.fromEntries(Object.entries(opts.pose ?? {}).map(([k, x]) => [`u-${k}`, x]));
     const D = morph(b, pose, true);
-    const face = Float32Array.from(V, (x, i) => x + D[i]);
+    const face = warp(Float32Array.from(raw, (x, i) => x + D[i]));
     const s = smoothOf(b);
 
     // piel
@@ -326,9 +409,8 @@ export class Head3D {
     const ey = parts.get('eyes')!;
     const EP = fit(ey.p, V);
     const eg = pieceGeometry(ey.p, EP);
-    const em = patch(new THREE.MeshPhysicalMaterial({ map: eyeTex, roughness: 0.16, clearcoat: 0.85, clearcoatRoughness: 0.03, transparent: true, alphaTest: 0.05 }), 'head-eye', {
-      fragment: [['#include <map_fragment>', '#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.5)*(l<.35?.95:.8);}']],
-    });
+    const em = eyeMaterial(spec);
+    this.own.push(em);
     const pos = eg.getAttribute('position');
     for (const [side, c] of [[1, eyeL], [-1, eyeR]] as const) {
       const idx: number[] = [];
@@ -347,10 +429,10 @@ export class Head3D {
       this.balls.push(ball);
       this.own.push(e);
     }
-    this.own.push(em, eg);
+    this.own.push(eg);
 
     // lo que cuelga de la cara
-    const hang = (name: string | undefined, mat: (x: { p: Piece; map: THREE.Texture | null; nor: THREE.Texture | null }) => THREE.Material[], o: { moves?: boolean; soft?: boolean; shadow?: boolean; puff?: number; flip?: boolean } = {}) => {
+    const hang = (name: string | undefined, mat: (x: { p: Piece; map: THREE.Texture | null; nor: THREE.Texture | null }) => THREE.Material[], o: { moves?: boolean; soft?: boolean; shadow?: boolean; puff?: number; flip?: boolean; trim?: boolean } = {}) => {
       const x = name ? parts.get(name) : undefined;
       if (!x) return;
       const Q = fit(x.p, o.moves ? face : V);
@@ -369,12 +451,13 @@ export class Head3D {
       const geo = pieceGeometry(x.p, Q, o.soft ? mid : undefined, o.flip);
       mat(x).forEach((m, i) => {
         const mesh = this.add(new THREE.Mesh(geo, m), !!o.shadow && i === 0);
+        if (o.trim && i === 0) this.own.push((mesh.customDepthMaterial = hairShadow(x.map!, this.eyes)));
         if (i) mesh.renderOrder = 3;
         if (o.moves) moving.push({ mesh, p: x.p });
       });
     };
     hang(spec.brow, (x) => [Object.assign(hairMaterial(x.map!, spec, { second: true, dark: 1, gain: 0.8 }), { polygonOffset: true, polygonOffsetFactor: -2 })], { moves: true });
-    hang('lash1', (x) => [new THREE.MeshStandardMaterial({ map: x.map, color: '#0c0a09', roughness: 0.9, transparent: true, depthWrite: false, side: THREE.DoubleSide })], { moves: true });
+    hang('lash1', (x) => [lashMaterial(x.map!, this.eyes[1], toon, spec.skin.startsWith('f'))], { moves: true });
     hang('teeth', (x) => [new THREE.MeshPhysicalMaterial({ map: x.map, color: '#cfc6b8', roughness: 0.35 })], { moves: true });
     hang('tongue', (x) => [new THREE.MeshPhysicalMaterial({ map: x.map, color: '#8a4f4b', roughness: 0.5 })], { moves: true });
     hang(spec.cloth.piece, (x) => [clothMaterial(x.p, x.map, x.nor, spec.cloth.tint)], { shadow: true });
@@ -386,8 +469,8 @@ export class Head3D {
       geo.setAttribute('normal', new THREE.BufferAttribute(c.nor, 3));
       geo.setAttribute('uv', new THREE.BufferAttribute(c.uv, 2));
       geo.setIndex(new THREE.BufferAttribute(c.idx, 1));
-      this.add(new THREE.Mesh(geo, hairMaterial(strands(), spec, { hat: hatY })), !hatY);
-    } else hang(spec.hair, (x) => [hairMaterial(x.map!, spec, { hat: hatY }), hairMaterial(x.map!, spec, { second: true, hat: hatY })], { soft: true, shadow: !hatY, puff: spec.puff, flip: spec.flip });
+      this.add(new THREE.Mesh(geo, hairMaterial(strands(), spec, { hat: hatY, eyes: this.eyes })), !hatY);
+    } else hang(spec.hair, (x) => [hairMaterial(x.map!, spec, { hat: hatY, eyes: this.eyes }), hairMaterial(x.map!, spec, { second: true, hat: hatY, eyes: this.eyes })], { soft: true, shadow: !hatY, puff: spec.puff, flip: spec.flip, trim: true });
     hang(spec.beardPiece, (x) => [hairMaterial(x.map!, spec, {}), hairMaterial(x.map!, spec, { second: true })], { moves: true, soft: true });
     hang(spec.hat?.piece, (x) => [clothMaterial(x.p, x.map, x.nor, spec.hat!.tint)], { shadow: true });
     const quads: number[] = [];
@@ -407,11 +490,11 @@ export class Head3D {
       });
     }
 
-    if (opts.live) this.prepare(b, moving, N);
+    if (opts.live) this.prepare(b, moving, raw, V, warp);
   }
 
   /** Los gestos, listos para mezclarse en la tarjeta gráfica. */
-  private prepare(b: Base, moving: { mesh: THREE.Mesh; p?: Piece }[], N: Float32Array) {
+  private prepare(b: Base, moving: { mesh: THREE.Mesh; p?: Piece }[], raw: Float32Array, V: Float32Array, warp: Warp) {
     const s = smoothOf(b);
     const geos = new Map<THREE.BufferGeometry, Piece | undefined>(moving.map((m) => [m.mesh.geometry, m.p]));
     for (const [g] of geos) {
@@ -420,9 +503,11 @@ export class Head3D {
     }
     for (const u of UNITS) {
       const D = morph(b, { [`u-${u}`]: 1 }, true);
+      for (let i = 0; i < D.length; i++) D[i] += raw[i];
+      const W = warp(D);
+      for (let i = 0; i < D.length; i++) D[i] = W[i] - V[i];
       for (const [g, p] of geos) g.morphAttributes.position!.push(new THREE.BufferAttribute(p ? spread(fit(p, D, true), p.c) : spread(smooth(b, D), s.corner), 3));
     }
-    void N;
     for (const m of moving) {
       m.mesh.updateMorphTargets();
       this.morphed.push(m.mesh);

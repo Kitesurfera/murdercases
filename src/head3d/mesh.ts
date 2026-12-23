@@ -288,3 +288,72 @@ export function reach(b: Base, names: string[]): Float32Array {
   }
   return out;
 }
+
+interface Relax {
+  near: Uint16Array;
+  at: Uint32Array;
+  k: Float32Array;
+}
+const relaxCache = new WeakMap<Base, Relax>();
+
+/** Quién toca a quién, y cuánto se puede alisar cada punto (0 en párpados, labios y orejas: ahí la forma es fina). */
+function relaxOf(b: Base): Relax {
+  const hit = relaxCache.get(b);
+  if (hit) return hit;
+  const nv = b.v.length / 3;
+  const sets: Set<number>[] = Array.from({ length: nv }, () => new Set());
+  for (let i = 0; i < b.fv.length; i += 4)
+    for (let j = 0; j < 4; j++) {
+      const p = b.fv[i + j], q = b.fv[i + ((j + 1) % 4)];
+      sets[p].add(q);
+      sets[q].add(p);
+    }
+  const at = new Uint32Array(nv + 1);
+  sets.forEach((s, i) => (at[i + 1] = at[i] + s.size));
+  const near = new Uint16Array(at[nv]);
+  sets.forEach((s, i) => near.set([...s], at[i]));
+  const L = centre(b.v, b.eyeL);
+  const z0 = L[2] + 0.13;
+  const ramp = (a: number, c: number, x: number) => Math.min(1, Math.max(0, (x - a) / (c - a)));
+  const k = new Float32Array(nv);
+  for (let i = 0; i < nv; i++) {
+    if (at[i + 1] - at[i] < 3) continue;
+    const x = Math.abs(b.v[i * 3]), y = b.v[i * 3 + 1] - L[1], z = b.v[i * 3 + 2] - z0;
+    let m = ramp(-1.9, -1.4, y);
+    m *= ramp(0.19, 0.33, Math.hypot(x - Math.abs(L[0]), y * 1.15));
+    m *= ramp(0.9, 1.5, Math.hypot(x / 0.36, (y + 0.735) / 0.15));
+    m *= 0.25 + 0.75 * ramp(0.8, 1.6, Math.hypot(x / 0.22, (y + 0.42) / 0.16));
+    if (z < -0.6) m *= 1 - ramp(0.62, 0.72, x) * (1 - ramp(0.35, 0.6, Math.abs(y + 0.2)));
+    k[i] = m;
+  }
+  const out = { near, at, k };
+  relaxCache.set(b, out);
+  return out;
+}
+
+/** Alisa la piel sin encogerla (Taubin): quita pliegues y aristas, y deja volúmenes limpios. Es lineal. */
+export function relax(b: Base, V: Float32Array, times: number, amount: number): Float32Array {
+  const { near, at, k } = relaxOf(b);
+  let P = V;
+  for (let n = 0; n < times * 2; n++) {
+    const f = (n % 2 ? -0.52 : 0.5) * amount;
+    const Q = P.slice();
+    for (let i = 0; i < k.length; i++) {
+      if (!k[i]) continue;
+      const c = at[i + 1] - at[i];
+      let x = 0, y = 0, z = 0;
+      for (let j = at[i]; j < at[i + 1]; j++) {
+        const q = near[j] * 3;
+        x += P[q];
+        y += P[q + 1];
+        z += P[q + 2];
+      }
+      const w = f * k[i];
+      Q[i * 3] += (x / c - P[i * 3]) * w;
+      Q[i * 3 + 1] += (y / c - P[i * 3 + 1]) * w;
+      Q[i * 3 + 2] += (z / c - P[i * 3 + 2]) * w;
+    }
+    P = Q;
+  }
+  return P;
+}

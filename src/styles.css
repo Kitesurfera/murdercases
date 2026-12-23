@@ -3648,7 +3648,7 @@ summary.mission-head::-webkit-details-marker {
   box-shadow: none;
 }
 .iv-cam .mugshot :is(svg:not(.mug-grain), .mug-live) {
-  filter: saturate(0.45) contrast(1.12) brightness(0.92) sepia(0.18) hue-rotate(38deg);
+  filter: saturate(0.82) contrast(1.04) sepia(0.06);
 }
 .iv-cam::after {
   content: '';
@@ -3700,7 +3700,7 @@ summary.mission-head::-webkit-details-marker {
 .iv-cam-name {
   font-size: 0.8rem;
   text-align: center;
-  max-width: 100px;
+  max-width: 150px;
 }
 /* En la tele, la misma cámara en grande. */
 .tv-iv .iv-cam {
@@ -9412,7 +9412,7 @@ ol.tv-cast-rows {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: 380px minmax(0, 1fr);
+  grid-template-columns: 500px minmax(0, 1fr);
   gap: 44px;
 }
 .tv-iv-suspect {

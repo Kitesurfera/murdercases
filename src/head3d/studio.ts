@@ -127,7 +127,7 @@ export interface LiveOptions {
 }
 
 /** Más de esto por fotograma (ms, media) y el aparato no puede: se queda la foto. */
-const TOO_SLOW = 90;
+const TOO_SLOW = 220;
 
 /** Anima la cara en un lienzo. Devuelve cómo pararla. `ready`, al pintar el primer fotograma; `fail`, si no puede. */
 export function live(cv: HTMLCanvasElement, who: Who, o: LiveOptions, ready: () => void, fail: () => void): () => void {
@@ -140,13 +140,14 @@ export function live(cv: HTMLCanvasElement, who: Who, o: LiveOptions, ready: () 
   void (async () => {
     try {
       studio();
-      const h = await queue(() => Head3D.build(job.spec, { live: true, layers: 10 }));
+      const h = await queue(() => Head3D.build(job.spec, { live: true, layers: 6 }));
       if (!alive) return h.dispose();
       head = h;
       const pose: Pose = moodPose(f, o.mood());
       const nerves = { ...o.look() };
       let gx = 0, gy = 0, kick = 0, last = 0, cost = 0, n = 0, skip = 0;
       let slow = 1;
+      let shown = false;
       const frame = (ms: number) => {
         if (!alive || !head) return;
         raf = requestAnimationFrame(frame);
@@ -183,13 +184,19 @@ export function live(cv: HTMLCanvasElement, who: Who, o: LiveOptions, ready: () 
           fail();
           return;
         }
-        if (n++ === 0) return ready();
-        cost += (performance.now() - t0 - cost) * 0.12;
-        if (n > 12 && cost > 24) {
-          skip = 1;
-          slow = Math.max(0.5, slow * 0.94);
+        if (!shown) {
+          shown = true;
+          return ready();
         }
-        if (n > 50 && cost > TOO_SLOW) {
+        if (n++ === 0) return;
+        cost += (performance.now() - t0 - cost) / Math.min(n, 9);
+        if (n > 12 && cost > 24 && slow > 0.45) {
+          skip = 1;
+          slow = Math.max(0.45, slow - 0.05);
+          n = 0;
+          cost = 0;
+        }
+        if (n > 10 && cost > TOO_SLOW) {
           stop();
           fail();
         }

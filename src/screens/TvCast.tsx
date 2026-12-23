@@ -212,7 +212,7 @@ function Recording({ c, task, cast, voice, solved }: { c: Case; task: ConfrontTa
   return (
     <div className="tv-iv">
       <div className="tv-iv-suspect">
-        <Mugshot person={suspect} name={suspect.name} size={300} mood={solved ? 'nervous' : 'calm'} live={confrontFace(c, suspect.name, solved)} />
+        <Mugshot person={suspect} name={suspect.name} size={430} mood={solved ? 'nervous' : 'calm'} live={confrontFace(c, suspect.name, solved)} />
         <div className="tv-tape" aria-hidden>
           <i />
           <i />
@@ -259,7 +259,7 @@ function LiveInterview({ c, state, task, cast, voice }: { c: Case; state: RoomSt
   return (
     <div className="tv-iv" data-nerves={nerves}>
       <div className="tv-iv-suspect">
-        <RoomCam suspect={suspect} size={300} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} nerves={nerves} />
+        <RoomCam suspect={suspect} size={470} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} nerves={nerves} />
         <div className="tv-nerves">
           <div className="nerves-head">
             <span>{s.play.nerves}</span>

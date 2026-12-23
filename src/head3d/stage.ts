@@ -14,13 +14,14 @@ export class Stage {
   private cam = new THREE.PerspectiveCamera(18, ASPECT, 4, 40);
   private key = new THREE.DirectionalLight('#fff4e8', 2);
   private rim = new THREE.DirectionalLight('#d8e4ff', 1.2);
-  private hemi = new THREE.HemisphereLight('#e6ebf0', '#6d6058', 1);
+  private hemi = new THREE.HemisphereLight('#f0f1f4', '#a88f80', 1);
   private backs = new Map<string, THREE.Texture>();
   private envs = new Map<string, THREE.Texture>();
 
   constructor() {
     const r = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
-    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.setPixelRatio(1);
+    r.toneMapping = THREE.NeutralToneMapping;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     this.renderer = r;
@@ -98,21 +99,21 @@ export class Stage {
   /** Enfoca y dibuja. `turn`: cuánto gira la cabeza; `zoom`: 1, el retrato de la ficha. */
   draw(head: Head3D, o: { kind: Backdrop; w: number; h: number; turn?: number; nod?: number; tilt?: number; tint?: string; light?: 1 | -1; exposure?: number; back?: THREE.Color }) {
     const { renderer: r, scene, cam, key, rim } = this;
-    r.setPixelRatio(1);
-    r.setSize(o.w, o.h, false);
+    // cambiar el tamaño vacía el lienzo entero: solo si de verdad cambia
+    if (r.domElement.width !== o.w || r.domElement.height !== o.h) r.setSize(o.w, o.h, false);
     const y = head.eyes[1];
     const side = o.light ?? 1;
     scene.background = o.back ?? this.back(o.kind, o.tint);
     scene.environment = this.env(o.kind);
     scene.environmentIntensity = o.kind === 'id' ? 0.6 : 0.5;
-    r.toneMappingExposure = o.exposure ?? 1.06;
-    key.intensity = o.kind === 'id' ? 2 : 2.7;
+    r.toneMappingExposure = o.exposure ?? 0.92;
+    key.intensity = o.kind === 'id' ? 1.55 : 1.8;
     key.position.set(-3 * side, y + 2.6, 6);
     key.target.position.set(0, y - 0.4, 0);
-    rim.intensity = o.kind === 'id' ? 1 : 2;
+    rim.intensity = o.kind === 'id' ? 1.8 : 2.6;
     rim.position.set(4 * side, y + 2, -3);
     rim.target.position.set(0, y - 0.3, 0);
-    this.hemi.intensity = o.kind === 'id' ? 1.05 : 0.6;
+    this.hemi.intensity = o.kind === 'id' ? 1.75 : 1.5;
     cam.aspect = o.w / o.h;
     cam.position.set(0, y - 0.3, 13.6);
     cam.lookAt(0, y - 0.45, 0);

@@ -18,9 +18,14 @@ export function canHead3d(): boolean {
   if (can !== null) return can;
   if (typeof document === 'undefined' || typeof WebGL2RenderingContext === 'undefined') return (can = false);
   try {
-    const gl = document.createElement('canvas').getContext('webgl2');
+    // Sin tarjeta gráfica (WebGL por software) cada foto pararía la pantalla: ahí, el dibujo. `mc:heads=1` lo fuerza (pruebas).
+    const force = localStorage.getItem('mc:heads') === '1';
+    const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !force });
+    // Chrome no lo cuenta como «lento»: se mira el nombre de quien dibuja.
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    const soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl && info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : ''));
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    can = !!gl;
+    can = !!gl && (force || !soft);
   } catch {
     can = false;
   }
@@ -57,7 +62,7 @@ export function headPhoto(who: Who, shot: Shot, px: number): Promise<string> {
       }
       return url;
     });
-    p.finally(() => going.delete(key)).catch(() => {});
+    p.finally(() => going.delete(key)).catch((e) => canHead3d() && console.warn('cara 3D:', e));
     going.set(key, p);
   }
   return p;

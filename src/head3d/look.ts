@@ -140,6 +140,21 @@ const QUIRKS: [string, string, number][] = [
   ['neck-scale-horiz-decr', 'neck-scale-horiz-incr', 0.3],
 ];
 
+/** El estilo de videojuego: cara redonda, nariz pequeña, cejas altas y las comisuras un poco hacia arriba. */
+const TOON: Weights = {
+  'cheek-bones-decr': 0.35, 'cheek-volume-incr': 0.85, 'head-fat-incr': 0.15, 'eye-bag-decr': 0.5, 'head-round': 0.25, 'nose-scale-depth-decr': 0.5, 'nose-scale-vert-decr': 0.4, 'nose-point-up': 0.35, 'nose-hump-decr': 0.4,
+  'nose-scale-horiz-decr': 0.2, 'eyebrows-trans-up': 0.45, 'eye-scale-incr': 0.55, 'eye-trans-out': 0.15, 'mouth-angles-up': 0.4, 'mouth-lowerlip-volume-incr': 0.2, 'mouth-upperlip-volume-incr': 0.2, 'eye-height1-incr': 0.5, 'eye-height2-incr': 0.75, 'eye-height3-incr': 0.5, 'neck-scale-horiz-decr': 0.2,
+};
+/** Las cejas, dibujadas a la manera de cada uno. */
+const BROWS: Record<Face['brow'], { tilt: number; arch: number }> = {
+  flat: { tilt: -0.012, arch: 0.028 },
+  arched: { tilt: -0.02, arch: 0.062 },
+  stern: { tilt: 0.035, arch: 0.03 },
+  worried: { tilt: -0.075, arch: 0.04 },
+};
+/** Cuánto pesan los rasgos fuertes: se reconocen, pero sin caricatura fea. */
+const GENTLE = 0.62;
+
 const add = (w: Weights, x: Weights, k = 1) => {
   for (const n in x) w[n] = (w[n] ?? 0) + x[n] * k;
 };
@@ -150,12 +165,13 @@ const both = (w: Weights, lo: string, hi: string, x: number) => add(w, { [x < 0 
 export function restPose(f: Face): Pose {
   const p: Pose = {};
   if (f.mouth === 'smirk') p.smirk = 0.4;
-  if (f.mouth === 'frown') p.frown = 0.22;
-  if (f.brow === 'stern') p.browdown = 0.3;
-  if (f.brow === 'worried') p.worry = 0.35;
-  if (f.brow === 'arched') p.browup = 0.12;
-  if (f.eye === 'hooded') p.blink = 0.1;
-  if (f.eye === 'narrow') p.squint = 0.25;
+  if (f.mouth === 'frown') p.frown = 0.12;
+  else if (f.mouth !== 'smirk') p.smile = 0.2;
+  if (f.brow === 'stern') p.browdown = 0.12;
+  if (f.brow === 'worried') p.worry = 0.25;
+  if (f.brow === 'arched') p.browup = 0.08;
+  p.blink = f.eye === 'hooded' ? 0.14 : 0.05;
+  if (f.eye === 'narrow') p.squint = 0.1;
   return p;
 }
 
@@ -167,7 +183,8 @@ export function lookOf(p: Who, face: Face = faceOf(p)): HeadSpec {
   const n = () => (r.next() + r.next() + r.next()) / 1.5 - 1;
   const g = f.female ? 'f' : 'm';
   const si = Math.max(0, SKINS.findIndex((x) => x[0] === f.skin));
-  const w = baseShape(f.female, f.age, ORIGIN[si]);
+  // la edad se nota en la forma, pero a medias: del todo, la cara se descuelga
+  const w = baseShape(f.female, 28 + Math.max(0, f.age - 28) * 0.5, ORIGIN[si]);
   // peso: del retrato (anchura de hombros) y de la edad
   const old = Math.min(1, Math.max(0, (f.age - 28) / 52));
   const kg = (f.build - 1) * 4 + n() * 0.45 + 0.05;
@@ -184,9 +201,10 @@ export function lookOf(p: Who, face: Face = faceOf(p)): HeadSpec {
   else add(w, { 'head-oval': 0.5 });
   both(w, 'eye-trans-in', 'eye-trans-out', (f.eyeSp - 6.75) * 0.7);
   both(w, 'mouth-scale-horiz-decr', 'mouth-scale-horiz-incr', (f.mouthW - (f.female ? 4.5 : 5.1)) * 0.8);
-  for (const x of [EYE[f.eye], NOSE[f.nose], MOUTH[f.mouth], BROW[f.brow]]) add(w, x);
-  for (const [lo, hi, k] of QUIRKS) both(w, lo, hi, n() * k);
-  if (f.age > 45) add(w, { 'eye-bag-incr': Math.min(0.8, (f.age - 45) / 35), 'mouth-laugh-lines-in': Math.min(0.7, (f.age - 45) / 40) });
+  for (const x of [EYE[f.eye], NOSE[f.nose], MOUTH[f.mouth], BROW[f.brow]]) add(w, x, GENTLE);
+  for (const [lo, hi, k] of QUIRKS) both(w, lo, hi, n() * k * GENTLE);
+  add(w, TOON);
+  if (f.age > 45) add(w, { 'eye-bag-incr': Math.min(0.35, (f.age - 45) / 70), 'mouth-laugh-lines-in': Math.min(0.4, (f.age - 45) / 70) });
   if (f.age > 58 && kg > 0) add(w, { 'neck-double-incr': 0.3 });
   if (!f.female && r.bool(0.18)) add(w, { 'chin-cleft-incr': 0.6 });
 
@@ -208,6 +226,7 @@ export function lookOf(p: Who, face: Face = faceOf(p)): HeadSpec {
     tone: f.skin,
     eyes,
     brow: r.pick(brows),
+    brows: { ...BROWS[f.brow], thick: f.female ? 0.03 + 0.004 * n() : 0.043 + 0.008 * n() },
     hairColor: HAIR_DARK,
     grey: 0,
     hair: hair?.piece,

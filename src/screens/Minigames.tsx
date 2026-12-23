@@ -610,7 +610,7 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
   return (
     <div className="interview-task">
       <div className="interview">
-        <RoomCam suspect={suspect} size={96} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} nerves={nerves} />
+        <RoomCam suspect={suspect} size={150} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} nerves={nerves} />
         <div className="nerves">
           <div className="nerves-head">
             <span>{s.play.nerves}</span>

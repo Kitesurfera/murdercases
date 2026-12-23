@@ -2,6 +2,10 @@
 import type { Weights } from './mesh';
 
 export interface HeadSpec {
+  /** Estilo: 0, realista; 1, de videojuego (lo normal). */
+  toon?: number;
+  /** Cejas dibujadas: inclinación (positiva, el extremo más alto: severa), arco, grosor y altura. */
+  brows?: { tilt: number; arch: number; thick: number; lift?: number };
   /** Rasgos de la cara (nombres de base.bin) y su fuerza. */
   shape: Weights;
   /** Piel: la textura (sexo, edad y origen) y el tono al que se lleva. */
