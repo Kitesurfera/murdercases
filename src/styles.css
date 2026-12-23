@@ -17296,7 +17296,18 @@ p.exam-verdict.bad {
   bottom: auto;
   top: 30px;
 }
-/* Muchos sospechosos con la cronología al lado: el nombre, entero y debajo de la foto. */
+/* Pocas pistas y un nombre que no cabe bajo la foto: en letra estrecha, entero. */
+.tv-cork.heads.narrow .tv-suspect {
+  padding-inline: 4px;
+}
+.tv-cork.heads.narrow .tv-sus-name .fn {
+  font: 400 40px/1.05 var(--font-head);
+}
+.tv-cork.heads.narrow .tv-sus-name .ln {
+  font: 400 28px/1.1 var(--font-head);
+  letter-spacing: 0.03em;
+}
+/* Muchas pistas y un nombre que no cabe junto a la foto: entero y debajo de ella. */
 .tv-cork.heads.dense.tight .tv-suspect {
   display: flex;
   flex: 1 1 0;

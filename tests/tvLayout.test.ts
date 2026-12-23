@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TV_MAX_NOTES, boardCap, boardGap, boardLayout, clueMs, noteSize, pickNotes, roundedPath, splitName, stringRoute } from '../src/lib/tvLayout';
+import { TV_MAX_NOTES, boardCap, boardGap, boardLayout, clueMs, noteSize, pickNotes, roundedPath, splitName, stringRoute, namesFit } from '../src/lib/tvLayout';
 import { isPhone, isSmartTv, isTablet, stageFor } from '../src/lib/tvDevice';
 
 describe('tablón de la tele', () => {
@@ -288,5 +288,27 @@ describe('letra grande en la tele (fase 47D)', () => {
     expect(splitName('Mari Carmen Ortega')).toEqual(['Mari Carmen', 'Ortega']);
     expect(splitName('Ignacio Ruiz de la Prada')).toEqual(['Ignacio', 'Ruiz de la Prada']);
     expect(splitName('Montserrat')).toEqual(['Montserrat', '']);
+  });
+});
+
+describe('nombres de las fichas de la tele', () => {
+  // Letra de máquina: unos 0,57 em por carácter.
+  const w = (t: string, px: number) => t.length * px * 0.57;
+  const vhs = ['Carmen Valdés', 'Andrés Vigil', 'Charo Menéndez', 'Julio Cienfuegos', 'Fernando Llaneza', 'Begoña Suárez', 'Toni Arango'];
+
+  it('cuatro fichas a todo lo ancho caben con la foto al lado; siete, no', () => {
+    expect(namesFit(vhs.slice(0, 4), 1780, true, 92, w)).toBe(true);
+    expect(namesFit(vhs, 1780, true, 92, w)).toBe(false);
+  });
+
+  it('un solo nombre largo basta para cambiar todas las fichas, y un apellido también', () => {
+    expect(namesFit(['Ana Gil', 'Lola Montes', 'Quim Roig', 'Mari Carmen Rius'], 1180, true, 92, w)).toBe(false);
+    expect(namesFit(['Ana Gil', 'Lola Montes', 'Quim Roig', 'Eva Rius'], 1180, true, 92, w)).toBe(true);
+    expect(namesFit(['Ana Gil', 'Lola Montes', 'Quim Roig', 'Eva Etxeberria Goikoetxea'], 1180, true, 92, w)).toBe(false);
+  });
+
+  it('con la foto encima hay más sitio', () => {
+    expect(namesFit(vhs.slice(0, 4), 1000, false, 116, w)).toBe(true);
+    expect(namesFit(vhs, 1000, false, 116, w)).toBe(false);
   });
 });

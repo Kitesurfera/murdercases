@@ -13,7 +13,7 @@ import { formatDuration, useT } from '../i18n';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { radioLine } from './Play';
 import { clampClipped, fitText, onFontsReady, unclamp, type Stage } from '../lib/tvDevice';
-import { boardCap, boardLayout, noteSize, pickNotes, roundedPath, splitName, stringRoute, type Pt } from '../lib/tvLayout';
+import { boardCap, boardLayout, namesFit, noteSize, pickNotes, roundedPath, splitName, stringRoute, type Pt } from '../lib/tvLayout';
 import { sagPath } from '../lib/tvPages';
 import { useLook } from '../ui/Remote';
 
@@ -93,9 +93,10 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
   // La última pista va en grande solo en la página donde está.
   const latest = !page || page.from === 0;
   const n = all.length;
-  // Con muchos sospechosos y la cronología al lado, el nombre no cabe junto a la foto: va debajo.
-  const tight = heads && dense && area.w / (c.suspects.length + 1) < 225;
-  const photo = dense ? (heads ? (tight ? 84 : 92) : 72) : heads ? 116 : 104;
+  // Si algún nombre no cabe entero: con la foto al lado, va debajo; con la foto encima, en letra estrecha.
+  const namesOk = useNamesFit(heads, [c.victim.name, ...c.suspects.map((x) => x.name)], area.w, dense);
+  const tight = heads && dense && !namesOk;
+  const photo = dense ? (heads ? (tight ? 84 : SIDE_PHOTO) : 72) : heads ? 116 : 104;
   const player = (id: string) => state.players.find((p) => p.id === id);
   const counts: Record<string, number> = {};
   for (const sid of Object.values(pins)) counts[sid] = (counts[sid] ?? 0) + 1;
@@ -216,7 +217,7 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
   }, [boardKey, pinKey, scale, stage.w, stage.h, straight]);
 
   return (
-    <div className={`tv-cork${dense ? ' dense' : ''}${straight ? ' straight' : ''}${heads ? ' heads' : ''}${tight ? ' tight' : ''}`} ref={root} data-notes={n} data-hidden={hidden || undefined} data-timeline-moved={toTimeline.length || undefined}>
+    <div className={`tv-cork${dense ? ' dense' : ''}${straight ? ' straight' : ''}${heads ? ' heads' : ''}${tight ? ' tight' : ''}${heads && !dense && !namesOk ? ' narrow' : ''}`} ref={root} data-notes={n} data-hidden={hidden || undefined} data-timeline-moved={toTimeline.length || undefined}>
       <div className="tv-suspects">
         <div className="tv-suspect victim">
           <Mugshot person={c.victim} victim label={c.victim.name} size={photo} />
@@ -319,6 +320,31 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
       </svg>
     </div>
   );
+}
+
+/** Foto de la ficha cuando va al lado del nombre. */
+const SIDE_PHOTO = 92;
+
+/** ¿Caben enteros los nombres de las fichas? Se miden con su letra, y otra vez cuando esta termina de cargar. */
+function useNamesFit(on: boolean, names: string[], strip: number, dense: boolean): boolean {
+  const [ok, setOk] = useState(true);
+  const key = names.join('|');
+  useLayoutEffect(() => {
+    if (!on) return;
+    const g = document.createElement('canvas').getContext('2d');
+    if (!g) return;
+    const family = getComputedStyle(document.documentElement).getPropertyValue('--font-type') || 'monospace';
+    const measure = () =>
+      setOk(
+        namesFit(key.split('|'), strip, dense, SIDE_PHOTO, (t, px) => {
+          g.font = `${px}px ${family}`;
+          return Math.ceil(g.measureText(t).width);
+        }),
+      );
+    measure();
+    return onFontsReady(measure);
+  }, [on, key, strip, dense]);
+  return ok;
 }
 
 /** Nombre en la ficha: en la tele, el de pila en grande (como en los titulares) y el apellido debajo. */

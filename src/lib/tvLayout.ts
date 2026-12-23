@@ -89,6 +89,25 @@ export function splitName(name: string): [string, string] {
   return [w.slice(0, k).join(' '), w.slice(k).join(' ')];
 }
 
+/** Hueco entre fichas de la tele (`.tv-suspects`), en px del escenario. */
+const CARD_GAP = 14;
+
+/**
+ * ¿Caben enteros el nombre y el apellido de todas las fichas en una tira de `strip` px? Con pocas pistas la foto va
+ * encima del nombre; con muchas (`dense`), al lado. Si no caben, la tele cambia la ficha, no la letra: ver `.narrow`
+ * y `.tight` en styles.css. `width` mide un texto en la letra de máquina a ese tamaño.
+ */
+export function namesFit(names: string[], strip: number, dense: boolean, photo: number, width: (text: string, px: number) => number): boolean {
+  const card = (strip - CARD_GAP * (names.length - 1)) / names.length;
+  const room = dense ? Math.min(380, card) - 24 - 12 - photo : Math.min(250, card) - 16;
+  return names.every((n) => {
+    const [first, last] = splitName(n);
+    return width(first, NAME_PX.first) <= room && width(last, NAME_PX.last) <= room;
+  });
+}
+/** Tamaños del nombre y el apellido en `.tv-sus-name` (styles.css). */
+export const NAME_PX = { first: 36, last: 24 };
+
 /** Lo que se queda una pista nueva en grande: lo que tarda el narrador en leerla, entre 6,5 y 14 s. */
 export const clueMs = (text: string) => Math.min(14000, Math.max(6500, 3500 + text.length * 45));
 
