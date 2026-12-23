@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|fonts/|music/|sfx/|voice/).*)",
+      "source": "/((?!api/|assets/|fonts/|heads/|music/|sfx/|voice/).*)",
       "destination": "/index.html"
     }
   ],
@@ -29,6 +29,15 @@
         {
           "key": "Service-Worker-Allowed",
           "value": "/"
+        }
+      ]
+    },
+    {
+      "source": "/heads/(.*).(bin|webp)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     },

@@ -9,6 +9,7 @@ import { fmt, type Strings } from '../i18n/strings';
 import { formatDuration } from '../i18n';
 import { Portrait } from '../ui/Portrait';
 import { faceOf } from '../ui/face';
+import { headPhoto } from '../head3d/client';
 import { PLAYER_COLORS } from '../ui/Art';
 
 export const POSTER_W = 1080;
@@ -34,6 +35,27 @@ export function portraitSvg(p: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfi
   const html = div.innerHTML;
   root.unmount();
   return html;
+}
+
+/** El retrato para el cartel y la tarjeta: la foto 3D (fase 50) o, si el aparato no puede, el dibujo. */
+export async function portraitImage(p: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>, mood: 'calm' | 'nervous' | 'angry'): Promise<HTMLImageElement | HTMLCanvasElement> {
+  try {
+    const photo = await loadImage(await headPhoto(p, { kind: 'booking', mood }, 880));
+    const cv = document.createElement('canvas');
+    cv.width = 880;
+    cv.height = 968;
+    const g = cv.getContext('2d')!;
+    g.drawImage(photo, 0, 0, 880, 968);
+    g.fillStyle = '#d8d2c2';
+    g.fillRect(273, 836, 334, 97);
+    g.fillStyle = '#111';
+    g.font = `56px ${MONO}`;
+    g.textAlign = 'center';
+    g.fillText(String((p.avatar % 9000) + 1000), 440, 904);
+    return cv;
+  } catch {
+    return loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(portraitSvg(p, mood))}`);
+  }
 }
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
@@ -109,7 +131,7 @@ export async function makePoster({ c, state, s, lang }: PosterInfo): Promise<Blo
   await Promise.all(
     [`80px ${HEAD}`, `40px ${TYPE}`, `30px ${MONO}`].map((f) => document.fonts?.load(f).catch(() => undefined)),
   );
-  const portrait = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(portraitSvg(culprit, solved ? 'nervous' : 'calm'))}`);
+  const portrait = await portraitImage(culprit, solved ? 'nervous' : 'calm');
 
   const cv = document.createElement('canvas');
   cv.width = POSTER_W;

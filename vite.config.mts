@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 async function toRequest(req: IncomingMessage): Promise<Request> {
   const chunks: Buffer[] = [];
@@ -45,13 +45,15 @@ function serviceWorkerPlugin(): Plugin {
         : [];
       // Los sonidos de la escena 3D (fase 43, unos 2 MB): se guardan aparte al entrar en un caso (ver ar/sceneSound).
       const scene = existsSync('public/scene') ? readdirSync('public/scene').filter((f) => f.endsWith('.mp3')).map((f) => `/scene/${f}`) : [];
-      const version = createHash('sha256').update([...list, ...music, ...voice, ...scene].join('|')).digest('hex').slice(0, 12);
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: swSource(version, list, music, voice, scene) });
+      // Las cabezas 3D (fase 50, unos 17 MB en total): se guarda cada pieza cuando hace falta (ver head3d/pack).
+      const heads = existsSync('public/heads/index.json') ? (JSON.parse(readFileSync('public/heads/index.json', 'utf8')).v as string) : '';
+      const version = createHash('sha256').update([...list, ...music, ...voice, ...scene, heads].join('|')).digest('hex').slice(0, 12);
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: swSource(version, list, music, voice, scene, heads) });
     },
   };
 }
 
-function swSource(version: string, list: string[], music: string[], voice: string[], scene: string[]) {
+function swSource(version: string, list: string[], music: string[], voice: string[], scene: string[], heads: string) {
   return `// Generado al compilar (vite.config.mts). Versión ${version}.
 const CACHE = 'mc-${version}';
 const PRECACHE = ${JSON.stringify(list)};
@@ -65,6 +67,9 @@ const VOICE_FILES = ${JSON.stringify(voice)};
 // Las grabaciones de la escena 3D: su propio almacén, como la música.
 const SCENE = 'murdercase-scene';
 const SCENE_FILES = ${JSON.stringify(scene)};
+// Las cabezas 3D: piezas con la versión en la dirección (?v=); al cambiar de versión se tiran las viejas.
+const HEADS = 'murdercase-heads';
+const HEADS_V = ${JSON.stringify(heads)};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
@@ -79,6 +84,8 @@ self.addEventListener('activate', (e) => {
       .then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => !VOICE_FILES.includes(new URL(r.url).pathname)).map((r) => c.delete(r)))))
       .then(() => caches.open(SCENE))
       .then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => !SCENE_FILES.includes(new URL(r.url).pathname)).map((r) => c.delete(r)))))
+      .then(() => caches.open(HEADS))
+      .then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => { const u = new URL(r.url); return !u.pathname.endsWith('.json') && u.searchParams.get('v') !== HEADS_V; }).map((r) => c.delete(r)))))
       .then(() => self.clients.claim()),
   );
 });
@@ -106,6 +113,22 @@ self.addEventListener('fetch', (e) => {
   }
   // La API siempre va a la red: las salas son en vivo.
   if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/heads/')) {
+    const net = (c) =>
+      fetch(req).then((res) => {
+        if (res.status === 200) c.put(req, res.clone());
+        return res;
+      });
+    // El índice, la red primero; las piezas, lo guardado primero.
+    e.respondWith(
+      caches.open(HEADS).then((c) =>
+        url.pathname.endsWith('.json')
+          ? net(c).catch(() => c.match(req, { ignoreVary: true }).then((hit) => hit || Response.error()))
+          : c.match(req, { ignoreVary: true }).then((hit) => hit || net(c)),
+      ),
+    );
+    return;
+  }
   if (url.pathname.startsWith('/music/') || url.pathname.startsWith('/scene/')) {
     // Música y sonidos de la escena: lo guardado primero; si no, se descarga entero y se guarda. Las peticiones
     // parciales van a la red.

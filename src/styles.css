@@ -1870,6 +1870,29 @@ summary.mission-head::-webkit-details-marker {
 }
 /* Fase 41A: la cara viva del interrogatorio y el careo. Variables que pone useLiveFace: --gx, --gy (pupilas),
    --lid (párpado, 0–1); y el retrato: --breath, --sway, --sweat, --flush. Unidades px = unidades del retrato. */
+/* Fase 50: la cara 3D. La foto aparece como si se revelara; la cara viva se pinta en un lienzo encima. */
+.mug-print {
+  animation: mug-print 0.45s ease-out;
+}
+@keyframes mug-print {
+  from {
+    opacity: 0;
+  }
+}
+.mug-live {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 100 / 110;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.mug-live[data-on] {
+  opacity: 1;
+}
 .mug-grain {
   position: absolute;
   top: 0;
@@ -2064,7 +2087,7 @@ summary.mission-head::-webkit-details-marker {
   text-align: center;
   padding-top: 4px;
 }
-.mugshot.cleared svg {
+.mugshot.cleared :is(svg, .mug-live) {
   filter: grayscale(1) brightness(0.6);
 }
 .mug-x {
@@ -3260,7 +3283,7 @@ summary.mission-head::-webkit-details-marker {
   font-weight: 400;
 }
 /* Retrato de la víctima: foto antigua en blanco y negro con crespón */
-.mugshot.victim svg {
+.mugshot.victim :is(svg, .mug-live) {
   filter: grayscale(1) sepia(0.25) contrast(1.05);
 }
 .mugshot.victim::after {
@@ -3624,7 +3647,7 @@ summary.mission-head::-webkit-details-marker {
   border-radius: 0;
   box-shadow: none;
 }
-.iv-cam .mugshot svg {
+.iv-cam .mugshot :is(svg:not(.mug-grain), .mug-live) {
   filter: saturate(0.45) contrast(1.12) brightness(0.92) sepia(0.18) hue-rotate(38deg);
 }
 .iv-cam::after {
@@ -17395,4 +17418,14 @@ p.exam-verdict.bad {
 }
 .tv-note-refuted {
   font-size: calc(var(--head-px, 34px) * 1.25);
+}
+
+/* Fase 50: créditos de las caras 3D (Ajustes). */
+.credits summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.credits ul {
+  padding-left: 18px;
+  overflow-wrap: anywhere;
 }

@@ -6,7 +6,7 @@ import { lookPerson } from '../game/dossier';
 import type { Look } from '../game/account';
 import { fmt, type Strings } from '../i18n/strings';
 import { formatDuration } from '../i18n';
-import { HEAD, MONO, TYPE, fitLines, loadImage, portraitSvg, rng, spaced } from './poster';
+import { HEAD, MONO, TYPE, fitLines, portraitImage, rng, spaced } from './poster';
 
 export const CARD_W = 1080;
 export const CARD_H = 1350;
@@ -30,7 +30,7 @@ export async function makeDossierCard({ dossier: d, look, name, s, lang }: CardI
   await Promise.all([`80px ${HEAD}`, `40px ${TYPE}`, `30px ${MONO}`].map((f) => document.fonts?.load(f).catch(() => undefined)));
   const person = lookPerson(look, name);
   const no = fileNumber(look);
-  const portrait = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(portraitSvg(person, 'calm'))}`);
+  const portrait = await portraitImage(person, 'calm');
   const cv = document.createElement('canvas');
   cv.width = CARD_W;
   cv.height = CARD_H;
