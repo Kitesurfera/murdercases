@@ -669,6 +669,113 @@ function AlibiArt({ c, state, tw }: P) {
   );
 }
 
+/** El teléfono de baquelita: el auricular salta mientras suena y se queda descolgado. */
+function PhoneSet() {
+  const holes = Array.from({ length: 10 }, (_, i) => {
+    const a = ((i * 27 - 58) * Math.PI) / 180;
+    return <circle key={i} cx={180 + Math.cos(a) * 45} cy={196 + Math.sin(a) * 45} r={10.5} fill="#0b0a09" stroke="#5a524a" strokeWidth={1.5} />;
+  });
+  return (
+    <svg className="gx-set" viewBox="0 0 360 300" width={360} height={300} aria-hidden>
+      <defs>
+        <linearGradient id="gx-bak" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#5b534d" />
+          <stop offset="0.18" stopColor="#2a2522" />
+          <stop offset="1" stopColor="#0c0a09" />
+        </linearGradient>
+        <radialGradient id="gx-dial" cx="38%" cy="30%" r="80%">
+          <stop offset="0" stopColor="#d9d2c2" />
+          <stop offset="1" stopColor="#8d8371" />
+        </radialGradient>
+      </defs>
+      <ellipse cx={180} cy={284} rx={150} ry={12} fill="#000" opacity={0.5} />
+      <path d="M92 112 Q180 84 268 112 L312 250 Q316 278 288 280 L72 280 Q44 278 48 250 Z" fill="url(#gx-bak)" />
+      <path d="M100 116 Q180 92 260 116" fill="none" stroke="#fff" strokeOpacity={0.22} strokeWidth={5} strokeLinecap="round" />
+      <path d="M112 112 l-6 -26 h26 l4 20 M248 112 l6 -26 h-26 l-4 20" fill="#1a1614" />
+      <circle cx={180} cy={196} r={66} fill="#0f0d0c" />
+      <circle cx={180} cy={196} r={62} fill="url(#gx-dial)" />
+      {holes}
+      <circle cx={180} cy={196} r={24} fill="#efe6cf" stroke="#6a604f" strokeWidth={2} />
+      <path d="M232 226 l14 10" stroke="#c9c1b0" strokeWidth={7} strokeLinecap="round" />
+      <g className="gx-handset">
+        <path d="M52 78 Q180 20 308 78 L306 98 Q180 52 54 98 Z" fill="url(#gx-bak)" />
+        <path d="M70 72 Q180 28 290 72" fill="none" stroke="#fff" strokeOpacity={0.28} strokeWidth={5} strokeLinecap="round" />
+        <path d="M34 70 q36 -16 58 8 l-6 36 q-34 12 -58 -8 z M326 70 q-36 -16 -58 8 l6 36 q34 12 58 -8 z" fill="#181412" stroke="#463f39" strokeWidth={2} />
+      </g>
+      <g className="gx-ring" fill="none" stroke="#ffb02e" strokeWidth={7} strokeLinecap="round">
+        <path d="M16 40 Q4 62 14 86" />
+        <path d="M344 40 Q356 62 346 86" />
+      </g>
+    </svg>
+  );
+}
+
+/** La emisora, donde no hay teléfono. */
+function RadioSet() {
+  return (
+    <svg className="gx-set" viewBox="0 0 360 300" width={360} height={300} aria-hidden>
+      <defs>
+        <linearGradient id="gx-steel" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#5d6657" />
+          <stop offset="1" stopColor="#262b23" />
+        </linearGradient>
+      </defs>
+      <ellipse cx={180} cy={286} rx={160} ry={11} fill="#000" opacity={0.5} />
+      <path d="M300 92 L322 6" stroke="#b9bdb4" strokeWidth={6} strokeLinecap="round" />
+      <rect x={24} y={88} width={312} height={192} rx={14} fill="url(#gx-steel)" stroke="#12150f" strokeWidth={4} />
+      <rect x={34} y={97} width={292} height={6} rx={3} fill="#fff" opacity={0.18} />
+      <circle cx={108} cy={188} r={62} fill="#171a15" stroke="#0a0c09" strokeWidth={4} />
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <rect key={i} x={108 - Math.sqrt(54 ** 2 - (i * 16 - 48) ** 2)} y={188 + i * 16 - 51} width={2 * Math.sqrt(54 ** 2 - (i * 16 - 48) ** 2)} height={6} rx={3} fill="#4a5145" />
+      ))}
+      <rect x={196} y={122} width={120} height={56} rx={6} fill="#ffcf7a" />
+      <path d="M206 160 h100 M216 160 v-12 M236 160 v-8 M256 160 v-12 M276 160 v-8 M296 160 v-12" stroke="#5c3a08" strokeWidth={3} />
+      <path className="gx-needle" d="M256 172 L262 130" stroke="#c31422" strokeWidth={4} strokeLinecap="round" />
+      <circle cx={222} cy={226} r={24} fill="#11140f" stroke="#6d7466" strokeWidth={4} />
+      <path d="M222 226 l12 -16" stroke="#d8dbd2" strokeWidth={5} strokeLinecap="round" />
+      <circle cx={290} cy={226} r={24} fill="#11140f" stroke="#6d7466" strokeWidth={4} />
+      <path d="M290 226 l-14 -12" stroke="#d8dbd2" strokeWidth={5} strokeLinecap="round" />
+      <circle className="gx-led" cx={256} cy={258} r={8} fill="#ff3b30" />
+      <g className="gx-ring" fill="none" stroke="#ffb02e" strokeWidth={6} strokeLinecap="round">
+        <path d="M296 14 Q284 28 286 46" />
+        <path d="M348 14 Q360 30 356 48" />
+      </g>
+    </svg>
+  );
+}
+
+/** La llamada que lo tira todo: suena el teléfono, se oye la voz y lo que dijo la primera queda tachado. */
+function CallArt({ c, tw }: P) {
+  const { lang, f } = useT();
+  const T = TWIST_TEXT[lang];
+  const st = c.story!;
+  const old = clueHeadline(c.clues[st.cover]);
+  const bars = useMemo(() => {
+    const r = rand(seedOf(c.clues[tw.clue].text));
+    return Array.from({ length: 46 }, (_, i) => 14 + (0.35 + 0.65 * Math.abs(Math.sin(i * 0.55))) * (30 + r() * 88));
+  }, [c, tw.clue]);
+  return (
+    <>
+      <Card x={10} y={0} w={1030} h={236} rot={-1} title={`${T.firstCall} · ${st.callers[0]}`}>
+        <p className="gx-said type" style={{ fontSize: old.length > 52 ? 46 : 54 }}>
+          <span style={at(TWIST_AT.link + 700)}>{old}</span>
+        </p>
+      </Card>
+      <div className="gx-pop" style={at(TWIST_AT.first + 200, { position: 'absolute', left: 6, top: 256 })}>
+        {st.by === 'radio' ? <RadioSet /> : <PhoneSet />}
+      </div>
+      <Card x={386} y={264} w={664} h={286} title={f(st.by === 'radio' ? T.radio : T.phone, { who: st.callers[1] })} when={TWIST_AT.second} tone="screen">
+        <svg width={622} height={190} viewBox="0 0 622 190" aria-hidden>
+          <line x1={0} x2={622} y1={95} y2={95} stroke="#5ff0a8" strokeOpacity={0.3} strokeWidth={2} />
+          {bars.map((h, i) => (
+            <rect key={i} className="gx-voice" x={i * 13.5 + 2} y={95 - h / 2} width={8} height={h} rx={4} fill="#5ff0a8" style={at(TWIST_AT.second + 350 + i * 38, { ['--k' as string]: `${-(i % 7) * 0.13}s` })} />
+          ))}
+        </svg>
+      </Card>
+    </>
+  );
+}
+
 export function TwistArt(p: P) {
   switch (p.tw.kind) {
     case 'print':
@@ -706,5 +813,7 @@ export function TwistArt(p: P) {
       return <LieArt {...p} />;
     case 'alibi':
       return <AlibiArt {...p} />;
+    case 'call':
+      return <CallArt {...p} />;
   }
 }

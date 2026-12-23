@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { accusationsLeft, boardClues, findTask, privateCluesFor, rolesOf, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
+import { accusationsLeft, boardClues, findTask, privateCluesFor, refutedClues, rolesOf, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
 import { formatClock } from '../game/gen';
 import { tvPresent } from '../game/cast';
 import { foundTwists, type FoundTwist } from '../game/twists';
-import { TWIST_TEXT } from '../game/twistText';
+import { TWIST_TEXT, callLine } from '../game/twistText';
 import { TwistCard } from '../ui/TwistCard';
 import { ROLE_IDS, type Case, type LogEntry, type RoleId, type RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
@@ -568,20 +568,21 @@ export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomSta
   const player = (id: string) => state.players.find((p) => p.id === id);
   const [picking, setPicking] = useState<string | null>(null);
   const twists = foundTwists(c, state);
+  const refuted = refutedClues(c, state);
   const [replay, setReplay] = useState<FoundTwist | null>(null);
   if (!clues.length) return <p className="muted center">{s.play.emptyBoard}</p>;
   const pins = state.pins ?? {};
   return (
     <>
       <div className={`cork ${big ? 'big' : ''}`}>
-        {clues.map(({ clue, task, by }, i) => {
+        {clues.map(({ clue, task, by, call }, i) => {
           const p = player(by);
           const tw = twists.find((x) => x.clue === clue.id);
           const pinned = pins[clue.id] ? c.suspects.find((x) => x.id === pins[clue.id]) : undefined;
           return (
             <div
               key={clue.id}
-              className={`note ${look?.clue === clue.id ? 'looked' : ''}${tw ? ' twist' : ''}`}
+              className={`note ${look?.clue === clue.id ? 'looked' : ''}${tw ? ' twist' : ''}${refuted.has(clue.id) ? ' refuted' : ''}`}
               data-clue={clue.id}
               data-src={task.role}
               style={{ ['--rot' as any]: `${((i * 37) % 7) - 3}deg`, ['--pc' as any]: p ? PLAYER_COLORS[p.color] : '#999' }}
@@ -594,8 +595,15 @@ export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomSta
                 </button>
               )}
               <p>{clue.text}</p>
+              {refuted.has(clue.id) && <b className="note-refuted">{TWIST_TEXT[lang].stamps.refuted}</b>}
               <span className="note-by">
-                <RoleIcon role={task.role} /> {f(s.play.foundBy, { name: p?.name ?? '?', role: s.roles[task.role] })}
+                {call ? (
+                  callLine(c, call, TWIST_TEXT[lang])
+                ) : (
+                  <>
+                    <RoleIcon role={task.role} /> {f(s.play.foundBy, { name: p?.name ?? '?', role: s.roles[task.role] })}
+                  </>
+                )}
               </span>
               {act && state.phase === 'playing' && (
                 <button

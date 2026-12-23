@@ -3,7 +3,7 @@
 // investigación paso a paso.
 import { useMemo, useState } from 'react';
 import { buildReport, type Beat, type PlayerAward, type ReportInput } from '../game/report';
-import { TWIST_TEXT } from '../game/twistText';
+import { TWIST_TEXT, callLine } from '../game/twistText';
 import { STAMP_OF, foundTwists, type FoundTwist } from '../game/twists';
 import { TwistCard } from './TwistCard';
 import type { Case } from '../game/types';
@@ -119,7 +119,8 @@ export function ReportView({ c, input }: { c: Case; input: ReportInput }) {
                   <b>{f(T.chapter, { n: tw.n })}</b>
                   <span>{clue(tw.clue)}</span>
                   <em>
-                    {T.kinds[tw.kind]} · {f(s.report.foundBy, { name: pname(tw.by), t: minute(tw.at - (input.startedAt ?? 0)) })}
+                    {tw.call ? '' : `${T.kinds[tw.kind]} · `}
+                    {f(s.report.foundBy, { name: tw.call ? callLine(c, tw.call, T) : pname(tw.by), t: minute(tw.at - (input.startedAt ?? 0)) })}
                   </em>
                   <i>{T.stamps[tw.stamp ?? STAMP_OF[tw.kind]]}</i>
                 </button>

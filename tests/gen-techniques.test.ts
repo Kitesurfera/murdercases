@@ -74,9 +74,9 @@ describe('reparto de técnicas nuevas en los generados (fase 29)', () => {
 describe('curva por nivel y más señuelos arriba (frente D · versión 9)', () => {
   const herrings = (sk: ReturnType<typeof buildSkeleton>) => sk.suspects.filter((s) => s.seen?.kind === 'herring').length;
 
-  it('la versión por defecto es la 12 (las anteriores siguen disponibles para los casos guardados)', () => {
-    expect(GEN_VERSION).toBe(12);
-    expect(similarParams({ difficulty: 4, minutes: MINUTES[4] }, 'v9-def').v).toBe(12);
+  it('la versión por defecto es la 13 (las anteriores siguen disponibles para los casos guardados)', () => {
+    expect(GEN_VERSION).toBe(13);
+    expect(similarParams({ difficulty: 4, minutes: MINUTES[4] }, 'v9-def').v).toBe(13);
   });
 
   it('Leyenda admite tres técnicas en v9 (dos hasta v8); el resto de niveles no cambia', () => {

@@ -31,8 +31,8 @@ describe('casos escritos a mano', () => {
         for (const [id, clue] of Object.entries(c.clues)) {
           expect(clue.id).toBe(id);
           expect(clue.text.length).toBeGreaterThan(10);
-          // Toda pista sale de alguna tarea
-          expect(c.tasks.some((t) => t.reveals.includes(id))).toBe(true);
+          // Toda pista sale de alguna tarea, salvo las dos llamadas de la historia
+          expect(c.tasks.some((t) => t.reveals.includes(id))).toBe(id !== c.story?.cover && id !== c.story?.fall);
         }
         for (const t of c.tasks) {
           expect(t.title.length).toBeGreaterThan(2);

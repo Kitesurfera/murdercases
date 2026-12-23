@@ -2,10 +2,11 @@
 // según cuántas haya y la última va en grande) y los hilos rojos que tiende el equipo desde cada pista hasta
 // su sospechoso. Nada se sale ni hay que desplazarse ni pasar páginas.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { boardClues, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
+import { boardClues, refutedClues, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
 import { formatClock } from '../game/gen';
 import { clueHeadline, stripClock } from '../game/headline';
 import { tvTip } from '../game/tutorial';
+import { TWIST_TEXT, callLine } from '../game/twistText';
 import { foundTwists } from '../game/twists';
 import type { Case, Clue, Lang, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
@@ -82,9 +83,11 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
   const total = page ? every.slice(page.from, page.to).length : every.length;
   const dense = total > (heads ? 6 : 12);
   const [area, setArea] = useState({ w: Math.max(600, stage.w - 640), h: Math.max(300, stage.h - (dense ? 380 : 470)) });
-  // Los giros no se esconden nunca del corcho: son lo que más cuenta.
+  // Los giros no se esconden nunca del corcho: son lo que más cuenta. La coartada que dio una llamada, tampoco: hay
+  // que ver cómo se cae.
   const twists = new Set(foundTwists(c, state).map((t) => t.clue));
-  const shown = heads ? pickNotes(every.map((d) => d.clue.id), new Set([...Object.keys(pins), ...twists, ...(look?.clue ? [look.clue] : [])]), boardCap(area)) : null;
+  const refuted = refutedClues(c, state);
+  const shown = heads ? pickNotes(every.map((d) => d.clue.id), new Set([...Object.keys(pins), ...twists, ...(c.story ? [c.story.cover] : []), ...(look?.clue ? [look.clue] : [])]), boardCap(area)) : null;
   const all = page ? every.slice(page.from, page.to) : every.filter((d) => shown!.has(d.clue.id));
   const hidden = total - all.length;
   // La última pista va en grande solo en la página donde está.
@@ -248,7 +251,7 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
           data-rows={lay.rows}
           style={{ ['--cols' as string]: lay.cols, ['--rows' as string]: lay.rows, ['--head-px' as string]: `${headPx}px`, gap: `${lay.gap}px` }}
         >
-          {all.map(({ clue, task, by }, i) => {
+          {all.map(({ clue, task, by, call }, i) => {
             const p = player(by);
             const sid = pins[clue.id];
             const big = lay.big && i === 0;
@@ -257,7 +260,7 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
             return (
               <div
                 key={clue.id}
-                className={`tv-note size-${size}${big ? ' featured' : ''}${lay.compact && !big ? ' compact' : ''}${sid ? ' strung' : ''}${look?.clue === clue.id ? ' looked' : ''}${twists.has(clue.id) ? ' twist' : ''}`}
+                className={`tv-note size-${size}${big ? ' featured' : ''}${lay.compact && !big ? ' compact' : ''}${sid ? ' strung' : ''}${look?.clue === clue.id ? ' looked' : ''}${twists.has(clue.id) ? ' twist' : ''}${refuted.has(clue.id) ? ' refuted' : ''}`}
                 data-note={clue.id}
                 data-src={task.role}
                 style={{ ['--rot' as string]: `${((i * 37) % 5) - 2}deg`, ['--pc' as string]: p ? PLAYER_COLORS[p.color] : '#999' }}
@@ -266,6 +269,7 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
                 {look?.clue === clue.id && <span className="tv-look">👀 {lookBy}</span>}
                 {big && <span className="tv-note-latest">★ {s.tv.latest}</span>}
                 <p>{text}</p>
+                {refuted.has(clue.id) && <b className="tv-note-refuted">{TWIST_TEXT[lang].stamps.refuted}</b>}
                 {/* En la tele, la hora va al pie, junto a quien la encontró: el titular tiene todo el papel. */}
                 <span className="tv-note-foot">
                   {heads && clue.time !== undefined && (
@@ -276,8 +280,14 @@ export function TvCork({ c, state, stage, page, straight, now, timeline }: { c: 
                   )}
                   {/* En la tele no se escribe quién la encontró: lo dicen el papel y el color de la chincheta. */}
                   {!heads && (
-                    <span className="tv-note-by" title={`${s.roles[task.role]} · ${p?.name ?? '?'}`}>
-                      <RoleIcon role={task.role} /> <span className="who">{p?.name ?? '?'}</span>
+                    <span className="tv-note-by" title={call ? undefined : `${s.roles[task.role]} · ${p?.name ?? '?'}`}>
+                      {call ? (
+                        <span className="who">{callLine(c, call, TWIST_TEXT[lang])}</span>
+                      ) : (
+                        <>
+                          <RoleIcon role={task.role} /> <span className="who">{p?.name ?? '?'}</span>
+                        </>
+                      )}
                     </span>
                   )}
                 </span>

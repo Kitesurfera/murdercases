@@ -132,7 +132,8 @@ describe('titulares escritos de los casos escritos (español)', () => {
       for (const [id, k] of Object.entries(c.clues)) {
         if (k.private) continue;
         n++;
-        const h = es[ref.id]?.[id];
+        // Los de las llamadas van con su texto (storyText.ts).
+        const h = id === c.story?.cover || id === c.story?.fall ? k.headline : es[ref.id]?.[id];
         expect(h, `${ref.id} · ${id}: falta titular`).toBeTruthy();
         expect(c.clues[id].headline, `${ref.id} · ${id}`).toBe(h);
         expect(stripClock(h!), `${ref.id} · ${id}: ${h}`).toBe(h);

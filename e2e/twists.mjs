@@ -1,8 +1,9 @@
-// Fase 49: los giros de la trama. Un caso difícil («La cinta de 1987», tres giros) se resuelve por la API con una tele y
+// Fase 49: los giros de la trama. Un caso difícil («La cinta de 1987», cuatro giros) se resuelve por la API con una tele y
 // dos móviles mirando: en la tele sale la escena de cada giro (prueba, cara y sello), la nota se queda en el corcho con
 // su rayo y los móviles reciben la tarjeta que manda mirar la tele. En otra sala sin tele, la escena entera sale en el
 // móvil, se cierra con un toque y se puede volver a ver desde el tablón. Un caso fácil no tiene ninguno. Al final, los
-// giros en el informe del móvil y en la repetición de la tele.
+// giros en el informe del móvil y en la repetición de la tele. Con las dos llamadas de la historia (49D): la primera da
+// una coartada y la segunda la tira, con su escena, y deja la primera nota tachada en el corcho.
 // Uso: arranca `npm run dev` y luego `npm run e2e:twists` (SHOTS=1 guarda capturas en e2e/shots/twists/).
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -24,7 +25,7 @@ function assert(c, m) {
 
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'silent' });
 const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
-const { taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
+const { boardClues, taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
 const { caseTwists, taskOfClue, STAMP_OF } = await vite.ssrLoadModule('/src/game/twists.ts');
 const answerOf = (t) => (t.kind === 'search' ? t.scene.items.map((i) => i.id) : t.kind === 'read' ? undefined : t.answer);
 const ALL = ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist'];
@@ -67,11 +68,13 @@ async function room(caseId, tag) {
   return {
     c, code, A, B,
     start: async () => (s = (await post({ code, playerId: A, action: { type: 'start' } })).state),
-    /** Resuelve todo lo que no sea un giro que quede por salir; devuelve las tareas de los giros ya abiertas. */
-    until: async (hold) => {
+    /** Resuelve todo lo que no esté en `hold`. Con `clue`, se para justo antes de la tarea que la va a traer, y la devuelve. */
+    until: async (hold, clue) => {
       for (let g = 0; g < 80; g++) {
         const t = c.tasks.find((x) => taskStatus(c, s, x) === 'open' && !hold.has(x.id));
         if (!t) break;
+        const next = { solved: { ...s.solved, [t.id]: { by: 'x', at: Date.now() + 1e6 } } };
+        if (clue && boardClues(c, next).some((b) => b.clue.id === clue)) return t;
         s = (await post({ code, playerId: who(t), action: { type: 'solve', taskId: t.id, answer: answerOf(t) } })).state;
       }
     },
@@ -102,11 +105,9 @@ const sceneOk = (p) =>
     return bad;
   });
 
-async function withTv() {
-  const r = await room('vhs-1987', 'tv');
-  const { c, code } = r;
-  const plan = caseTwists(c);
-  assert(plan.length === 3, '«La cinta de 1987» (nivel 4) tiene tres giros');
+/** «La cinta de 1987» empezada, con la tele y el móvil de Ana mirando. */
+async function party(tag) {
+  const r = await room('vhs-1987', tag);
   await r.start();
   const tvCtx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, locale: 'es-ES', serviceWorkers: 'block' });
   await tvCtx.addInitScript(() => {
@@ -114,14 +115,63 @@ async function withTv() {
     localStorage.setItem('mc:tv:opening', '0');
   });
   const tv = await tvCtx.newPage();
-  watch(tv, 'tele');
-  await tv.goto(`${BASE}/tv/${code}`);
+  watch(tv, `tele ${tag}`);
+  await tv.goto(`${BASE}/tv/${r.code}`);
   await tv.locator('.tv-play').waitFor();
   const ana = await phone(r.A, 'Ana');
-  await ana.goto(`${BASE}/room/${code}`);
+  await ana.goto(`${BASE}/room/${r.code}`);
   await ana.locator('[data-act="briefing-ok"]').click();
+  const fresh = async () => {
+    await Promise.all([tv.reload(), ana.reload()]);
+    await Promise.all([tv.locator('.tv-note').first().waitFor(), ana.locator('.play-sub').waitFor()]);
+  };
+  const plan = caseTwists(r.c);
+  const tasks = plan.filter((x) => x.kind !== 'call').map((x) => ({ x, t: taskOfClue(r.c, x.clue) }));
+  return { r, c: r.c, plan, tasks, tv, ana, fresh, close: () => Promise.all([tvCtx.close(), ana.context().close()]) };
+}
 
-  const tasks = plan.map((x) => ({ x, t: taskOfClue(c, x.clue) }));
+async function calls() {
+  const { r, c, tasks, tv, ana, fresh, close } = await party('llamadas');
+  // Las llamadas: la coartada, como una pista más, con quién llama; y su caída, como un giro.
+  const held = new Set(tasks.map((y) => y.t.id));
+  const first = await r.until(held, c.story.cover);
+  assert(first, 'a media investigación va a llegar la primera llamada');
+  await fresh();
+  assert(await r.solve(first), `${first.id} se resuelve`);
+  const spot = tv.locator(`.tv-spot[data-spot="${c.story.cover}"]`);
+  await spot.waitFor({ timeout: 25_000 });
+  assert((await spot.innerText()).includes(c.story.callers[0]), 'la primera llamada sale en la tele con quién llama');
+  await tv.waitForTimeout(1200);
+  await shot(tv, 'tele-llamada-1');
+  const second = await r.until(held, c.story.fall);
+  assert(second, 'más tarde va a llegar la segunda');
+  await fresh();
+  assert((await tv.locator('.tv-note.refuted').count()) === 0, 'todavía no hay nada desmentido');
+  assert(await r.solve(second), `${second.id} se resuelve`);
+  const call = tv.locator(`.tv-twist .gx[data-twist="${c.story.fall}"]`);
+  await call.waitFor({ timeout: 25_000 });
+  assert((await call.getAttribute('data-stamp')) === 'refuted', 'la segunda llamada es un giro, con el sello «desmentida»');
+  await tv.waitForTimeout(5200);
+  const off = await sceneOk(tv);
+  assert(!off.length, `la escena de la llamada cabe entera en la tele ${off}`);
+  await shot(tv, 'tele-llamada-2');
+  await tv.locator('.tv-twist').waitFor({ state: 'detached', timeout: 20_000 });
+  await tv.locator(`.tv-note.refuted[data-note="${c.story.cover}"] .tv-note-refuted`).waitFor();
+  await tv.locator('.tv-spot').waitFor({ state: 'detached', timeout: 30_000 });
+  await tv.waitForTimeout(600);
+  await shot(tv, 'tele-desmentida');
+  await ana.reload();
+  await ana.locator('.tabbar button, nav button').filter({ hasText: /tabl/i }).first().click();
+  const struck = ana.locator(`.note.refuted[data-clue="${c.story.cover}"]`);
+  await struck.scrollIntoViewIfNeeded();
+  assert((await struck.innerText()).includes(c.story.callers[0]), 'en el tablón del móvil, la primera queda desmentida y dice quién llamó');
+  await shot(ana, 'movil-desmentida');
+  await close();
+}
+
+async function withTv() {
+  const { r, c, plan, tasks, tv, ana, fresh, close } = await party('tv');
+  assert(plan.length === 4 && plan[3].kind === 'call', '«La cinta de 1987» (nivel 4) tiene cuatro giros: tres pruebas y una llamada');
   let n = 0;
   for (let left = [...tasks]; left.length; ) {
     // Lo demás se resuelve con la tele recargada después, para no esperar a que enseñe cada pista.
@@ -129,8 +179,7 @@ async function withTv() {
     const y = left.find((z) => r.open(z.t));
     assert(y, 'el siguiente giro está abierto');
     left = left.filter((z) => z !== y);
-    await Promise.all([tv.reload(), ana.reload()]);
-    await Promise.all([tv.locator('.tv-note').first().waitFor(), ana.locator('.play-sub').waitFor()]);
+    await fresh();
     assert((await tv.locator('.tv-twist').count()) === 0, 'al abrir la tele a mitad de partida no se repiten los giros');
     assert(await r.solve(y.t), `${y.t.id} se resuelve`);
     n++;
@@ -156,7 +205,7 @@ async function withTv() {
   // El informe: en el móvil, un capítulo por giro; en la tele, cada giro en su sitio de la repetición.
   const chapters = ana.locator('.rp-twist');
   await chapters.first().waitFor({ timeout: 15_000 });
-  assert((await chapters.count()) === 3, 'el informe del móvil cuenta los tres giros');
+  assert((await chapters.count()) === 4, 'el informe del móvil cuenta los cuatro giros');
   await ana.locator('.rp-twists').scrollIntoViewIfNeeded();
   await shot(ana, 'movil-informe');
   await chapters.first().click();
@@ -168,13 +217,13 @@ async function withTv() {
   await tv.waitForTimeout(4600);
   await shot(tv, 'tele-repeticion');
   assert(true, 'la repetición de la tele enseña los giros');
-  await Promise.all([tvCtx.close(), ana.context().close()]);
+  await close();
 }
 
 async function withoutTv() {
   const r = await room('ventisca', 'solo');
   const { c, code } = r;
-  const plan = caseTwists(c);
+  const plan = caseTwists(c).filter((x) => x.kind !== 'call');
   await r.start();
   const bea = await phone(r.B, 'Bea');
   await bea.goto(`${BASE}/room/${code}`);
@@ -213,7 +262,7 @@ async function easy() {
 
 try {
   await easy();
-  await Promise.all([withTv(), withoutTv()]);
+  await Promise.all([withTv(), calls(), withoutTv()]);
   if (errors.length) throw new Error(`errores en la página: ${errors.join(' | ')}`);
   console.log('OK: giros de la trama');
 } finally {

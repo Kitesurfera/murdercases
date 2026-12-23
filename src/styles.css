@@ -17318,3 +17318,70 @@ p.exam-verdict.bad {
   font: 400 40px/1.05 var(--font-head);
   letter-spacing: 0.02em;
 }
+/* La llamada (fase 49D) */
+.gx-set {
+  display: block;
+  overflow: visible;
+}
+.gx-handset {
+  transform-origin: 180px 80px;
+  animation: gx-jump 0.12s 1.5s linear 14 alternate, gx-lift 0.5s 3.2s ease-out forwards;
+}
+@keyframes gx-jump {
+  from { transform: translateY(-7px) rotate(-2.4deg); }
+  to { transform: translateY(-1px) rotate(2.4deg); }
+}
+@keyframes gx-lift {
+  to { transform: translate(-14px, -26px) rotate(-9deg); }
+}
+.gx-ring {
+  animation: gx-ring 0.24s 1.5s linear 7 alternate both;
+}
+@keyframes gx-ring {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.gx-needle {
+  transform-origin: 256px 172px;
+  animation: gx-needle 0.5s ease-in-out infinite alternate;
+}
+@keyframes gx-needle {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(10deg); }
+}
+.gx-led {
+  animation: gx-ring 0.45s linear infinite alternate;
+}
+.gx-voice {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gx-pop 0.2s var(--at) both, gx-voice 0.42s var(--k) ease-in-out infinite alternate;
+}
+@keyframes gx-voice {
+  from { transform: scaleY(0.35); }
+}
+/* Una pista desmentida: sigue en el corcho, apagada y con su tampón. */
+.tv-note.refuted p,
+.note.refuted p {
+  opacity: 0.45;
+}
+.tv-note-refuted,
+.note-refuted {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 1;
+  padding: 0.02em 0.3em 0;
+  border: 0.09em solid;
+  border-radius: 0.12em;
+  font: 400 32px/1.15 var(--font-head);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #c01526;
+  transform: translate(-50%, -50%) rotate(-9deg);
+  pointer-events: none;
+}
+.tv-note-refuted {
+  font-size: calc(var(--head-px, 34px) * 1.25);
+}

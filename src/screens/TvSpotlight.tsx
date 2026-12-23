@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boardClues, timelineUnlocked } from '../game/engine';
 import { clueHeadline } from '../game/headline';
+import { TWIST_TEXT, callLine } from '../game/twistText';
 import { foundTwists, type FoundTwist } from '../game/twists';
 import type { Case, RoleId, RoomState } from '../game/types';
 import { useT } from '../i18n';
@@ -24,6 +25,8 @@ interface ClueEv {
   task: string;
   /** Si es un giro (fase 49), sale su escena en vez de la nota. */
   tw?: FoundTwist;
+  /** Si llegó por una llamada (story.ts): quién llama. */
+  call?: string;
 }
 interface BannerEv {
   id: string;
@@ -39,7 +42,7 @@ const holdMs = (e: ClueEv) => (e.tw ? twistMs(e.text) : clueMs(e.text));
 const clip = (t: string, n = 70) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
 export function TvSpotlight({ c, state, lite, stage }: { c: Case; state: RoomState; lite: boolean; stage: Stage }) {
-  const { s, f } = useT();
+  const { s, f, lang } = useT();
   const board = boardClues(c, state);
   const player = (id?: string) => state.players.find((p) => p.id === id);
   const colorOf = (id?: string) => {
@@ -74,7 +77,7 @@ export function TvSpotlight({ c, state, lite, stage }: { c: Case; state: RoomSta
     for (const b of board) {
       if (seenClues.current.has(b.clue.id)) continue;
       seenClues.current.add(b.clue.id);
-      newClues.push({ id: b.clue.id, text: b.clue.text, name: player(b.by)?.name ?? '?', color: colorOf(b.by), role: b.task.role, task: b.task.title, tw: twists.get(b.clue.id) });
+      newClues.push({ id: b.clue.id, text: b.clue.text, name: player(b.by)?.name ?? '?', color: colorOf(b.by), role: b.task.role, task: b.task.title, tw: twists.get(b.clue.id), call: b.call && callLine(c, b.call, TWIST_TEXT[lang]) });
     }
     // Si una tarea destapa varias pistas a la vez, el giro va primero.
     newClues.sort((a, b) => Number(!!b.tw) - Number(!!a.tw));
@@ -154,10 +157,14 @@ export function TvSpotlight({ c, state, lite, stage }: { c: Case; state: RoomSta
         <div className={`tv-spot ${leaving ? 'leaving' : ''}`} role="alert" data-spot={cur.id} ref={spotRef}>
           <div className={`tv-spot-note size-${noteSize(cur.text)}`} style={{ ['--pc' as string]: cur.color }}>
             <i className="pin" />
-            <div className="tv-spot-head">📌 {s.tv.newClue}</div>
+            <div className="tv-spot-head">{cur.call ? `☎️ ${TWIST_TEXT[lang].kinds.call}` : `📌 ${s.tv.newClue}`}</div>
             <p>{cur.text}</p>
             <div className="tv-spot-by">
-              <RoleIcon role={cur.role} /> {f(s.play.foundBy, { name: cur.name, role: s.roles[cur.role] })} · «{cur.task}»
+              {cur.call ?? (
+                <>
+                  <RoleIcon role={cur.role} /> {f(s.play.foundBy, { name: cur.name, role: s.roles[cur.role] })} · «{cur.task}»
+                </>
+              )}
             </div>
             {!lite && <i className="tv-spot-timer" style={{ animationDuration: `${clueMs(cur.text)}ms` }} />}
             {clues.length > 1 && <span className="tv-spot-more">+{clues.length - 1}</span>}

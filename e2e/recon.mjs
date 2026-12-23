@@ -106,7 +106,8 @@ try {
   const files = await tv.evaluate(() => [...document.querySelectorAll('.tv-recon-file')].map((e) => e.getBoundingClientRect().toJSON()));
   assert(files.length === 2, `las dos fichas (${files.length})`);
   for (const fb of files) assert(fb.y >= 0 && fb.y + fb.height <= 96 + 1, `la ficha va en la banda de arriba (${JSON.stringify(fb)})`);
-  const sub = await tv.locator('.tv-op-sub').boundingBox();
+  // El subtítulo también se vuelve a montar con cada párrafo: se busca y se mide a la vez.
+  const sub = await (await tv.waitForFunction(() => document.querySelector('.tv-op-sub')?.getBoundingClientRect().toJSON(), null, { timeout: 5000 })).jsonValue();
   assert(sub && sub.y + sub.height <= 1080 - 96 + 1 && sub.y > 540, `el subtítulo va abajo, por encima de la banda (${JSON.stringify(sub)})`);
   await tv.waitForTimeout(2500);
   await shot(tv, 'tele-historia-1');

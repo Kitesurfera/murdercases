@@ -13,7 +13,9 @@ describe('traducciones de los casos escritos a mano', () => {
     for (const lang of LANGS) {
       const dict = dictFor(lang, ref.id);
       it.skipIf(!dict)(`${ref.id} · ${lang}: sin huecos ni sobrantes`, () => {
-        const es = buildCase(ref, 'es')!;
+        // Las llamadas de la historia no pasan por los diccionarios: van con sus seis idiomas (storyText.ts).
+        const { story, ...es } = buildCase(ref, 'es')!;
+        if (story) es.clues = Object.fromEntries(Object.entries(es.clues).filter(([id]) => id !== story.cover && id !== story.fall));
         const misses: CaseText[] = [];
         const tr = localizeCase(es, dict!, misses);
         // Ningún texto sin traducir

@@ -2,7 +2,7 @@
 // pruebas entran en la mesa, sale la cara de quien se trata y el sello cae al final. Se dibuja en un lienzo fijo
 // (1920×1080 tumbado; 1080 de ancho de pie) y quien la usa lo escala.
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import { TWIST_TEXT } from '../game/twistText';
+import { TWIST_TEXT, callLine } from '../game/twistText';
 import { STAMP_OF, namesSuspect, type FoundTwist } from '../game/twists';
 import { fitText, onFontsReady } from '../lib/tvDevice';
 import { splitName } from '../lib/tvLayout';
@@ -87,7 +87,13 @@ export function TwistScene({ c, state, tw, w, h, still, leaving, foot }: { c: Ca
       <div className={`gx-band ${size}`} style={{ ['--at' as string]: `${TWIST_AT.text}ms` }}>
         <p className="gx-text">{text}</p>
         <p className="gx-by">
-          <RoleIcon role={tw.task.role} /> {f(s.play.foundBy, { name: by ?? '?', role: s.roles[tw.task.role] })}
+          {tw.call ? (
+            callLine(c, tw.call, T)
+          ) : (
+            <>
+              <RoleIcon role={tw.task.role} /> {f(s.play.foundBy, { name: by ?? '?', role: s.roles[tw.task.role] })}
+            </>
+          )}
         </p>
         {foot}
       </div>

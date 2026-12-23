@@ -42,19 +42,70 @@ export function findTask(c: Case, taskId: string): Task | undefined {
   return c.tasks.find((t) => t.id === taskId);
 }
 
-/** Pistas descubiertas, en el orden en que se descubrieron. */
-export function discoveredClues(c: Case, room: Pick<RoomState, 'solved'>): { clue: Clue; task: Task; at: number; by: string }[] {
-  const out: { clue: Clue; task: Task; at: number; by: string }[] = [];
-  const solved = Object.entries(room.solved).sort((a, b) => a[1].at - b[1].at);
-  for (const [taskId, info] of solved) {
-    const task = findTask(c, taskId);
-    if (!task) continue;
-    for (const id of task.reveals) {
-      const clue = c.clues[id];
-      if (clue) out.push({ clue, task, at: info.at, by: info.by });
-    }
+/** Una pista del tablón: qué tarea la destapó, quién y cuándo. Si llegó por una llamada (`story.ts`), quién llamó. */
+export interface FoundClue {
+  clue: Clue;
+  task: Task;
+  at: number;
+  by: string;
+  call?: string;
+}
+
+// Cuándo llegan las llamadas, en parte de las tareas del caso resueltas.
+const COVER_FROM = 0.25;
+const COVER_TO = 0.6;
+const FALL_FROM = 0.65;
+/** Entre las dos, al menos estas tareas: que dé tiempo a creérsela. */
+const STORY_GAP = 3;
+
+/**
+ * Tras qué tarea (contando desde 0) llega cada llamada de la historia. Dependen solo de lo resuelto y de su orden, así
+ * que salen igual en todos los aparatos y no se mueven una vez que han llegado. Si la primera no puede llegar a tiempo,
+ * no hay historia: una coartada que nadie desmiente no sería jugar limpio.
+ */
+export function storyMoments(c: Case, tasks: readonly Task[]): { cover?: number; fall?: number } {
+  const st = c.story;
+  // Un capítulo difícil rebajado al nivel de un equipo novato se queda sin giros, también sin este.
+  if (!st || c.difficulty < 3) return {};
+  const n = c.tasks.length;
+  const clash = (t: Task) => t.reveals.some((id) => st.avoid.includes(id));
+  let cover: number | undefined;
+  for (let i = 0; i < tasks.length; i++) {
+    const done = i + 1;
+    if (cover === undefined) {
+      if (done > n * COVER_TO) return {};
+      if (done >= n * COVER_FROM && !clash(tasks[i])) cover = i;
+    } else if (done === n || (done >= n * FALL_FROM && i >= cover + STORY_GAP && !clash(tasks[i]))) return { cover, fall: i };
   }
+  return { cover };
+}
+
+/** Pistas descubiertas, en el orden en que se descubrieron. */
+export function discoveredClues(c: Case, room: Pick<RoomState, 'solved'>): FoundClue[] {
+  const out: FoundClue[] = [];
+  const solved = Object.entries(room.solved)
+    .sort((a, b) => a[1].at - b[1].at)
+    .flatMap(([id, info]) => {
+      const task = findTask(c, id);
+      return task ? [{ task, info }] : [];
+    });
+  const when = storyMoments(c, solved.map((x) => x.task));
+  solved.forEach(({ task, info }, i) => {
+    const add = (id: string, call?: string) => {
+      const clue = c.clues[id];
+      if (clue) out.push({ clue, task, at: info.at, by: info.by, ...(call ? { call } : {}) });
+    };
+    for (const id of task.reveals) add(id);
+    if (i === when.cover) add(c.story!.cover, c.story!.callers[0]);
+    if (i === when.fall) add(c.story!.fall, c.story!.callers[1]);
+  });
   return out;
+}
+
+/** Las pistas que otra ha desmentido: siguen en el tablón, tachadas. */
+export function refutedClues(c: Case, room: Pick<RoomState, 'solved'>): Set<string> {
+  const st = c.story;
+  return new Set(st && discoveredClues(c, room).some((d) => d.clue.id === st.fall) ? [st.cover] : []);
 }
 
 export function boardClues(c: Case, room: Pick<RoomState, 'solved'>) {

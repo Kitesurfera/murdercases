@@ -11,6 +11,9 @@ const LANGS: Lang[] = ['es', 'en', 'fr', 'pt', 'it', 'de'];
 const all = (c: Case) => ({ solved: Object.fromEntries(c.tasks.map((t, i) => [t.id, { by: 'a', at: i + 1 }])) }) as any;
 const gen = (seed: number, difficulty: Difficulty, lang: Lang = 'es') => buildCase({ id: 'gen', gen: { seed, difficulty, minutes: 60, v: GEN_VERSION } } as any, lang)!;
 
+/** Los de las pruebas más la llamada. */
+const total = (d: Difficulty) => TWISTS_BY_LEVEL[d] && TWISTS_BY_LEVEL[d] + 1;
+
 /** Lo que tiene que cumplir el plan de giros de un caso. */
 function check(c: Case, label: string) {
   const tw = caseTwists(c);
@@ -18,7 +21,7 @@ function check(c: Case, label: string) {
   expect(new Set(tw.map((x) => x.clue)).size, `${label}: sin repetir`).toBe(tw.length);
   for (const x of tw) {
     expect(board.has(x.clue), `${label}: ${x.clue} llega al tablón`).toBe(true);
-    expect(taskOfClue(c, x.clue), `${label}: ${x.clue} sale de una tarea`).toBeTruthy();
+    expect(!!taskOfClue(c, x.clue), `${label}: ${x.clue} sale de una tarea`).toBe(x.kind !== 'call');
     // Una coartada saca a alguien de la lista; lo demás apunta al culpable. Nunca al revés.
     expect(x.kind === 'alibi', `${label}: ${x.kind} ${x.suspect}`).toBe(x.suspect !== c.solution.suspectId);
   }
@@ -26,11 +29,11 @@ function check(c: Case, label: string) {
 }
 
 describe('giros de la trama', () => {
-  it('cuántos hay según el nivel: ninguno en Novato y Detective, dos en Inspector y tres en Leyenda', () => {
+  it('cuántos hay según el nivel: ninguno en Novato y Detective, tres en Inspector y cuatro en Leyenda, con la llamada', () => {
     expect(TWISTS_BY_LEVEL).toEqual({ 1: 0, 2: 0, 3: 2, 4: 3 });
     for (const ref of BUILTIN_REFS) {
       const c = buildCase(ref, 'es')!;
-      expect(check(c, c.id).length, c.id).toBe(c.tutorial ? 0 : TWISTS_BY_LEVEL[c.difficulty]);
+      expect(check(c, c.id).length, c.id).toBe(c.tutorial ? 0 : total(c.difficulty));
     }
   });
 
@@ -39,7 +42,7 @@ describe('giros de la trama', () => {
       for (const d of [1, 2, 3, 4] as Difficulty[]) {
         const c = gen(9000 + i, d);
         const tw = check(c, `gen ${i} n${d}`);
-        expect(tw.length, `gen ${i} n${d}`).toBe(TWISTS_BY_LEVEL[d]);
+        expect(tw.length, `gen ${i} n${d}`).toBe(total(d));
         if (tw.length) expect(tw.filter((x) => x.kind === 'alibi')).toHaveLength(1);
       }
     }
@@ -64,7 +67,7 @@ describe('giros de la trama', () => {
   it('salen en el orden en que se encuentran, numerados', () => {
     const c = buildCase({ id: 'vhs-1987' }, 'es')!;
     const plan = caseTwists(c);
-    const [t0, t1] = plan.map((x) => taskOfClue(c, x.clue)!.id);
+    const [t0, t1] = plan.slice(0, 2).map((x) => taskOfClue(c, x.clue)!.id);
     expect(foundTwists(c, { solved: {} } as any)).toEqual([]);
     const f = foundTwists(c, { solved: { [t1]: { by: 'b', at: 5 }, [t0]: { by: 'a', at: 9 } } } as any);
     expect(f.map((x) => [x.clue, x.n, x.by])).toEqual([[plan[1].clue, 1, 'b'], [plan[0].clue, 2, 'a']]);
@@ -96,6 +99,6 @@ describe('giros de la trama', () => {
 
   it('valen para los capítulos con el nivel ajustado', () => {
     const c = buildCase({ id: 'relojero-4' }, 'es')!;
-    expect(check(liveCase(c, { caseRef: { id: 'relojero-4' }, solved: {}, live: undefined } as any), 'relojero-4').length).toBe(TWISTS_BY_LEVEL[c.difficulty]);
+    expect(check(liveCase(c, { caseRef: { id: 'relojero-4' }, solved: {}, live: undefined } as any), 'relojero-4').length).toBe(total(c.difficulty));
   });
 });

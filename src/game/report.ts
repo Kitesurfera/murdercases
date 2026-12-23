@@ -5,6 +5,7 @@
 //   · un premio para cada jugador, siempre por algo que hizo bien (nadie queda señalado como el peor).
 // Puro y sin textos: la interfaz lo pinta en cada idioma.
 import { CASE_REPORTS } from './cases/report.js';
+import { discoveredClues } from './engine.js';
 import { TASK_POINTS } from './score.js';
 import type { Case, CaseReportData, RoleId, RoomState } from './types.js';
 
@@ -97,7 +98,6 @@ export function buildReport(c: Case, room: ReportInput): GameReport {
   const rel = (at: number) => Math.max(0, at - t0);
   const data = reportData(c);
   const keySet = new Set(data.key);
-  const taskOf = (id: string) => c.tasks.find((t) => t.id === id);
 
   // ---- La investigación, paso a paso ----
   const beats: Beat[] = [];
@@ -105,8 +105,9 @@ export function buildReport(c: Case, room: ReportInput): GameReport {
     .map(([task, s]) => ({ task, ...s }))
     .sort((a, b) => a.at - b.at);
   const found = new Map<string, { by: string; t: number }>();
+  const got = discoveredClues(c, room);
   for (const s of solvedList) {
-    const reveals = (taskOf(s.task)?.reveals ?? []).filter((id) => c.clues[id]);
+    const reveals = got.filter((d) => d.task.id === s.task).map((d) => d.clue.id);
     for (const id of reveals) if (!found.has(id)) found.set(id, { by: s.by, t: rel(s.at) });
     beats.push({ t: rel(s.at), kind: 'solve', by: s.by, task: s.task, clues: reveals, ...(reveals.some((id) => keySet.has(id)) ? { key: true } : {}) });
   }

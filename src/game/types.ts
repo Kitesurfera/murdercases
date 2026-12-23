@@ -1148,6 +1148,20 @@ export interface Case {
   /** Informe final (fase 42): qué pistas señalan al culpable, cuáles dejan libre a cada inocente y cuáles despistan.
    *  Los generados lo traen de serie; los escritos lo sacan de `cases/report.ts`. */
   report?: CaseReportData;
+  /** Giro de la historia (fase 49D): dos llamadas que llegan solas durante la partida. Ver `story.ts`. */
+  story?: CaseStory;
+}
+
+export interface CaseStory {
+  /** La pista que le da una coartada al culpable y la que la tira. */
+  cover: string;
+  fall: string;
+  suspect: string;
+  /** Quién llama cada vez. */
+  callers: [string, string];
+  by: 'phone' | 'radio';
+  /** Pistas de otros giros: la llamada no llega con la misma tarea. */
+  avoid: string[];
 }
 
 /** Lo que el informe final necesita saber de las pistas de un caso (solo ids: vale para todos los idiomas). */

@@ -29,10 +29,11 @@ export type TwistKind =
   | 'match' // la rueda de reconocimiento: solo encaja uno
   | 'lie' // el careo: lo que dijo, tachado
   | 'confess'
-  | 'alibi'; // la coartada que libra a un inocente
+  | 'alibi' // la coartada que libra a un inocente
+  | 'call'; // la llamada que tira la coartada de otra llamada (story.ts)
 
 /** Lo que dice el sello. Nombra el tipo de prueba, nunca «culpable» ni «inocente». */
-export type TwistStamp = 'match' | 'fits' | 'there' | 'false' | 'tamper' | 'forged' | 'decoded' | 'secret' | 'lied' | 'confess' | 'alibi';
+export type TwistStamp = 'match' | 'fits' | 'there' | 'false' | 'tamper' | 'forged' | 'decoded' | 'secret' | 'lied' | 'confess' | 'alibi' | 'refuted';
 
 export const STAMP_OF: Record<TwistKind, TwistStamp> = {
   print: 'match',
@@ -53,6 +54,7 @@ export const STAMP_OF: Record<TwistKind, TwistStamp> = {
   lie: 'lied',
   confess: 'confess',
   alibi: 'alibi',
+  call: 'refuted',
 };
 
 export interface Twist {
@@ -71,9 +73,11 @@ export interface FoundTwist extends Twist {
   by: string;
   at: number;
   task: Task;
+  /** Llegó por una llamada: quién llamó. */
+  call?: string;
 }
 
-/** Cuántos giros hay según el nivel al que se juega. En los fáciles, ninguno. */
+/** Cuántos giros de las pruebas hay según el nivel al que se juega, sin contar la llamada. En los fáciles, ninguno. */
 export const TWISTS_BY_LEVEL: Record<Difficulty, number> = { 1: 0, 2: 0, 3: 2, 4: 3 };
 
 const t = (kind: TwistKind, clue: string, suspect: string): Twist => ({ kind, clue, suspect });
@@ -173,7 +177,8 @@ function planTwists(c: Case): Twist[] {
   const max = c.tutorial ? 0 : TWISTS_BY_LEVEL[c.difficulty] ?? 0;
   if (!max) return [];
   const list = (WRITTEN[c.id] ?? autoTwists(c)).filter((x) => c.clues[x.clue] && taskOfClue(c, x.clue));
-  return list.slice(0, max);
+  const out = list.slice(0, max);
+  return c.story ? [...out, t('call', c.story.fall, c.story.suspect)] : out;
 }
 
 /** Los que ya han salido, en el orden en que el equipo los ha encontrado. */
@@ -184,7 +189,7 @@ export function foundTwists(c: Case, room: Pick<RoomState, 'solved'>): FoundTwis
   return plan
     .flatMap((x) => {
       const d = board.find((b) => b.clue.id === x.clue);
-      return d ? [{ ...x, n: 0, by: d.by, at: d.at, task: d.task }] : [];
+      return d ? [{ ...x, n: 0, by: d.by, at: d.at, task: d.task, ...(d.call ? { call: d.call } : {}) }] : [];
     })
     .sort((a, b) => a.at - b.at)
     .map((x, i) => ({ ...x, n: i + 1 }));

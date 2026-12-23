@@ -43,6 +43,7 @@ import { barcelona4 } from './cases/barcelona4.js';
 import { barcelona5 } from './cases/barcelona5.js';
 import { generateCase } from './gen/index.js';
 import { dictFor, localizeCase, onDicts } from './i18n.js';
+import { withStory } from './story.js';
 
 const BUILTIN: Record<string, (lang: Lang) => Case> = {
   'ascensor-7': ascensor7,
@@ -158,6 +159,7 @@ export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
     if (ref.lvl) c = adaptCase(c, ref.lvl);
   }
   if (c) {
+    c = withStory(c, lang, ref.gen);
     if (cache.size > 64) cache.clear();
     cache.set(key, c);
   }
