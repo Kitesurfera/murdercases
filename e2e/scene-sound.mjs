@@ -392,9 +392,11 @@ try {
       await page.screenshot({ path: `${OUT}${id}-reloj.png` });
     }
     if (plan.stove) {
-      assert(await page.evaluate(() => !!window.__room.getObjectByName('estufa')), `${id}: hay estufa`);
+      // La estufa de la habitación de siempre o la chimenea del lugar propio
+      const fire = await page.evaluate(() => ['estufa', 'chimenea'].find((n) => window.__room.getObjectByName(n)));
+      assert(fire, `${id}: hay un fuego que se ve`);
       if (SHOTS) {
-        await lookAt(page, 'estufa', 1.5, 48, 0.35);
+        await lookAt(page, fire, 1.5, 48, 0.35);
         await page.waitForTimeout(400);
         await page.screenshot({ path: `${OUT}${id}-estufa.png` });
         await page.locator('button[data-light="torch"]').click();
@@ -454,7 +456,7 @@ try {
     const search = c.tasks.find((t) => t.kind === 'search');
     const { caseRoom, lensPlaces } = await vite.ssrLoadModule('/src/ar/soundPlan.ts');
     const room = caseRoom(c);
-    const plan = soundPlan({ ambience: c.ambience, era: era(c.id), kind: room.kind, seed: room.seed });
+    const plan = soundPlan({ ambience: c.ambience, era: era(c.id), kind: room.kind, seed: room.seed, place: placeOf(c) });
     const loops = plan.sources.filter((s) => !s.every).map((s) => `${s.id}@${s.at}`);
     const A = `scene-lens-${Date.now().toString(36)}`;
     const code = (await post({ playerId: A, action: { type: 'create', caseRef: { id }, name: 'Ana' } })).state.code;

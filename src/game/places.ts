@@ -3,7 +3,7 @@
 // cómo es cada uno está en ar/places. Un caso sin lugar propio sigue con la habitación de siempre.
 import type { Case } from './types.js';
 
-export type PlaceId = 'train' | 'cellar' | 'theatre' | 'study' | 'lodge' | 'museum' | 'works' | 'plant';
+export type PlaceId = 'train' | 'cellar' | 'theatre' | 'study' | 'lodge' | 'museum' | 'works' | 'plant' | 'salon' | 'set' | 'deck';
 
 export interface PlaceRef {
   id: PlaceId;
@@ -37,6 +37,12 @@ const CASES: Record<string, PlaceRef> = {
   'chef-cocina': { id: 'plant', v: 'cold' },
   'codigo-medianoche': { id: 'plant', v: 'servers' },
   'barcelona-1': { id: 'plant', v: 'pumps' },
+  'relojero-2': { id: 'salon', v: 'cave' },
+  'belenista-2': { id: 'salon', v: 'nativity' },
+  'europa-2': { id: 'salon', v: 'bleu' },
+  'belenista-3': { id: 'set', v: 'dressing' },
+  'europa-4': { id: 'deck', v: 'panorama' },
+  'compana-3': { id: 'deck', v: 'sluice' },
 };
 
 /** Los generados: por su escenario; la variante sale de la semilla de la habitación. */
@@ -46,6 +52,9 @@ const SETTINGS: Record<string, { id: PlaceId; v: string[] }> = {
   lodge: { id: 'lodge', v: ['chalet', 'refuge'] },
   museum: { id: 'museum', v: ['fine', 'egypt'] },
   theater: { id: 'theatre', v: ['salon', 'forest', 'tosca'] },
+  hotel: { id: 'salon', v: ['hotel'] },
+  yacht: { id: 'deck', v: ['yacht'] },
+  studio: { id: 'set', v: ['studio'] },
 };
 
 export function placeOf(c: Pick<Case, 'id' | 'setting' | 'tasks'>): PlaceRef | undefined {
@@ -67,4 +76,8 @@ export const PLACE_MUTE: Record<PlaceId, readonly ('clock' | 'fire')[]> = {
   museum: ['clock', 'fire'],
   works: ['clock', 'fire'],
   plant: ['clock', 'fire'],
+  // La chimenea del pazo y el brasero de la cueva sí se oyen
+  salon: ['clock'],
+  set: ['clock', 'fire'],
+  deck: ['clock', 'fire'],
 };

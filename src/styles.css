@@ -1502,6 +1502,9 @@ body .trash-back {
   border-color: var(--pc);
   background: color-mix(in srgb, var(--pc) 18%, var(--panel));
 }
+.role-card.mine .muted {
+  color: #c4bda9;
+}
 .role-card.mine .owner {
   color: var(--pc);
   font-weight: 700;
@@ -17800,7 +17803,8 @@ p.exam-verdict.bad {
   padding-bottom: 10px;
 }
 .coach-how summary {
-  min-height: 28px;
+  min-height: 44px;
+  padding-top: 9px;
   cursor: pointer;
   font-family: var(--font-head);
   font-size: 1.15rem;
@@ -17849,6 +17853,10 @@ p.exam-verdict.bad {
   width: min(100%, 480px);
   padding: 20px 18px 10px;
   transform: none;
+}
+.coach-card .icon-btn {
+  width: 44px;
+  height: 44px;
 }
 .coach-card header {
   display: flex;

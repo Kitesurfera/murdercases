@@ -19,10 +19,10 @@ const cutM = (kit: Kit) => kit.plain('#d9b483', 0.85);
 const iron = (kit: Kit) => kit.plain('#26282a', 0.55, 0.6);
 
 /** Nieve: blanca con un punto azul, a la que la luz le saca los bultos. */
-const snowM = (kit: Kit) => kit.mat('lo:nieve', () => new THREE.MeshStandardMaterial({ color: '#e9f0f8', roughness: 0.92 }));
+export const snowM = (kit: Kit) => kit.mat('lo:nieve', () => new THREE.MeshStandardMaterial({ color: '#e9f0f8', roughness: 0.92 }));
 
 /** Abeto nevado: pisos de ramas caídas, cada uno con su nieve encima. */
-function fir(kit: Kit, h: number, seed: number) {
+export function fir(kit: Kit, h: number, seed: number) {
   const r = rng(seed);
   const P = new Parts();
   P.add(cyl(0.05 * h * 0.35, 0.09 * h * 0.35, h * 0.3, 10), logM(kit), 0, h * 0.13, 0);

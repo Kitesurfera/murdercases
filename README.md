@@ -1283,7 +1283,7 @@ src/ar/lensBody.ts       La víctima tapada con una sábana que cae sobre su for
 src/ar/pool.ts           El charco de sangre junto al cuerpo (maqueta, tamaño real y lente)
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/game/places.ts       Qué lugar propio tiene cada caso, y qué sonidos no hay en él
-src/ar/places/           Los lugares en 3D: coche cama, bodega, teatro, despacho, refugio, museo, talleres y salas técnicas, con sus texturas; se descarga solo el que toca
+src/ar/places/           Los lugares en 3D: coche cama, bodega, teatro, despacho, refugio, museo, talleres, salas técnicas, salones, platós, yate, tren panorámico y presa, con sus texturas; se descarga solo el que toca
 src/ar/DioramaView.tsx   La maqueta en pantalla (visor propio con sus herramientas) y model-viewer debajo para la RA
 src/ar/sceneViewer.ts    Visor 3D propio: marcadores que se tocan, linterna, luz UV, cinta métrica, la luz de la ventana y la tormenta
 src/ar/sky.ts            El cielo de la hora del crimen: altura del sol por mes, fase, luna, nubes y la luz que entra
@@ -1453,5 +1453,6 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 52A | Cada crimen en su lugar, primera tanda: coche cama, bodega y teatro, con lo que los rodea, en la maqueta, a tamaño real y en la reconstrucción (8 casos escritos y los generados del tren y del teatro); versión ligera para la RA y los móviles lentos | ✅ |
 | 52B | Segunda tanda: despacho y biblioteca (seis variantes), refugio de montaña y museo (tres variantes); 16 casos escritos con lugar propio y cinco ambientes de los generados | ✅ |
 | 52C | Tercera tanda, los talleres y las salas técnicas: pirotecnia reventada, fragua, torre del reloj, floristería, lampistería de Canfranc, cámara frigorífica con su cocina, sala de servidores y bombas de la Fuente Mágica; 24 casos escritos con lugar propio | ✅ |
+| 52D | Cuarta tanda, los interiores que faltaban: cueva flamenca del Sacromonte, cena de Nochebuena en el pazo, Le Train Bleu, camerino y plató de las campanadas, tren panorámico del Albula tras el alud y casa de compuertas de Lousadela; hotel, estudio de televisión y yate de los casos generados. La ropa del cuerpo ya no se atraviesa con falda | ✅ |
 | 54 | Eliminar casos desde la lista (generados o escritos), con papelera para recuperarlos y sincronizada con la cuenta | ✅ |
 | 55 | Guía para quien juega por primera vez, en cualquier caso: bienvenida con sus roles, recorrido por la pantalla con un foco, qué le toca ahora hasta estrenar cada uno de sus roles y «Cómo se hace» en las 35 herramientas, en los seis idiomas; se quita y se pone en Ajustes | ✅ |

@@ -1,7 +1,8 @@
 // Auditoría de usabilidad y accesibilidad: recorre todas las pantallas en varios tamaños de iPhone,
 // en horizontal y en la tele. Detecta desbordamientos horizontales, botones pequeños para el dedo,
 // errores de consola y fallos de accesibilidad (axe-core). Genera e2e/shots/audit/report.md.
-// Uso: arranca `npm run dev` y luego `npm run audit` (VIEWPORTS=se,i15 para limitar).
+// Uso: arranca `npm run dev` y luego `npm run audit` (VIEWPORTS=se,i15 para limitar;
+// así se pueden pasar varios tamaños a la vez, cada uno con su report-<tamaños>.md; `tv` es la tele).
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -661,6 +662,7 @@ try {
   }
 
   // Pantalla compartida
+  if (!only || only.includes('tv')) {
   const tvCtx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, locale: 'es-ES' });
   await tvCtx.addInitScript(() => localStorage.setItem('mc:tv:paged', '0')); // Hace de tele: el tablón en una sola página (en un ordenador saldría por páginas).
   const tv = await tvCtx.newPage();
@@ -710,6 +712,7 @@ try {
   await tv.locator('#tv-code').waitFor();
   await check(tv, 'tv', 'tv-entrar');
   await tvCtx.close();
+  }
 
   const byKind = {};
   for (const i of issues) (byKind[i.kind] ??= []).push(i);
@@ -724,7 +727,7 @@ try {
     for (const [k, vps] of uniq) md += `- ${k} [${vps.join(', ')}]\n`;
     md += '\n';
   }
-  writeFileSync(`${OUT}report.md`, md);
+  writeFileSync(`${OUT}report${only ? `-${only.join('-')}` : ''}.md`, md);
   console.log(md.slice(0, 6000));
 } finally {
   await browser.close();

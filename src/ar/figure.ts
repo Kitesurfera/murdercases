@@ -243,18 +243,21 @@ export function buildVictim(kit: Kit, person: VictimPerson): THREE.Group {
   }
 
   // ——— Piernas y zapatos ———
+  // Con falda o bata las piernas van más juntas y finas: caben enteras bajo la tela y nada la atraviesa.
+  const dress = !!(c.skirt || c.coat);
   const bent = r.bool(0.45) ? (r.bool() ? 1 : -1) : 0;
   for (const side of [-1, 1] as const) {
     const g = 0.04 + r.next() * 0.12;
-    const hip = v(X(0.51), 0.095 * s, side * w(0.085));
-    const d1 = v(Math.cos(g + (bent === side ? 0.35 : 0)), 0, side * Math.sin(g + (bent === side ? 0.35 : 0)));
+    const hip = v(X(0.51), 0.095 * s, side * w(dress ? 0.07 : 0.085));
+    const open = g + (bent !== side ? 0 : dress ? 0.03 : 0.35);
+    const d1 = v(Math.cos(open), 0, side * Math.sin(open));
     const knee = hip.clone().addScaledVector(d1, 0.4 * s);
     knee.y = 0.065 * s;
     const g2 = bent === side ? -0.25 : g * 0.6;
     const d2 = v(Math.cos(g2), 0, side * Math.sin(g2));
     const ankle = knee.clone().addScaledVector(d2, 0.42 * s);
     ankle.y = 0.043 * s;
-    const thigh = female ? 0.1 : 0.095;
+    const thigh = dress ? 0.078 : female ? 0.1 : 0.095;
     const short = c.skirt === 'knee' ? 0.5 : c.skirt === 'long' ? 1 : 0;
     P.add(limb(hip, knee, thigh * s * b, 0.064 * s), short > 0 ? mLegs : mBottom);
     P.add(limb(knee, ankle, 0.064 * s, 0.042 * s), short > 0.9 ? kit.fabric(c.bottom, 0.92) : c.skirt ? mLegs : mBottom);
@@ -280,9 +283,9 @@ export function buildVictim(kit: Kit, person: VictimPerson): THREE.Group {
     const long = c.skirt === 'long' ? 0.5 : c.coat === 'thigh' ? 0.2 : 0.3;
     const len = long * 1.74 * s;
     const from = X(0.6);
-    const hem = (c.skirt === 'long' ? 0.24 : 0.21) * s;
-    const prof: [number, number][] = [[0, 0], [w(0.15), 0.005 * s], [w(0.172), 0.1 * s], [hem, len - 0.02 * s], [hem * 0.97, len], [0, len]];
-    const fl = c.coat ? 0.6 : 0.5;
+    const hem = (c.skirt === 'long' ? 0.26 : 0.24) * s * Math.max(1, b);
+    const prof: [number, number][] = [[0, 0], [w(0.15), 0.005 * s], [w(0.185), 0.1 * s], [hem, len - 0.02 * s], [hem * 0.97, len], [0, len]];
+    const fl = c.coat ? 0.54 : 0.46;
     // Apoyada en el suelo: el centro, a la mitad del grosor máximo.
     const yc = Math.max(...prof.map(([rr]) => rr)) * fl + 0.002;
     P.add(lying(prof, fl, from, yc, 1), c.coat ? mTop : kit.fabric(c.bottom, 0.92));

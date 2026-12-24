@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { sfx, type Sfx, isIOS } from '../lib/sfx';
 import { local } from '../lib/storage';
@@ -8,6 +8,7 @@ export const SheetExtra = createContext<ReactNode>(null);
 
 export function Sheet({ open, onClose, children, title, wide }: { open: boolean; onClose: () => void; children: ReactNode; title?: ReactNode; wide?: boolean }) {
   const extra = useContext(SheetExtra);
+  const name = useId();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -22,9 +23,9 @@ export function Sheet({ open, onClose, children, title, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal aria-label={typeof title === 'string' ? title : undefined} onClick={(e) => e.stopPropagation()}>
+      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal aria-labelledby={title ? name : undefined} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
-          <div className="sheet-title">{title}</div>
+          <div className="sheet-title" id={name}>{title}</div>
           {extra}
           <CloseButton onClick={onClose} />
         </div>

@@ -31,11 +31,11 @@ const LOOKS: Record<string, Look> = {
 };
 const look = (c: PlaceCtx) => LOOKS[c.v] ?? LOOKS.mansion;
 
-const wood = (kit: Kit) => kit.textured('st:nogal', 'walnut', '#c9a58a', { roughness: 0.42, color: '#5a3826' });
-const brass = (kit: Kit) => kit.plain('#c39a48', 0.28, 1);
+export const wood = (kit: Kit) => kit.textured('st:nogal', 'walnut', '#c9a58a', { roughness: 0.42, color: '#5a3826' });
+export const brass = (kit: Kit) => kit.plain('#c39a48', 0.28, 1);
 
 /** Damasco tono sobre tono, a la escala de la pared. */
-function damask(kit: Kit, color: string) {
+export function damask(kit: Kit, color: string) {
   return kit.mat(`st:damasco:${color}`, () => {
     const map = canvasTex(256, 256, (g) => {
       g.fillStyle = '#ffffff';
@@ -74,7 +74,7 @@ function damask(kit: Kit, color: string) {
 }
 
 /** Librería de obra: armario abajo, estantes con libros y cornisa. */
-function bookcase(kit: Kit, w: number) {
+export function bookcase(kit: Kit, w: number) {
   const g = new THREE.Group();
   const P = new Parts();
   const m = wood(kit);
@@ -97,7 +97,7 @@ function bookcase(kit: Kit, w: number) {
 }
 
 /** Butaca de orejas tapizada. */
-function wingChair(kit: Kit, m: THREE.Material) {
+export function wingChair(kit: Kit, m: THREE.Material) {
   const P = new Parts();
   P.add(rb(0.7, 0.2, 0.62, 0.07, 3), m, 0, 0.36, 0.04);
   P.add(rb(0.56, 0.14, 0.56, 0.06, 3), m, 0, 0.48, 0.07);
@@ -111,7 +111,7 @@ function wingChair(kit: Kit, m: THREE.Material) {
 }
 
 /** Chimenea con repisa, brasas y morillos. `m`: la piedra o la madera del frente. */
-function fireplace(kit: Kit, m: THREE.Material) {
+export function fireplace(kit: Kit, m: THREE.Material) {
   const P = new Parts();
   const dark = kit.plain('#15110f', 0.95);
   P.add(bx(0.3, 1.12, 0.34), m, -0.62, 0.56, 0.17, undefined, true);
@@ -142,7 +142,7 @@ function fireplace(kit: Kit, m: THREE.Material) {
 }
 
 /** Lámpara de araña de latón con pantallitas. */
-function chandelier(kit: Kit, drop: number) {
+export function chandelier(kit: Kit, drop: number) {
   const P = new Parts();
   const m = brass(kit);
   P.add(cyl(0.007, 0.007, drop, 8), m, 0, drop / 2 + 0.1, 0);
@@ -523,7 +523,7 @@ function otherHalf(ctx: PlaceCtx, g: THREE.Group, P: Parts, lights: LightSpec[])
 }
 
 /** Silla de madera mirando a la mesa: `s` = lado (z). */
-function chair(kit: Kit, P: Parts, x: number, z: number, s: number) {
+export function chair(kit: Kit, P: Parts, x: number, z: number, s: number) {
   const w = wood(kit);
   P.add(rb(0.42, 0.05, 0.4, 0.02), kit.leather('#8a5a3c'), x, 0.45, z);
   for (const a of [-1, 1]) {

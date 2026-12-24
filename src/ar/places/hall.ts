@@ -55,6 +55,8 @@ export interface HallSpec {
   /** Huecos en la pared del fondo del resto de la estancia, y el tramo que se deja sin pared. */
   holes?: Hole[];
   gap?: [number, number];
+  /** Muebles del caso que aquí son altos (un espejo encima): la placa no se pone detrás. */
+  tall?: readonly string[];
   view?: Partial<PlaceOut['view']>;
   env?: number;
   lamp?: LightSpec;
@@ -88,7 +90,9 @@ export function hall(ctx: PlaceCtx, o: HallSpec): Hall {
   const X1 = o.x1 ?? 5.6;
   const Z1 = o.z1 ?? 3.0;
   const win = o.win || ctx.glass ? backWindow(ctx, o.win ?? { u: 0, w: 0.9, y0: 1, h: 1 }) : null;
-  const px = slot(backBusy(ctx, win, PLATE_Y), -1.68, 1.78, 0.46, L.plateX ?? 0) ?? 1.5;
+  const busyB = backBusy(ctx, win, PLATE_Y);
+  for (const p of L.props) if (o.tall?.includes(p.p) && p.rect[2] < -1.3) busyB.push([p.x - 0.52, p.x + 0.52]);
+  const px = slot(busyB, -1.68, 1.78, 0.46, L.plateX ?? 0) ?? 1.5;
   const flatB = marked(ctx, 'back');
   const flatL = marked(ctx, 'left');
   const g = new THREE.Group();

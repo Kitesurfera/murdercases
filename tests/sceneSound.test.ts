@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { era, sceneInfo } from '../src/ar/era';
 import { caseRoom, caseSounds, lensPlaces, planSounds, soundPlan } from '../src/ar/soundPlan';
+import { placeOf } from '../src/game/places';
 import { findLoop } from '../src/ar/sceneSound';
 import { BUILTIN_REFS, buildCase } from '../src/game/catalog';
 import { SCENE_SAMPLES } from '../src/lib/sceneSamples';
@@ -106,7 +107,8 @@ describe('la lente RA suena como la habitación de la escena', () => {
     expect(room).toEqual({ kind: scene('belenista-2')!.kind, seed: scene('belenista-2')!.seed });
     expect(sceneInfo(c, () => false).room).toEqual(room);
     // Lo que suena en la lente ya está entre lo que se guarda al entrar en la sala
-    const lens = planSounds(soundPlan({ ambience: c.ambience, era: era(c.id), ...room }));
+    const lens = planSounds(soundPlan({ ambience: c.ambience, era: era(c.id), ...room, place: placeOf(c) }));
+    expect(lens).toContain('fire');
     expect(caseSounds(c, era(c.id))).toEqual(expect.arrayContaining(lens));
     // Sin habitación 3D, una semilla fija por caso
     const bare = { id: 'sin-sala', tasks: [] };
