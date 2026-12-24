@@ -877,6 +877,13 @@ try {
   await A.locator('[data-act="discard"]').click();
   await A.locator('[data-act="confirm-ok"]').click();
   await A.locator('.case-sheet').waitFor({ state: 'detached' });
+  // De la papelera se recupera, y se vuelve a eliminar desde la propia lista (sin abrir la ficha).
+  await A.locator('details.trash > summary').click();
+  await A.locator(`[data-restore="${third.id}"]`).click();
+  await A.locator(`.folders .folder[data-case="${third.id}"]`).waitFor();
+  await A.locator(`[data-del="${third.id}"]`).click();
+  await A.locator('[data-act="confirm-ok"]').click();
+  await A.locator(`[data-trashed="${third.id}"]`).waitFor();
   assert(!(await A.locator(`.folders .folder[data-case="${third.id}"]`).count()), 'el caso descartado sale de la lista');
   const hidden = (await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')))).assigned.find((x) => x.ref.id === third.id);
   assert(typeof hidden.hidden === 'number', 'queda marcado como descartado (no vuelve al sincronizar)');

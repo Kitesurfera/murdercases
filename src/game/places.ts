@@ -3,7 +3,7 @@
 // cómo es cada uno está en ar/places. Un caso sin lugar propio sigue con la habitación de siempre.
 import type { Case } from './types.js';
 
-export type PlaceId = 'train' | 'cellar' | 'theatre' | 'study' | 'lodge' | 'museum';
+export type PlaceId = 'train' | 'cellar' | 'theatre' | 'study' | 'lodge' | 'museum' | 'works' | 'plant';
 
 export interface PlaceRef {
   id: PlaceId;
@@ -29,6 +29,14 @@ const CASES: Record<string, PlaceRef> = {
   ventisca: { id: 'lodge', v: 'refuge' },
   'sala-12': { id: 'museum', v: 'egypt' },
   'barcelona-5': { id: 'museum', v: 'oval' },
+  'relojero-1': { id: 'works', v: 'pyro' },
+  'relojero-3': { id: 'works', v: 'forge' },
+  'relojero-5': { id: 'works', v: 'tower' },
+  'cupido-1': { id: 'works', v: 'florist' },
+  'europa-1': { id: 'works', v: 'lamps' },
+  'chef-cocina': { id: 'plant', v: 'cold' },
+  'codigo-medianoche': { id: 'plant', v: 'servers' },
+  'barcelona-1': { id: 'plant', v: 'pumps' },
 };
 
 /** Los generados: por su escenario; la variante sale de la semilla de la habitación. */
@@ -57,4 +65,6 @@ export const PLACE_MUTE: Record<PlaceId, readonly ('clock' | 'fire')[]> = {
   study: ['clock', 'fire'],
   lodge: ['clock'],
   museum: ['clock', 'fire'],
+  works: ['clock', 'fire'],
+  plant: ['clock', 'fire'],
 };

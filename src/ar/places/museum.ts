@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { TexKey } from '../textures';
 import { bx, canvasTex, curtain, cyl, type Kit, lathe, Parts, picture, rb } from '../furniture';
-import { backBusy, casement, face, glow, bulb, inFront, type Hole, type LightSpec, marked, photo, type PlaceCtx, type PlaceMaker, type PlaceOut, shade, slot, spot, under, wallRun } from './common';
+import { asFloor, JOIN, seamless, backBusy, casement, face, glow, bulb, inFront, type Hole, type LightSpec, marked, photo, type PlaceCtx, type PlaceMaker, type PlaceOut, shade, slot, spot, under, wallRun } from './common';
 
 const H = 3.2;
 const ZI = -1.7;
@@ -593,7 +593,7 @@ function make(ctx: PlaceCtx): PlaceOut {
   const wall = (A: Parts, a: number, b: number, own: boolean) => {
     const holes = own ? (win ? [win] : []) : ctx.v === 'oval' ? BAYS : [];
     const flat = own && flatB;
-    wallRun(A, holes, a, b, 0, H, paint, -1.75, 0.1);
+    wallRun(A, holes, own ? a : a - 0.004, b, 0, H, paint, own ? -1.75 : -1.75 + JOIN, 0.1);
     wallRun(A, holes, a, b, 0, 0.2, trim, ZI + (flat ? -0.003 : 0.012), flat ? 0.012 : 0.03);
     if (!flat) wallRun(A, holes, a, b, 2.35, 2.4, trim, ZI + 0.01, 0.03);
     A.add(rb(b - a, 0.12, 0.14, 0.02), trim, (a + b) / 2, H - 0.06, ZI + 0.05);
@@ -601,7 +601,7 @@ function make(ctx: PlaceCtx): PlaceOut {
     A.add(bx(b - a, 0.04, 0.1), trim, (a + b) / 2, H + 0.02, -1.75);
   };
   wall(S, -1.8, 1.8, true);
-  wall(P, 1.798, X1, false);
+  wall(P, 1.8, X1, false);
   S.add(bx(0.1, H, 3.6), paint, -1.75, H / 2, 0);
   S.add(bx(flatL ? 0.012 : 0.03, 0.2, 3.6), trim, ZI + (flatL ? -0.003 : 0.012), 0.1, 0);
   if (!flatL) S.add(bx(0.03, 0.05, 3.6), trim, ZI + 0.01, 2.375, 0);
@@ -633,6 +633,7 @@ function make(ctx: PlaceCtx): PlaceOut {
     strip(3.4, 0.05, ZI + 0.004, 0, shell);
     strip(3.5, ZI + 0.004, 0.02, Math.PI / 2, shell);
     strip(X1 - 1.8, (X1 + 1.8) / 2, ZI + 0.004, 0, g);
+    strip(Z1 - 1.77, ZI + 0.004, (Z1 + 1.77) / 2, Math.PI / 2, g);
   }
   // Un cuadro o un papiro en la pared de la izquierda, si cabe
   if (!flatL) {
@@ -656,13 +657,20 @@ function make(ctx: PlaceCtx): PlaceOut {
 
   // ——— Alrededor ———
   const fl = marble(kit, k.floor);
-  P.add(bx(X1 - 1.8, 0.012, 3.6), fl, (X1 + 1.8) / 2, 0.004, 0);
-  P.add(bx(X1 + 1.8, 0.012, Z1 - 1.8), fl, (X1 - 1.8) / 2, 0.004, (Z1 + 1.8) / 2);
+  const flo = asFloor(fl);
+  P.add(bx(X1 - 1.8, 0.012, 3.6), flo, (X1 + 1.8) / 2, 0.004, 0);
+  P.add(bx(X1 + 1.8, 0.012, Z1 - 1.8), flo, (X1 - 1.8) / 2, 0.004, (Z1 + 1.8) / 2);
   P.add(bx(X1 + 1.8, 0.2, Z1 + 1.8), kit.plain('#2a2826', 0.9), (X1 - 1.8) / 2, -0.102, (Z1 - 1.8) / 2);
   P.add(bx(0.1, 0.3, Z1 + 1.8), paint, X1 + 0.05, 0.15, (Z1 - 1.8) / 2);
   P.add(bx(0.102, 0.012, Z1 + 1.8), trim, X1 + 0.05, 0.306, (Z1 - 1.8) / 2);
-  P.add(bx(0.1, 0.3, Z1 - 1.8), paint, -1.75, 0.15, (Z1 + 1.8) / 2);
-  P.add(bx(0.102, 0.012, Z1 - 1.8), trim, -1.75, 0.306, (Z1 + 1.8) / 2);
+  // La de la izquierda sigue entera
+  const lz = (Z1 + 1.8) / 2;
+  P.add(bx(0.1, H, Z1 - 1.796), paint, -1.75 + JOIN, H / 2, (Z1 + 1.796) / 2);
+  P.add(bx(0.03, 0.2, Z1 - 1.8), trim, ZI + 0.012, 0.1, lz);
+  P.add(bx(0.03, 0.05, Z1 - 1.8), trim, ZI + 0.01, 2.375, lz);
+  P.add(rb(0.14, 0.12, Z1 - 1.8, 0.02), trim, ZI + 0.05, H - 0.06, lz);
+  P.add(rb(0.2, 0.05, Z1 - 1.8, 0.012), trim, ZI + 0.05, H + 0.02, lz);
+  P.add(bx(0.1, 0.04, Z1 - 1.8), trim, -1.75, H + 0.02, lz);
   const lights: LightSpec[] = [];
   around(ctx, g, P, lights);
   // Raíl de focos (moderno)
@@ -678,13 +686,13 @@ function make(ctx: PlaceCtx): PlaceOut {
     extra.push(E.build('focos'));
   }
   g.add(P.build('museo'));
+  seamless(g, paint);
 
   const I = new Parts();
   const ceil = kit.textured('mu:techo', 'plaster', '#d9d4c8', { roughness: 0.95 });
   I.add(face(X1 + 1.8, Z1 + 1.8), ceil, (X1 - 1.8) / 2, H + 0.03, (Z1 - 1.8) / 2, [Math.PI / 2, 0, 0]);
   I.add(face(X1 + 1.8, H), paint, (X1 - 1.8) / 2, H / 2, Z1, [0, Math.PI, 0]);
   I.add(face(Z1 + 1.8, H), paint, X1, H / 2, (Z1 - 1.8) / 2, [0, -Math.PI / 2, 0]);
-  I.add(face(Z1 - 1.8, H), paint, -1.7, H / 2, (Z1 + 1.8) / 2, [0, Math.PI / 2, 0]);
 
   lights.push(bulb('#ffe0b4', 9, [0.2, 2.7, 0.2], 6));
   const px = slot(backBusy(ctx, win, PLATE_Y), -1.68, 1.78, 0.46, L.plateX ?? 0) ?? 1.5;

@@ -51,9 +51,16 @@ export interface AssignedCase {
   /** De qué caso salió (los antiguos, asignados al resolver otro) o `{ id: 'generator' }` si se pidió al generador. */
   from: CaseRef;
   createdAt: number;
-  /** Descartado por el jugador (se guarda para que no vuelva al sincronizar con otro móvil). */
+  /** Cuándo lo eliminó el jugador (se guarda para que no vuelva al sincronizar con otro móvil). */
   hidden?: number;
+  /** Cuándo lo sacó de la papelera: manda lo último que hizo. */
+  back?: number;
 }
+
+/** `from` de los casos escritos que están aquí solo porque se eliminaron alguna vez. */
+export const CATALOG = 'catalog';
+/** ¿Está en la papelera? */
+export const isHidden = (a: Pick<AssignedCase, 'hidden' | 'back'>) => (a.hidden ?? 0) > (a.back ?? 0);
 
 /** Última sala. `code: ''` significa «ya no hay partida en curso» (así el borrado también se sincroniza). */
 export interface LastRoom {
@@ -91,8 +98,14 @@ export function mergeData(a: SyncData, b: SyncData): SyncData {
   const badges = new Map<string, BadgeEntry>();
   for (const x of [...a.badges, ...b.badges]) if (!badges.has(badgeKey(x))) badges.set(badgeKey(x), x);
   const assigned = new Map<string, AssignedCase>();
-  // Un caso descartado en cualquiera de las dos copias sigue descartado.
-  for (const x of [...a.assigned, ...b.assigned]) if (!assigned.has(x.ref.id) || (x.hidden && !assigned.get(x.ref.id)!.hidden)) assigned.set(x.ref.id, x);
+  // De eliminar y recuperar un caso, en cada copia, vale lo más reciente.
+  for (const x of [...a.assigned, ...b.assigned]) {
+    const old = assigned.get(x.ref.id);
+    const hidden = Math.max(old?.hidden ?? 0, x.hidden ?? 0);
+    const back = Math.max(old?.back ?? 0, x.back ?? 0);
+    const { hidden: _h, back: _b, ...base } = old ?? x;
+    assigned.set(x.ref.id, { ...base, ...(hidden ? { hidden } : {}), ...(back ? { back } : {}) });
+  }
   const lastRoom = !a.lastRoom ? b.lastRoom : !b.lastRoom ? a.lastRoom : b.lastRoom.at >= a.lastRoom.at ? b.lastRoom : a.lastRoom;
   const records = mergeRecords(a.records, b.records);
   const diplomas = mergeDiplomas(a.diplomas, b.diplomas);
@@ -128,7 +141,7 @@ export function sanitizeData(x: unknown): SyncData | null {
     .slice(0, 500);
   const assigned = (Array.isArray(x.assigned) ? x.assigned : [])
     .filter((a): a is AssignedCase => isObj(a) && isRef(a.ref) && isRef(a.from) && typeof a.createdAt === 'number')
-    .map((a) => ({ ref: a.ref, from: a.from, createdAt: a.createdAt, ...(typeof a.hidden === 'number' ? { hidden: a.hidden } : {}) }))
+    .map((a) => ({ ref: a.ref, from: a.from, createdAt: a.createdAt, ...(typeof a.hidden === 'number' ? { hidden: a.hidden } : {}), ...(typeof a.back === 'number' ? { back: a.back } : {}) }))
     .slice(0, 300);
   const lr = x.lastRoom;
   const lastRoom = isObj(lr) && typeof lr.code === 'string' && /^[A-Z]{0,4}$/.test(lr.code) && typeof lr.at === 'number' ? { code: lr.code, at: lr.at } : undefined;

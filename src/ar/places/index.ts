@@ -12,6 +12,8 @@ const LOAD: Record<PlaceId, () => Promise<{ maker: PlaceMaker }>> = {
   study: () => import('./study'),
   lodge: () => import('./lodge'),
   museum: () => import('./museum'),
+  works: () => import('./works'),
+  plant: () => import('./plant'),
 };
 
 const ready = new Map<PlaceId, PlaceMaker>();

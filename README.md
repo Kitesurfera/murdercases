@@ -1443,3 +1443,5 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 51 | Avatar propio: editor en el perfil con 24 rasgos en miniaturas, guardado en la cuenta, y la cara de cada jugador en la sala, los móviles y la tele, en los seis idiomas | ✅ |
 | 52A | Cada crimen en su lugar, primera tanda: coche cama, bodega y teatro, con lo que los rodea, en la maqueta, a tamaño real y en la reconstrucción (8 casos escritos y los generados del tren y del teatro); versión ligera para la RA y los móviles lentos | ✅ |
 | 52B | Segunda tanda: despacho y biblioteca (seis variantes), refugio de montaña y museo (tres variantes); 16 casos escritos con lugar propio y cinco ambientes de los generados | ✅ |
+| 52C | Tercera tanda, los talleres y las salas técnicas: pirotecnia reventada, fragua, torre del reloj, floristería, lampistería de Canfranc, cámara frigorífica con su cocina, sala de servidores y bombas de la Fuente Mágica; 24 casos escritos con lugar propio | ✅ |
+| 54 | Eliminar casos desde la lista (generados o escritos), con papelera para recuperarlos y sincronizada con la cuenta | ✅ |

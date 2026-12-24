@@ -8,6 +8,7 @@ import { lastReport } from '../lib/reports';
 import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
 import { today } from '../lib/today';
+import { CATALOG, isHidden } from '../game/account';
 import { LANG_NAMES, fmt, type Strings } from '../i18n/strings';
 import { levelOpts, logout, myAvatar, myDiplomas, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
 import { scaleMinutes } from '../game/adapt';
@@ -200,12 +201,14 @@ function CasesTab() {
   const [open, setOpen] = useState<ListItem | null>(null);
   /** Generador abierto (con el nivel con el que empieza), o cerrado. */
   const [gen, setGen] = useState<Difficulty | null>(null);
-  const mine = useMemo(() => assigned.filter((a) => !a.hidden), [assigned]);
+  const mine = useMemo(() => assigned.filter((a) => a.from.id !== CATALOG && !isHidden(a)), [assigned]);
+  const gone = useMemo(() => new Set(assigned.filter(isHidden).map((a) => a.ref.id)), [assigned]);
 
   const items: ListItem[] = useMemo(() => {
     const solvedIds = new Set(badges.map((b) => b.caseRef.id));
     const out: ListItem[] = [];
     for (const ref of CATALOG_REFS) {
+      if (gone.has(ref.id)) continue;
       const c = buildCase(ref, lang);
       if (c) out.push({ ref, c, solved: solvedIds.has(ref.id), isNew: false });
     }
@@ -216,7 +219,17 @@ function CasesTab() {
       if (c) out.push({ ref: a.ref, c, from: a.from, solved: solvedIds.has(a.ref.id), isNew: !solvedIds.has(a.ref.id) });
     }
     return out;
-  }, [badges, mine, lang]);
+  }, [badges, mine, gone, lang]);
+  // La papelera: lo eliminado, lo último primero.
+  const trash = useMemo(
+    () =>
+      assigned
+        .filter(isHidden)
+        .sort((x, y) => y.hidden! - x.hidden!)
+        .map((a) => ({ ref: a.ref, c: buildCase(a.ref, lang) }))
+        .filter((x): x is { ref: CaseRef; c: Case } => !!x.c),
+    [assigned, lang],
+  );
 
   // ?open=<id> abre la ficha de un caso; los capítulos de campaña se abren en su pestaña. ?gen=<nivel> abre el generador.
   const path = usePath();
@@ -229,7 +242,9 @@ function CasesTab() {
     const id = query(path).get('open');
     if (!id) return;
     if (CHAPTER_IDS.has(id)) return navigate(`/?tab=campaigns&open=${id}`, true);
-    const it = items.find((i) => i.ref.id === id);
+    const old = trash.find((i) => i.ref.id === id);
+    // Desde el expediente también se abre uno que esté en la papelera.
+    const it = items.find((i) => i.ref.id === id) ?? (old && { ...old, solved: true, isNew: false });
     if (it) setOpen(it);
     navigate('/', true);
   }, [path, items]);
@@ -272,7 +287,8 @@ function CasesTab() {
           </div>
         </button>
         {shown.map((it) => (
-          <button key={it.ref.id} className="folder" data-case={it.ref.id} onClick={() => setOpen(it)}>
+          <div key={it.ref.id} className="folder-slot">
+          <button className="folder" data-case={it.ref.id} onClick={() => setOpen(it)}>
             <div className="folder-tab">
               {s.cases.file} {it.ref.gen ? it.ref.id.slice(4, 9).toUpperCase() : fileNo(it.ref.id)}
             </div>
@@ -295,11 +311,14 @@ function CasesTab() {
               {it.solved && <span className="tag tag-solved">✔ {s.cases.solved}</span>}
             </div>
           </button>
+          <DeleteCase item={it} />
+          </div>
         ))}
       </div>
       {!shown.length && archived.length > 0 && <p className="notice" data-all-solved>🏅 {s.cases.allSolved}</p>}
       {!mine.length && <p className="muted small">{s.cases.noGenerated}</p>}
       {archived.length > 0 && <CaseArchive items={archived} onOpen={setOpen} />}
+      {trash.length > 0 && <CaseTrash items={trash} />}
 
       {upcoming.length > 0 && <h2 className="section">{s.cases.upcoming}</h2>}
       {upcoming.length > 0 && <div className="folders">
@@ -336,7 +355,7 @@ function GenSheet({ start, onClose }: { start: Difficulty; onClose: () => void }
   const make = () => {
     // Los escenarios de los casos generados que siguen pendientes: el nuevo, en otro sitio.
     const solved = new Set(badges.map((b) => b.caseRef.id));
-    const busy = new Set(assigned.filter((a) => a.ref.gen && !a.hidden && !solved.has(a.ref.id)).map((a) => settingOf(a.ref.gen!)));
+    const busy = new Set(assigned.filter((a) => a.ref.gen && !isHidden(a) && !solved.has(a.ref.id)).map((a) => settingOf(a.ref.gen!)));
     const p = pickParams(level, opts[len], busy);
     const ref = { id: `gen-${p.seed.toString(36)}`, gen: p };
     local.addAssigned({ ref, from: { id: 'generator' }, createdAt: Date.now() });
@@ -373,6 +392,66 @@ function GenSheet({ start, onClose }: { start: Difficulty; onClose: () => void }
         </button>
       </div>
     </Sheet>
+  );
+}
+
+/** Pregunta y, si dice que sí, manda el caso a la papelera. */
+async function removeCase(ref: CaseRef, title: string, s: Strings, f: ReturnType<typeof useT>['f']) {
+  if (!(await askConfirm(f(s.cases.discardAsk, { title }), { danger: true, ok: s.cases.del }))) return false;
+  local.hideCase(ref);
+  toast(s.cases.discarded);
+  return true;
+}
+
+/** La papelera de cada expediente de la lista. */
+function DeleteCase({ item }: { item: ListItem }) {
+  const { s, f } = useT();
+  return (
+    <button className="folder-del" data-del={item.ref.id} aria-label={`${s.cases.discard}: ${item.c.title}`} title={s.cases.discard} onClick={() => removeCase(item.ref, item.c.title, s, f)}>
+      🗑️
+    </button>
+  );
+}
+
+/** Los casos eliminados, plegados, para recuperarlos. */
+function CaseTrash({ items }: { items: { ref: CaseRef; c: Case }[] }) {
+  const { s, f } = useT();
+  return (
+    <details className="archive trash" data-trash={items.length}>
+      <summary>
+        <span className="archive-ico" aria-hidden>
+          🗑️
+        </span>
+        <span>{f(s.cases.trash, { n: items.length })}</span>
+      </summary>
+      <p className="muted small">{s.cases.trashHint}</p>
+      <ul className="archive-list">
+        {items.map(({ ref, c }) => (
+          <li key={ref.id} className="archive-row" data-trashed={ref.id}>
+            <span className="ar-emoji" aria-hidden>
+              {c.emoji}
+            </span>
+            <span className="ar-main">
+              <b>{c.title}</b>
+              <span className="small">
+                {s.diff[c.difficulty]} · ⏱ {f(s.cases.minutes, { n: c.minutes })}
+              </span>
+            </span>
+            <button
+              className="btn trash-back"
+              data-restore={ref.id}
+              aria-label={`${s.cases.restore}: ${c.title}`}
+              onClick={() => {
+                local.restoreCase(ref.id);
+                toast(f(s.cases.restored, { title: c.title }), 'good');
+              }}
+            >
+              ↩ {s.cases.restore}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -690,7 +769,7 @@ function fileNo(id: string) {
 
 function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => void }) {
   const { s, f, lang } = useT();
-  const { profile, records, badges } = useLocal();
+  const { profile, records, badges, assigned } = useLocal();
   const best = useMemo(() => (item ? caseBests(allRecords(records, badges)).find((b) => b.caseRef.id === item.ref.id && b.solves > 0) : undefined), [item, records, badges]);
   const [name, setName] = useState(profile.name);
   const [busy, setBusy] = useState(false);
@@ -716,10 +795,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
     navigate(`/room/${code}`);
   };
   const discard = async () => {
-    if (!(await askConfirm(f(s.cases.discardAsk, { title: c.title }), { danger: true, ok: s.cases.discard }))) return;
-    local.hideAssigned(item.ref.id);
-    toast(s.cases.discarded);
-    onClose();
+    if (await removeCase(item.ref, c.title, s, f)) onClose();
   };
   const create = async (tv: boolean) => {
     const n = name.trim();
@@ -812,7 +888,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
         <p className="muted small">{s.offline.soloHint}</p>
           </>
         )}
-        {item.ref.gen && !item.solved && (
+        {!item.campaign && !isHidden(assigned.find((a) => a.ref.id === item.ref.id) ?? {}) && (
           <button className="btn btn-ghost btn-block btn-discard" data-act="discard" onClick={discard}>
             🗑️ {s.cases.discard}
           </button>

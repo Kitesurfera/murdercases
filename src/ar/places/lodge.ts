@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { bx, canvasTex, cyl, floorLamp, type Kit, lathe, Parts, rb, rug, woodStove } from '../furniture';
 import { rng } from '../../game/rng';
-import { backBusy, backWindow, bottle, bulb, casement, face, glow, inFront, type LightSpec, lowBooks, marked, photo, type PlaceCtx, type PlaceMaker, type PlaceOut, shade, slot, spot, under, wallRun } from './common';
+import { asFloor, backBusy, backWindow, bottle, bulb, casement, face, glow, inFront, type LightSpec, lowBooks, marked, photo, type PlaceCtx, type PlaceMaker, type PlaceOut, shade, slot, spot, under, wallRun } from './common';
 
 const H = 2.35;
 const ZI = -1.7;
@@ -194,7 +194,8 @@ function make(ctx: PlaceCtx): PlaceOut {
   }
   // Suelo de tabla y su solera; el umbral
   const fl = kit.textured('lo:suelo', 'woodFloor', '#b98d62', { roughness: 0.75 });
-  P.add(bx(X1 - 1.8, 0.012, 3.6), fl, (X1 + 1.8) / 2, 0.004, 0);
+  const flo = asFloor(fl);
+  P.add(bx(X1 - 1.8, 0.012, 3.6), flo, (X1 + 1.8) / 2, 0.004, 0);
   P.add(bx(X1 + 1.9, 0.24, 3.7), T, (X1 - 1.8) / 2, -0.122, 0.02);
   P.add(bx(0.14, 0.24, 3.75), T, X1 + 0.05, 0.12, 0.02);
   P.add(bx(0.13, 0.012, 3.75), cutM(kit), X1 + 0.05, 0.246, 0.02);

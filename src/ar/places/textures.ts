@@ -6,6 +6,7 @@ import brickN from './tex/brick-n.webp';
 import herringbone from './tex/herringbone.webp';
 import marble from './tex/marble.webp';
 import oldplanks from './tex/oldplanks.webp';
+import raised from './tex/raised.webp';
 import rosewood from './tex/rosewood.webp';
 import slabs from './tex/slabs.webp';
 import slabsN from './tex/slabs-n.webp';
@@ -13,10 +14,10 @@ import stone from './tex/stone.webp';
 import stoneN from './tex/stone-n.webp';
 import velvet from './tex/velvet.webp';
 
-const SRC = { brick, 'brick-n': brickN, stone, 'stone-n': stoneN, slabs, 'slabs-n': slabsN, velvet, rosewood, ballast, oldplanks, marble, herringbone };
+const SRC = { brick, 'brick-n': brickN, stone, 'stone-n': stoneN, slabs, 'slabs-n': slabsN, velvet, rosewood, ballast, oldplanks, marble, herringbone, raised };
 export type PlaceTex = keyof typeof SRC;
 /** Lado real (m) que cubre cada una. */
-export const PLACE_TILE: Record<PlaceTex, number> = { brick: 1.3, 'brick-n': 1.3, stone: 1.8, 'stone-n': 1.8, slabs: 1.8, 'slabs-n': 1.8, velvet: 0.8, rosewood: 0.9, ballast: 1.2, oldplanks: 1.5, marble: 1.6, herringbone: 1.1 };
+export const PLACE_TILE: Record<PlaceTex, number> = { brick: 1.3, 'brick-n': 1.3, stone: 1.8, 'stone-n': 1.8, slabs: 1.8, 'slabs-n': 1.8, velvet: 0.8, rosewood: 0.9, ballast: 1.2, oldplanks: 1.5, marble: 1.6, herringbone: 1.1, raised: 1.2 };
 Object.assign(TEX_TILE, PLACE_TILE);
 
 const cache = new Map<PlaceTex, Promise<HTMLImageElement | null>>();

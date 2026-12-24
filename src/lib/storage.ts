@@ -1,9 +1,9 @@
 // Perfil, chapas y casos asignados: viven en este dispositivo (localStorage).
 import { useSyncExternalStore } from 'react';
-import type { AssignedCase, BadgeEntry, LastRoom, Profile, SyncData } from '../game/account';
+import { CATALOG, isHidden, type AssignedCase, type BadgeEntry, type LastRoom, type Profile, type SyncData } from '../game/account';
 import { mergeRecords, recordKey, type PlayRecord } from '../game/dossier';
 import { mergeDiplomas, sanitizeDiplomas, type CourseId, type Diploma } from '../game/diplomas';
-import { LANGS, type Lang } from '../game/types';
+import { LANGS, type CaseRef, type Lang } from '../game/types';
 import { migrateKey } from './keys';
 
 export type { AssignedCase, BadgeEntry, Profile } from '../game/account';
@@ -110,10 +110,21 @@ export const local = {
     save();
     return true;
   },
-  /** Descarta un caso generado: sale de la lista (y no vuelve al sincronizar). */
-  hideAssigned(id: string) {
-    if (!data.assigned.some((x) => x.ref.id === id && !x.hidden)) return;
-    data = { ...data, assigned: data.assigned.map((x) => (x.ref.id === id ? { ...x, hidden: Date.now() } : x)) };
+  /** Elimina un caso de la lista, generado o escrito: va a la papelera (y no vuelve al sincronizar). */
+  hideCase(ref: CaseRef) {
+    const old = data.assigned.find((x) => x.ref.id === ref.id);
+    if (old && isHidden(old)) return;
+    const at = Math.max(Date.now(), (old?.back ?? 0) + 1);
+    data = {
+      ...data,
+      assigned: old ? data.assigned.map((x) => (x === old ? { ...x, hidden: at } : x)) : [{ ref, from: { id: CATALOG }, createdAt: at, hidden: at }, ...data.assigned],
+    };
+    save();
+  },
+  /** Lo saca de la papelera. */
+  restoreCase(id: string) {
+    if (!data.assigned.some((x) => x.ref.id === id && isHidden(x))) return;
+    data = { ...data, assigned: data.assigned.map((x) => (x.ref.id === id ? { ...x, back: Math.max(Date.now(), (x.hidden ?? 0) + 1) } : x)) };
     save();
   },
   setLastRoom(code: string | null) {

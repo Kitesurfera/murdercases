@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { handleAccount } from '../server/account';
 import { setStore } from '../server/store';
-import { mergeData, type BadgeEntry, type SyncData } from '../src/game/account';
+import { isHidden, mergeData, sanitizeData, type BadgeEntry, type SyncData } from '../src/game/account';
 
 async function call(body: Record<string, unknown>, token?: string) {
   const res = await handleAccount(
@@ -109,6 +109,14 @@ describe('cuentas', () => {
     const b = data({ assigned: [{ ref: { id: 'g1' }, from: { id: 'generator' }, createdAt: 1, hidden: 9 }] });
     expect(mergeData(a, b).assigned[0].hidden).toBe(9);
     expect(mergeData(b, a).assigned[0].hidden).toBe(9);
+  });
+
+  it('eliminar y recuperar un caso: manda lo último, venga de donde venga', () => {
+    const at = (over: object) => data({ assigned: [{ ref: { id: 'carnaval' }, from: { id: 'catalog' }, createdAt: 1, ...over }] });
+    const back = at({ hidden: 9, back: 12 });
+    for (const m of [mergeData(back, at({ hidden: 9 })), mergeData(at({ hidden: 9 }), back)]) expect(isHidden(m.assigned[0])).toBe(false);
+    for (const m of [mergeData(back, at({ hidden: 20 })), mergeData(at({ hidden: 20 }), back)]) expect(isHidden(m.assigned[0])).toBe(true);
+    expect(sanitizeData(back)!.assigned[0]).toEqual(back.assigned[0]);
   });
 });
 

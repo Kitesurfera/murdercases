@@ -14,6 +14,27 @@ import type { TexKey } from '../textures';
 import { windowTexture } from '../windowView';
 import { PLACE_TILE, type PlaceTex } from './textures';
 
+/**
+ * La pared de alrededor pisa 4 mm la de la escena, un milímetro y medio por delante, y no da sombra: así no se ve la junta.
+ * `JOIN` es ese adelanto.
+ */
+export const JOIN = 0.0016;
+export function seamless(g: THREE.Object3D, wall: THREE.Material) {
+  g.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === wall) o.userData.noShadow = true;
+  });
+}
+
+/** El suelo de alrededor, con el mismo aclarado que lleva el del cuadrado de la escena (ver `tint` en la maqueta). */
+export function asFloor(m: THREE.Material) {
+  const f = (m as THREE.MeshStandardMaterial).clone();
+  f.name = `${m.name}:suelo`;
+  if (!f.map) return f;
+  const c = f.color.convertLinearToSRGB().multiplyScalar(1 / 0.82);
+  c.setRGB(Math.min(1, c.r), Math.min(1, c.g), Math.min(1, c.b), THREE.LinearSRGBColorSpace).convertSRGBToLinear();
+  return f;
+}
+
 /** Material con foto (y relieve, si lo hay) proyectada en metros. */
 export function photo(kit: Kit, key: PlaceTex, color = '#ffffff', extra: Partial<THREE.MeshStandardMaterialParameters> = {}, tile = PLACE_TILE[key]) {
   const m = kit.textured(`pl:${key}:${color}`, key as unknown as TexKey, color, { roughness: 0.9, ...extra }, tile);

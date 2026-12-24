@@ -13,7 +13,7 @@ beforeAll(() => {
   (globalThis as any).document = { createElement: () => ({ width: 0, height: 0, getContext: () => any }) };
 });
 
-const WRITTEN = ['ultimo-tren', 'europa-3', 'europa-5', 'ultimo-brindis', 'belenista-1', 'compana-1', 'funcion-continuar', 'barcelona-2', 'carnaval', 'jaque-mate', 'barcelona-3', 'compana-4', 'relojero-4', 'ventisca', 'sala-12', 'barcelona-5'];
+const WRITTEN = ['ultimo-tren', 'europa-3', 'europa-5', 'ultimo-brindis', 'belenista-1', 'compana-1', 'funcion-continuar', 'barcelona-2', 'carnaval', 'jaque-mate', 'barcelona-3', 'compana-4', 'relojero-4', 'ventisca', 'sala-12', 'barcelona-5', 'relojero-1', 'relojero-3', 'relojero-5', 'cupido-1', 'europa-1', 'chef-cocina', 'codigo-medianoche', 'barcelona-1'];
 // Generados: con disparos (y la ventana rota), con sangre y sin nada, en cada ambiente con lugar propio
 const SEEDS = [1, 40, 57, 73, 91, 150, 246, 21, 27, 84, 181, 298, 319, 103, 115, 214, 384, 294, 295, 378, 34, 37, 42, 61, 97, 156];
 

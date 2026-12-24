@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import type { TexKey } from '../textures';
 import { bx, canvasTex, cyl, fireTexture, floorLamp, furniture, type Kit, lathe, Parts, picture, rb, rug } from '../furniture';
-import { type Hole, backBusy, backWindow, bottle, bulb, casement, face, glow, inFront, type LightSpec, lowBooks, marked, photo, type PlaceCtx, type PlaceMaker, type PlaceOut, shade, slot, spot, under, wallRun } from './common';
+import { asFloor, JOIN, seamless, type Hole, backBusy, backWindow, bottle, bulb, casement, face, glow, inFront, type LightSpec, lowBooks, marked, photo, type PlaceCtx, type PlaceMaker, type PlaceOut, shade, slot, spot, under, wallRun } from './common';
 
 const H = 2.8;
 const ZI = -1.7;
@@ -589,7 +589,7 @@ function make(ctx: PlaceCtx): PlaceOut {
   const wainscot = (A: Parts, a: number, b: number, own: boolean) => {
     const holes: Hole[] = own ? wins : [];
     const flat = own && marked(ctx, 'back');
-    wallRun(A, holes, a, b, 0, H, paper, -1.75, 0.1);
+    wallRun(A, holes, own ? a : a - 0.004, b, 0, H, paper, own ? -1.75 : -1.75 + JOIN, 0.1);
     if (!k.stone) {
       wallRun(A, holes, a, b, 0, 0.92, w, flat ? ZI - 0.004 : ZI + 0.012, flat ? 0.012 : 0.024);
       if (!flat) {
@@ -606,7 +606,7 @@ function make(ctx: PlaceCtx): PlaceOut {
     A.add(bx(b - a, 0.03, 0.1), kit.plain('#b9a58a', 0.8), (a + b) / 2, H + 0.035, -1.75);
   };
   wainscot(S, -1.8, 1.8, true);
-  wainscot(P, 1.798, X1, false);
+  wainscot(P, 1.8, X1, false);
   // Pared de la izquierda
   const flatL = marked(ctx, 'left');
   S.add(bx(0.1, H, 3.6), paper, -1.75, H / 2, 0);
@@ -633,18 +633,28 @@ function make(ctx: PlaceCtx): PlaceOut {
 
   // ——— Alrededor ———
   const fl = photo(kit, 'herringbone', k.floor, { roughness: 0.42 });
-  P.add(bx(X1 - 1.8, 0.012, 3.6), fl, (X1 + 1.8) / 2, 0.004, 0);
-  P.add(bx(X1 + 1.8, 0.012, Z1 - 1.8), fl, (X1 - 1.8) / 2, 0.004, (Z1 + 1.8) / 2);
+  const flo = asFloor(fl);
+  P.add(bx(X1 - 1.8, 0.012, 3.6), flo, (X1 + 1.8) / 2, 0.004, 0);
+  P.add(bx(X1 + 1.8, 0.012, Z1 - 1.8), flo, (X1 - 1.8) / 2, 0.004, (Z1 + 1.8) / 2);
   P.add(bx(X1 + 1.8, 0.2, Z1 + 1.8), kit.plain('#2a2019', 0.9), (X1 - 1.8) / 2, -0.102, (Z1 - 1.8) / 2);
   // Muros cortados a ras de rodilla
   const cap = kit.plain('#b9a58a', 0.8);
   P.add(bx(0.1, 0.34, Z1 + 1.8), paper, X1 + 0.05, 0.17, (Z1 - 1.8) / 2);
   P.add(bx(0.102, 0.012, Z1 + 1.8), cap, X1 + 0.05, 0.345, (Z1 - 1.8) / 2);
-  P.add(bx(0.1, 0.34, Z1 - 1.8), paper, -1.75, 0.17, (Z1 + 1.8) / 2);
-  P.add(bx(0.102, 0.012, Z1 - 1.8), cap, -1.75, 0.345, (Z1 + 1.8) / 2);
+  // La de la izquierda sigue entera
+  const lz = (Z1 + 1.8) / 2;
+  P.add(bx(0.1, H, Z1 - 1.796), paper, -1.75 + JOIN, H / 2, (Z1 + 1.796) / 2);
+  if (!k.stone) {
+    P.add(bx(0.024, 0.92, Z1 - 1.8), w, ZI + 0.012, 0.46, lz);
+    P.add(bx(0.05, 0.04, Z1 - 1.8), w, ZI + 0.02, 0.94, lz);
+    P.add(rb(0.016, 0.62, 0.54, 0.008), w, ZI + 0.026, 0.51, 2.2);
+  }
+  P.add(rb(0.12, 0.09, Z1 - 1.8, 0.02), w, ZI + 0.04, H - 0.05, lz);
+  P.add(rb(0.17, 0.04, Z1 - 1.8, 0.012), w, ZI + 0.04, H + 0.01, lz);
   const lights: LightSpec[] = [];
   otherHalf(ctx, g, P, lights);
   g.add(P.build('salon'));
+  seamless(g, paper);
 
   // Desde dentro: el techo y las paredes que faltan
   const I = new Parts();
@@ -652,12 +662,10 @@ function make(ctx: PlaceCtx): PlaceOut {
   I.add(face(X1 + 1.8, Z1 + 1.8), plaster, (X1 - 1.8) / 2, H + 0.02, (Z1 - 1.8) / 2, [Math.PI / 2, 0, 0]);
   I.add(face(X1 + 1.8, H), paper, (X1 - 1.8) / 2, H / 2, Z1, [0, Math.PI, 0]);
   I.add(face(Z1 + 1.8, H), paper, X1, H / 2, (Z1 - 1.8) / 2, [0, -Math.PI / 2, 0]);
-  I.add(face(Z1 - 1.8, H), paper, -1.7, H / 2, (Z1 + 1.8) / 2, [0, Math.PI / 2, 0]);
 
   if (!k.stone) {
     I.add(face(X1 + 1.8, 0.94), w, (X1 - 1.8) / 2, 0.47, Z1 - 0.01, [0, Math.PI, 0]);
     I.add(face(Z1 + 1.8, 0.94), w, X1 - 0.01, 0.47, (Z1 - 1.8) / 2, [0, -Math.PI / 2, 0]);
-    I.add(face(Z1 - 1.8, 0.94), w, -1.69, 0.47, (Z1 + 1.8) / 2, [0, Math.PI / 2, 0]);
   }
 
   const desk = L.props.find((p) => p.p === 'desk');

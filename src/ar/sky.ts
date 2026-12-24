@@ -19,7 +19,7 @@ export interface SkyIn {
 /** Casos cuyo mes no sale de la temporada de su campaña. */
 const MONTH: Record<string, number> = { ventisca: 1 };
 /** Paisajes que no salen del ambiente ni de la época. */
-const VIEW: Record<string, SkyView> = { ventisca: 'snow' };
+const VIEW: Record<string, SkyView> = { ventisca: 'snow', 'europa-1': 'snow', 'europa-4': 'snow', 'relojero-3': 'country' };
 
 /** La hora del crimen: la de la pista de la hora de la muerte (el centro del intervalo si lo hay). */
 export function crimeMinutes(c: Pick<Case, 'clues'>): number | undefined {
