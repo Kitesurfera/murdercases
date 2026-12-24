@@ -598,7 +598,7 @@ Se usan las dos elegidas, porque se complementan:
 
 Las pistas no cambian: el cuerpo, los marcadores, el número señuelo y el precinto siguen en el mismo sitio, y las pruebas de `tests/realscale.test.ts` lo comprueban.
 
-**Cada crimen, en su lugar** (fase 52, por tandas). La habitación deja de ser la misma para todos: la escena es el sitio de la historia y alrededor está lo que la rodea (`src/ar/places/`, texturas CC0 de Poly Haven en `src/ar/places/tex/`, unos 470 KB).
+**Cada crimen, en su lugar** (fase 52, por tandas). La habitación deja de ser la misma para todos: la escena es el sitio de la historia y alrededor está lo que la rodea (`src/ar/places/`, texturas CC0 de Poly Haven en `src/ar/places/tex/`, unos 1,2 MB que se descargan solo las que usa cada lugar).
 
 | Lugar | Casos | Alrededor |
 |---|---|---|
@@ -608,10 +608,18 @@ Las pistas no cambian: el cuerpo, los marcadores, el número señuelo y el preci
 | Despacho y biblioteca | «Carnaval» (la biblioteca del palacio), «Jaque mate» (la sala del torneo), «Barcelona, 1929» 3 (el despacho del cabaré), «El Relojero» 4 (la dirección del casino), «La Santa Compaña» 4 (el pazo), generados de la mansión | Librerías hasta el techo con su escalera, chimenea encendida, tableros a media partida con su mural, caja fuerte y mueble bar, mesa de ruleta |
 | Refugio de montaña | «Ventisca en el refugio», generados del refugio | Troncos, estufa de leña, litera, mochilas y raquetas; fuera, la nieve con las pisadas, los abetos, la leñera, los esquís y el trineo |
 | Museo | «La maldición de la sala 12» (la exposición egipcia), «Barcelona, 1929» 5 (la galería del Salón Oval), generados del museo (pintura o Egipto) | Los ataúdes pintados, los vasos canopos y el papiro; la balaustrada, los balcones con cortinas y cordones; los cuadros con su lámpara |
+| Talleres | «El Relojero» 1, 3 y 5, «Cupido» 1, «Europa Express» 1 | Pirotecnia reventada, fragua, torre del reloj, floristería y lampistería de Canfranc |
+| Salas técnicas | «El chef» (cámara frigorífica y cocina), «Código medianoche», «Barcelona, 1929» 1 | Servidores, y las bombas de la Fuente Mágica |
+| Salones y platós | «El Relojero» 2, «El Belenista» 2 y 3, «Europa Express» 2, generados del hotel y del estudio | Cueva del Sacromonte, cena de Nochebuena, Le Train Bleu, camerino de las campanadas |
+| Cubiertas y miradores | «Europa Express» 4, «La Santa Compaña» 3, generados del yate | Tren del Albula tras el alud, casa de compuertas |
+| Terrazas | «Barcelona, 1929» 4, «Cupido» 2 | La del hotel La Florida con la ciudad encendida abajo, y el ático del Passeig de Gràcia en San Valentín |
+| Plazas en fiesta | «Cupido» 3, «El Belenista» 4, «La Santa Compaña» 2 | Claustro mudéjar de Teruel con su mercado medieval, carroza de Baltasar en plena cabalgata, cruceiro de Lousadela con las ánimas |
+| Junto al mar | «Faro de Punta Negra», «Cinta VHS, 1987», «Viento de levante» | La linterna del faro en la tormenta, el cobertizo de barcas la noche de San Juan y la carpa de la copa de kite en Tarifa |
 
 - `src/game/places.ts` dice qué lugar toca: por caso en los escritos y por ambientación en los generados. Un caso sin lugar propio sigue en la habitación de siempre, y también si el lugar no se pudo descargar.
 - El lugar cambia el decorado y nunca lo que se investiga. `tests/places.test.ts` compara cada escena con la habitación de siempre: el cuerpo, los marcadores, los orificios, las varillas y los rastros están en el mismo punto, el precinto se lee por detrás y la placa se ve desde dentro.
 - Lo de alrededor se ve en el visor 3D y en la reconstrucción. A la RA va solo la habitación, para que quepa en la mesa o en el suelo y pese poco (de 1 a 3 MB). Si el móvil va lento, el visor baja la nitidez y, si no basta, quita lo de alrededor.
+- Al aire libre (`yard.ts`) hay un cielo pintado en redondo, como en los dioramas de los museos: solo se ve por dentro, así que al girar la maqueta nunca tapa la escena.
 - El reloj y la estufa solo suenan donde los hay: en el refugio, el fuego se oye desde su estufa.
 - Un mueble alto en el lado abierto de la escena, que taparía el crimen de espaldas, sale bajo (librería de 95 cm o vitrina de mesa) y con la misma planta.
 
@@ -1454,5 +1462,6 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 52B | Segunda tanda: despacho y biblioteca (seis variantes), refugio de montaña y museo (tres variantes); 16 casos escritos con lugar propio y cinco ambientes de los generados | ✅ |
 | 52C | Tercera tanda, los talleres y las salas técnicas: pirotecnia reventada, fragua, torre del reloj, floristería, lampistería de Canfranc, cámara frigorífica con su cocina, sala de servidores y bombas de la Fuente Mágica; 24 casos escritos con lugar propio | ✅ |
 | 52D | Cuarta tanda, los interiores que faltaban: cueva flamenca del Sacromonte, cena de Nochebuena en el pazo, Le Train Bleu, camerino y plató de las campanadas, tren panorámico del Albula tras el alud y casa de compuertas de Lousadela; hotel, estudio de televisión y yate de los casos generados. La ropa del cuerpo ya no se atraviesa con falda | ✅ |
+| 52E | Quinta tanda, los ocho exteriores: terraza de La Florida, ático del Cel, claustro de Teruel, carroza de Baltasar, cruceiro de Lousadela, faro de Punta Negra, cobertizo de Villamar y playa de Tarifa. Los 38 casos escritos con sala tienen ya su lugar; «Ascensor 7» sigue en su cabina | ✅ |
 | 54 | Eliminar casos desde la lista (generados o escritos), con papelera para recuperarlos y sincronizada con la cuenta | ✅ |
 | 55 | Guía para quien juega por primera vez, en cualquier caso: bienvenida con sus roles, recorrido por la pantalla con un foco, qué le toca ahora hasta estrenar cada uno de sus roles y «Cómo se hace» en las 35 herramientas, en los seis idiomas; se quita y se pone en Ajustes | ✅ |

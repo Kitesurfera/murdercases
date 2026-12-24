@@ -259,6 +259,42 @@ export function drape(w: number, h: number, folds: number, depth: number, bunch 
   return geo;
 }
 
+/** Superficie con relieve sobre un rectángulo de x0…x1 y z0…z1. */
+export function ground(x0: number, x1: number, z0: number, z1: number, step: number, h: (x: number, z: number) => number) {
+  const w = x1 - x0;
+  const d = z1 - z0;
+  const geo = new THREE.PlaneGeometry(w, d, Math.round(w / step), Math.round(d / step)).rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, h(p.getX(i) + (x0 + x1) / 2, p.getZ(i) + (z0 + z1) / 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+/** El canto de ese terreno, para que la maqueta quede maciza por los lados que se ven. */
+export function skirt(x0: number, x1: number, z0: number, z1: number, base: number, h: (x: number, z: number) => number) {
+  const pos: number[] = [];
+  const quad = (ax: number, az: number, bx2: number, bz: number) => {
+    const ay = h(ax, az);
+    const by = h(bx2, bz);
+    pos.push(ax, base, az, bx2, base, bz, bx2, by, bz, ax, base, az, bx2, by, bz, ax, ay, az);
+  };
+  const n = 60;
+  for (let i = 0; i < n; i++) {
+    const a = x0 + ((x1 - x0) * i) / n;
+    const b = x0 + ((x1 - x0) * (i + 1)) / n;
+    quad(a, z1, b, z1);
+    const c = z1 - ((z1 - z0) * i) / n;
+    const d = z1 - ((z1 - z0) * (i + 1)) / n;
+    quad(x1, c, x1, d);
+    quad(x0, z0 + ((z1 - z0) * i) / n, x0, z0 + ((z1 - z0) * (i + 1)) / n);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+
 /** Un hueco en la pared del fondo: centro, ancho, alféizar y alto. */
 export interface Hole {
   u: number;
