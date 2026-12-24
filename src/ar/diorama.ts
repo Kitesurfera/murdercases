@@ -56,6 +56,8 @@ export interface SceneOpts {
   evidence?: Found[];
   /** El ambiente del caso: decide lo que se oye (y si hay reloj de pared o estufa). */
   ambience?: Ambience;
+  /** Otro suelo (los lugares propios de la fase 52); si no, el que toca por color y época. */
+  floor?: TexKey;
   /** La hora del crimen y el paisaje: lo que se ve por la ventana y la luz que entra (fase 44). */
   sky?: SkyIn;
 }
@@ -465,7 +467,7 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
   }
 
   // Suelo
-  const fkey = floorKind(spec, era);
+  const fkey = opts.floor ?? floorKind(spec, era);
 
   // Paredes
   let wallM: THREE.MeshStandardMaterial;
