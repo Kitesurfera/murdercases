@@ -46,7 +46,7 @@ async function one({ ref, c }) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, serviceWorkers: 'block' });
   await ctx.addInitScript(() => {
     localStorage.setItem('mc:tv:paged', '0');
-    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: 'tele', name: 'Tele', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: 'tele', name: 'Tele', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
   });
   const tv = await ctx.newPage();
   for (const [stage, want] of [['pocas', 4], ['media', 11], ['final', 99]]) {

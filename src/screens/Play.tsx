@@ -23,7 +23,9 @@ import { VoteBanner, VotePanel } from '../ui/Vote';
 import { ListenButton } from '../ui/Listen';
 import { Letterhead, SignOff } from '../ui/Official';
 import { NARRATOR, briefingSpeech } from '../lib/narration';
+import { coachStep } from '../game/coach';
 import { guideStep } from '../game/tutorial';
+import { CoachTour, useAfterCoach, useCoached, useTour } from '../ui/Coach';
 import { GuideCard, TutTip, guideTarget, useSharedClues } from '../ui/Guide';
 import {
   CallButton,
@@ -39,6 +41,7 @@ import {
   radioSeen,
   radioUnread,
   useMentionAlerts,
+  useNeeds,
   useVoiceAutoplay,
 } from '../ui/Remote';
 import { isOnline } from '../game/remote';
@@ -205,7 +208,23 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
   // A distancia, una pista ya pasada por la app cuenta como dicha.
   const passed = (state.mail ?? []).filter((m) => m.kind === 'clue' && m.from === profile.playerId && m.clue).map((m) => m.clue!);
   const sharedAll = passed.length ? new Set([...shared, ...passed]) : shared;
-  const step = c.tutorial && myRoles.length ? guideStep(c, state, profile.playerId, sharedAll) : null;
+  // En los demás casos, a quien juega por primera vez se le guía hasta estrenar cada uno de sus roles.
+  const coached = useCoached(c) && myRoles.length > 0;
+  const needs = useNeeds(state);
+  const [after, setAfter] = useAfterCoach(state.code);
+  const [tour, setTour] = useTour();
+  const step = !myRoles.length
+    ? null
+    : c.tutorial
+      ? guideStep(c, state, profile.playerId, sharedAll)
+      : coached && after !== 'solo'
+        ? coachStep(c, state, profile.playerId, { shared: sharedAll, needs, more: after === 'more' })
+        : null;
+  const tips = c.tutorial || coached;
+  const touring = coached && tour && !briefing && !openTask && state.phase === 'playing';
+  useEffect(() => {
+    if (touring) setTab('tasks');
+  }, [touring]);
 
   const walkie = remote ? <WalkieButton act={act} toName={s.remote.toAll} /> : null;
 
@@ -278,17 +297,18 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
             onTab={setTab}
             paused={!!openTask}
             act={remote ? act : undefined}
+            coach={c.tutorial ? undefined : { more: after === 'more', onTour: () => setTour(true), onAfter: setAfter }}
           />
         )}
-        {tab === 'tasks' && (role ? <TasksView c={c} state={state} act={act} role={role} onOpen={setOpenTask} target={guideTarget(step)} /> : <p className="notice">{s.play.noRoles}</p>)}
-        {tab === 'board' && c.tutorial && (
+        {tab === 'tasks' && (role ? <TasksView c={c} state={state} act={act} role={role} onOpen={setOpenTask} target={guideTarget(step)} tips={tips} /> : <p className="notice">{s.play.noRoles}</p>)}
+        {tab === 'board' && tips && (
           <TutTip code={state.code} id="board">
             {s.tut.tipBoard}
           </TutTip>
         )}
         {tab === 'board' && <BoardView c={c} state={state} act={act} now={now} />}
         {tab === 'radio' && (remote ? <TeamRadio c={c} state={state} act={act} logLine={(e) => radioLine(e, c, state, s)} /> : <RadioView c={c} state={state} s={s} />)}
-        {tab === 'accuse' && c.tutorial && (
+        {tab === 'accuse' && tips && (
           <TutTip code={state.code} id="accuse">
             {s.tut.tipAccuse}
           </TutTip>
@@ -298,7 +318,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
 
       <nav className="tabbar">
         {(['tasks', 'board', 'radio', 'accuse'] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
+          <button key={t} data-tab={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
             <span className="tab-ico">{t === 'tasks' ? '🗒️' : t === 'board' ? '📌' : t === 'radio' ? '📻' : '⚖️'}</span>
             <span>{s.play[t]}</span>
             {t === 'board' && unseenBoard > 0 && <i className="dot-badge">{unseenBoard}</i>}
@@ -314,6 +334,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
 
       <TaskSheet task={task} c={c} state={state} act={act} now={now} onClose={() => setOpenTask(null)} />
       {briefing && <Briefing c={c} roles={myRoles} onClose={closeBriefing} />}
+      {touring && tab === 'tasks' && <CoachTour name={profile.name} roles={myRoles} onClose={() => setTour(false)} />}
       <TeamSheet open={team} onClose={() => setTeam(false)} state={state} act={act} now={now} />
     </div>
     </SheetExtra.Provider>
@@ -345,7 +366,7 @@ function Timer({ start, minutes, now }: { start: number; minutes: number; now: (
   return <div className={`timer ${over ? 'over' : ''}`}>⏱ {formatDuration(elapsed)}</div>;
 }
 
-function TasksView({ c, state, act, role, onOpen, target }: { c: Case; state: RoomState; act: Act; role: RoleId; onOpen: (id: string) => void; target?: string | null }) {
+function TasksView({ c, state, act, role, onOpen, target, tips }: { c: Case; state: RoomState; act: Act; role: RoleId; onOpen: (id: string) => void; target?: string | null; tips?: boolean }) {
   const { s, f } = useT();
   const tasks = c.tasks.filter((t) => t.role === role);
   const priv = privateCluesFor(c, state, [role]);
@@ -409,7 +430,7 @@ function TasksView({ c, state, act, role, onOpen, target }: { c: Case; state: Ro
         };
         return (
           <>
-            {c.tutorial && active.some((t) => taskStatus(c, state, t) === 'locked') && (
+            {tips && active.some((t) => taskStatus(c, state, t) === 'locked') && (
               <TutTip code={state.code} id="locked">
                 {s.tut.tipLocked}
               </TutTip>

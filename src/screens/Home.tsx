@@ -8,6 +8,7 @@ import { lastReport } from '../lib/reports';
 import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
 import { today } from '../lib/today';
+import { useCoachText } from '../ui/Coach';
 import { CATALOG, isHidden } from '../game/account';
 import { LANG_NAMES, fmt, type Strings } from '../i18n/strings';
 import { levelOpts, logout, myAvatar, myDiplomas, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
@@ -1144,6 +1145,7 @@ function AudioSettings() {
 
 function SettingsTab() {
   const { s } = useT();
+  const t = useCoachText();
   const { profile } = useLocal();
   const session = useSession();
   const [storage, setStorage] = useState<string | null>(null);
@@ -1207,6 +1209,17 @@ function SettingsTab() {
           </button>
         </div>
         <p className="muted small">{s.settings.voteModeHint}</p>
+      </section>
+      <section data-setting="guide">
+        <h3>{t.setTitle}</h3>
+        <div className="seg">
+          {([undefined, 'on', 'off'] as const).map((g) => (
+            <button key={g ?? 'auto'} className={profile.guide === g ? 'active' : ''} data-act={`guide-${g ?? 'auto'}`} aria-pressed={profile.guide === g} onClick={() => local.setProfile({ guide: g })}>
+              {g === 'on' ? t.setOn : g === 'off' ? t.setOff : t.setAuto}
+            </button>
+          ))}
+        </div>
+        <p className="muted small">{t.setHint}</p>
       </section>
       <section data-setting="campaign-level">
         <h3>{s.level.title}</h3>

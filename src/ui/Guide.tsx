@@ -1,10 +1,12 @@
 // Tutorial guiado: la tarjeta «Ahora te toca…» de arriba del móvil y los consejos que salen la primera vez
 // que aparece cada cosa. La lógica (qué toca) está en game/tutorial.ts.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { guideProgress, type GuideStep } from '../game/tutorial';
+import { coachProgress, type CoachStep } from '../game/coach';
+import { guideProgress } from '../game/tutorial';
 import type { Case, Player, RoomState, Task } from '../game/types';
 import { useT } from '../i18n';
 import { RoleIcon } from './Art';
+import { useCoachText, useSkipCoach } from './Coach';
 import { feedback, toast } from './Kit';
 import type { useRoom } from '../lib/api';
 
@@ -39,7 +41,7 @@ export function useSharedClues(code: string): [ReadonlySet<string>, (id: string)
 }
 
 /** La tarea que la guía señala (para resaltarla en la lista). */
-export const guideTarget = (step: GuideStep | null) => (step && (step.kind === 'task' || step.kind === 'ask') ? step.task.id : null);
+export const guideTarget = (step: CoachStep | null) => (step && (step.kind === 'task' || step.kind === 'ask') ? step.task.id : null);
 
 export function GuideCard({
   c,
@@ -51,11 +53,12 @@ export function GuideCard({
   onTab,
   paused,
   act,
+  coach,
 }: {
   c: Case;
   state: RoomState;
   me: string;
-  step: GuideStep;
+  step: CoachStep;
   onShared: (clueId: string) => void;
   onTask: (t: Task) => void;
   onTab: (tab: 'board' | 'accuse') => void;
@@ -63,10 +66,15 @@ export function GuideCard({
   paused?: boolean;
   /** A distancia: las pistas se pasan y los datos se piden por la app. */
   act?: Act;
+  /** Guía de un jugador nuevo en un caso que no es el tutorial. */
+  coach?: { more: boolean; onTour: () => void; onAfter: (v: 'solo' | 'more') => void };
 }) {
   const { s, f } = useT();
+  const t = useCoachText();
+  const skip = useSkipCoach();
   const ref = useRef<HTMLElement>(null);
-  const { done, total } = guideProgress(c, state, me);
+  const starting = !!coach && !coach.more;
+  const { done, total } = starting ? coachProgress(c, state, me) : guideProgress(c, state, me);
   const who = (p?: Player) => (!p ? s.tut.someone : p.id === me ? s.tut.you : p.name);
   const open = (t: Task) => (
     <button className="btn btn-primary btn-block" data-act="guide-open" onClick={() => onTask(t)}>
@@ -154,7 +162,7 @@ export function GuideCard({
       );
       break;
     case 'task': {
-      const tip = s.tut.kinds[step.task.kind];
+      const tip = coach ? t.kinds[step.task.kind][0] : s.tut.kinds[step.task.kind];
       body = (
         <>
           <p className="guide-task">
@@ -188,6 +196,19 @@ export function GuideCard({
         </>
       );
       break;
+    case 'graduate':
+      body = (
+        <>
+          <p>{t.grad}</p>
+          <button className="btn btn-primary btn-block" data-act="coach-solo" onClick={() => coach?.onAfter('solo')}>
+            {t.gradSolo}
+          </button>
+          <button className="btn btn-ghost btn-block" data-act="coach-more" onClick={() => coach?.onAfter('more')}>
+            {t.gradMore}
+          </button>
+        </>
+      );
+      break;
     case 'accuse':
       body = (
         <>
@@ -216,14 +237,24 @@ export function GuideCard({
   return (
     <section ref={ref} className={`guide guide-${step.kind}`} data-guide={step.kind} data-target={'task' in step ? step.task.id : undefined} aria-live="polite" key={key}>
       <header className="guide-head">
-        <span className="guide-badge">{s.tut.badge}</span>
-        <span className="guide-progress">{f(s.tut.progress, { n: done, m: total })}</span>
+        <span className="guide-badge">{coach ? t.badge : s.tut.badge}</span>
+        <span className="guide-progress">{f(starting ? t.progress : s.tut.progress, { n: done, m: total })}</span>
       </header>
       <div className="progress thin">
         <i style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
       </div>
-      <h3 className="guide-now">👉 {s.tut.now}</h3>
+      <h3 className="guide-now">{step.kind === 'graduate' ? `🎉 ${t.gradTitle}` : `👉 ${s.tut.now}`}</h3>
       {body}
+      {coach && step.kind !== 'graduate' && (
+        <footer className="guide-foot">
+          <button className="btn btn-link" data-act="coach-tour" onClick={coach.onTour}>
+            👀 {t.tourAgain}
+          </button>
+          <button className="btn btn-link" data-act="coach-off" onClick={skip}>
+            {t.skip}
+          </button>
+        </footer>
+      )}
     </section>
   );
 }

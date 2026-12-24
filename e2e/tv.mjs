@@ -183,7 +183,7 @@ try {
     ([id, name]) => {
       localStorage.setItem('murdercase:session', '{"guest":true}');
       if (!localStorage.getItem('murdercase:v1'))
-        localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+        localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: id, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
     },
     [B, 'Bea'],
   );
@@ -420,7 +420,7 @@ try {
   await ipad2Ctx.addInitScript(() => {
     localStorage.setItem('murdercase:session', '{"guest":true}');
     if (!localStorage.getItem('murdercase:v1'))
-      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: 'ipad-e2e-' + Math.random().toString(36).slice(2), name: 'Iris', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: 'ipad-e2e-' + Math.random().toString(36).slice(2), name: 'Iris', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
   });
   const ipad2 = await ipad2Ctx.newPage();
   ipad2.on('pageerror', (e) => errors.push(`iPad 2: ${e.message}`));

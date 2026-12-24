@@ -51,7 +51,7 @@ async function phone(id, name, sound = false) {
     ([id, name, sound]) => {
       localStorage.setItem('murdercase:session', '{"guest":true}');
       if (!localStorage.getItem('murdercase:v1'))
-        localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name, lang: 'es', vibrate: false, sound }, badges: [], assigned: [] }));
+        localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: id, name, lang: 'es', vibrate: false, sound }, badges: [], assigned: [] }));
     },
     [id, name, sound],
   );

@@ -45,7 +45,7 @@ async function one([lang, id]) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: lang, serviceWorkers: 'block' });
   await ctx.addInitScript((lang) => {
     localStorage.setItem('mc:tv:paged', '0');
-    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: 'tele', name: 'Tele', lang, vibrate: false, sound: false }, badges: [], assigned: [] }));
+    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: 'tele', name: 'Tele', lang, vibrate: false, sound: false }, badges: [], assigned: [] }));
   }, lang);
   const tv = await ctx.newPage();
   tv.on('pageerror', (e) => errors.push(`${lang}: ${e.message}`));

@@ -194,6 +194,11 @@ try {
   for (const r of ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist']) await post({ code: code2, playerId: C, action: { type: 'role', role: r, take: true } });
   await post({ code: code2, playerId: C, action: { type: 'start' } });
   const cpage = await phone(C, 'Carla');
+  // Carla ya sabe jugar (a quien empieza se le guía en cualquier caso: e2e/coach.mjs).
+  await cpage.addInitScript(() => {
+    const d = JSON.parse(localStorage.getItem('murdercase:v1'));
+    localStorage.setItem('murdercase:v1', JSON.stringify({ ...d, profile: { ...d.profile, guide: 'off' } }));
+  });
   await cpage.goto(`${BASE}/room/${code2}`);
   await cpage.locator('.task-card').first().waitFor();
   assert((await cpage.locator('.guide, .tut-tip').count()) === 0, 'un caso normal no lleva guía');

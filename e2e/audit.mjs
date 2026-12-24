@@ -309,7 +309,7 @@ try {
         localStorage.setItem(
           'murdercase:v1',
           JSON.stringify({
-            profile: { playerId: id, name: 'Ana', lang, vibrate: true },
+            profile: { guide: 'off', playerId: id, name: 'Ana', lang, vibrate: true },
             badges: [{ room: 'ABCD', caseRef: { id: 'ascensor-7' }, difficulty: 1, minutes: 25, stars: 3, timeMs: 900000, hints: 1, mistakes: 0, roles: ['inspector'], team: ['Ana', 'Bea'], solvedAt: Date.now(), score: 2400 }],
             assigned: [],
             diplomas: [{ id: 'blood', at: Date.now() - 86400000 }],

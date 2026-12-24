@@ -25,7 +25,7 @@ try {
       ([id, name]) => {
         localStorage.setItem('murdercase:session', '{"guest":true}');
         if (!localStorage.getItem('murdercase:v1'))
-          localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+          localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: id, name, lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
       },
       [id, name],
     );

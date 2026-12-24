@@ -22,6 +22,8 @@ export interface LocalData {
 }
 
 const KEY = 'murdercase:v1';
+/** El recorrido por la pantalla de la partida ya se ha visto en este móvil (ui/Coach.tsx). */
+export const TOUR_KEY = 'mc:coach:tour';
 
 function randomId() {
   const c = (globalThis as any).crypto;
@@ -143,6 +145,11 @@ export const local = {
     const lang = data.profile.lang;
     data = fresh();
     data.profile.lang = lang;
+    try {
+      localStorage.removeItem(TOUR_KEY);
+    } catch {
+      /* sin almacenamiento */
+    }
     save();
   },
   /** Lo que se sincroniza con la cuenta. */

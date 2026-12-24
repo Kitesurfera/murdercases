@@ -118,7 +118,7 @@ try {
   await ctx.addInitScript((id) => {
     localStorage.setItem('murdercase:session', '{"guest":true}');
     if (!localStorage.getItem('murdercase:v1'))
-      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: true }, badges: [], assigned: [] }));
+      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: true }, badges: [], assigned: [] }));
   }, A);
   await ctx.addInitScript(fakeDeviceVoice);
   const page = await ctx.newPage();

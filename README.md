@@ -25,7 +25,7 @@ Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a
 7. **Ayudas progresivas**: cada tarea tiene dos pistas (de la más vaga a la más concreta) y, como último recurso, la solución. Cada nivel cuesta puntos.
 8. **Puntuación**: puntos por tareas (menos errores y ayudas), acusación, bonus de tiempo y multiplicador de dificultad, con desglose por rol y distinciones (🥇 Placa de oro, 💎 Impecable, 🦅 Ojo de halcón, ⚡ Relámpago, 🎯 A la primera).
 9. **Minijuegos**: los casos generados incluyen siempre autopsia y entrevistas, y además uno de estos módulos por nivel de dificultad: huellas, nota cifrada, cámara y registro de llamadas (Leyenda los trae todos).
-10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros**. Los casos nuevos se piden al **🎲 Generador de casos** (la primera ficha de **Casos**, o **Generar otro caso** en el resultado): se elige el **nivel** y la **duración** (corta, normal o larga) y sale un caso de un escenario que no esté ya en la lista. Un caso corto trae un minijuego menos y uno largo, uno más. Los casos generados que no apetezcan se **descartan** desde su ficha (y no vuelven al sincronizar la cuenta).
+10. Al resolver un caso, cada móvil guarda una **chapa** en **Logros**. Los casos nuevos se piden al **🎲 Generador de casos** (la primera ficha de **Casos**, o **Generar otro caso** en el resultado): se elige el **nivel** y la **duración** (corta, normal o larga) y sale un caso de un escenario que no esté ya en la lista. Un caso corto trae un minijuego menos y uno largo, uno más. Cualquier caso que no apetezca, generado o escrito, se **elimina** con la 🗑️ de su expediente (o desde su ficha): va a la **Papelera** que hay al final de la lista, no vuelve al sincronizar la cuenta y se puede recuperar.
 11. **Expediente del detective** (en **Logros**): cada partida terminada, resuelta o no, entra en tu expediente. Ver más abajo.
 12. Los casos resueltos salen de la lista y pasan al **🗄️ Archivo** que hay al final de **Casos** (plegado, con las estrellas y el sello ✔ de cada uno), así que la lista solo enseña lo que queda por resolver. Desde el archivo se puede abrir cualquiera para volver a jugarlo.
 13. **🎓 Academia** (su propia pestaña): cursos de las técnicas difíciles de cada rol, con lección, prácticas sin límite y examen. Aprobar da un diploma. Ver [Academia](#academia).
@@ -237,7 +237,16 @@ Además de los casos generados, hay trece casos con historia propia. Cada uno ti
 - **Espera**: si solo te queda lo bloqueado, dice qué falta y quién lo tiene, y te manda mientras al tablón.
 - **Al terminar**, al tablón a relacionar pistas con sospechosos (🧵); el inspector, en cuanto está la cronología, a **votar y acusar**.
 
-Si cambia el paso mientras has bajado por la lista, la tarjeta vuelve a la vista. Además, sale un **consejo la primera vez** que aparece cada cosa —una tarea bloqueada, las ayudas («Pedir pista»), el tablón y la acusación— y no vuelve al cerrarlo con «Entendido». Dentro de cada tarea, una línea explica cómo se juega. En la tele, la cinta de abajo deja la radio y da el **consejo que toca** según va la partida: empezad por lo que no está bloqueado, decid en voz alta las pistas 🔒, tended hilos, la cronología llegará, ya podéis acusar. La lógica está en `src/game/tutorial.ts` y la interfaz en `src/ui/Guide.tsx`; los demás casos no llevan guía.
+Si cambia el paso mientras has bajado por la lista, la tarjeta vuelve a la vista. Además, sale un **consejo la primera vez** que aparece cada cosa —una tarea bloqueada, las ayudas («Pedir pista»), el tablón y la acusación— y no vuelve al cerrarlo con «Entendido». Dentro de cada tarea, una línea explica cómo se juega. En la tele, la cinta de abajo deja la radio y da el **consejo que toca** según va la partida: empezad por lo que no está bloqueado, decid en voz alta las pistas 🔒, tended hilos, la cronología llegará, ya podéis acusar. La lógica está en `src/game/tutorial.ts` y la interfaz en `src/ui/Guide.tsx`.
+
+**Guía para quien juega por primera vez, en cualquier caso.** Si alguien entra en un caso normal sin haber terminado nunca ninguno (ni chapas ni partidas en su expediente, aunque el resto del equipo ya sepa jugar), la app le lleva de la mano solo a esa persona:
+
+- En la sala de espera, un aviso; al empezar, una **bienvenida** con su nombre y lo que hace cada uno de sus roles.
+- Un **recorrido por la pantalla** con un foco sobre cada parte de verdad: sus roles, la guía, las tareas, lo que solo ve esa persona, tablón, radio, acusar, equipo y notas. Sale una vez y se puede repasar.
+- La tarjeta **«Ahora te toca»**, que va primero a los roles que aún no ha estrenado, le dice cuándo contar una pista 🔒 o a quién pedir un código, y al resolver la primera tarea de cada rol se despide («Ya te manejas») o sigue si se le pide.
+- **«Cómo se hace»**, en pasos cortos, dentro de las 35 herramientas: abierto la primera vez que usa cada una y plegado después. También los consejos de tareas bloqueadas, ayudas, tablón y acusación.
+
+«Ya sé jugar» la quita, y en Ajustes → «Guía dentro de los casos» se elige al empezar, siempre o nunca (viaja con la cuenta). Lógica en `src/game/coach.ts`, interfaz en `src/ui/Coach.tsx`, textos en `src/i18n/coach.ts`; se prueba con `tests/coach.test.ts` y `npm run e2e:coach`.
 
 ## Campañas
 
@@ -1274,7 +1283,7 @@ src/ar/lensBody.ts       La víctima tapada con una sábana que cae sobre su for
 src/ar/pool.ts           El charco de sangre junto al cuerpo (maqueta, tamaño real y lente)
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/game/places.ts       Qué lugar propio tiene cada caso, y qué sonidos no hay en él
-src/ar/places/           Los lugares en 3D: coche cama, bodega, teatro, despacho, refugio y museo, con sus texturas; se descarga solo el que toca
+src/ar/places/           Los lugares en 3D: coche cama, bodega, teatro, despacho, refugio, museo, talleres y salas técnicas, con sus texturas; se descarga solo el que toca
 src/ar/DioramaView.tsx   La maqueta en pantalla (visor propio con sus herramientas) y model-viewer debajo para la RA
 src/ar/sceneViewer.ts    Visor 3D propio: marcadores que se tocan, linterna, luz UV, cinta métrica, la luz de la ventana y la tormenta
 src/ar/sky.ts            El cielo de la hora del crimen: altura del sol por mes, fase, luna, nubes y la luz que entra
@@ -1445,3 +1454,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 52B | Segunda tanda: despacho y biblioteca (seis variantes), refugio de montaña y museo (tres variantes); 16 casos escritos con lugar propio y cinco ambientes de los generados | ✅ |
 | 52C | Tercera tanda, los talleres y las salas técnicas: pirotecnia reventada, fragua, torre del reloj, floristería, lampistería de Canfranc, cámara frigorífica con su cocina, sala de servidores y bombas de la Fuente Mágica; 24 casos escritos con lugar propio | ✅ |
 | 54 | Eliminar casos desde la lista (generados o escritos), con papelera para recuperarlos y sincronizada con la cuenta | ✅ |
+| 55 | Guía para quien juega por primera vez, en cualquier caso: bienvenida con sus roles, recorrido por la pantalla con un foco, qué le toca ahora hasta estrenar cada uno de sus roles y «Cómo se hace» en las 35 herramientas, en los seis idiomas; se quita y se pone en Ajustes | ✅ |

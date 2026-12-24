@@ -53,7 +53,7 @@ const ctx = await browser.newContext({
 await ctx.addInitScript(() => {
   localStorage.setItem('murdercase:session', '{"guest":true}');
   if (!localStorage.getItem('murdercase:v1'))
-    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: 'shots-player-a', name: 'Ana', lang: 'es', vibrate: true }, badges: [], assigned: [], records: [] }));
+    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: 'shots-player-a', name: 'Ana', lang: 'es', vibrate: true }, badges: [], assigned: [], records: [] }));
 });
 const page = await ctx.newPage();
 

@@ -15,7 +15,7 @@ try {
   await ctx.addInitScript(() => {
     localStorage.setItem('murdercase:session', '{"guest":true}');
     if (!localStorage.getItem('murdercase:v1'))
-      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: 'offline-player-1', name: 'Ana', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
+      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: 'offline-player-1', name: 'Ana', lang: 'es', vibrate: false, sound: false }, badges: [], assigned: [] }));
   });
   const page = await ctx.newPage();
   const step = (m) => process.env.DEBUG && console.log('·', m);

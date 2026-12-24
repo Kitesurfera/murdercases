@@ -7,8 +7,8 @@ import type { Case, Player, RoleId, RoomState, Task } from './types.js';
  * Pistas 🔒 que alguien tiene que decir en voz alta y la tarea de otro rol que las necesita: el número del
  * precinto abre el maletín del criminalista; la fecha de nacimiento, el móvil de la víctima.
  */
-const SHARES: Record<string, Record<string, string>> = {
-  'ascensor-7': { 'c-seal': 't-c1', 'c-birth': 't-a1' },
+const SHARES: Record<string, Record<string, string[]>> = {
+  'ascensor-7': { 'c-seal': ['t-c1'], 'c-birth': ['t-a1'] },
 };
 
 export type GuideStep =
@@ -33,21 +33,28 @@ export const isGuided = (c: Pick<Case, 'tutorial'>) => !!c.tutorial;
  * Orden: primero decir lo que otro necesita; luego sus tareas abiertas (antes las que dan un dato a otro o
  * abren tareas ajenas, y al final las que esperan un código que aún no tiene); si no le queda nada abierto,
  * qué está esperando y de quién; y al terminar, al tablón o, si es el inspector y ya está la cronología, a acusar.
+ * `shares` dice qué tareas necesitan cada pista 🔒 (fuera del tutorial, `clueNeeds`) y `focus`, los roles que van antes.
  */
-export function guideStep(c: Case, state: Pick<RoomState, 'solved' | 'players'>, playerId: string, shared: ReadonlySet<string> = new Set()): GuideStep {
+export function guideStep(
+  c: Case,
+  state: Pick<RoomState, 'solved' | 'players'>,
+  playerId: string,
+  shared: ReadonlySet<string> = new Set(),
+  shares: Record<string, string[]> = SHARES[c.id] ?? {},
+  focus: readonly RoleId[] = [],
+): GuideStep {
   const roles: RoleId[] = state.players.find((p) => p.id === playerId)?.roles ?? [];
-  const shares = SHARES[c.id] ?? {};
   const mine = c.tasks.filter((t) => roles.includes(t.role));
 
   // 1. Lo que solo veo yo y le hace falta a otro.
   for (const d of privateCluesFor(c, state, roles)) {
-    const need = shares[d.clue.id] ? findTask(c, shares[d.clue.id]) : undefined;
-    if (!need || state.solved[need.id] || roles.includes(need.role) || shared.has(d.clue.id)) continue;
+    const need = (shares[d.clue.id] ?? []).map((id) => findTask(c, id)).find((t) => t && !state.solved[t.id] && !roles.includes(t.role));
+    if (!need || shared.has(d.clue.id)) continue;
     return { kind: 'share', clueId: d.clue.id, text: d.clue.text, task: need, to: roleOwner(state, need.role) };
   }
 
   // 2. Mis tareas abiertas, en un orden que ayude al equipo.
-  const clueFor = (t: Task) => Object.keys(shares).find((k) => shares[k] === t.id);
+  const clueFor = (t: Task) => Object.keys(shares).find((k) => shares[k].includes(t.id));
   const sourceOf = (clue: string) => c.tasks.find((x) => x.reveals.includes(clue));
   const waitsCode = (t: Task) => {
     const clue = clueFor(t);
@@ -56,7 +63,7 @@ export function guideStep(c: Case, state: Pick<RoomState, 'solved' | 'players'>,
   };
   const givesShare = (t: Task) => t.reveals.some((r) => shares[r]);
   const opensOthers = (t: Task) => c.tasks.some((x) => !roles.includes(x.role) && (x.requires ?? []).includes(t.id));
-  const rank = (t: Task) => (waitsCode(t) ? 10 : 0) + (givesShare(t) ? 0 : opensOthers(t) ? 1 : 2);
+  const rank = (t: Task) => (waitsCode(t) ? 20 : 0) + (focus.length && !focus.includes(t.role) ? 10 : 0) + (givesShare(t) ? 0 : opensOthers(t) ? 1 : 2);
   const open = mine.filter((t) => taskStatus(c, state, t) === 'open').sort((a, b) => rank(a) - rank(b) || mine.indexOf(a) - mine.indexOf(b));
   if (open.length) {
     const t = open[0];
@@ -67,7 +74,8 @@ export function guideStep(c: Case, state: Pick<RoomState, 'solved' | 'players'>,
   }
 
   // 3. Lo que me queda está bloqueado: qué falta y quién lo tiene.
-  const locked = mine.find((t) => taskStatus(c, state, t) === 'locked');
+  const blocked = mine.filter((t) => taskStatus(c, state, t) === 'locked');
+  const locked = blocked.find((t) => focus.includes(t.role)) ?? blocked[0];
   if (locked) {
     const needs = (locked.requires ?? [])
       .filter((r) => !state.solved[r])
@@ -95,9 +103,9 @@ export function tvTip(c: Case, state: Pick<RoomState, 'solved' | 'pins'>): TvTip
   if (!solved.length) return 'start';
   if (timelineUnlocked(c, state)) return 'accuse';
   const shares = SHARES[c.id] ?? {};
-  const pending = Object.entries(shares).some(([clue, need]) => {
+  const pending = Object.entries(shares).some(([clue, needs]) => {
     const src = c.tasks.find((t) => t.reveals.includes(clue));
-    return !!src && !!state.solved[src.id] && !state.solved[need];
+    return !!src && !!state.solved[src.id] && needs.some((t) => !state.solved[t]);
   });
   if (pending) return 'private';
   if (!Object.keys(state.pins ?? {}).length) return 'pins';

@@ -45,7 +45,7 @@ try {
       if (!localStorage.getItem('murdercase:v1'))
         localStorage.setItem(
           'murdercase:v1',
-          JSON.stringify({ profile: { playerId: me, name: 'Ana', lang: 'es', vibrate: false, sound: false, music: false }, profileAt: 1, badges: [], assigned: [], records }),
+          JSON.stringify({ profile: { guide: 'off', playerId: me, name: 'Ana', lang: 'es', vibrate: false, sound: false, music: false }, profileAt: 1, badges: [], assigned: [], records }),
         );
     },
     { me: ME, records },

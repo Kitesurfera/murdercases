@@ -114,7 +114,7 @@ try {
     await page.addInitScript(
       ([pid, l]) => {
         localStorage.setItem('murdercase:session', '{"guest":true}');
-        localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: pid, name: 'Ana', lang: l, vibrate: false }, badges: [], assigned: [] }));
+        localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: pid, name: 'Ana', lang: l, vibrate: false }, badges: [], assigned: [] }));
       },
       [A, lang],
     );

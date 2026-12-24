@@ -34,6 +34,7 @@ import { speak, stopSpeaking, VOICE_STYLE } from '../lib/voice';
 import { ArLens } from '../ar/ArLens';
 import { Loading } from '../ui/Kit';
 import { TutTip } from '../ui/Guide';
+import { HowTo, useCoached } from '../ui/Coach';
 import { LockHelp } from '../ui/Remote';
 const DioramaView = lazy(() => import('../ar/DioramaView'));
 const CardScanner = lazy(() => import('../ar/CardScanner'));
@@ -44,6 +45,7 @@ type Act = ReturnType<typeof useRoom>['act'];
 
 export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { task: Task | null; c: Case; state: RoomState; act: Act; now?: () => number; onClose: () => void }) {
   const { s, f } = useT();
+  const coached = useCoached(c);
   if (!task) return null;
   const status = taskStatus(c, state, task);
   const solved = status === 'solved';
@@ -98,6 +100,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
             🎓 {s.tut.kinds[task.kind]}
           </p>
         )}
+        {coached && !solved && <HowTo c={c} state={state} task={task} />}
         <LockHelp c={c} state={state} act={act} task={task} solved={solved} />
         {task.kind === 'read' && <DocView doc={task.doc} />}
         {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
@@ -143,7 +146,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
           </button>
         )}
 
-        {steps > 0 && !solved && c.tutorial && (
+        {steps > 0 && !solved && (c.tutorial || coached) && (
           <TutTip code={state.code} id="hint">
             {s.tut.tipHint}
           </TutTip>

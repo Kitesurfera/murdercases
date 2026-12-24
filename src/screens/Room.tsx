@@ -37,6 +37,7 @@ import { ReportView } from '../ui/ReportView';
 import { prefetchScene } from '../ar/sceneSound';
 import { caseSounds } from '../ar/soundPlan';
 import { era } from '../ar/era';
+import { useCoachText, useCoached } from '../ui/Coach';
 
 export function Room({ code }: { code: string }) {
   const { s, lang } = useT();
@@ -247,6 +248,8 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
   const [storage, setStorage] = useState<string | null>(null);
   const [tvHelp, setTvHelp] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
+  const coached = useCoached(c);
+  const coachText = useCoachText();
   // En un iPad que eligió ser jugador, todavía puede pasar a ser el tablón antes de empezar.
   const tablet = isTablet();
   const device = useDeviceName();
@@ -356,6 +359,11 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
         </ul>
 
         <h2 className="section">{s.lobby.roles}</h2>
+        {coached && (
+          <p className="tut-how" data-coach-lobby>
+            🎓 {coachText.lobby}
+          </p>
+        )}
         <div className="role-grid">
           {ROLE_IDS.map((r) => {
             const owner = ownerOf(r);

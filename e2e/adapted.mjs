@@ -134,7 +134,7 @@ async function play(browser, id, taskId, how, n) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((pid) => {
     localStorage.setItem('murdercase:session', '{"guest":true}');
-    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: pid, name: 'Ana', lang: 'es', vibrate: false, sound: false, music: false }, badges: [], assigned: [] }));
+    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: pid, name: 'Ana', lang: 'es', vibrate: false, sound: false, music: false }, badges: [], assigned: [] }));
   }, A);
   await page.goto(`${BASE}/room/${code}`);
   await page.locator('.play-head').waitFor();

@@ -645,7 +645,7 @@ try {
         ([name, id, lang]) => {
           localStorage.setItem('murdercase:session', '{"guest":true}');
           if (!localStorage.getItem('murdercase:v1'))
-            localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: `${id}-${Date.now()}`, name, lang, vibrate: false, sound: false }, badges: [], assigned: [] }));
+            localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: `${id}-${Date.now()}`, name, lang, vibrate: false, sound: false }, badges: [], assigned: [] }));
         },
         [name, id, LANG],
       );
@@ -883,7 +883,7 @@ try {
   await A.locator(`.folders .folder[data-case="${third.id}"]`).waitFor();
   await A.locator(`[data-del="${third.id}"]`).click();
   await A.locator('[data-act="confirm-ok"]').click();
-  await A.locator(`[data-trashed="${third.id}"]`).waitFor();
+  await A.locator(`[data-trashed="${third.id}"]`).waitFor({ state: 'attached' });
   assert(!(await A.locator(`.folders .folder[data-case="${third.id}"]`).count()), 'el caso descartado sale de la lista');
   const hidden = (await A.evaluate(() => JSON.parse(localStorage.getItem('murdercase:v1')))).assigned.find((x) => x.ref.id === third.id);
   assert(typeof hidden.hidden === 'number', 'queda marcado como descartado (no vuelve al sincronizar)');

@@ -19,7 +19,7 @@ try {
   await ctx.addInitScript((id) => {
     localStorage.setItem('murdercase:session', '{"guest":true}');
     if (!localStorage.getItem('murdercase:v1'))
-      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: true, sound: true }, badges: [], assigned: [] }));
+      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: id, name: 'Ana', lang: 'es', vibrate: true, sound: true }, badges: [], assigned: [] }));
     // Lo que tiene Safari en iPhone: audioSession y nada de navigator.vibrate
     Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });
     Object.defineProperty(Navigator.prototype, 'vibrate', { value: undefined, configurable: true });

@@ -17773,3 +17773,145 @@ p.exam-verdict.bad {
 .tv-team.chips .av-chip {
   --av: 40px;
 }
+
+/* Guía para jugadores nuevos: la bienvenida y el foco sobre cada parte de la pantalla */
+.guide-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin: 8px 0 -10px;
+}
+.guide-foot .btn-link {
+  min-height: 44px;
+  padding: 0;
+  font-size: 0.92rem;
+}
+.guide .btn-block + .btn-block {
+  margin-top: 8px;
+}
+[data-setting='guide'] .seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.coach-how {
+  padding-bottom: 10px;
+}
+.coach-how summary {
+  min-height: 28px;
+  cursor: pointer;
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+}
+.coach-how ol {
+  margin: 4px 0 0;
+  padding-left: 1.5em;
+}
+.coach-how li + li {
+  margin-top: 4px;
+}
+.coach-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+}
+.coach-tour.hello {
+  display: grid;
+  place-items: center;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: #000d;
+  animation: fade 0.2s;
+}
+.coach-spot {
+  position: absolute;
+  border: 3px solid var(--tape);
+  border-radius: 12px;
+  box-shadow: 0 0 0 200vmax #000000c4;
+  transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+}
+.coach-card {
+  position: absolute;
+  left: 50%;
+  width: min(calc(100% - 24px), 440px);
+  padding: 14px 16px 16px;
+  background: var(--panel);
+  border: 2px solid var(--tape);
+  border-radius: 14px;
+  box-shadow: 0 14px 40px #000a;
+  transform: translateX(-50%);
+}
+.coach-tour.hello .coach-card {
+  position: static;
+  width: min(100%, 480px);
+  padding: 20px 18px 10px;
+  transform: none;
+}
+.coach-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.coach-card h2 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 1.6rem;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: var(--tape);
+}
+.coach-tour.hello h2 {
+  margin: 12px 0 6px;
+  font-size: 1.9rem;
+}
+.coach-card h3 {
+  margin: 14px 0 8px;
+  font-family: var(--font-head);
+  font-weight: 400;
+  font-size: 1.2rem;
+  letter-spacing: 0.05em;
+}
+.coach-card p {
+  margin: 4px 0 12px;
+  line-height: 1.45;
+}
+.coach-n {
+  color: var(--ink-dim);
+  font-size: 0.9rem;
+}
+.coach-roles {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.coach-roles li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.35;
+}
+.coach-roles b {
+  display: block;
+}
+.coach-nav {
+  display: flex;
+  gap: 10px;
+}
+.coach-nav .btn {
+  flex: 1;
+}
+.coach-tour.hello .btn-link {
+  display: block;
+  min-height: 48px;
+  margin: 2px auto 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-spot {
+    transition: none;
+  }
+}

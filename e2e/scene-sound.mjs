@@ -233,7 +233,7 @@ try {
           'murdercase:v1',
           JSON.stringify({
             profile: {
-              playerId: id,
+              guide: 'off', playerId: id,
               name: 'Ana',
               lang: 'es',
               vibrate: false,
@@ -479,7 +479,7 @@ try {
       localStorage.setItem('murdercase:session', '{"guest":true}');
       localStorage.setItem(
         'murdercase:v1',
-        JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: true }, badges: [], assigned: [] }),
+        JSON.stringify({ profile: { guide: 'off', playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: true }, badges: [], assigned: [] }),
       );
       localStorage.setItem('mc:audio', JSON.stringify({ music: false, voice: false }));
     }, A);

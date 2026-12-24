@@ -51,7 +51,7 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.addInitScript((id) => {
       localStorage.setItem('murdercase:session', '{"guest":true}');
-      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false }, badges: [], assigned: [] }));
+      localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: id, name: 'Ana', lang: 'es', vibrate: false }, badges: [], assigned: [] }));
     }, A);
     const shot = shooter(SHOTS);
     await page.goto(`${BASE}/room/${code}`);

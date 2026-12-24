@@ -110,7 +110,7 @@ try {
   const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'es-ES' });
   await pctx.addInitScript((id) => {
     localStorage.setItem('murdercase:session', '{"guest":true}');
-    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: true }, badges: [], assigned: [] }));
+    localStorage.setItem('murdercase:v1', JSON.stringify({ profile: { guide: 'off', playerId: id, name: 'Ana', lang: 'es', vibrate: false, sound: true }, badges: [], assigned: [] }));
   }, A);
   const ph = await pctx.newPage();
   ph.on('pageerror', (e) => errors.push(`móvil: ${e.message}`));
