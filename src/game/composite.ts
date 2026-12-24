@@ -4,7 +4,7 @@
 // `faceOf`, igual que las fichas policiales, para que el montaje se parezca a la ficha del culpable.
 import type { Rng } from './rng.js';
 import type { CompositeSlot, Option, Person } from './types.js';
-import { faceOf, type Face } from '../ui/face.js';
+import { NEUTRAL_INK, NEUTRAL_IRIS, faceOf, type Face } from '../ui/face.js';
 
 export type { CompositeSlot };
 
@@ -61,6 +61,11 @@ export function applyComposite(base: Face, picks: Partial<Record<CompositeSlot, 
   return {
     ...base,
     hair: HAIR_OF[hair] ?? 'crop',
+    // A lápiz: ni el corte exacto ni los colores, que delatarían al culpable (el testigo no los da aquí).
+    cut: undefined,
+    ink: NEUTRAL_INK,
+    iris: NEUTRAL_IRIS,
+    mark: undefined,
     eye: (picks.eyes ?? base.eye) as Face['eye'],
     nose: (picks.nose ?? base.nose) as Face['nose'],
     glasses: extra === 'glasses' ? base.glasses ?? 'round' : null,

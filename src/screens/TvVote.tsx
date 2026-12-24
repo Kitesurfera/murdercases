@@ -10,6 +10,7 @@ import { NARRATOR } from '../lib/narration';
 import { feedback } from '../ui/Kit';
 import { speak, VOICE_STYLE } from '../lib/voice';
 import { PLAYER_COLORS } from '../ui/Art';
+import { AvatarChip } from '../ui/AvatarChip';
 import { Mugshot } from '../ui/Portrait';
 
 /** Cadencia de la revelación: un voto cada 0,7 s y luego el resultado. */
@@ -96,6 +97,7 @@ export function TvVote({ c, state, v, now, voice }: { c: Case; state: RoomState;
               const pick = team && sealed ? c.suspects.find((x) => x.id === v.ballots[p.id])?.name : undefined;
               return (
                 <li key={p.id} className={sealed ? 'sealed' : ''} data-sealed={sealed ? 'yes' : 'no'} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
+                  <AvatarChip p={p} />
                   <span className="env" aria-hidden>
                     {sealed ? (team ? '☝️' : '✉️') : '…'}
                   </span>

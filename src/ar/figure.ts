@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { rng } from '../game/rng';
 import type { Outfit, Person } from '../game/types';
-import { HAIR_INK, faceOf, type HairStyle } from '../ui/face';
+import { faceOf, type HairStyle } from '../ui/face';
 import { Kit, Parts, mix, rb } from './furniture';
 
 export type VictimPerson = Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>;
@@ -161,7 +161,7 @@ export function buildVictim(kit: Kit, person: VictimPerson): THREE.Group {
   const bones: [number, number, number, number, number][] = [];
   const bone = (a: THREE.Vector3, b2: THREE.Vector3, rad: number) => bones.push([a.x, a.z, b2.x, b2.z, rad]);
   const mSkin = kit.plain(skin, 0.62);
-  const mHair = kit.plain(HAIR_INK, 0.7);
+  const mHair = kit.plain(f.ink[0], 0.7);
   const mTop = kit.fabric(c.top, 0.92);
   const mBottom = kit.fabric(c.bottom, 0.92);
   const mShoe = kit.plain(c.shoes, c.shoes === '#e8e6e2' || c.shoes === '#e2ded6' ? 0.7 : 0.32);

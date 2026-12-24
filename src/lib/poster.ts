@@ -4,11 +4,11 @@
 import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import type { Case, Person, RoomState } from '../game/types';
+import type { Case, RoomState } from '../game/types';
 import { fmt, type Strings } from '../i18n/strings';
 import { formatDuration } from '../i18n';
 import { Portrait } from '../ui/Portrait';
-import { faceOf } from '../ui/face';
+import { faceOf, type FacePerson } from '../ui/face';
 import { PLAYER_COLORS } from '../ui/Art';
 
 export const POSTER_W = 1080;
@@ -19,7 +19,7 @@ export const TYPE = '"Special Elite", "Courier New", monospace';
 export const MONO = '"Courier Prime", "Courier New", monospace';
 
 /** El retrato de la ficha policial como SVG suelto (para dibujarlo en el lienzo). */
-export function portraitSvg(p: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>, mood: 'calm' | 'nervous' | 'angry'): string {
+export function portraitSvg(p: FacePerson, mood: 'calm' | 'nervous' | 'angry'): string {
   const div = document.createElement('div');
   const root = createRoot(div);
   flushSync(() =>

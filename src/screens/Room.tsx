@@ -8,6 +8,7 @@ import { DraftScope } from '../lib/draft';
 import { navigate } from '../lib/router';
 import { local, useLocal } from '../lib/storage';
 import { Chapa, DiffPips, Mugshot, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
+import { AvatarChip, MyAvatarButton } from '../ui/AvatarChip';
 import { Loading, Overlays, Sheet, feedback, toast } from '../ui/Kit';
 import { TvHelp } from '../ui/TvHelp';
 import { isTablet } from '../lib/tvDevice';
@@ -19,7 +20,7 @@ import { musicHere, musicIntensity, useMusic } from '../lib/music';
 import { cardsUrl } from './CardSheet';
 import { CHAPTER_IDS, campaignOf, nextChapter } from '../game/campaign';
 import { averageRank, liveCase, scaleMinutes, teamLevel } from '../game/adapt';
-import { myDiplomas, myRank } from '../lib/account';
+import { myAvatar, myDiplomas, myRank } from '../lib/account';
 import { DiplomaChip } from '../ui/Diploma';
 import { useAudioPrefs } from '../lib/sfx';
 import { NARRATOR, resultSpeech, useNarrator } from '../lib/narration';
@@ -163,7 +164,7 @@ function JoinGate({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
     local.setProfile({ name: n });
     setBusy(true);
     const rank = myRank();
-    const r = await act({ type: 'join', name: n, ...(rank !== undefined ? { rank } : {}), ...myDiplomas() });
+    const r = await act({ type: 'join', name: n, ...(rank !== undefined ? { rank } : {}), ...myDiplomas(), ...myAvatar() });
     setBusy(false);
     if (!r.ok) toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
   };
@@ -187,6 +188,7 @@ function JoinGate({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
             join();
           }}
         >
+          <MyAvatarButton label />
           <label className="field">
             <span>{s.join.yourName}</span>
             <input autoFocus value={name} onChange={(e) => setName(e.target.value.slice(0, 20))} maxLength={20} placeholder="Sam Spade" />
@@ -340,7 +342,7 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
         <ul className="players">
           {state.players.map((p) => (
             <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
-              <span className="dot" />
+              {p.id === profile.playerId ? <MyAvatarButton color={p.color} onSave={(av) => act({ type: 'join', name: p.name, av })} /> : <AvatarChip p={p} />}
               <b>{p.name}</b>
               <DiplomaChip ids={p.dipl} />
               {p.id === profile.playerId && <em> ({s.lobby.you})</em>}

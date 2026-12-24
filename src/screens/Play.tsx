@@ -12,6 +12,7 @@ import type { Strings } from '../i18n/strings';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
+import { AvatarChip } from '../ui/AvatarChip';
 import { Sheet, SheetExtra, askConfirm, buzz, feedback, toast } from '../ui/Kit';
 import { PhotoWall, photoSets } from '../ui/Polaroid';
 import { setAudioPrefs, sfx, useAudioPrefs } from '../lib/sfx';
@@ -840,7 +841,7 @@ function TeamSheet({ open, onClose, state, act, now }: { open: boolean; onClose:
       <ul className="players">
         {state.players.map((p) => (
           <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }} data-player={p.id}>
-            <span className="dot" />
+            <AvatarChip p={p} />
             <b>{p.name}</b>
             <DiplomaChip ids={p.dipl} />
             {state.remote && p.id !== profile.playerId && (

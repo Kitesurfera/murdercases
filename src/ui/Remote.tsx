@@ -25,6 +25,7 @@ import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { onPlaying, playVoice, startRecording, type MicError, type Recording } from '../lib/walkie';
 import { Mugshot, PLAYER_COLORS } from './Art';
+import { AvatarChip } from './AvatarChip';
 import { Sheet, feedback, toast } from './Kit';
 
 type Act = ReturnType<typeof useRoom>['act'];
@@ -247,6 +248,7 @@ function Recipients({
         return (
           <button key={p.id} className={`recipient ${x.hot ? 'hot' : ''}`} data-to={p.id} disabled={disabled || x.off} style={pc(p)} onClick={() => onPick(p.id)}>
             <span className={`rc-dot ${on ? 'on' : ''}`} aria-label={on ? s.remote.online : s.remote.offline} />
+            <AvatarChip p={p} />
             <b>{p.name}</b>
             {x.note && <span className="rc-note small">{x.note}</span>}
           </button>
@@ -823,6 +825,7 @@ export function TeamRadio({ c, state, act, logLine }: { c: Case; state: RoomStat
             return (
               <li key={`c${m.id}`} className={`tr-msg ${mine ? 'mine' : ''} ${ping ? 'ping' : ''}`} style={pc(p)} data-chat={m.id}>
                 <div className="tr-head">
+                  <AvatarChip p={p} />
                   <b>{mine ? s.notes.you : (p?.name ?? '?')}</b>
                   {m.to !== '*' && <span className="tr-dm small">🔒 {f(s.remote.onlyFor, { name: names(m.to) })}</span>}
                   <time>{clock(m.at)}</time>

@@ -11,6 +11,7 @@ import { foundTwists } from '../game/twists';
 import type { Case, Clue, Lang, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { Mugshot, PLAYER_COLORS, RoleIcon } from '../ui/Art';
+import { AvatarChip } from '../ui/AvatarChip';
 import { radioLine } from './Play';
 import { clampClipped, fitText, onFontsReady, unclamp, type Stage } from '../lib/tvDevice';
 import { boardCap, boardLayout, namesFit, noteSize, pickNotes, roundedPath, splitName, stringRoute, type Pt } from '../lib/tvLayout';
@@ -436,7 +437,7 @@ export function TvTeam({ c, state, mode, title, now }: { c: Case; state: RoomSta
           return (
             <li key={p.id} data-player={p.id} style={{ ['--pc' as string]: PLAYER_COLORS[p.color % PLAYER_COLORS.length] }}>
               <div className="tt-top">
-                <span className="tt-dot" />
+                <AvatarChip p={p} />
                 <b className="tt-name">{p.name}</b>
                 {mode !== 'chips' && (
                   <span className="tt-roles">

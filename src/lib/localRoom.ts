@@ -31,7 +31,7 @@ function save(s: RoomState) {
  * Crea la sala en este móvil y la deja ya en juego, con todos los papeles para el jugador. Un capítulo de campaña
  * se adapta a su rango (si juega con cuenta y no lo quiere «como está escrito»).
  */
-export function createLocalRoom(caseRef: CaseRef, name: string, opts: { rank?: number; fixed?: boolean; dipl?: CourseId[] } = {}): string {
+export function createLocalRoom(caseRef: CaseRef, name: string, opts: { rank?: number; fixed?: boolean; dipl?: CourseId[]; av?: string } = {}): string {
   let code = '';
   do code = String(1000 + Math.floor(Math.random() * 9000));
   while (loadLocalRoom(code));

@@ -1100,6 +1100,13 @@ export interface Person {
   avatar: number;
   age?: number;
   outfit?: Outfit;
+  /**
+   * Color de pelo del dibujo: el de su ficha en los casos generados. 'clue': en este caso el pelo es una pista, así
+   * que las fotos son en blanco y negro y no lo enseñan. Sin valor: uno que sale de su semilla.
+   */
+  hair?: 'brown' | 'blond' | 'red' | 'black' | 'grey' | 'clue';
+  /** Código del avatar que ha hecho el jugador (ver avatar.ts); manda sobre todo lo demás. */
+  look?: string;
 }
 
 export interface GenParams {
@@ -1195,6 +1202,8 @@ export interface Player {
   rank?: number;
   /** Cursos de la Academia aprobados (se muestran junto al nombre: prestigio, no cambian la partida). */
   dipl?: CourseId[];
+  /** El avatar del jugador (fase 51): su código corto, para dibujarlo en la sala y en la tele. */
+  av?: string;
 }
 
 export type Mark = 'cleared' | 'suspect';
@@ -1416,8 +1425,8 @@ export const NOTES_MAX = 60;
 
 export type Action =
   /** `rank`: rango de quien crea la sala (con cuenta); `fixed`: capítulo «como está escrito» (Ajustes). */
-  | { type: 'create'; caseRef: CaseRef; name?: string; tv?: boolean; rank?: number; fixed?: boolean; dipl?: CourseId[] }
-  | { type: 'join'; name: string; rank?: number; dipl?: CourseId[] }
+  | { type: 'create'; caseRef: CaseRef; name?: string; tv?: boolean; rank?: number; fixed?: boolean; dipl?: CourseId[]; av?: string }
+  | { type: 'join'; name: string; rank?: number; dipl?: CourseId[]; av?: string }
   | { type: 'leave' }
   | { type: 'rename'; name: string }
   | { type: 'role'; role: RoleId; take: boolean }

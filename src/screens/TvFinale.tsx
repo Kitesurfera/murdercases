@@ -16,6 +16,7 @@ import { useScenes, type Scene as Spoken } from '../lib/tvScenes';
 import { VOICE_STYLE, speechMs } from '../lib/voice';
 import { buildReport } from '../game/report';
 import { Chapa, DiffPips, PLAYER_COLORS, RoleIcon, Stamp } from '../ui/Art';
+import { AvatarChip } from '../ui/AvatarChip';
 import { feedback } from '../ui/Kit';
 import { Mugshot } from '../ui/Portrait';
 import { AWARD_ICON, useAwardText } from '../ui/ReportView';
@@ -296,7 +297,7 @@ function Scores({ c, state, onReplay, onReport, skipLabel }: { c: Case; state: R
         <ul className="tv-fs-players">
           {state.players.map((p) => (
             <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
-              <span className="dot" />
+              <AvatarChip p={p} />
               <b>{p.name}</b>
               <span className="player-roles">
                 {p.roles.map((role) => (

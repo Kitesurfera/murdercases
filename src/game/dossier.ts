@@ -2,7 +2,8 @@
 // ello en Logros: experiencia y rango, especialidades por tipo de tarea, estadísticas por rol, récords de cada
 // caso, rachas, distinciones y casos que se escaparon. Puro: lo usan el cliente, el servidor y los tests.
 import type { BadgeEntry, Look, LookOutfit } from './account.js';
-import { hashString } from './rng.js';
+import { encodeAvatar, randomAvatar } from './avatar.js';
+import { hashString, rng } from './rng.js';
 import { DIPLOMA_XP, mergeDiplomas, type Diploma } from './diplomas.js';
 import { ROLE_IDS, type AwardId, type Case, type CaseRef, type Difficulty, type Person, type RoleId, type RoomState, type Task } from './types.js';
 
@@ -401,7 +402,20 @@ export function lookOf(look: Look | undefined, playerId: string): Look {
   return { seed: h % 100000, g: (h >>> 17) & 1 ? 'f' : 'm', outfit: 'detective' };
 }
 
+/** El código del avatar: el que se ha hecho el jugador o, si aún no ha tocado nada, uno a partir de su retrato de siempre. */
+export function avatarOf(look: Look): string {
+  if (look.av) return look.av;
+  const r = rng(look.seed * 31 + 7);
+  const trench = look.outfit === 'detective';
+  return encodeAvatar(
+    randomAvatar(() => r.next(), { body: look.g, wear: look.outfit, hat: trench ? 'fedora' : 'none', ...(trench ? { wearC: 'camel' as const, hatC: 'brown' as const } : {}), bg: 'office', pose: 'calm' }),
+  );
+}
+
+/** El avatar de alguien de la sala: el que mandó al entrar o, si no lo mandó (una app antigua), el que le toca por su id. */
+export const avatarOfPlayer = (p: { id: string; av?: string }): string => p.av ?? avatarOf(lookOf(undefined, p.id));
+
 /** El jugador como personaje, para dibujar su ficha con el mismo retrato que los sospechosos. */
 export function lookPerson(look: Look, name: string): Person {
-  return { id: 'me', name, role: '', bio: '', gender: look.g, avatar: look.seed, age: 30 + (look.seed % 26), outfit: look.outfit as LookOutfit };
+  return { id: 'me', name, role: '', bio: '', gender: look.g, avatar: look.seed, age: 30 + (look.seed % 26), outfit: look.outfit as LookOutfit, look: avatarOf(look) };
 }

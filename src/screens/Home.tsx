@@ -9,7 +9,7 @@ import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
 import { today } from '../lib/today';
 import { LANG_NAMES, fmt, type Strings } from '../i18n/strings';
-import { levelOpts, logout, myDiplomas, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
+import { levelOpts, logout, myAvatar, myDiplomas, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
 import { scaleMinutes } from '../game/adapt';
 import { health, sendAction, useOnline } from '../lib/api';
 import { navigate, query, usePath } from '../lib/router';
@@ -17,6 +17,7 @@ import { local, useLocal, type BadgeEntry } from '../lib/storage';
 import { DossierSummary } from '../ui/Dossier';
 import { allRecords, caseBests } from '../game/dossier';
 import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
+import { MyAvatarButton } from '../ui/AvatarChip';
 import { Loading, Overlays, Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { audioState, isIOS, setAudioPrefs, useAudioPrefs } from '../lib/sfx';
 import { hasVoiceFor, speak, voiceSupported } from '../lib/voice';
@@ -711,7 +712,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   const solo = () => {
     const n = name.trim();
     if (n) local.setProfile({ name: n });
-    const code = createLocalRoom(item.ref, n || s.offline.defaultName, { ...levelOpts(), ...myDiplomas() });
+    const code = createLocalRoom(item.ref, n || s.offline.defaultName, { ...levelOpts(), ...myDiplomas(), ...myAvatar() });
     navigate(`/room/${code}`);
   };
   const discard = async () => {
@@ -730,7 +731,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
     setBusy(true);
     // La tele no juega: solo manda si el capítulo va «como está escrito».
     const lv = levelOpts();
-    const r = await sendAction(undefined, { type: 'create', caseRef: item.ref, name: n, tv, ...(tv ? (lv.fixed ? { fixed: true } : {}) : { ...lv, ...myDiplomas() }) });
+    const r = await sendAction(undefined, { type: 'create', caseRef: item.ref, name: n, tv, ...(tv ? (lv.fixed ? { fixed: true } : {}) : { ...lv, ...myDiplomas(), ...myAvatar() }) });
     setBusy(false);
     if (!r.ok || !r.state) return toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
     setScreenUse(r.state.code, tv ? 'board' : 'player');
@@ -1086,8 +1087,9 @@ function SettingsTab() {
           ))}
         </div>
       </section>
-      <section>
+      <section className="set-name">
         <h3>{s.settings.name}</h3>
+        <MyAvatarButton label />
         <input
           defaultValue={profile.name}
           maxLength={20}

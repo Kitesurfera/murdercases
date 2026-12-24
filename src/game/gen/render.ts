@@ -1315,6 +1315,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     return T.story.dim[d](raw);
   });
 
+  const hairClue = s.dims.includes('hair');
   const persons: Person[] = sus.map((x) => ({
     id: x.id,
     name: x.name,
@@ -1324,6 +1325,8 @@ function renderRaw(s: Skeleton, T: GenText): Case {
     outfit: SETTING_OUTFITS[s.setting].rels[x.rel],
     role: rel(x),
     bio: '',
+    // El dibujo lleva el pelo de su ficha, salvo que el pelo sea una pista (entonces, fotos en blanco y negro).
+    hair: hairClue ? ('clue' as const) : x.attrs.hair,
   }));
 
   // ---------- Informe final (fase 42): qué señala al culpable, qué deja libre a cada inocente, qué despista ----------
@@ -1382,7 +1385,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
       T.introEnd(sus.length),
     ],
     roleBriefs: T.roleBriefs,
-    victim: { id: 'victim', name: v.name, gender: v.g, avatar: v.avatar, age: v.age, outfit: SETTING_OUTFITS[s.setting].occ[s.victim.occ], role: victimOcc, bio: '' },
+    victim: { id: 'victim', name: v.name, gender: v.g, avatar: v.avatar, age: v.age, outfit: SETTING_OUTFITS[s.setting].occ[s.victim.occ], role: victimOcc, bio: '', ...(hairClue ? { hair: 'clue' as const } : {}) },
     suspects: persons,
     methods: methodOptions,
     motives: motiveOptions,

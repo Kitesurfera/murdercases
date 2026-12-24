@@ -11,6 +11,7 @@ import { speak, VOICE_STYLE, unlockSpeechNow } from '../lib/voice';
 import { loadPack } from '../lib/voicePack';
 import { confrontFace } from '../ui/faceMotion';
 import { Mugshot } from '../ui/Portrait';
+import { AVATAR_TRAITS, decodeAvatar, encodeAvatar, randomAvatar, type Avatar, type AvatarTrait } from '../game/avatar';
 
 const OUTFITS: Outfit[] = ['suit', 'evening', 'casual', 'chef', 'uniform', 'sailor', 'butler', 'doctor', 'artist', 'worker', 'sport', 'press', 'guard', 'photo', 'smock'];
 
@@ -19,6 +20,7 @@ export default function Gallery() {
   const start = Number(q.get('from') ?? 0);
   if (q.get('corpse')) return <Corpses />;
   if (q.get('recon') !== null) return <Recon q={q} />;
+  if (q.get('avatar') !== null) return <Avatars q={q} />;
   if (q.get('talk') !== null) return <TalkingFaces q={q} />;
   if (q.get('live') !== null) return <LiveFaces q={q} />;
   const people: (Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'> & { k: string })[] = [];
@@ -38,6 +40,30 @@ export default function Gallery() {
           <div>
             {p.outfit} {p.gender} {p.age}
           </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const BASE: Partial<Avatar> = { build: 'medium', skin: 'beige', shape: 'oval', age: 'adult', eyes: 'almond', iris: 'green', brow: 'flat', browW: 'medium', nose: 'straight', mouth: 'neutral', hairC: 'chestnut', wear: 'suit', wearC: 'navy', hatC: 'camel', bg: 'plain', pose: 'calm' };
+
+/** Fase 51: el avatar. ?avatar=hair (todas las opciones de un rasgo), ?avatar=random (al azar), &g=f, &set=wear:tee,… */
+function Avatars({ q }: { q: URLSearchParams }) {
+  const t = q.get('avatar') || 'random';
+  const size = Number(q.get('size') ?? 120);
+  const over = Object.fromEntries((q.get('set') ?? '').split(',').filter(Boolean).map((x) => x.split(':'))) as Partial<Avatar>;
+  const base = { ...decodeAvatar(''), ...BASE, body: q.get('g') === 'f' ? 'f' : 'm', hair: q.get('g') === 'f' ? 'lob' : 'crop', ...over } as Avatar;
+  let seed = Number(q.get('from') ?? 1);
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const list: [string, Avatar][] =
+    t === 'random' ? Array.from({ length: Number(q.get('n') ?? 40) }, (_, i) => [String(i), randomAvatar(rnd, over)]) : (AVATAR_TRAITS[t as AvatarTrait] as readonly string[]).map((v) => [v, { ...base, [t]: v } as Avatar]);
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, padding: 12, background: '#0b0d10' }}>
+      {list.map(([k, a]) => (
+        <div key={k} style={{ textAlign: 'center', color: '#999', fontSize: 10 }}>
+          <Mugshot person={{ gender: a.body, avatar: 1, look: encodeAvatar(a) }} size={size} />
+          {k}
         </div>
       ))}
     </div>

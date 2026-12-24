@@ -8,6 +8,7 @@ import { sendAction, useRoom } from '../lib/api';
 import { TV_BEAT_MS, liveCast } from '../game/cast';
 import { navigate } from '../lib/router';
 import { DiffPips, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
+import { AvatarChip } from '../ui/AvatarChip';
 import { Loading, feedback } from '../ui/Kit';
 import { useAmbience } from '../lib/ambient';
 import { musicIntensity, useMusic } from '../lib/music';
@@ -298,7 +299,7 @@ export function Tv({ code }: { code: string }) {
               <ul className="players big">
                 {state.players.map((p) => (
                   <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
-                    <span className="dot" />
+                    <AvatarChip p={p} />
                     <b>{p.name}</b>
                     <DiplomaChip ids={p.dipl} big />
                     <span className="player-roles">

@@ -1,8 +1,8 @@
 // Mesa de autopsias vista desde arriba. El cadáver es la víctima del caso (misma cara, piel y pelo que su ficha),
 // con la palidez de la muerte, y lleva dibujado exactamente lo que dicen los hallazgos de cada zona.
 import { useId } from 'react';
-import type { BodyMark, BodyZone, Person } from '../game/types';
-import { faceOf, type Face } from './face';
+import type { BodyMark, BodyZone } from '../game/types';
+import { faceOf, type Face, type FacePerson } from './face';
 import { Head, HeadBack } from './Head';
 
 export const CORPSE_W = 90;
@@ -33,7 +33,7 @@ function dims(f: Face): Dims {
 }
 
 /** Posición de cada zona tocable, en % del ancho y alto de la ilustración. */
-export function corpseZones(victim: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>): Record<BodyZone, { x: number; y: number }[]> {
+export function corpseZones(victim: FacePerson): Record<BodyZone, { x: number; y: number }[]> {
   const { sh } = dims(faceOf(victim));
   const P = (x: number, y: number) => ({ x: (x / CORPSE_W) * 100, y: (y / CORPSE_H) * 100 });
   return {
@@ -110,7 +110,7 @@ function Instruments() {
   );
 }
 
-export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gender' | 'avatar' | 'age' | 'outfit'>; marks?: BodyMark[]; tag?: string }) {
+export function Corpse({ victim, marks = [], tag }: { victim: FacePerson; marks?: BodyMark[]; tag?: string }) {
   const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
   const f0 = faceOf(victim);
   const has = (k: BodyMark['kind']) => marks.find((m) => m.kind === k);
@@ -120,7 +120,8 @@ export function Corpse({ victim, marks = [], tag }: { victim: Pick<Person, 'gend
   const shade = mix(f0.shade, '#69708a', 0.38);
   // Tumbado boca arriba, la melena larga se queda sobre la mesa alrededor de la cabeza (no cae sobre el pecho).
   const hair = f0.hair === 'long' || f0.hair === 'waves' ? 'bob' : f0.hair;
-  const f: Face = { ...f0, hair, skin, shade, lip: chemical || hypoxia ? '#5d6f92' : mix(f0.lip, '#9aa3b4', 0.5), lipstick: false, glasses: null };
+  const loose = f0.cut === 'long' || f0.cut === 'waves' || f0.cut === 'lob' || f0.cut === 'longbangs' || f0.cut === 'ponytail' || f0.cut === 'braids';
+  const f: Face = { ...f0, hair, cut: loose ? 'bob' : f0.cut, skin, shade, lip: chemical || hypoxia ? '#5d6f92' : mix(f0.lip, '#9aa3b4', 0.5), lipstick: false, glasses: null };
   const { sh, ch, wa, hi, nk } = dims(f);
   const nail = chemical ? '#5d6f92' : has('nails') ? '#4a0c10' : mix(skin, '#d8b8b8', 0.4);
   const livor = '#6e4f73';

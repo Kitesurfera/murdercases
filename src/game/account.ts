@@ -1,17 +1,20 @@
 // Datos de progreso que se guardan en la cuenta (y en el navegador). Compartido por cliente y servidor.
 import { MAX_RECORDS, mergeRecords, sanitizeRecord, type PlayRecord } from './dossier.js';
 import { mergeDiplomas, sanitizeDiplomas, type Diploma } from './diplomas.js';
+import { cleanAvatar } from './avatar.js';
 import { LANGS, type CaseRef, type Difficulty, type Lang, type RoleId } from './types.js';
 
 /** Ropa que se puede elegir para el retrato del expediente. */
 export const LOOK_OUTFITS = ['detective', 'suit', 'uniform', 'casual', 'press', 'doctor'] as const;
 export type LookOutfit = (typeof LOOK_OUTFITS)[number];
 
-/** El retrato del jugador en su expediente: cara (semilla), sexo del retrato y ropa. */
+/** El retrato del jugador en su expediente: el avatar que se ha hecho (fase 51) o, si no, uno a partir de la semilla. */
 export interface Look {
   seed: number;
   g: 'f' | 'm';
   outfit: LookOutfit;
+  /** Código del avatar (game/avatar.ts). */
+  av?: string;
 }
 
 export interface Profile {
@@ -137,5 +140,6 @@ export function sanitizeData(x: unknown): SyncData | null {
 export function sanitizeLook(x: unknown): Look | null {
   if (!isObj(x) || typeof x.seed !== 'number' || !Number.isFinite(x.seed)) return null;
   const outfit = (LOOK_OUTFITS as readonly string[]).includes(x.outfit as string) ? (x.outfit as LookOutfit) : 'detective';
-  return { seed: Math.abs(Math.round(x.seed)) % 100000, g: x.g === 'f' ? 'f' : 'm', outfit };
+  const av = cleanAvatar(x.av);
+  return { seed: Math.abs(Math.round(x.seed)) % 100000, g: x.g === 'f' ? 'f' : 'm', outfit, ...(av ? { av } : {}) };
 }

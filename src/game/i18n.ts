@@ -88,6 +88,7 @@ const SKIP = new Set([
   'bg',
   'outfit',
   'gender',
+  'hair',
   'onlyLang',
   'ambience',
   'methodId',

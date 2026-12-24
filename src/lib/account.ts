@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { AccountView } from '../game/account';
 import { teamLevel } from '../game/adapt';
 import { CHAPTER_IDS } from '../game/campaign';
-import { buildDossier } from '../game/dossier';
+import { avatarOf, buildDossier, lookOf } from '../game/dossier';
 import type { CourseId } from '../game/diplomas';
 import type { Case, Difficulty } from '../game/types';
 import { local, useLocal } from './storage';
@@ -151,6 +151,12 @@ export function levelOpts(): { rank?: number; fixed?: boolean } {
 export function myDiplomas(): { dipl?: CourseId[] } {
   const ids = local.get().diplomas.map((d) => d.id);
   return ids.length ? { dipl: ids } : {};
+}
+
+/** El avatar que este móvil manda a la sala (fase 51). */
+export function myAvatar(): { av: string } {
+  const { profile } = local.get();
+  return { av: avatarOf(lookOf(profile.look, profile.playerId)) };
 }
 
 /** Sube lo que haya cambiado en este móvil y baja lo que venga de otros (se fusiona, no se pisa). */

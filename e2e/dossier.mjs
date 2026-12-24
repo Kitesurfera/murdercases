@@ -17,6 +17,7 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false }, 
 const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
 const { taskStatus } = await vite.ssrLoadModule('/src/game/engine.ts');
 const { xpOf, rankOf, SPECIALTIES } = await vite.ssrLoadModule('/src/game/dossier.ts');
+const { decodeAvatar } = await vite.ssrLoadModule('/src/game/avatar.ts');
 
 const A = `dossier-${Date.now().toString(36)}`;
 const B = `${A}-b`;
@@ -84,19 +85,36 @@ try {
   assert(Number(await page.locator('[data-xp]').getAttribute('data-xp')) === total, `la experiencia es la suma de las partidas (${total})`);
   assert(Number(await page.locator('[data-rank]').getAttribute('data-rank')) === rankOf(total).index, 'el rango sale de la experiencia');
 
-  // 3. Retrato: mujer, de prensa → sigue igual tras recargar
+  // 3. Avatar (fase 51): mujer, de prensa, pelo pelirrojo y ojos verdes → sigue igual tras recargar
   await page.locator('[data-act="dossier"]').click();
   await page.locator('[data-dossier-sheet]').waitFor();
   const before = await page.locator('[data-look]').getAttribute('data-look');
-  await page.locator('[data-act="look-f"]').click();
-  await page.locator('[data-outfit="press"]').click();
-  await page.locator('[data-act="look-face"]').click();
+  await page.locator('[data-act="avatar-edit"]').click();
+  const pick = async (tab, trait, v) => {
+    await page.locator(`[data-av-tab="${tab}"]`).click();
+    await page.locator(`[data-trait="${trait}"] [data-v="${v}"]`).click();
+    await page.locator(`[data-trait="${trait}"] [data-v="${v}"][aria-pressed="true"]`).waitFor();
+  };
+  await pick('face', 'body', 'f');
+  await pick('clothes', 'wear', 'press');
+  await pick('hair', 'hair', 'waves');
+  await pick('hair', 'hairC', 'red');
+  await pick('eyes', 'iris', 'green');
+  const edited = await page.locator('[data-avatar]').getAttribute('data-avatar');
+  await page.locator('[data-act="av-random"]').click();
+  assert((await page.locator('[data-avatar]').getAttribute('data-avatar')) !== edited, 'al azar cambia el avatar');
+  await page.locator('[data-act="av-undo"]').click();
+  assert((await page.locator('[data-avatar]').getAttribute('data-avatar')) === edited, 'deshacer lo devuelve');
+  await page.locator('[data-act="av-done"]').click();
+  await page.locator('[data-dossier-sheet]').waitFor();
   const chosen = await page.locator('[data-look]').getAttribute('data-look');
-  assert(chosen !== before && chosen.endsWith('-f-press'), `el retrato cambia (${before} → ${chosen})`);
-  assert((await stored()).profile.look?.outfit === 'press', 'el retrato se guarda en el perfil');
+  assert(chosen !== before && chosen === edited, `el avatar cambia (${before} → ${chosen})`);
+  const a = decodeAvatar(chosen);
+  assert(a.body === 'f' && a.wear === 'press' && a.hair === 'waves' && a.hairC === 'red' && a.iris === 'green', 'lleva lo que se ha elegido');
+  assert((await stored()).profile.look?.av === chosen, 'el avatar se guarda en el perfil');
   await page.reload();
   await page.locator('[data-act="dossier"]').click();
-  assert((await page.locator('[data-look]').getAttribute('data-look')) === chosen, 'el retrato sobrevive a la recarga');
+  assert((await page.locator('[data-look]').getAttribute('data-look')) === chosen, 'el avatar sobrevive a la recarga');
 
   // 4. Hoja: récords, especialidades, roles, distinciones y el caso pendiente
   const sheet = page.locator('[data-dossier-sheet]');

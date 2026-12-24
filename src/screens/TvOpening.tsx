@@ -7,6 +7,7 @@ import { useT } from '../i18n';
 import { briefingSpeech } from '../lib/speechLines';
 import { useScenes, type Scene as Spoken } from '../lib/tvScenes';
 import { DiffPips, PLAYER_COLORS, RoleIcon } from '../ui/Art';
+import { AvatarChip } from '../ui/AvatarChip';
 import { Mugshot } from '../ui/Portrait';
 
 type Scene = Spoken & ({ k: 'presents' | 'title' | 'victim' | 'suspects' | 'team' } | { k: 'intro'; i: number });
@@ -93,6 +94,7 @@ export function TvOpening({ c, state, lite, voice, onDone }: { c: Case; state: R
             <ul>
               {state.players.map((p) => (
                 <li key={p.id} style={{ ['--pc' as any]: PLAYER_COLORS[p.color] }}>
+                  <AvatarChip p={p} />
                   <b>{p.name}</b>
                   <span className="player-roles">
                     {p.roles.map((r) => (

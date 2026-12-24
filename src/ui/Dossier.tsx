@@ -2,11 +2,12 @@
 // y el expediente entero en una hoja (especialidades, roles, distinciones, récords, casos que se escaparon y la
 // ficha para compartir).
 import { useEffect, useMemo, useState } from "react";
-import { LOOK_OUTFITS, type Look } from "../game/account";
+import type { Look } from "../game/account";
 import { CHAPTER_IDS } from "../game/campaign";
 import { CATALOG_REFS, buildCase } from "../game/catalog";
 import {
   AWARD_IDS,
+  avatarOf,
   buildDossier,
   lookOf,
   lookPerson,
@@ -15,8 +16,9 @@ import {
 import { formatDuration, useT } from "../i18n";
 import { cardName, makeDossierCard } from "../lib/dossierCard";
 import { navigate } from "../lib/router";
-import { local, useLocal } from "../lib/storage";
+import { useLocal } from "../lib/storage";
 import { DiffPips, Mugshot, RoleIcon } from "./Art";
+import { AvatarSheet } from "./AvatarChip";
 import { Sheet, toast } from "./Kit";
 import { WarrantCard } from "./Official";
 import { DiplomaHall } from "./Diploma";
@@ -98,65 +100,6 @@ export function DossierSummary() {
   );
 }
 
-function PortraitEditor({ look }: { look: Look }) {
-  const { s } = useT();
-  const set = (p: Partial<Look>) =>
-    local.setProfile({ look: { ...look, ...p } });
-  return (
-    <div
-      className="look-edit"
-      data-look={`${look.seed}-${look.g}-${look.outfit}`}
-    >
-      <div className="look-row">
-        <button
-          className="btn btn-ghost"
-          data-act="look-face"
-          onClick={() => set({ seed: (look.seed * 7919 + 104729) % 100000 })}
-        >
-          🎲 {s.dossier.otherFace}
-        </button>
-        <div className="seg" role="group" aria-label={s.dossier.portrait}>
-          <button
-            className={look.g === "f" ? "active" : ""}
-            aria-pressed={look.g === "f"}
-            aria-label={s.dossier.female}
-            data-act="look-f"
-            onClick={() => set({ g: "f" })}
-          >
-            ♀
-          </button>
-          <button
-            className={look.g === "m" ? "active" : ""}
-            aria-pressed={look.g === "m"}
-            aria-label={s.dossier.male}
-            data-act="look-m"
-            onClick={() => set({ g: "m" })}
-          >
-            ♂
-          </button>
-        </div>
-      </div>
-      <div
-        className="chips look-outfits"
-        role="group"
-        aria-label={s.dossier.outfitLabel}
-      >
-        {LOOK_OUTFITS.map((o) => (
-          <button
-            key={o}
-            className={`chip ${look.outfit === o ? "active" : ""}`}
-            aria-pressed={look.outfit === o}
-            data-outfit={o}
-            onClick={() => set({ outfit: o })}
-          >
-            {s.dossier.outfits[o]}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function ShareCard({
   d,
   look,
@@ -171,7 +114,7 @@ function ShareCard({
   const [card, setCard] = useState<{ url: string; file: File } | null>(null);
   useEffect(() => () => void (card && URL.revokeObjectURL(card.url)), [card]);
   // Si cambia el retrato o el expediente, la ficha hecha ya no vale.
-  useEffect(() => setCard(null), [look.seed, look.g, look.outfit, d.xp, name]);
+  useEffect(() => setCard(null), [look.seed, look.g, look.outfit, look.av, d.xp, name]);
   const make = async () => {
     setBusy(true);
     try {
@@ -278,7 +221,9 @@ export function DossierSheet({
   const { d, look, name } = useDossier();
   const { assigned } = useLocal();
   const [allCases, setAllCases] = useState(false);
+  const [editing, setEditing] = useState(false);
   if (!open) return null;
+  if (editing) return <AvatarSheet open onClose={() => setEditing(false)} />;
   const canOpen = (id: string) =>
     CATALOG_REFS.some((r) => r.id === id) ||
     CHAPTER_IDS.has(id) ||
@@ -289,10 +234,19 @@ export function DossierSheet({
     <Sheet open onClose={onClose} title={`🗂️ ${s.dossier.title}`}>
       <div className="dossier" data-dossier-sheet>
         <div className="dossier-top">
-          <div className="clipped-photo">
+          <button
+            className="clipped-photo"
+            data-act="avatar"
+            data-look={avatarOf(look)}
+            aria-label={s.dossier.editAvatar}
+            onClick={() => setEditing(true)}
+          >
             <Mugshot person={lookPerson(look, name)} size={150} />
             <PaperClip />
-          </div>
+            <span className="av-edit-tag" aria-hidden>
+              ✏️
+            </span>
+          </button>
           <div className="dossier-id">
             {name && <div className="dossier-name big">{name}</div>}
             <div className="rank-name">{s.ach.ranks[d.rank.index]}</div>
@@ -312,7 +266,13 @@ export function DossierSheet({
             </div>
           </div>
         </div>
-        <PortraitEditor look={look} />
+        <button
+          className="btn btn-ghost btn-block"
+          data-act="avatar-edit"
+          onClick={() => setEditing(true)}
+        >
+          🎨 {s.dossier.editAvatar}
+        </button>
 
         <dl className="dossier-nums">
           {(
