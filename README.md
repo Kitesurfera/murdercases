@@ -2,7 +2,7 @@
 
 Juego web **cooperativo** de casos de asesinato, con estética policiaca. De 2 a 6 personas se reúnen en una sala y **cada móvil se convierte en un especialista distinto**: nadie ve el caso entero, así que hay que hablar, compartir pistas y cruzar datos para acusar al culpable.
 
-> Estado: **fases 1 a 50 terminadas**, con las caras de los personajes en 3D, con aire de videojuego (Fase 50), giros de la trama en los casos difíciles (Fase 49), movimientos humanos de verdad en la reconstrucción del crimen (Fase 48), la fotografía forense de la escena, también con la cámara del móvil (Fase 45), el cielo, la luz y el tiempo de la hora del crimen en la ventana de las salas 3D (Fase 44), sonido 3D con grabaciones reales en las salas y la lente RA (Fase 43), un informe final de cada partida (Fase 42), voces grabadas con IA en todos los casos escritos en español (Fase 39; en los demás idiomas, solo el tutorial) y voces de Azure en los casos generados en español (Fase 40), con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective, la campaña de Difuntos «La Santa Compaña» y dos pasadas de realismo visual: por todas las tareas y por todo lo demás. Ver la [hoja de ruta](#hoja-de-ruta).
+> Estado: **fases 1 a 49 terminadas**, con giros de la trama en los casos difíciles (Fase 49), movimientos humanos de verdad en la reconstrucción del crimen (Fase 48), la fotografía forense de la escena, también con la cámara del móvil (Fase 45), el cielo, la luz y el tiempo de la hora del crimen en la ventana de las salas 3D (Fase 44), sonido 3D con grabaciones reales en las salas y la lente RA (Fase 43), un informe final de cada partida (Fase 42), voces grabadas con IA en todos los casos escritos en español (Fase 39; en los demás idiomas, solo el tutorial) y voces de Azure en los casos generados en español (Fase 40), con la tele como tablón (T1–T3), partidas a distancia (cada uno en su casa, con radio del equipo y walkie-talkie), cinco campañas que se adaptan al nivel del equipo, balística, manchas de sangre, hora de la muerte por el método compuesto, informática forense, documentos falsificados, insectos, toxicología, huellas de calzado, antenas, zumbido de la red, retrato robot, ADN, pelos y fibras, microscopio de comparación, marcas de herramienta, música y efectos grabados con instrumentos de verdad, el expediente de cada detective, la campaña de Difuntos «La Santa Compaña» y dos pasadas de realismo visual: por todas las tareas y por todo lo demás. Ver la [hoja de ruta](#hoja-de-ruta).
 
 ## Cómo se juega
 
@@ -197,13 +197,6 @@ npm run e2e:academy
 ```
 
 ### Retratos y autopsia
-
-**Caras 3D (fase 50).** Los sospechosos, la víctima y el detenido son cabezas 3D con aire de videojuego (dibujos medio realistas: ojos grandes, piel lisa, cejas dibujadas y rasgos suaves). En los interrogatorios y los careos se mueven: respiran, miran, parpadean, se ruborizan, sudan y mueven los labios con la voz.
-
-- La malla, los rasgos y los gestos son de MakeHuman; el pelo, la ropa y las barbas, de su comunidad (licencias y autoría en [`tools/heads/README.md`](tools/heads/README.md) y en Ajustes → Créditos). `tools/heads/pack.py` los empaqueta en `public/heads` (17 MB en total; cada partida baja solo las piezas de sus personajes, y quedan guardadas).
-- `src/head3d/look.ts` pasa de los rasgos del personaje a su cabeza (la misma siempre), y `toon.ts` le da el estilo. El color del pelo es el mismo en todos: puede ser una pista.
-- `src/head3d/studio.ts` revela las fotos de una en una, las guarda y anima las caras vivas. Si el aparato va justo, baja la resolución; si no puede, queda la foto. Sin WebGL sale el retrato dibujado.
-- El retrato robot sigue siendo un dibujo, como en una comisaría.
 
 - **Cada personaje tiene su retrato** de ficha policial, dibujado al vuelo a partir de su semilla: forma de la cara, ojos, nariz, boca, peinado, barba, arrugas según la edad, gafas, pendientes y ropa de su oficio (chef con gorro, capitana con gorra, médico con fonendo, técnico con cascos…). Son infinitos, como los casos. En el interrogatorio, la cara reacciona a los nervios (sudor, cejas) y se enfada al pedir abogado.
 - **Caras vivas (Fase 41A)**: en el interrogatorio y en el careo, en el móvil y en la tele, el sospechoso respira, balancea un poco la cabeza, parpadea, mueve los ojos y traga saliva (se ve subir la nuez). Todo sigue al medidor de nervios: tranquilo, respira despacio, parpadea cada 2,5–6 s y mira a la cámara; nervioso, respira deprisa, parpadea el doble, aparta la mirada abajo y a los lados, traga saliva cada pocos segundos, se ruboriza y le cae el sudor por la frente; enfadado, clava la mirada. Cuando una pregunta le aprieta (los nervios suben de golpe) da un respingo.
@@ -1320,7 +1313,6 @@ src/lib/localRoom.ts     Partidas en un solo móvil (sin servidor ni conexión)
 src/ui/Notes.tsx         Botón flotante «Notas» y notas del equipo
 server/account.ts        Cuentas: registro, acceso, sesiones y fusión del progreso
 src/ui/face.ts           Rasgos deterministas de cada personaje
-src/head3d/              Caras 3D: datos, malla, estilo, materiales, fotos y caras vivas
 src/ui/Portrait.tsx      Retrato de ficha policial (ropa según el oficio)
 src/ui/Corpse.tsx        Cadáver en la mesa de autopsias con las marcas del caso
 e2e/                     Partidas completas, lente RA y auditoría de pantallas
@@ -1419,4 +1411,3 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 47 | La tele se lee desde el sofá: titulares cortos en letra grande en vez de la pista entera (escritos a mano, en los seis idiomas, para los casos escritos), solo las notas que caben, y todo lo secundario fuera de la pantalla | ✅ |
 | 48 | Movimientos humanos de verdad en la reconstrucción 3D: capturas CC0 con dos cuerpos, pies clavados al suelo, miradas, manos que llegan a donde tocan y golpe y reacción a la vez en los ocho tipos de crimen; el negro cae con el impacto; 405 KB, sin conexión y con los maniquíes sencillos de reserva | ✅ |
 | 49 | Giros de la trama en Inspector y Leyenda: la pista decisiva se ve como una escena en la tele o en el móvil, con las pruebas de ese caso y su sello, y dos llamadas nuevas en cada caso difícil (una da una coartada, la otra la tira), en los seis idiomas y grabadas en español; versión 13 del generador | ✅ |
-| 50 | Caras 3D de los personajes con aire de videojuego en las fichas, los interrogatorios, la tele, el cartel y el expediente; gestos, mirada, nervios y labios con la voz | ✅ |

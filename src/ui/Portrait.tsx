@@ -3,7 +3,6 @@ import { useId, useRef } from 'react';
 import type { Person } from '../game/types';
 import { faceOf, type Face, type Mood } from './face';
 import { Head, HeadBack } from './Head';
-import { useHeadLive, useHeadPhoto } from '../head3d/client';
 import { useLiveFace } from './LiveFace';
 import { liveLook, type LiveSpec } from './faceMotion';
 
@@ -451,30 +450,14 @@ export function Portrait({
       </g>
       <rect width="100" height="110" fill={`url(#${uid}-vig)`} />
       {!live && <rect width="100" height="110" filter={`url(#${uid}-grain)`} opacity={light ? 0.05 : 0.09} />}
-      {placard && kind === 'booking' && <Placard text={placard} />}
-    </>
-  );
-}
-
-/** La foto 3D ya revelada (o su fondo, mientras tanto) y, en la reseña, el cartel con el número. */
-function Print({ url, kind, placard }: { url: string | null; kind: PhotoKind; placard: string }) {
-  const bg = kind === 'id' ? '#ccd2d8' : kind === 'photo' ? '#5d574f' : '#1b2129';
-  return (
-    <>
-      <rect width="100" height="110" fill={bg} />
-      {url && <image className="mug-print" href={url} width="100" height="110" preserveAspectRatio="none" />}
-      {url && kind === 'booking' && <Placard text={placard} />}
-    </>
-  );
-}
-
-function Placard({ text }: { text: string }) {
-  return (
-    <>
-      <rect x="31" y="95" width="38" height="11" rx="1.2" fill="#d8d2c2" />
-      <text x="50" y="102.8" textAnchor="middle" fontSize="6.4" fontFamily="Courier Prime, monospace" fill="#111">
-        {text}
-      </text>
+      {placard && kind === 'booking' && (
+        <>
+          <rect x="31" y="95" width="38" height="11" rx="1.2" fill="#d8d2c2" />
+          <text x="50" y="102.8" textAnchor="middle" fontSize="6.4" fontFamily="Courier Prime, monospace" fill="#111">
+            {placard}
+          </text>
+        </>
+      )}
     </>
   );
 }
@@ -512,29 +495,20 @@ export function Mugshot({
   const svg = useRef<SVGSVGElement>(null);
   useLiveFace(svg, live, mood === 'angry');
   const look = live ? liveLook(live.nerves) : null;
-  // Fase 50: la cara en 3D. Mientras se revela la foto, solo el fondo; si el aparato no puede, el dibujo de siempre.
-  const shot = { kind, mood: mood ?? 'calm' } as const;
-  const print = useHeadPhoto(person, shot, size);
-  const cv = useRef<HTMLCanvasElement>(null);
-  const moving = useHeadLive(cv, svg, !!live && print !== false, person, shot, look);
-  const px = Math.min(720, Math.round(size * (typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1))));
-  const drawn = print === false;
-  const placard = String((person.avatar % 9000) + 1000);
   const vars = look ? ({ '--breath': `${look.breath}s`, '--sway': look.sway, '--sweat': look.sweat, '--flush': look.flush } as React.CSSProperties) : undefined;
   return (
-    <div className={`mugshot ${marked ?? ''} ${victim ? 'victim' : ''}`} data-photo={kind} data-live={live ? Math.round(live.nerves) : undefined} data-head={drawn ? undefined : moving ? 'live' : print ? 'photo' : 'wait'} style={{ width: size }}>
+    <div className={`mugshot ${marked ?? ''} ${victim ? 'victim' : ''}`} data-photo={kind} data-live={live ? Math.round(live.nerves) : undefined} style={{ width: size }}>
       <svg
         ref={svg}
-        className={live ? (drawn ? 'live-face' : 'live-head') : undefined}
+        className={live ? 'live-face' : undefined}
         style={vars}
         viewBox="0 0 100 110"
         width={size}
         height={size * 1.1}
         {...(name || label ? { role: 'img', 'aria-label': name ?? label } : { 'aria-hidden': true })}
       >
-        {drawn ? <Portrait f={f} uid={uid} mood={mood} kind={kind} placard={placard} live={!!live} /> : <Print url={print} kind={kind} placard={placard} />}
+        <Portrait f={f} uid={uid} mood={mood} kind={kind} placard={String((person.avatar % 9000) + 1000)} live={!!live} />
       </svg>
-      {live && !drawn && <canvas ref={cv} className="mug-live" width={px} height={Math.round(px * 1.1)} data-on={moving || undefined} aria-hidden />}
       {live && <Grain seed={Math.round(f.fw * 7)} light={kind === 'id'} />}
       {name && <div className="mugshot-name">{name}</div>}
       {marked === 'cleared' && <div className="mug-x" aria-hidden />}

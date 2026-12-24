@@ -56,8 +56,7 @@
     "e2e:scene": "node e2e/scene-sound.mjs",
     "e2e:photo": "node e2e/photo.mjs",
     "e2e:photo-lens": "node e2e/photo-lens.mjs",
-    "e2e:recon": "node e2e/recon.mjs",
-    "e2e:heads": "node e2e/heads.mjs"
+    "e2e:recon": "node e2e/recon.mjs"
   },
   "engines": {
     "node": ">=22.12 <25"

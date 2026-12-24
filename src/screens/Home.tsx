@@ -23,7 +23,6 @@ import { hasVoiceFor, speak, voiceSupported } from '../lib/voice';
 import { COMMON, findClip, genVoiceQuota, loadPack } from '../lib/voicePack';
 import { NARRATOR } from '../lib/narration';
 import { createLocalRoom, isLocalCode, loadLocalRoom } from '../lib/localRoom';
-import { HEAD_CREDITS } from '../head3d/credits';
 import { ensureCaseLang } from '../lib/caseDicts';
 import { isPhone, isTablet, setTvDevice } from '../lib/tvDevice';
 import { ScreenChoice, setScreenUse } from '../ui/ScreenChoice';
@@ -1161,26 +1160,6 @@ function SettingsTab() {
           </button>
         </section>
       )}
-      <details className="credits" data-setting="credits">
-        <summary>{s.settings.credits}</summary>
-        <p className="muted small">{s.settings.creditsHeads}</p>
-        <ul className="muted small">
-          {HEAD_CREDITS.map((c) => (
-            <li key={c.by}>
-              <b>{c.by}</b>: {c.what}
-            </li>
-          ))}
-        </ul>
-        <p className="muted small">
-          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-            CC-BY
-          </a>{' '}
-          ·{' '}
-          <a href="https://static.makehumancommunity.org/" target="_blank" rel="noreferrer">
-            MakeHuman Community
-          </a>
-        </p>
-      </details>
       <p className="muted small center">
         {s.brand} · {s.settings.about}
       </p>
