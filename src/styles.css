@@ -453,7 +453,9 @@ h4 {
 .trash .archive-row {
   cursor: default;
 }
-.trash-back {
+body .trash-back {
+  background: var(--paper-ink);
+  color: var(--paper);
   flex: none;
   min-height: 44px;
   padding: 6px 12px;
