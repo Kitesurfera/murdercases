@@ -22,7 +22,7 @@ export function Sheet({ open, onClose, children, title, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
+      <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal aria-label={typeof title === 'string' ? title : undefined} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
           <div className="sheet-title">{title}</div>
           {extra}
