@@ -254,8 +254,8 @@ export function relojero1(): Case {
         marks: [
           { zone: 'head', kind: 'contusion', side: 'R', back: true },
           { zone: 'neck', kind: 'hypoxia' },
-          { zone: 'arms', kind: 'tattoo', side: 'L' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'arms', kind: 'tattoo', side: 'L', art: 'Mascletà 1983' },
+          { zone: 'pocket', kind: 'effects', art: 'hanky keys' },
         ],
         hints: ['Un tatuaje viejo y la pólvora de los dedos no cuentan: son de su oficio.', 'Hay dos hallazgos: la nuca y lo que no hay en la garganta.'],
         reveals: ['c-head', 'c-lungs'],

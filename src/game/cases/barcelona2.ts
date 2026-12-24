@@ -272,7 +272,7 @@ export function barcelona2(): Case {
         marks: [
           { zone: 'chest', kind: 'gunshot', side: 'L' },
           { zone: 'legs', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'pocket', kind: 'effects', art: 'medal' },
         ],
         hints: ['El chichón y el cordón son de la escena, como cada noche.', 'Solo hay un hallazgo: el pecho.'],
         reveals: ['c-wound'],

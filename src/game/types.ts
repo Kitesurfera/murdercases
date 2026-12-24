@@ -142,6 +142,11 @@ export type BodyMarkKind =
   | 'watch' // reloj roto en la muñeca
   | 'keys' // efectos personales: cartera y llavero con etiqueta
   | 'effects'; // efectos personales: pañuelo, monedas y llaves
+export type BodyArt =
+  | 'grapes' | 'knife' | 'ankh' | 'star' | 'swallow' | 'edelweiss' | 'rose' | 'loco' | 'clapper' | 'eagle' | 'compass'
+  | 'gallbladder' | 'hernia' | 'cesarean' | 'bypass' | 'burn'
+  | 'foam' | 'cherry' | 'seal' | 'fingers' | 'push';
+
 export interface BodyMark {
   zone: BodyZone;
   kind: BodyMarkKind;
@@ -149,6 +154,13 @@ export interface BodyMark {
   side?: 'L' | 'R';
   /** Herida en la parte de atrás. */
   back?: boolean;
+  /**
+   * Cómo es, cuando el hallazgo lo cuenta: el dibujo del tatuaje (o su texto, si no es uno de los dibujos), la
+   * operación de la cicatriz, la espuma en la boca, la piel de color cereza (monóxido), el sello de un anillo, el
+   * empujón en el pecho de quien cayó, la hora a la que se paró el reloj, el botón (y el color de su hilo) o los
+   * efectos personales de la bandeja, separados por espacios (src/ar/autopsyTray.ts).
+   */
+  art?: BodyArt | (string & {});
 }
 
 /** Autopsia: tocar zonas del cuerpo y marcar los hallazgos relacionados con el crimen. */

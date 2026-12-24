@@ -251,9 +251,9 @@ export function europa1(): Case {
         marks: [
           { zone: 'head', kind: 'contusion', side: 'R' },
           { zone: 'hands', kind: 'nails' },
-          { zone: 'abdomen', kind: 'scar' },
-          { zone: 'arms', kind: 'tattoo', side: 'L' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'abdomen', kind: 'scar', art: 'hernia' },
+          { zone: 'arms', kind: 'tattoo', side: 'L', art: 'loco' },
+          { zone: 'pocket', kind: 'effects', art: 'whistle keys' },
         ],
         hints: ['Una cicatriz y un tatuaje antiguos no cuentan.', 'Hay dos hallazgos: la sien y las uñas.'],
         reveals: ['c-head', 'c-nails'],

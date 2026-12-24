@@ -276,9 +276,9 @@ export function relojero4(): Case {
         answer: ['chest', 'pocket'],
         marks: [
           { zone: 'chest', kind: 'gunshot', side: 'L' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'pocket', kind: 'keys', art: 'note' },
           { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'arms', kind: 'watch', side: 'L' },
+          { zone: 'arms', kind: 'watch', side: 'L', art: 'gold' },
         ],
         hints: ['Una cicatriz vieja, un reloj intacto y unas manos limpias no cuentan.', 'Hay dos hallazgos: la herida y lo que llevaba en el bolsillo.'],
         reveals: ['c-wound', 'c-list'],

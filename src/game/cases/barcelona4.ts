@@ -266,10 +266,10 @@ export function barcelona4(): Case {
         answer: ['head', 'arms', 'legs'],
         marks: [
           { zone: 'head', kind: 'contusion', side: 'R' },
-          { zone: 'arms', kind: 'contusion', side: 'L' },
+          { zone: 'arms', kind: 'contusion', side: 'L', art: 'fingers' },
           { zone: 'legs', kind: 'fracture' },
-          { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'abdomen', kind: 'scar', side: 'R', art: 'gallbladder' },
+          { zone: 'pocket', kind: 'effects', art: 'match cigcase key' },
         ],
         hints: ['La cicatriz es antigua y los dedos amarillos son del tabaco. Las lesiones de la caída sí cuentan.', 'Hay tres hallazgos: la cabeza, los brazos y las piernas.'],
         reveals: ['c-head', 'c-arms', 'c-legs'],

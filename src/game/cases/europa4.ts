@@ -288,7 +288,7 @@ export function europa4(): Case {
           { zone: 'chest', kind: 'stab', side: 'L', back: true },
           { zone: 'legs', kind: 'drag' },
           { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'pocket', kind: 'keys', art: 'binoculars wallet keys' },
         ],
         hints: ['La cicatriz es de una operación antigua. Mira por detrás y en los pies.', 'Hay dos hallazgos: la espalda y los talones.'],
         reveals: ['c-wound', 'c-drag'],

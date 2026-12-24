@@ -529,10 +529,10 @@ export function codigoMedianoche(lang: Lang): Case {
         answer: ['head', 'arms', 'hands'],
         marks: [
           { zone: 'head', kind: 'hypoxia' },
-          { zone: 'arms', kind: 'watch', side: 'L' },
+          { zone: 'arms', kind: 'watch', side: 'L', art: 'smart 00:12' },
           { zone: 'hands', kind: 'nails' },
           { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'pocket', kind: 'keys', art: 'card keys phone' },
         ],
         hints: [
           T('Las cicatrices antiguas no cuentan. Busca cómo murió, a qué hora y qué hizo antes de morir.', 'Old scars don’t count. Look for how she died, when, and what she did before dying.', 'Les vieilles cicatrices ne comptent pas. Cherchez comment elle est morte, à quelle heure et ce qu’elle a fait avant.', 'As cicatrizes antigas não contam. Procura como morreu, a que horas e o que fez antes de morrer.'),

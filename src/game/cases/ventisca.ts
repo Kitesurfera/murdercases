@@ -330,8 +330,8 @@ export function ventisca(): Case {
         marks: [
           { zone: 'head', kind: 'contusion', side: 'L', back: true },
           { zone: 'legs', kind: 'drag' },
-          { zone: 'arms', kind: 'tattoo', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'arms', kind: 'tattoo', side: 'R', art: 'edelweiss' },
+          { zone: 'pocket', kind: 'keys', art: 'headlamp keys' },
         ],
         hints: ['La grasa de las manos cuadra con arreglar el generador: no es del crimen.', 'Hay dos hallazgos: la nuca y las piernas.'],
         reveals: ['c-head', 'c-drag'],

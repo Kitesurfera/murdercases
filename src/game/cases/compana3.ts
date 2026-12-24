@@ -360,8 +360,8 @@ export function compana3(): Case {
         answer: ['chest'],
         marks: [
           { zone: 'chest', kind: 'gunshot' },
-          { zone: 'arms', kind: 'tattoo', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'arms', kind: 'tattoo', side: 'R', art: 'Sil 2001' },
+          { zone: 'pocket', kind: 'keys', art: 'card keys phone' },
         ],
         hints: ['El chichón es de la caída y el tatuaje es antiguo.', 'Solo hay un hallazgo del crimen: el pecho.'],
         reveals: ['c-wound'],

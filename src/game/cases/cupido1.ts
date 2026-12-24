@@ -244,8 +244,8 @@ export function cupido1(): Case {
         marks: [
           { zone: 'head', kind: 'contusion', back: true },
           { zone: 'arms', kind: 'defense', side: 'L' },
-          { zone: 'legs', kind: 'tattoo', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'legs', kind: 'tattoo', side: 'R', art: 'rose' },
+          { zone: 'pocket', kind: 'keys', art: 'lighter keys' },
         ],
         hints: ['Los pinchazos de espinas y un tatuaje viejo no cuentan.', 'Hay dos hallazgos: la nuca y el antebrazo.'],
         reveals: ['c-head', 'c-arms'],

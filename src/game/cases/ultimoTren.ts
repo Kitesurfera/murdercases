@@ -244,9 +244,9 @@ export function ultimoTren(): Case {
         answer: ['head', 'pocket'],
         marks: [
           { zone: 'head', kind: 'contusion', side: 'R', back: true },
-          { zone: 'pocket', kind: 'keys' },
-          { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'arms', kind: 'watch', side: 'L' },
+          { zone: 'pocket', kind: 'keys', art: 'wallet keyring' },
+          { zone: 'abdomen', kind: 'scar', side: 'R', art: 'gallbladder' },
+          { zone: 'arms', kind: 'watch', side: 'L', art: 'gold' },
         ],
         hints: ['Una cicatriz vieja y un reloj que nadie tocó no explican el crimen.', 'Hay dos hallazgos: la nuca y lo que falta en el llavero.'],
         reveals: ['c-head', 'c-key'],

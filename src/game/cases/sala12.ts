@@ -411,8 +411,8 @@ export function sala12(lang: Lang): Case {
         marks: [
           { zone: 'neck', kind: 'ligature' },
           { zone: 'hands', kind: 'nails' },
-          { zone: 'arms', kind: 'tattoo', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'arms', kind: 'tattoo', side: 'R', art: 'ankh' },
+          { zone: 'pocket', kind: 'keys', art: 'glasses card keys' },
         ],
         hints: [
           T('Un tatuaje antiguo no tiene que ver con el crimen. Piensa en cómo se defendió.', 'An old tattoo has nothing to do with the crime. Think about how she fought back.', 'Un vieux tatouage n’a rien à voir avec le crime. Pensez à la façon dont elle s’est défendue.', 'Uma tatuagem antiga não tem a ver com o crime. Pensa em como se defendeu.'),

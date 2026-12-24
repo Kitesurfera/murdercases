@@ -497,8 +497,8 @@ export function carnaval(lang: Lang): Case {
         marks: [
           { zone: 'chest', kind: 'stab', side: 'L' },
           { zone: 'arms', kind: 'defense' },
-          { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'abdomen', kind: 'scar', side: 'R', art: 'gallbladder' },
+          { zone: 'pocket', kind: 'effects', art: 'hanky coins keys' },
         ],
         hints: [
           T('Las cicatrices antiguas y los anillos no cuentan. ¿Se defendió?', 'Old scars and rings don’t count. Did he fight back?', 'Les vieilles cicatrices et les bagues ne comptent pas. S’est-il défendu ?', 'Cicatrizes antigas e anéis não contam. Defendeu-se?'),

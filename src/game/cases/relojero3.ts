@@ -279,7 +279,7 @@ export function relojero3(): Case {
         marks: [
           { zone: 'chest', kind: 'stab', side: 'L' },
           { zone: 'arms', kind: 'defense' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'pocket', kind: 'keys', art: 'keys' },
         ],
         hints: ['Las quemaduras viejas y los callos son de su oficio. La llave del río la tenía prestada hace años.', 'Hay dos hallazgos: la herida y cómo se defendió.'],
         reveals: ['c-chest', 'c-defense'],

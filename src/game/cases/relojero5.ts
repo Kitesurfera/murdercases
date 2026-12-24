@@ -329,8 +329,8 @@ export function relojero5(): Case {
         marks: [
           { zone: 'head', kind: 'contusion', side: 'L' },
           { zone: 'hands', kind: 'nails', side: 'R' },
-          { zone: 'arms', kind: 'watch', side: 'L' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'arms', kind: 'watch', side: 'L', art: 'pocket' },
+          { zone: 'pocket', kind: 'keys', art: 'loupe keys' },
         ],
         hints: ['El marcapasos y el reloj de bolsillo son de un hombre de 81 años y de un relojero. Las piernas descartan la caída.', 'Hay dos hallazgos: la sien y la mano que usó la pluma.'],
         reveals: ['c-head', 'c-ink'],

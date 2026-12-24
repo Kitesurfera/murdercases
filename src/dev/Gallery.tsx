@@ -1,5 +1,5 @@
 // Solo en desarrollo (/dev/gallery): muestrario de retratos y cadáveres para revisarlos de un vistazo.
-import type { BodyMark, Outfit, Person } from '../game/types';
+import type { BodyMark, BodyTask, BodyZone, Outfit, Person } from '../game/types';
 import { Corpse } from '../ui/Corpse';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { GEN_VERSION } from '../game/gen/data';
@@ -14,6 +14,7 @@ import { Mugshot } from '../ui/Portrait';
 import { AVATAR_TRAITS, decodeAvatar, encodeAvatar, randomAvatar, type Avatar, type AvatarTrait } from '../game/avatar';
 
 const Places = lazy(() => import('./places/Places'));
+const AutopsyView = lazy(() => import('../ar/AutopsyView'));
 
 const OUTFITS: Outfit[] = ['suit', 'evening', 'casual', 'chef', 'uniform', 'sailor', 'butler', 'doctor', 'artist', 'worker', 'sport', 'press', 'guard', 'photo', 'smock'];
 
@@ -22,6 +23,7 @@ export default function Gallery() {
   const start = Number(q.get('from') ?? 0);
   if (q.get('place') !== null) return <Suspense><Places q={q} /></Suspense>;
   if (q.get('corpse')) return <Corpses />;
+  if (q.get('autopsy') !== null) return <Autopsies q={q} />;
   if (q.get('recon') !== null) return <Recon q={q} />;
   if (q.get('avatar') !== null) return <Avatars q={q} />;
   if (q.get('talk') !== null) return <TalkingFaces q={q} />;
@@ -97,6 +99,23 @@ function Corpses() {
           {k}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Fase 53: la autopsia en 3D de un caso (?autopsy&case=…; &tv para la vista de la tele; &gen=semilla). */
+function Autopsies({ q }: { q: URLSearchParams }) {
+  const [z, setZ] = useState<BodyZone | null>(null);
+  const c = useMemo(() => {
+    const seed = q.get('gen');
+    return seed ? generateCase({ seed: Number(seed), difficulty: 3, minutes: 30, v: GEN_VERSION }, 'es') : buildCase({ id: q.get('case') ?? 'ascensor-7' }, 'es')!;
+  }, [q]);
+  const t = c.tasks.find((x) => x.kind === 'body') as BodyTask;
+  return (
+    <div style={{ width: Number(q.get('w') ?? 360), margin: '0 auto' }}>
+      <Suspense>
+        <AutopsyView victim={c.victim} marks={t.marks} answer={t.answer} tag="1007" zones={t.regions} current={z} onZone={setZ} onFail={() => setZ('head')} tour={q.get('tv') !== null ? t.answer : undefined} label="autopsia" />
+      </Suspense>
     </div>
   );
 }

@@ -502,9 +502,9 @@ export function ascensor7(lang: Lang): Case {
         answer: ['head', 'arms'],
         marks: [
           { zone: 'head', kind: 'contusion', side: 'R' },
-          { zone: 'arms', kind: 'watch', side: 'L' },
+          { zone: 'arms', kind: 'watch', side: 'L', art: '21:52' },
           { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'pocket', kind: 'effects', art: 'hanky coins keys' },
         ],
         hints: [
           t({ es: 'No todo lo raro tiene que ver con el crimen: una cicatriz antigua no cuenta.', en: 'Not everything odd is linked to the crime: an old scar doesn’t count.', fr: 'Tout ce qui est étrange n’est pas lié au crime : une vieille cicatrice ne compte pas.', pt: 'Nem tudo o que é estranho tem a ver com o crime: uma cicatriz antiga não conta.' }),

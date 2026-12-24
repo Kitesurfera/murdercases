@@ -305,8 +305,8 @@ export function barcelona3(): Case {
         marks: [
           { zone: 'chest', kind: 'stab', side: 'L' },
           { zone: 'arms', kind: 'defense' },
-          { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'abdomen', kind: 'scar', side: 'R', art: 'hernia' },
+          { zone: 'pocket', kind: 'keys', art: 'keys' },
         ],
         hints: ['La cicatriz es antigua. Mira el pecho y los brazos.', 'Hay dos hallazgos: la puñalada y los cortes de defensa.'],
         reveals: ['c-chest', 'c-arms'],

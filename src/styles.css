@@ -3987,6 +3987,233 @@ summary.mission-head::-webkit-details-marker {
 button,
 a,
 input,
+/* ---------- Fase 53: autopsia en 3D ---------- */
+.autopsy {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.autopsy-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 50vh;
+  max-height: 50dvh;
+  scroll-margin-top: 8px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0c1012;
+  box-shadow: 0 10px 24px #000a;
+}
+.autopsy.scan .autopsy-stage {
+  box-shadow: 0 0 0 1px #2b86a8, 0 10px 30px #06283a;
+}
+.autopsy-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.5s;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.autopsy.ready .autopsy-stage canvas {
+  opacity: 1;
+}
+/* De cerca, el dedo mueve la imagen también en vertical. */
+.autopsy.near .autopsy-stage canvas {
+  touch-action: none;
+}
+.autopsy-wait {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid #ffffff26;
+  border-top-color: #8fd3d0;
+  animation: autopsy-spin 0.9s linear infinite;
+}
+@keyframes autopsy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.autopsy-veil {
+  position: absolute;
+  inset: 0;
+  background: #0c1012;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+.autopsy-veil.on {
+  opacity: 1;
+}
+.autopsy-pins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.autopsy-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.autopsy:not(.ready) .autopsy-pins {
+  visibility: hidden;
+}
+.autopsy-pin.far {
+  opacity: 0.35;
+}
+.autopsy-pin .zone {
+  pointer-events: auto;
+  left: 0;
+  top: 0;
+}
+.autopsy-pin .zone::before {
+  inset: 12px;
+  box-shadow: 0 0 0 1px #0008;
+}
+/* De cerca no hay aros: taparían la señal. A las demás zonas se va con los botones de debajo. */
+.autopsy.near .autopsy-pins {
+  visibility: hidden;
+}
+.autopsy-zones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.autopsy-zones button {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 2px;
+  border-radius: 10px;
+  border: 1px solid #f2c23070;
+  background: #f2c23012;
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(0.72rem, 3.3vw, 0.92rem);
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+.autopsy-zones i {
+  position: absolute;
+  right: 4px;
+  top: 1px;
+  font-size: 0.72rem;
+  font-style: normal;
+}
+.autopsy-zones button.seen {
+  border-color: #ffffff2e;
+  background: #ffffff0a;
+}
+.autopsy-zones button.marked {
+  border-color: #e0303f;
+  background: #e0303f26;
+}
+.autopsy-zones button.current {
+  outline: 2px solid #f2c230;
+  outline-offset: 1px;
+}
+.autopsy-back {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  border: 1px solid #ffffff40;
+  background: #0c1012d0;
+  color: #f2f4f5;
+  font: inherit;
+  font-size: 0.92rem;
+}
+.autopsy-bar {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.autopsy-btn {
+  justify-self: end;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  border: 1px solid #ffffff40;
+  background: #0c1012d0;
+  color: #f2f4f5;
+  font: inherit;
+  font-size: 0.92rem;
+}
+.autopsy-btn.round {
+  padding: 0;
+}
+.autopsy-btn.on {
+  background: #0e3f57;
+  border-color: #4cc3ff;
+}
+.autopsy-btn:disabled {
+  opacity: 0.55;
+}
+.autopsy-layers {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 16px 14px 2px;
+  background: linear-gradient(#040c1200, #040c12d9 38%);
+}
+.autopsy-layers input {
+  display: block;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  accent-color: #4cc3ff;
+}
+.autopsy-layers div {
+  display: flex;
+  justify-content: space-between;
+}
+.autopsy-layers button {
+  min-height: 44px;
+  min-width: 78px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: #c3d3dc;
+  font: inherit;
+  font-size: 0.92rem;
+}
+.autopsy-layers button.on {
+  color: #7fd6ff;
+  font-weight: 700;
+}
+@media (min-width: 900px) {
+  .autopsy {
+    max-width: 760px;
+  }
+  .autopsy-stage {
+    aspect-ratio: 3 / 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .autopsy-stage canvas,
+  .autopsy-veil {
+    transition: none;
+  }
+}
 select,
 label {
   touch-action: manipulation;
@@ -9375,6 +9602,20 @@ ol.tv-cast-rows {
   max-height: 100%;
   width: 100%;
 }
+.tv-corpse > *,
+.tv-corpse .autopsy,
+.tv-corpse .autopsy-stage {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+}
+.tv-corpse .tv-flat {
+  display: grid;
+  place-items: center;
+}
 .tv-prints {
   flex: 1 1 auto;
   min-height: 0;
@@ -9552,6 +9793,9 @@ ol.tv-cast-rows {
 .tv-screen.portrait .tv-prints {
   grid-template-columns: 1fr;
   grid-template-rows: auto minmax(0, 1fr);
+}
+.tv-screen.portrait .tv-corpse {
+  height: 48vh;
 }
 .tv-screen.portrait .tv-iv {
   grid-template-columns: 1fr;

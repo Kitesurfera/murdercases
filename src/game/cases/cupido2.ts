@@ -281,11 +281,11 @@ export function cupido2(): Case {
         answer: ['head', 'arms', 'hands'],
         marks: [
           { zone: 'head', kind: 'contusion' },
-          { zone: 'arms', kind: 'watch', side: 'L' },
-          { zone: 'hands', kind: 'button', side: 'R' },
+          { zone: 'arms', kind: 'watch', side: 'L', art: '22:27' },
+          { zone: 'hands', kind: 'button', side: 'R', art: 'gold #b3202e' },
           { zone: 'legs', kind: 'fracture', side: 'L' },
           { zone: 'abdomen', kind: 'scar' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'pocket', kind: 'keys', art: 'wallet key ring' },
         ],
         hints: [
           'Las costillas y la tibia rotas solo dicen que cayó; una cicatriz vieja no cuenta.',

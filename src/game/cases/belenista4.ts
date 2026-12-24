@@ -340,7 +340,7 @@ export function belenista4(): Case {
           { zone: 'chest', kind: 'stab', side: 'R' },
           { zone: 'arms', kind: 'defense', side: 'L' },
           { zone: 'legs', kind: 'drag' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'pocket', kind: 'effects', art: 'phone mic' },
         ],
         hints: ['El azúcar de los caramelos y lo que llevaba en los bolsillos no dicen cómo murió.', 'Hay tres hallazgos: la puñalada, los cortes del antebrazo y los talones.'],
         reveals: ['c-wound', 'c-defense', 'c-drag'],

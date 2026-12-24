@@ -172,7 +172,7 @@ try {
   // 7. La autopsia no va sola: «Enviar a la tele» y «Quitar de la tele».
   await openTask(ana, code, body.id, A);
   await ana.locator('.cast-bar [data-act="cast"]').click();
-  await tv.locator(`.tv-cast.kind-body[data-cast="${body.id}"] .tv-corpse svg`).waitFor({ timeout: 6000 });
+  await tv.locator(`.tv-cast.kind-body[data-cast="${body.id}"] .tv-corpse [data-autopsy="ready"] canvas`).waitFor({ timeout: 20000 });
   await tv.waitForTimeout(600);
   await shot(tv, 'tele-autopsia');
   await ana.locator('.cast-bar [data-act="uncast"]').click();

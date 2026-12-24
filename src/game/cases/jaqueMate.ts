@@ -266,7 +266,7 @@ export function jaqueMate(): Case {
           { zone: 'abdomen', kind: 'chemical' },
           { zone: 'hands', kind: 'chemical' },
           { zone: 'head', kind: 'contusion', side: 'L' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'pocket', kind: 'effects', art: 'hanky key pen' },
         ],
         hints: ['El chichón es de la caída: el golpe no la mató.', 'Hay dos hallazgos: lo que había en el estómago y el color de las uñas.'],
         reveals: ['c-stomach', 'c-blue'],

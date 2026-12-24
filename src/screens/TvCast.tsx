@@ -9,9 +9,9 @@ import { fitText, onFontsReady } from '../lib/tvDevice';
 import { speak, VOICE_STYLE } from '../lib/voice';
 import { Mugshot, RoleIcon } from '../ui/Art';
 import { confrontFace } from '../ui/faceMotion';
-import { Corpse } from '../ui/Corpse';
 import { DocView } from '../ui/Doc';
 import { Fingerprint } from '../ui/Fingerprint';
+import { Morgue } from '../ui/Morgue';
 import { CctvFrame, RoomCam } from './Minigames';
 
 export function TvCast({ c, state, cast, voice }: { c: Case; state: RoomState; cast: Cast; voice: boolean }) {
@@ -134,7 +134,7 @@ function CastBody({ c, state, task, cast, voice, solved }: { c: Case; state: Roo
       return (
         <div className="tv-cast-split">
           <div className="tv-corpse">
-            <Corpse victim={c.victim} marks={task.marks} tag={String((c.victim.avatar % 9000) + 1000)} />
+            <Morgue task={task} victim={c.victim} tour={solved ? task.answer : []} />
           </div>
           <div className="tv-cast-side" data-fit>
             <p className="tv-cast-q">{task.prompt}</p>

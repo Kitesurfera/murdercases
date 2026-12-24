@@ -247,9 +247,9 @@ export function belenista1(): Case {
         marks: [
           { zone: 'neck', kind: 'ligature' },
           { zone: 'hands', kind: 'nails' },
-          { zone: 'abdomen', kind: 'scar' },
-          { zone: 'arms', kind: 'tattoo', side: 'L' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'abdomen', kind: 'scar', art: 'gallbladder' },
+          { zone: 'arms', kind: 'tattoo', side: 'L', art: 'Atleti' },
+          { zone: 'pocket', kind: 'keys', art: 'ticket keys' },
         ],
         hints: ['Una cicatriz vieja y un tatuaje no cuentan.', 'Hay dos hallazgos: el cuello y las uñas.'],
         reveals: ['c-neck', 'c-nails'],

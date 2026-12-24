@@ -439,11 +439,11 @@ export function puntaNegra(lang: Lang): Case {
         ],
         answer: ['arms', 'hands', 'legs'],
         marks: [
-          { zone: 'legs', kind: 'fracture', side: 'R' },
-          { zone: 'arms', kind: 'watch', side: 'L' },
-          { zone: 'hands', kind: 'button', side: 'R' },
+          { zone: 'legs', kind: 'fracture' },
+          { zone: 'arms', kind: 'watch', side: 'L', art: '02:21' },
+          { zone: 'hands', kind: 'button', side: 'R', art: 'anchor #22304f' },
           { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'pocket', kind: 'keys', art: 'wallet keys' },
         ],
         hints: [
           T('Las cicatrices antiguas no cuentan. Busca la hora, la caída y lo que tiene en la mano.', 'Old scars don’t count. Look for the time, the fall and what’s in his hand.', 'Les vieilles cicatrices ne comptent pas. Cherchez l’heure, la chute et ce qu’il tient dans la main.', 'As cicatrizes antigas não contam. Procura a hora, a queda e o que tem na mão.'),

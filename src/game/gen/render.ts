@@ -270,7 +270,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
                 : T.body.normal[z],
     })),
     answer: relevant,
-    marks: bodyMarks(s.method, s.wound, mainZone, decoyZone, relevant.includes('hands'), s.victim.avatar),
+    marks: bodyMarks(s.method, s.wound, mainZone, decoyZone, relevant.includes('hands'), s.victim.avatar, s.codes.keyTag),
     hints: [T.body.hint1, T.body.hint2(relevant.length)],
     reveals: [add('c-keytag', T.autopsy.clueKeyTag(s.codes.keyTag), true)],
   });
@@ -1421,17 +1421,18 @@ function bodyMarks(
   decoyZone: 'abdomen' | 'arms',
   nails: boolean,
   avatar: number,
+  keyTag: string,
 ): BodyMark[] {
   const side = wound?.side ?? (avatar % 2 ? 'L' : 'R');
   const main: Record<MethodId, BodyMark> = {
     blunt: { zone: 'head', kind: 'contusion', side, back: wound ? !wound.front : false },
-    stab: { zone: 'chest', kind: 'stab', side },
+    stab: { zone: 'chest', kind: 'stab', side, back: wound ? !wound.front : false },
     poison: { zone: 'abdomen', kind: 'chemical' },
     strangle: { zone: 'neck', kind: 'ligature' },
-    fall: { zone: 'legs', kind: 'fracture', side },
+    fall: { zone: 'legs', kind: 'fracture', art: 'push' },
     shot: { zone: mainZone, kind: 'gunshot', side },
   };
-  const marks: BodyMark[] = [main[method], { zone: 'pocket', kind: 'keys' }];
+  const marks: BodyMark[] = [main[method], { zone: 'pocket', kind: 'keys', art: `tag:${keyTag}` }];
   if (nails) marks.push({ zone: 'hands', kind: 'nails' });
   if (decoyZone !== mainZone) marks.push(decoyZone === 'abdomen' ? { zone: 'abdomen', kind: 'scar', side: 'R' } : { zone: 'arms', kind: 'tattoo', side: (avatar >> 1) % 2 ? 'L' : 'R' });
   return marks;

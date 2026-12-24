@@ -521,8 +521,8 @@ export function vhs1987(lang: Lang): Case {
         marks: [
           { zone: 'neck', kind: 'throttle' },
           { zone: 'hands', kind: 'nails' },
-          { zone: 'arms', kind: 'tattoo', side: 'L' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'arms', kind: 'tattoo', side: 'L', art: 'star' },
+          { zone: 'pocket', kind: 'effects', art: 'hanky coins keys' },
         ],
         hints: [
           T('Un tatuaje de moda no tiene que ver con el crimen. Desconfía de lo que en 1987 se achacó a las rocas.', 'A fashionable tattoo has nothing to do with the crime. Be wary of what was blamed on the rocks in 1987.', 'Un tatouage à la mode n’a rien à voir avec le crime. Méfiez-vous de ce qu’on a attribué aux rochers en 1987.', 'Uma tatuagem da moda não tem a ver com o crime. Desconfia do que em 1987 se atribuiu às rochas.'),

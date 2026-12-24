@@ -276,8 +276,8 @@ export function compana2(): Case {
         marks: [
           { zone: 'neck', kind: 'ligature' },
           { zone: 'hands', kind: 'nails' },
-          { zone: 'abdomen', kind: 'scar' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'abdomen', kind: 'scar', art: 'cesarean' },
+          { zone: 'pocket', kind: 'keys', art: 'candle keys' },
         ],
         hints: ['Una cicatriz vieja, una pulsera y el barro del camino no cuentan.', 'Hay dos hallazgos: el cuello y las uñas.'],
         reveals: ['c-neck', 'c-nails'],

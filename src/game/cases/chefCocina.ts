@@ -428,8 +428,8 @@ export function chefCocina(lang: Lang): Case {
         marks: [
           { zone: 'head', kind: 'contusion', side: 'R', back: true },
           { zone: 'legs', kind: 'drag' },
-          { zone: 'arms', kind: 'tattoo', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'arms', kind: 'tattoo', side: 'R', art: 'knife' },
+          { zone: 'pocket', kind: 'keys', art: 'lighter thermometer keys' },
         ],
         hints: [
           T('Las cicatrices de un cocinero y los tatuajes antiguos no cuentan. Piensa en cómo llegó el cuerpo a la cámara.', 'A cook’s old scars and tattoos don’t count. Think about how the body got into the cold room.', 'Les vieilles cicatrices d’un cuisinier et les tatouages ne comptent pas. Pensez à la façon dont le corps est arrivé dans la chambre froide.', 'As cicatrizes de um cozinheiro e as tatuagens antigas não contam. Pensa em como o corpo chegou à câmara.'),

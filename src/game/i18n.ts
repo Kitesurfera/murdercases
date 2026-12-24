@@ -79,6 +79,7 @@ const SKIP = new Set([
   'style',
   't',
   'zone',
+  'art',
   'side',
   'pattern',
   'seal',

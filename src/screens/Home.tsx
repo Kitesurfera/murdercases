@@ -1251,6 +1251,19 @@ function SettingsTab() {
           </button>
         </section>
       )}
+      <section data-credits>
+        <h3>{s.settings.credits}</h3>
+        <p className="muted small">
+          {s.settings.creditsBody}{' '}
+          <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noreferrer">
+            BodyParts3D
+          </a>{' '}
+          ·{' '}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+            CC BY 4.0
+          </a>
+        </p>
+      </section>
       <p className="muted small center">
         {s.brand} · {s.settings.about}
       </p>

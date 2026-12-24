@@ -206,6 +206,12 @@ npm run e2e:academy
   - Va con temporizadores y animaciones CSS, no con un bucle por fotograma; el grano de la foto va en una capa aparte para no repintarlo con cada respiración. Con «Reducir movimiento» en el sistema, la cara se queda quieta (pero suda y se ruboriza igual). Los números están en `src/ui/faceMotion.ts`, el motor en `src/ui/LiveFace.ts` y las pruebas en `tests/face-motion.test.ts`. Para verlas en desarrollo: `/dev/gallery?live` (cuatro caras con distintos nervios) o `/dev/gallery?live&one=212&g=f&tells` (una, con el gesto).
 - **Los retratos tienen color de pelo y de ojos** (fase 50), y **no chivan pistas**: en los casos en que el color del pelo es una pista, todas las fichas van en blanco y negro con la misma tinta. En el resto, el pelo es el que dice la ficha del personaje. El color de ojos no es pista en ningún caso. La cabeza está siempre a la misma altura y nadie sale fumando, porque la estatura y el tabaco sí lo son. En el retrato robot, la cara a medio montar no lleva colores.
 - **La autopsia muestra a la víctima del caso** en una mesa de acero vista desde arriba: su misma cara, piel y peinado, con la palidez y las livideces de la muerte, etiqueta en el pie y bandeja con sus efectos personales. Lleva dibujado exactamente lo que dicen los hallazgos: golpe en la sien (del lado correcto, o en la nuca), puñalada, surco y petequias de estrangulamiento (con lazo, o huellas de dedos si fue a mano), labios y uñas azulados por veneno, pierna fracturada, sangre bajo las uñas, y los señuelos (cicatriz de apendicitis, tatuaje de brújula, reloj parado en el tutorial). La víctima aparece en blanco y negro con crespón.
+- **La autopsia es en 3D** (fase 53): la sala, con su foco, el carro del instrumental y la bandeja de los efectos, y la víctima de cada caso en la mesa: su piel, su edad, su complexión, su pelo y su barba, con los ojos cerrados y siempre tapada con una sábana (las mujeres, también el pecho). El cuerpo no tiene detalle bajo la sábana: la cadera es un volumen liso.
+  - **Se mira de verdad**: un dedo gira, dos acercan; al tocar una zona (en el cuerpo o en los botones de debajo) la cámara va a ella y, si el hallazgo está en la espalda, el cuerpo se da la vuelta. Cada señal está donde dice el caso: heridas de arma blanca y de bala con su testigo métrico, golpes, surcos, dedos en el cuello, petequias, labios azulados o rojo cereza, uñas, tatuajes, cicatrices, el reloj parado y el botón arrancado en la mano; en la bandeja, lo que llevaba en los bolsillos (31 objetos).
+  - **El escáner** (botón 🩻) hace la autopsia virtual: un barrido de luz deja el cuerpo transparente y un deslizador va de la piel a los órganos y a los huesos. Lo que importa se enciende en rojo: el recorrido de la hoja o de la bala, el hueso roto, los pulmones encharcados o el estómago con el veneno.
+  - **En la tele**, la cámara gira despacio sola. Hasta que el equipo resuelve la tarea no enseña nada; después visita cada hallazgo, primero la piel y luego por dentro.
+  - `src/ar/autopsyMarks.ts` traduce las marcas del caso (las mismas del dibujo), `autopsyShader.ts` pinta la piel, `autopsyPose.ts` pone la postura y `autopsy.ts` monta la sala. Los modelos (`src/ar/autopsy/`, 1,4 MB por la red; el interior solo se descarga al encender el escáner) los hace `tools/autopsy/build.sh` con Blender y se guardan para jugar sin conexión. Sin WebGL sale el dibujo de siempre. En desarrollo: `/dev/gallery?autopsy&case=vhs-1987` o `&gen=1234`.
+  - **Créditos**: la anatomía es de [BodyParts3D](https://lifesciencedb.jp/bp3d/), © The Database Center for Life Science, con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplificada y adaptada (se dice también en Ajustes). Las orejas son de [Human Base Meshes](https://www.blender.org/download/demo-files/#assets) de Blender Studio (CC0).
 
 ## Casos escritos a mano
 
@@ -1073,6 +1079,8 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:notes` prueba la herramienta «Notas» con dos móviles y la tele: que el botón no salga en la portada ni en la sala de espera y sea redondo, bloc general y de sala tras recargar, notas del equipo, globo de nuevas, borrar las propias y arrastrar el botón.
 
+`npm run e2e:autopsy` prueba la autopsia en 3D en el móvil y en la tele: ir a cada zona, la vuelta al cuerpo cuando la herida está en la espalda, marcar y soltar, el escáner con sus tres capas, y que sin WebGL salga el dibujo y se pueda resolver igual. Con `SHOTS=1` guarda capturas.
+
 `npm run e2e:cast` prueba «Enviar a la tele» con una tele y dos móviles: el interrogatorio en directo con una pregunta sugerida desde el otro móvil (y que desaparece al hacerla), la cámara que solo se ve en la tele con el móvil de mando, la autopsia enviada y quitada a mano, el careo que suena en la tele y se vuelve a poner, y que sin tele todo sigue en el móvil. También la música: con tele suena solo en la tele; sin tele, solo en el primer móvil, que la calla con 🎷. Con `SHOTS=1` guarda capturas en `e2e/shots/tv2/`.
 
 `npm run e2e:recon` prueba la reconstrucción 3D en «Carnaval» (`CASE=` cambia el caso): tres jugadores lo resuelven por la API y acusan a la culpable. En la tele, la reconstrucción se carga detrás del título y la historia llega sin atascarse; se pinta la habitación entera, dura lo que la historia y el subtítulo queda abajo, por encima de la banda negra. La flecha derecha sigue con la misma reconstrucción, el número de cada prueba no tapa ni el subtítulo ni las fichas, y en la rueda de reconocimiento ya no hay 3D (y se libera). En el móvil, el cartel no carga nada hasta tocarlo; luego se reproduce y «Otra vez» la vuelve a empezar. En la ficha del caso, el archivo también la trae. Con `SHOTS=1` guarda capturas en `e2e/shots/recon/`.
@@ -1308,8 +1316,16 @@ src/ar/soundPlan.ts      Qué suena en cada habitación y desde dónde (y alrede
 src/ar/sceneSound.ts     Sonido 3D: grabaciones en bucle, HRTF, el oído con la cámara, reloj y pasos
 src/lib/sceneSamples.ts  Lista de grabaciones de las salas (la genera tools/scene/build.py)
 tools/mocap/             Movimientos y cuerpos CC0 de Quaternius → src/ar/mocap/maniquies.bin
+tools/autopsy/           Cuerpo, esqueleto, órganos y paños de la autopsia (BodyParts3D, CC BY 4.0) → src/ar/autopsy/*.bin
 tools/scene/             Grabaciones CC0 de Freesound → bucles sin costura en MP3 en public/scene
 src/ar/luminol.ts        El rastro de luminol que brilla con la luz UV (lente RA y visor)
+src/ar/autopsy.ts        La sala de autopsias y el escáner: luces, cámara, cuerpo, paños, objetos y capas
+src/ar/autopsyMarks.ts   Qué se ve en el cuerpo y dónde, a partir de las marcas del caso
+src/ar/autopsyShader.ts  Piel, pelo, paños, holograma y huesos
+src/ar/autopsyPose.ts    La postura en la mesa, boca arriba o boca abajo
+src/ar/autopsyTray.ts    Los objetos de los bolsillos, el reloj, el botón, la etiqueta y los tatuajes
+src/ar/AutopsyView.tsx   La autopsia en pantalla: zonas, escáner, capas y la vuelta de la tele
+src/ui/Morgue.tsx        La mesa de autopsias: 3D y, si no se puede, el dibujo
 src/ar/recon.ts          Reconstrucción 3D: el guion del crimen (quién, dónde y cuándo, la puerta, el fundido, las pruebas y la cámara)
 src/ar/mocap.ts          Los maniquíes con movimientos reales: lee el paquete, mezcla posturas y mueve manos y pies
 src/ar/reconMoves.ts     Qué hace cada uno en cada crimen: gestos, miradas, manos, armas y pasos
@@ -1463,6 +1479,7 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 52C | Tercera tanda, los talleres y las salas técnicas: pirotecnia reventada, fragua, torre del reloj, floristería, lampistería de Canfranc, cámara frigorífica con su cocina, sala de servidores y bombas de la Fuente Mágica; 24 casos escritos con lugar propio | ✅ |
 | 52D | Cuarta tanda, los interiores que faltaban: cueva flamenca del Sacromonte, cena de Nochebuena en el pazo, Le Train Bleu, camerino y plató de las campanadas, tren panorámico del Albula tras el alud y casa de compuertas de Lousadela; hotel, estudio de televisión y yate de los casos generados. La ropa del cuerpo ya no se atraviesa con falda | ✅ |
 | 52E | Quinta tanda, los ocho exteriores: terraza de La Florida, ático del Cel, claustro de Teruel, carroza de Baltasar, cruceiro de Lousadela, faro de Punta Negra, cobertizo de Villamar y playa de Tarifa. Los 38 casos escritos con sala tienen ya su lugar; «Ascensor 7» sigue en su cabina | ✅ |
+| 53 | Autopsia en 3D: la sala con la víctima de cada caso, siempre tapada y con los ojos cerrados, cada hallazgo en su sitio (por delante y por la espalda), y un escáner que va de la piel a los órganos y los huesos con las lesiones encendidas; también en la tele | ✅ |
 | 54 | Eliminar casos desde la lista (generados o escritos), con papelera para recuperarlos y sincronizada con la cuenta | ✅ |
 | 55 | Guía para quien juega por primera vez, en cualquier caso: bienvenida con sus roles, recorrido por la pantalla con un foco, qué le toca ahora hasta estrenar cada uno de sus roles y «Cómo se hace» en las 35 herramientas, en los seis idiomas; se quita y se pone en Ajustes | ✅ |
 | 56 | El final, corto: en la tele, dos o tres pistas clave, la reconstrucción y las puntuaciones (fuera la repetición minuto a minuto); en el móvil, el informe entero queda plegado | ✅ |

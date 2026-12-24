@@ -259,9 +259,9 @@ export function compana1(): Case {
         ],
         answer: ['head'],
         marks: [
-          { zone: 'head', kind: 'contusion' },
+          { zone: 'head', kind: 'contusion', back: true },
           { zone: 'abdomen', kind: 'scar' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'pocket', kind: 'keys', art: 'lighter keys note' },
         ],
         hints: ['Una cicatriz vieja y la cera de las velas no cuentan.', 'Solo hay un hallazgo del crimen: la cabeza.'],
         reveals: ['c-head'],

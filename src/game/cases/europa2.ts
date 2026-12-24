@@ -265,7 +265,7 @@ export function europa2(): Case {
         marks: [
           { zone: 'head', kind: 'hypoxia' },
           { zone: 'legs', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'pocket', kind: 'keys', art: 'wallet pencase' },
         ],
         hints: ['Los hematomas del masaje son del médico que intentó salvarlo: no cuentan.', 'Hay dos hallazgos: la cara y lo que falta en la americana.'],
         reveals: ['c-face', 'c-pen'],

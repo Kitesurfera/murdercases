@@ -411,8 +411,8 @@ export function funcionContinuar(lang: Lang): Case {
         marks: [
           { zone: 'chest', kind: 'gunshot', side: 'L' },
           { zone: 'abdomen', kind: 'scar', side: 'R' },
-          { zone: 'arms', kind: 'tattoo', side: 'L' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'arms', kind: 'tattoo', side: 'L', art: '~Irene' },
+          { zone: 'pocket', kind: 'effects', art: 'hanky coins keys' },
         ],
         hints: [
           T('Los tatuajes y las cicatrices antiguas no cuentan, aunque lleven nombres.', 'Old tattoos and scars don’t count, even if they have names on them.', 'Les vieux tatouages et cicatrices ne comptent pas, même s’ils portent un prénom.', 'Tatuagens e cicatrizes antigas não contam, mesmo que tenham nomes.'),

@@ -53,7 +53,7 @@ try {
   await page.locator('.task-card[data-task="t-f0"]').click();
   await page.locator('.zone[data-zone="head"]').click();
   await page.locator('[data-act="mark"]').click();
-  await page.locator('.zone[data-zone="pocket"]').click();
+  await page.locator('[data-chip="pocket"]').click();
   await page.locator('.sheet .icon-btn').click();
   await page.getByRole('button', { name: /Tablón/ }).click();
   await page.locator('.board-view').waitFor();
@@ -62,7 +62,7 @@ try {
   await page.getByRole('button', { name: /Tareas/ }).click();
   assert(await chip('Forense').evaluate((e) => e.classList.contains('active')), 'sigue elegido el rol de forense');
   await page.locator('.task-card[data-task="t-f0"]').click();
-  await page.locator('.zone.marked[data-zone="head"]').waitFor();
+  await page.locator('.marked[data-chip="head"]').waitFor();
   assert((await page.locator('.zone.seen').count()) >= 2, 'las zonas examinadas siguen marcadas como vistas');
   assert((await page.locator('.task-card.solved[data-task="t-i1"]').count()) + 1 > 0, 'la partida sigue en el servidor');
 

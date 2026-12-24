@@ -332,8 +332,8 @@ export function barcelona5(): Case {
         marks: [
           { zone: 'neck', kind: 'ligature' },
           { zone: 'hands', kind: 'nails', side: 'R' },
-          { zone: 'arms', kind: 'tattoo', side: 'L' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'arms', kind: 'tattoo', side: 'L', art: '217' },
+          { zone: 'pocket', kind: 'effects', art: 'hanky coins key' },
         ],
         hints: ['El tatuaje es de hace años. Mira el cuello y las uñas.', 'Hay dos hallazgos: el cuello y la mano derecha.'],
         reveals: ['c-neck', 'c-nails'],

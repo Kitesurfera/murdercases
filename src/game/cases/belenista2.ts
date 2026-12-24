@@ -287,8 +287,8 @@ export function belenista2(): Case {
         marks: [
           { zone: 'head', kind: 'hypoxia' },
           { zone: 'abdomen', kind: 'chemical' },
-          { zone: 'chest', kind: 'scar' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'chest', kind: 'scar', art: 'bypass' },
+          { zone: 'pocket', kind: 'effects', art: 'rosary hanky' },
         ],
         hints: ['Una cicatriz vieja y unos tobillos hinchados son de su enfermedad, no del crimen.', 'Hay dos hallazgos: los ojos y la boca, y lo que tenía en el estómago.'],
         reveals: ['c-eyes', 'c-stomach'],

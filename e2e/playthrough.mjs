@@ -370,10 +370,10 @@ async function solveTask(page, task, label) {
       break;
     case 'body':
       for (const z of task.answer) {
-        await sheet.locator(`.zone[data-zone="${z}"]`).first().click();
+        await sheet.locator(`[data-chip="${z}"]`).click();
         await sheet.locator('[data-act="mark"]').click();
       }
-      await sheet.locator(`.zone[data-zone="${task.regions.find((r) => !task.answer.includes(r.id)).id}"]`).first().click();
+      await sheet.locator(`[data-chip="${task.regions.find((r) => !task.answer.includes(r.id)).id}"]`).click();
       await shot(page, `${label}-autopsia`);
       await sheet.locator('[data-act="check"]').click();
       break;

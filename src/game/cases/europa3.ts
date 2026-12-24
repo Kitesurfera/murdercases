@@ -315,8 +315,8 @@ export function europa3(): Case {
         marks: [
           { zone: 'neck', kind: 'ligature' },
           { zone: 'hands', kind: 'nails', side: 'R' },
-          { zone: 'arms', kind: 'scar', side: 'L' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'arms', kind: 'scar', side: 'L', art: 'burn' },
+          { zone: 'pocket', kind: 'effects', art: 'phone glasses vial' },
         ],
         hints: ['La quemadura del brazo es antigua, y el frasco de somníferos está sin abrir.', 'Hay dos hallazgos: el cuello y las uñas.'],
         reveals: ['c-neck', 'c-nails'],

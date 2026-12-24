@@ -344,8 +344,8 @@ export function belenista3(): Case {
         marks: [
           { zone: 'head', kind: 'hypoxia' },
           { zone: 'abdomen', kind: 'chemical' },
-          { zone: 'arms', kind: 'tattoo', side: 'R' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'arms', kind: 'tattoo', side: 'R', art: 'clapper' },
+          { zone: 'pocket', kind: 'keys', art: 'keys note' },
         ],
         hints: ['Un tatuaje y una manicura no cuentan.', 'Hay dos hallazgos: la cara y el estómago.'],
         reveals: ['c-lips', 'c-stomach'],

@@ -374,8 +374,8 @@ export function ultimoBrindis(lang: Lang): Case {
         marks: [
           { zone: 'abdomen', kind: 'chemical' },
           { zone: 'hands', kind: 'chemical' },
-          { zone: 'arms', kind: 'tattoo', side: 'L' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'arms', kind: 'tattoo', side: 'L', art: 'grapes' },
+          { zone: 'pocket', kind: 'effects', art: 'hanky coins keys' },
         ],
         hints: [
           T('Un tatuaje antiguo no tiene que ver con el crimen. Busca señales de veneno.', 'An old tattoo has nothing to do with the crime. Look for signs of poison.', 'Un vieux tatouage n’a rien à voir avec le crime. Cherchez des signes de poison.', 'Uma tatuagem antiga não tem a ver com o crime. Procura sinais de veneno.'),

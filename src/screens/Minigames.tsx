@@ -5,10 +5,10 @@ import type { BodyTask, BodyZone, Case, CipherTask, FramesTask, InterviewTask, P
 import { useT } from '../i18n';
 import { useDraft } from '../lib/draft';
 import { Mugshot } from '../ui/Art';
-import { Corpse, corpseZones } from '../ui/Corpse';
 import { Fingerprint } from '../ui/Fingerprint';
 import { feedback } from '../ui/Kit';
 import { ListenButton } from '../ui/Listen';
+import { Morgue } from '../ui/Morgue';
 import { speak, stopSpeaking, VOICE_STYLE } from '../lib/voice';
 import { useCast } from '../ui/Cast';
 
@@ -24,7 +24,6 @@ export function BodyExam({ task, victim, solved, onSubmit }: { task: BodyTask; v
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
   const region = task.regions.find((r) => r.id === current);
-  const zones = corpseZones(victim);
   const open = (z: BodyZone) => {
     setCurrent(z);
     if (!examined.includes(z)) setExamined((xs) => [...xs, z]);
@@ -51,24 +50,14 @@ export function BodyExam({ task, victim, solved, onSubmit }: { task: BodyTask; v
           <div className="muted small">{victim.role}</div>
         </div>
       </div>
-      <div className={`morgue ${shake ? 'shake' : ''}`}>
-        <Corpse victim={victim} marks={task.marks} tag={String((victim.avatar % 9000) + 1000)} />
-        {task.regions.flatMap((r) =>
-          (zones[r.id] ?? []).map((p, i) => (
-            <button
-              key={`${r.id}-${i}`}
-              data-zone={r.id}
-              className={`zone ${examined.includes(r.id) ? 'seen' : ''} ${marked.includes(r.id) ? 'marked' : ''} ${current === r.id ? 'current' : ''}`}
-              style={{ left: `${p.x}%`, top: `${p.y}%` }}
-              onClick={() => open(r.id)}
-              aria-label={r.label}
-            />
-          )),
-        )}
-      </div>
-      <p className="muted small">
-        {s.play.bodyTap} {f(s.play.bodyExamined, { n: examined.length, m: task.regions.length })}
-      </p>
+      <Morgue
+        className={shake ? 'shake' : ''}
+        task={task}
+        victim={victim}
+        zones={task.regions.map((r) => ({ id: r.id, label: r.label, seen: examined.includes(r.id), marked: marked.includes(r.id) }))}
+        current={current}
+        onZone={open}
+      />
       {region && (
         <div className={`finding ${marked.includes(region.id) ? 'marked' : ''}`}>
           <b>{region.label}</b>
@@ -80,6 +69,9 @@ export function BodyExam({ task, victim, solved, onSubmit }: { task: BodyTask; v
           )}
         </div>
       )}
+      <p className="muted small">
+        {s.play.bodyTap} {f(s.play.bodyExamined, { n: examined.length, m: task.regions.length })}
+      </p>
       {examined.length > 0 && (
         <ul className="finding-list">
           {task.regions

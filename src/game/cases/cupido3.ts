@@ -306,9 +306,9 @@ export function cupido3(): Case {
         answer: ['chest', 'arms'],
         marks: [
           { zone: 'chest', kind: 'stab', side: 'L', back: true },
-          { zone: 'arms', kind: 'contusion', side: 'R' },
+          { zone: 'arms', kind: 'contusion', side: 'R', art: 'seal' },
           { zone: 'legs', kind: 'scar', side: 'R' },
-          { zone: 'pocket', kind: 'effects' },
+          { zone: 'pocket', kind: 'effects', art: 'phone hanky' },
         ],
         hints: ['El rasguño de la frente es de la caída y la cicatriz es vieja: no cuentan.', 'Hay dos hallazgos: la flecha de la espalda y el hematoma del brazo.'],
         reveals: ['c-back', 'c-arm'],

@@ -245,10 +245,10 @@ export function barcelona1(): Case {
         ],
         answer: ['head', 'neck'],
         marks: [
-          { zone: 'head', kind: 'hypoxia' },
+          { zone: 'head', kind: 'hypoxia', art: 'foam' },
           { zone: 'neck', kind: 'throttle', back: true },
-          { zone: 'arms', kind: 'scar', side: 'L' },
-          { zone: 'pocket', kind: 'keys' },
+          { zone: 'arms', kind: 'scar', side: 'L', art: 'burn' },
+          { zone: 'pocket', kind: 'keys', art: 'notebook pencil key' },
         ],
         hints: ['La quemadura del brazo es antigua. Mira la boca y la nuca.', 'Hay dos hallazgos: la cabeza y el cuello.'],
         reveals: ['c-head', 'c-neck'],
