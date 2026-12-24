@@ -14,6 +14,7 @@ import { type RainGlass, rainGlass } from './rainGlass';
 import { scaleBar } from './scaleBar';
 import { type PhotoScale, type ScenePhoto, type V3, frameFov } from '../game/photo';
 import type { RoomSky, RoomSound } from './diorama';
+import type { LightSpec, PlaceView } from './places/common';
 import type { Vec3 } from './sceneSound';
 
 export type LightMode = 'day' | 'torch' | 'uv';
@@ -46,6 +47,19 @@ const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 interface Glow {
   mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   n: number;
+}
+
+/**
+ * Si algo tapa de verdad: se ve (él y todo lo que lo contiene) y no es translúcido. La silueta del tirador, los
+ * láseres, los hilos, los haces de los focos y el vidrio no esconden un marcador ni estorban en una foto.
+ */
+export function inTheWay(o: THREE.Object3D): boolean {
+  const m = o as THREE.Mesh;
+  if (!m.isMesh || o.userData.recon === 'aid') return false;
+  const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+  if (mat.transparent && mat.opacity < 0.5) return false;
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible || p.userData.beam) return false;
+  return true;
 }
 
 export class SceneViewer {
@@ -109,6 +123,19 @@ export class SceneViewer {
   private scaleMesh: THREE.Mesh | null = null;
   private scaleAt: PhotoScale | null = null;
   private readonly inside: THREE.Object3D[] = [];
+  /** El lugar propio del crimen (fase 52): sus luces, lo que lo rodea y lo que solo sale sin ello (la peana). */
+  private place: PlaceView | null;
+  private readonly around: THREE.Object3D[] = [];
+  private readonly alone: THREE.Object3D[] = [];
+  private readonly placeLights: { light: THREE.SpotLight | THREE.PointLight; power: number; around: boolean }[] = [];
+  /** Bombillas y pantallas encendidas, y los haces de los focos: se apagan con la lámpara. */
+  private readonly glowing: { mat: THREE.MeshStandardMaterial; on: number }[] = [];
+  private readonly beams: THREE.Object3D[] = [];
+  private whole = false;
+  /** Medio ancho que tiene que caber en la imagen al abrir (0: la cámara no se ajusta). */
+  private fit = 0;
+  /** Fotogramas lentos seguidos: si el aparato no puede, menos resolución y después sin lo de alrededor. */
+  private slow = { last: 0, n: 0, sum: 0, step: 0, seen: 0 };
   /** Lente RA (fase 45C): la cámara la llevan el móvil y el plano de la habitación, no el dedo. */
   private posed = false;
   /** En la lente, lo que hay detrás del lienzo (la cámara del móvil): se pinta debajo al disparar. */
@@ -146,7 +173,9 @@ export class SceneViewer {
     this.k = room.getWorldScale(this.v).x;
     this.unit = 1 / this.k;
     const k = this.k;
-    this.box = new THREE.Box3().setFromObject(model);
+    this.place = (room.userData.place as PlaceView | undefined) ?? null;
+    // Con lugar propio, la escena es su cuadrado de siempre (sin lo que lo rodea).
+    this.box = this.place ? new THREE.Box3(new THREE.Vector3(-1.8, 0, -1.8), new THREE.Vector3(1.8, 2.5, 1.8)).applyMatrix4(room.matrixWorld) : new THREE.Box3().setFromObject(model);
     const center = this.box.getCenter(new THREE.Vector3());
     const size = this.box.getSize(new THREE.Vector3());
 
@@ -157,13 +186,21 @@ export class SceneViewer {
         this.inside.push(o);
       }
     });
+    // Lo que rodea la escena (fase 52), y las bombillas y los haces de luz.
+    model.traverse((o) => {
+      if (o.userData.around) this.around.push(o);
+      if (o.userData.alone) this.alone.push(o);
+      if (o.userData.beam) this.beams.push(o);
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m?.userData?.glow && !this.glowing.some((x) => x.mat === m)) this.glowing.push({ mat: m as THREE.MeshStandardMaterial, on: (m as THREE.MeshStandardMaterial).emissiveIntensity });
+    });
     // Sombras: solo lo opaco (las manchas y las sombras pintadas son planos transparentes).
     model.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       m.receiveShadow = true;
-      m.castShadow = !m.userData.noShadow && mats.every((x) => !x.transparent);
+      m.castShadow = !m.userData.noShadow && mats.every((x) => !x.transparent && !x.userData.glow);
     });
 
     // La lámpara del techo: un foco ancho que baja del centro de la habitación.
@@ -178,6 +215,7 @@ export class SceneViewer {
     this.lamp.shadow.radius = 3;
     this.lamp.shadow.camera.near = 0.1 * k;
     this.lamp.shadow.camera.far = 8 * k;
+    if (this.place) this.buildLights(this.place);
     // La escena no se mueve: la sombra de la lámpara se calcula una vez (y al volver a encenderla).
     this.lamp.shadow.autoUpdate = false;
     this.scene.add(this.lamp, this.lamp.target);
@@ -281,7 +319,7 @@ export class SceneViewer {
     }
     // El polvo: por toda la habitación, más abajo que arriba; sin luz que les dé, las motas no se ven.
     {
-      const rb = new THREE.Box3().setFromObject(room);
+      const rb = this.place ? this.box.clone() : new THREE.Box3().setFromObject(room);
       const pad = 0.12 * k;
       rb.min.set(rb.min.x + pad, floorY + 0.05 * k, rb.min.z + pad);
       rb.max.set(rb.max.x - pad, Math.min(rb.max.y, floorY + 2.5 * k), rb.max.z - pad);
@@ -324,7 +362,14 @@ export class SceneViewer {
     // Cámara y control con el dedo
     this.baseFov = view.fov;
     this.camera = new THREE.PerspectiveCamera(view.fov, 1, 0.05 * k, 60 * k);
-    const target = view.target ? new THREE.Vector3(...view.target) : center;
+    // Un lugar propio trae su punto de vista (salvo que la tarea mire a un sitio concreto).
+    const pv = view.target ? null : this.place?.view;
+    if (pv) {
+      const r = pv.r * k * (Math.tan(20 * DEG) / Math.tan((view.fov / 2) * DEG));
+      view = { ...view, theta: pv.theta, phi: pv.phi, r, maxR: r * 2.2 };
+      this.fit = pv.fit * k;
+    }
+    const target = view.target ? new THREE.Vector3(...view.target) : pv ? room.localToWorld(new THREE.Vector3(...pv.target)) : center;
     this.controls = new OrbitControls(this.camera, canvas);
     const c = this.controls;
     c.target.copy(target);
@@ -337,15 +382,128 @@ export class SceneViewer {
     c.zoomToCursor = true;
     c.addEventListener('change', () => {
       // Que el centro de giro no se salga de la escena
-      const lo = this.box.min;
-      const hi = this.box.max;
+      const { min: lo, max: hi } = this.whole ? this.wide : this.box;
       c.target.set(THREE.MathUtils.clamp(c.target.x, lo.x, hi.x), THREE.MathUtils.clamp(c.target.y, lo.y, Math.max(lo.y, hi.y - size.y * 0.3)), THREE.MathUtils.clamp(c.target.z, lo.z, hi.z));
       this.invalidate();
     });
     this.orbit(view.theta, view.phi, view.r);
     this.start = { pos: this.camera.position.clone(), target: c.target.clone() };
+    if (this.place) {
+      const [x0, x1, , z0, z1] = this.place.bounds;
+      this.wide = new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 2.5, z1)).applyMatrix4(room.matrixWorld);
+      this.setWhole(true);
+    }
     this.setLight('day');
   }
+  private wide = new THREE.Box3();
+
+  /** Las luces de un lugar propio: la principal hace de lámpara; las demás se suman a ella. */
+  private buildLights(p: PlaceView) {
+    const { k, room } = this;
+    const at = (v: V3) => room.localToWorld(new THREE.Vector3(...v));
+    const shadow = (l: THREE.SpotLight | THREE.PointLight, far: number) => {
+      l.castShadow = true;
+      l.shadow.bias = -0.0005;
+      l.shadow.normalBias = 0.025 * k;
+      l.shadow.camera.near = 0.08 * k;
+      l.shadow.camera.far = far * k;
+      l.shadow.autoUpdate = false;
+      l.shadow.needsUpdate = true;
+    };
+    const L = p.lamp;
+    this.lamp.color.set(L.color);
+    this.lamp.position.copy(at(L.at));
+    this.lamp.target.position.copy(at(L.to ?? [0, 0, 0]));
+    this.lamp.angle = (L.angle ?? 45) * DEG;
+    this.lamp.penumbra = L.pen ?? 0.7;
+    this.lamp.shadow.camera.near = 0.4 * k;
+    this.lamp.shadow.camera.far = 18 * k;
+    const make = (s: LightSpec) => {
+      const l = s.t === 'spot' ? new THREE.SpotLight(s.color, 0, 0, (s.angle ?? 40) * DEG, s.pen ?? 0.6, 2) : new THREE.PointLight(s.color, 0, (s.dist ?? 6) * k, 2);
+      l.position.copy(at(s.at));
+      if (l instanceof THREE.SpotLight) {
+        l.target.position.copy(at(s.to ?? [0, 0, 0]));
+        this.scene.add(l.target);
+      }
+      if (s.shadow) {
+        l.shadow.mapSize.set(1024, 1024);
+        shadow(l, 14);
+      }
+      this.scene.add(l);
+      this.placeLights.push({ light: l, power: s.power, around: !!s.around });
+    };
+    p.lights.forEach(make);
+  }
+
+  /** Enseña el lugar entero o solo la habitación del crimen. */
+  setWhole(on: boolean) {
+    if (!this.place || on === this.whole) return;
+    this.whole = on;
+    for (const o of this.around) o.visible = on;
+    for (const o of this.alone) o.visible = !on;
+    this.lamp.shadow.needsUpdate = true;
+    this.lightPlace();
+    this.invalidate();
+  }
+
+  /** Para las pruebas: si se ve lo que rodea la escena. */
+  get wholePlace() {
+    return this.whole;
+  }
+
+  private lightPlace() {
+    const day = this.light === 'day';
+    for (const p of this.placeLights) {
+      p.light.visible = day && (this.whole || !p.around);
+      p.light.intensity = p.power * this.k * this.k;
+      if (p.light.castShadow) p.light.shadow.needsUpdate = true;
+    }
+    for (const g of this.glowing) g.mat.emissiveIntensity = day ? g.on : 0.02;
+    for (const b of this.beams) b.visible = day;
+  }
+
+  /**
+   * Si los fotogramas salen lentos mientras se mueve, por pasos: menos resolución, fuera lo de alrededor y, al final,
+   * una sola sombra y la imagen algo más blanda. Cuanto más lento va, antes lo nota (segundo y medio como mucho).
+   */
+  private watch(now: number, drawn: boolean) {
+    const s = this.slow;
+    if (!this.place || !SceneViewer.adapt || s.step > 2) return;
+    const dt = s.last ? now - s.last : 0;
+    s.last = drawn ? now : 0;
+    // Solo cuentan los fotogramas seguidos, y no los dos primeros: ahí se compilan los materiales
+    if (!drawn || dt <= 0 || ++s.seen <= 2) return;
+    s.n++;
+    s.sum += dt;
+    if (s.n < 24 && s.sum < 1500) return;
+    const mean = s.sum / s.n;
+    s.n = s.sum = 0;
+    if (mean < 60) return;
+    // Cada paso puede volver a compilar: los dos fotogramas siguientes tampoco cuentan
+    s.seen = 0;
+    if (s.step === 0) {
+      s.step = 1;
+      if (this.renderer.getPixelRatio() > 1.2) return this.sharp(1);
+    }
+    if (s.step === 1) {
+      s.step = 2;
+      if (this.whole) return this.setWhole(false);
+    }
+    s.step = 3;
+    for (const p of this.placeLights) p.light.castShadow = false;
+    this.sharp(0.75);
+    this.invalidate();
+  }
+  private sharp(ratio: number) {
+    this.renderer.setPixelRatio(ratio);
+    this.w = 0;
+  }
+  /** Para las pruebas: cuántos pasos se ha aligerado. */
+  get lightened() {
+    return this.slow.step;
+  }
+  /** Las capturas y las pruebas lo apagan: con WebGL por software todo va lento. */
+  static adapt = true;
 
   /** Coloca la cámara alrededor del punto al que mira (grados y metros, como model-viewer). */
   orbit(theta: number, phi: number, r: number) {
@@ -364,7 +522,8 @@ export class SceneViewer {
     const daylight = this.sky?.day ? (this.sky.rain || this.sky.snow ? 0.08 : 0.14) : 0;
     this.envBase = day ? 0.72 + daylight : 0.05 + daylight * 0.6;
     // E ≈ 3 lux a 2,4 m del techo; con la escala de la maqueta, la distancia encoge y la intensidad con ella.
-    this.lamp.intensity = day ? 22 * this.k * this.k : 0;
+    if (this.place && day) this.envBase = this.place.env + daylight * 0.5;
+    this.lamp.intensity = day ? (this.place?.lamp.power ?? 22) * this.k * this.k : 0;
     this.lamp.visible = day;
     if (day) this.lamp.shadow.needsUpdate = true;
     if (this.sun) {
@@ -372,6 +531,7 @@ export class SceneViewer {
       this.sunFactor = day ? 1 : this.sun.kind === 'moon' ? (mode === 'uv' ? 0.4 : 1) : mode === 'uv' ? 0.12 : 0.45;
       this.sun.light.shadow.needsUpdate = true;
     }
+    if (this.place) this.lightPlace();
     this.applyFlash(this.storm?.f ?? 0);
     this.torch.visible = !day;
     this.torch.color.set(mode === 'uv' ? '#7646ff' : '#fff1d6');
@@ -449,8 +609,7 @@ export class SceneViewer {
   /** Punto de la escena bajo el dedo (px relativos al lienzo), o nada. */
   pick(x: number, y: number): THREE.Vector3 | null {
     this.ray.setFromCamera(new THREE.Vector2((x / this.w) * 2 - 1, -(y / this.h) * 2 + 1), this.camera);
-    const hits = this.ray.intersectObject(this.model, true);
-    const hit = hits.find((h) => h.object.visible && (h.object as THREE.Mesh).isMesh);
+    const hit = this.ray.intersectObject(this.model, true).find((h) => inTheWay(h.object));
     return hit ? hit.point.clone() : null;
   }
 
@@ -584,6 +743,7 @@ export class SceneViewer {
       this.camera.aspect = w / h;
       this.applyLens();
       this.camera.updateProjectionMatrix();
+      this.fitView();
       this.dirty = true;
     }
     if (this.fly) {
@@ -603,6 +763,7 @@ export class SceneViewer {
     if (this.animate(now)) this.dirty = true;
     if (!this.dirty) {
       // Con la cámara quieta, mira qué marcadores tapa una pared o un mueble.
+      this.watch(now, false);
       if (!this.checked && ++this.still > 8) {
         this.checked = true;
         this.occlusion();
@@ -615,8 +776,26 @@ export class SceneViewer {
     if (this.light !== 'day') this.aimTorch();
     this.lightDust(now);
     this.renderer.render(this.scene, this.camera);
+    this.watch(now, true);
     return true;
   }
+
+  /** En pantallas estrechas, la cámara de entrada se aleja lo justo para que quepa el lugar entero. */
+  private fitView() {
+    if (!this.fit || this.posed || this.lens) return;
+    const c = this.controls;
+    // Solo mientras nadie la haya movido
+    if (this.camera.position.distanceToSquared(this.start.pos) > 1e-8) return void (this.fit = 0);
+    const half = Math.tan((this.baseFov * DEG) / 2) * this.camera.aspect;
+    const dir = this.start.pos.clone().sub(this.start.target);
+    this.r0 ??= dir.length();
+    const r = Math.max(this.r0, this.fit / half);
+    this.start.pos.copy(this.start.target).addScaledVector(dir.normalize(), r);
+    c.maxDistance = Math.max(c.maxDistance, r * 1.3);
+    this.camera.position.copy(this.start.pos);
+    c.update();
+  }
+  private r0: number | null = null;
 
   /** Lo que ilumina el polvo ahora: la linterna (si está encendida) y el rayo de la ventana. */
   private lightDust(now: number) {
@@ -670,7 +849,7 @@ export class SceneViewer {
       const hit = this.ray.intersectObject(this.model, true).find((h) => {
         let o: THREE.Object3D | null = h.object;
         while (o && o.userData.tent === undefined) o = o.parent;
-        return h.object.visible && !(o && o.userData.tent === m.n);
+        return inTheWay(h.object) && !(o && o.userData.tent === m.n);
       });
       if (hit) hidden.add(m.n);
     }
@@ -741,7 +920,7 @@ export class SceneViewer {
   /** Distancia (unidades del visor) a lo que hay en el centro del encuadre; 0 si no hay nada. */
   private centerDepth(): number {
     this.ray.setFromCamera(new THREE.Vector2(0, 0), this.camera);
-    const hit = this.ray.intersectObject(this.model, true).find((h) => h.object.visible && (h.object as THREE.Mesh).isMesh);
+    const hit = this.ray.intersectObject(this.model, true).find((h) => inTheWay(h.object));
     return hit ? hit.distance : 0;
   }
 
@@ -930,10 +1109,26 @@ export class SceneViewer {
     this.posed = true;
     this.controls.enabled = false;
     this.fly = null;
+    // Solo la habitación: el lugar, sus luces y su encuadre no pintan nada en tu casa.
+    this.setWhole(false);
+    this.fit = 0;
+    for (const p of this.placeLights) this.scene.remove(p.light);
+    this.placeLights.length = 0;
+    if (this.place) {
+      const c = this.box.getCenter(new THREE.Vector3());
+      const y = this.room.localToWorld(new THREE.Vector3()).y;
+      this.lamp.color.set('#fff4e2');
+      this.lamp.angle = 62 * DEG;
+      this.lamp.penumbra = 0.85;
+      this.lamp.position.set(c.x, y + 2.6 * this.k, c.z);
+      this.lamp.target.position.set(c.x, y, c.z);
+      this.lamp.shadow.camera.near = 0.1 * this.k;
+      this.place = null;
+    }
     const room = this.room;
     const half = new THREE.Box3().setFromObject(room.getObjectByName('suelo') ?? room).getSize(this.v).x / 2 / this.k;
     const inner = half - 0.1;
-    const NAMES = new Set(['paredes', 'paredes-dentro', 'ventana', 'rastros']);
+    const NAMES = new Set(['paredes', 'paredes-dentro', 'ventana', 'rastros', 'alrededor']);
     const local = (o: THREE.Object3D) => {
       const b = new THREE.Box3().setFromObject(o);
       return new THREE.Box3(room.worldToLocal(b.min.clone()), room.worldToLocal(b.max.clone()));
@@ -1028,6 +1223,8 @@ export class SceneViewer {
     this.baseFov = fov;
     this.lamp.shadow.autoUpdate = true;
     if (this.sun) this.sun.light.shadow.autoUpdate = true;
+    // Las luces de alrededor no alumbran a los maniquíes: su sombra se queda hecha.
+    for (const p of this.placeLights) if (p.light.castShadow && !p.around) p.light.shadow.autoUpdate = true;
     this.applyLens();
   }
 
@@ -1043,6 +1240,10 @@ export class SceneViewer {
     this.controls.dispose();
     this.scene.remove(this.model);
     for (const o of this.inside) o.visible = false;
+    for (const o of this.around) o.visible = false;
+    for (const o of this.alone) o.visible = true;
+    for (const o of this.beams) o.visible = true;
+    for (const g of this.glowing) g.mat.emissiveIntensity = g.on;
     // El modelo vuelve a tener su cristal de siempre (se puede volver a abrir o exportar)
     if (this.glass) {
       this.glass.mesh.material = this.glass.orig;

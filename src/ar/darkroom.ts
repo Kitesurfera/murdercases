@@ -75,8 +75,8 @@ async function run() {
 }
 
 async function developAll(room: DarkRoom, jobs: Job[]): Promise<Map<string, string>> {
-  const [{ buildRoom }, { loadTextures }, { SceneViewer }] = await Promise.all([import('./diorama'), import('./textures'), import('./sceneViewer')]);
-  const tex = await loadTextures();
+  const [{ buildRoom }, { loadScene }, { SceneViewer }] = await Promise.all([import('./diorama'), import('./places'), import('./sceneViewer')]);
+  const tex = await loadScene(room.info.place);
   const scene = buildRoom(room.spec, room.blood, room.gun, { ...room.info, tex });
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2;

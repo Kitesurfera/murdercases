@@ -1,90 +1,85 @@
-// Muestras de la fase 52 (solo en desarrollo): /dev/gallery?place=train|cellar|theatre&style=now|a|b&theta=&phi=&r=&fov=&tx=&ty=&tz=
+// Los lugares propios (fase 52) con el visor del juego, solo en desarrollo:
+// /dev/gallery?place=<id del caso>|gen&seed=1&task=diorama|blood|trajectory
+//   &real=1 &light=torch|uv &whole=0 &theta=&phi=&r=&tx=&ty=&tz=&fov=   (sin cámara: la del juego)
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCase } from '../../game/catalog';
-import { roomLayout } from '../../game/roomLayout';
-import { rng } from '../../game/rng';
-import type { DioramaSpec } from '../../game/types';
-import { buildRoom } from '../../ar/diorama';
-import { type Era, sceneInfo } from '../../ar/era';
-import { Kit } from '../../ar/furniture';
-import type { TexKey } from '../../ar/textures';
-import { cellar } from './cellar';
-import { type Ctx, loadPlaceTex, type Place, spot } from './common';
-import { theatre } from './theatre';
-import { train } from './train';
+import { GEN_VERSION } from '../../game/gen/data';
+import { bloodLayout, convergence } from '../../game/blood';
+import { trajectoryLayout } from '../../game/ballistics';
+import type { Case, DioramaSpec } from '../../game/types';
+import { dioramaUrl } from '../../ar/diorama';
+import { sceneInfo } from '../../ar/era';
+import { type LightMode, SceneViewer } from '../../ar/sceneViewer';
 
-const PLACES: Record<string, { id: string; make: (c: Ctx) => Place; era: Era; floor: TexKey; color: string }> = {
-  train: { id: 'ultimo-tren', make: train, era: 'old', floor: 'carpet', color: '#663c3c' },
-  cellar: { id: 'ultimo-brindis', make: cellar, era: 'rustic', floor: 'slabs' as TexKey, color: '#c4b49f' },
-  theatre: { id: 'funcion-continuar', make: theatre, era: 'old', floor: 'oldplanks' as TexKey, color: '#a88e76' },
-};
+function pick(q: URLSearchParams): Case | undefined {
+  const id = q.get('place') ?? 'ultimo-tren';
+  if (id !== 'gen') return buildCase({ id }, 'es');
+  const seed = Number(q.get('seed') ?? 1);
+  return buildCase({ id: `gen-${seed}`, gen: { seed, difficulty: (3 + (seed % 3)) as Case['difficulty'], minutes: 60, v: GEN_VERSION } }, 'es');
+}
 
 export default function Places({ q }: { q: URLSearchParams }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    let raf = 0;
     let stop = false;
     void (async () => {
-      const tex = await loadPlaceTex();
+      await null;
+      if (stop) return;
+      const c = pick(q);
       const canvas = ref.current;
-      if (stop || !canvas) return;
-      const def = PLACES[q.get('place') ?? 'train'];
-      const style = q.get('style') ?? 'b';
-      const num = (k: string, d: number) => Number(q.get(k) ?? d);
-      const c = buildCase({ id: def.id }, 'es')!;
-      const task = c.tasks.find((t) => t.kind === 'diorama')!;
-      const spec = (task as { scene: DioramaSpec }).scene;
+      if (!c || !canvas) return;
+      const want = q.get('task') ?? 'diorama';
+      const t = c.tasks.find((x) => x.kind === want) as { kind: string; scene?: DioramaSpec; room?: DioramaSpec; };
+      const spec = (t.scene ?? t.room)!;
+      const real = q.get('real') === '1' || want !== 'diorama';
+      const blood = want === 'blood' ? (t as any).blood : undefined;
+      const gun = want === 'trajectory' ? (t as any).gun : undefined;
       const info = sceneInfo(c, () => true);
-      const scene = new THREE.Scene();
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-      renderer.setPixelRatio(window.devicePixelRatio);
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.toneMapping = THREE.NeutralToneMapping;
-      renderer.toneMappingExposure = 1.1;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      const pm = new THREE.PMREMGenerator(renderer);
-      scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-      const base = { tex, victim: info.victim, bleed: info.bleed, evidence: info.evidence };
-      if (style === 'now') {
-        scene.add(buildRoom(spec, undefined, undefined, { ...base, era: info.era, ambience: info.ambience, sky: info.sky }));
-        scene.add(...spot('#fff4e2', 22, [0, 2.6, 0], [0, 0, 0], 62, 0.85));
-        scene.environmentIntensity = 0.72;
-        scene.background = new THREE.Color('#14171c');
-      } else {
-        const room = buildRoom({ ...spec, props: [], palette: [def.color, spec.palette[1], spec.palette[2]] }, undefined, undefined, { ...base, era: def.era, floor: def.floor });
-        for (const o of [...room.children]) if (o.userData.recon !== 'after' && o.name !== 'suelo') room.remove(o);
-        scene.add(room);
-        const kit = new Kit(def.era, spec.palette[2], tex, rng(spec.seed).next);
-        const p = def.make({ kit, L: roomLayout(spec), whole: style === 'b' });
-        scene.add(p.g, ...p.lights);
-        scene.environmentIntensity = p.env;
-        scene.background = new THREE.Color(p.bg);
+      const { url, scene } = await dioramaUrl(spec, real, blood, gun, info);
+      const glb = (await (await fetch(url)).blob()).size;
+      SceneViewer.adapt = false;
+      const at = blood ? convergence(bloodLayout(spec, blood).stains) : gun ? trajectoryLayout(spec, gun).shooter : null;
+      const v = new SceneViewer(
+        canvas,
+        scene,
+        real
+          ? at
+            ? { theta: 30, phi: 68, r: 3.6, minR: 0.6, maxR: 9, fov: 50, target: [at.x, 0.7, at.z] }
+            : { theta: 35, phi: 62, r: 6.5, minR: 0.6, maxR: 9, fov: 50 }
+          : { theta: 30, phi: 58, r: 1.2, minR: 0.12, maxR: 1.6, fov: 40 },
+      );
+      (window as any).__viewer = v;
+      if (q.get('whole') === '0') v.setWhole(false);
+      if (q.get('inside') === '0') scene.traverse((o) => o.userData.inside && (o.visible = false));
+      if (q.get('light')) v.setLight(q.get('light') as LightMode);
+      const n = (k: string, d: number) => Number(q.get(k) ?? d);
+      if (q.get('r')) {
+        if (q.get('fov')) (v as any).baseFov = v.camera.fov = n('fov', 50);
+        v.controls.minDistance = 0;
+        v.controls.maxDistance = 99;
+        v.controls.maxPolarAngle = Math.PI;
+        v.camera.updateProjectionMatrix();
+        v.controls.target.copy(new THREE.Vector3(n('tx', 0), n('ty', 0.8), n('tz', 0)).divideScalar(v.unit));
+        v.orbit(n('theta', 30), n('phi', 64), n('r', 6) / v.unit);
       }
-      scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        const ms = Array.isArray(m.material) ? m.material : [m.material];
-        m.receiveShadow = true;
-        m.castShadow = !m.userData.noShadow && ms.every((x) => !x.transparent && !((x as THREE.MeshStandardMaterial).emissiveIntensity > 1.2 && (x as THREE.MeshStandardMaterial).emissive?.getHex()));
-      });
-      const cam = new THREE.PerspectiveCamera(num('fov', 40), window.innerWidth / window.innerHeight, 0.05, 80);
-      const target = new THREE.Vector3(num('tx', 0), num('ty', 0.8), num('tz', 0));
-      const D = Math.PI / 180;
-      cam.position.setFromSpherical(new THREE.Spherical(num('r', 7), num('phi', 64) * D, num('theta', 30) * D)).add(target);
-      const ctl = new OrbitControls(cam, canvas);
-      ctl.target.copy(target);
-      ctl.update();
-      renderer.render(scene, cam);
-      ctl.addEventListener('change', () => renderer.render(scene, cam));
-      document.body.dataset.ready = JSON.stringify({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls });
-      console.log('LUGAR', def.id, style, document.body.dataset.ready, JSON.stringify(roomLayout(spec).props.map((x) => [x.p, +x.x.toFixed(2), +x.z.toFixed(2), +x.rot.toFixed(2)])));
+      let k = 0;
+      const loop = (now: number) => {
+        raf = requestAnimationFrame(loop);
+        v.frame(now);
+        if (++k !== 4) return;
+        cancelAnimationFrame(raf);
+        const i = v.renderer.info.render;
+        document.body.dataset.ready = '1';
+        console.log('LUGAR', c.id, c.title, JSON.stringify(info.place), `tris ${i.triangles} calls ${i.calls} glb ${(glb / 1e6).toFixed(1)} MB`);
+      };
+      raf = requestAnimationFrame(loop);
     })();
     return () => {
       stop = true;
+      cancelAnimationFrame(raf);
     };
   }, [q]);
-  return <canvas ref={ref} style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh' }} />;
+  return <canvas ref={ref} style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', background: 'radial-gradient(circle at 50% 40%, #232a31, #0c0f12 80%)' }} />;
 }

@@ -589,6 +589,19 @@ Se usan las dos elegidas, porque se complementan:
 
 Las pistas no cambian: el cuerpo, los marcadores, el número señuelo y el precinto siguen en el mismo sitio, y las pruebas de `tests/realscale.test.ts` lo comprueban.
 
+**Cada crimen, en su lugar** (fase 52, por tandas). La habitación deja de ser la misma para todos: la escena es el sitio de la historia y alrededor está lo que la rodea (`src/ar/places/`, texturas CC0 de Poly Haven en `src/ar/places/tex/`, unos 400 KB).
+
+| Lugar | Casos | Alrededor |
+|---|---|---|
+| Coche cama | «Último tren a Coruña», «Europa Express» 3 y 5, generados del tren | El pasillo con su alfombra, el compartimento vecino, el costado con la librea de cada línea, los bogies y la vía |
+| Bodega | «El último brindis» (ladrillo), «El Belenista» 1 y «La Santa Compaña» 1 (granito) | Las bóvedas vecinas, las hileras de barricas numeradas, la escalera y los botelleros |
+| Teatro | «La función debe continuar» (un salón), «Barcelona, 1929» 2 (el castillo de Tosca), generados del teatro (salón, castillo o bosque) | La boca con su telón, las candilejas, el patio de butacas, los hombros y las varas con focos |
+
+- `src/game/places.ts` dice qué lugar toca: por caso en los escritos y por ambientación en los generados. Un caso sin lugar propio sigue en la habitación de siempre, y también si el lugar no se pudo descargar.
+- El lugar cambia el decorado y nunca lo que se investiga. `tests/places.test.ts` compara cada escena con la habitación de siempre: el cuerpo, los marcadores, los orificios, las varillas y los rastros están en el mismo punto, el precinto se lee por detrás y la placa se ve desde dentro.
+- Lo de alrededor se ve en el visor 3D y en la reconstrucción. A la RA va solo la habitación, para que quepa en la mesa o en el suelo y pese poco (de 1 a 3 MB). Si el móvil va lento, el visor baja la nitidez y, si no basta, quita lo de alrededor.
+- El reloj y la estufa solo suenan donde los hay.
+
 **La víctima y las pruebas en 3D** (fase 37B):
 
 - **La víctima es una persona** (`src/ar/figure.ts`), no un muñeco. Va vestida como en su ficha: traje con camisa y corbata, vestido de noche, chaqueta de cocinero, bata de médico, mono de trabajo, ropa de deporte… Tiene la piel y el pelo de su retrato, y la palidez de un cadáver. La altura va con el sexo (1,58–1,84 m). Está boca arriba o boca abajo, con los brazos y las piernas en una postura que cambia con cada caso. Ninguna herida se ve.
@@ -1256,6 +1269,8 @@ src/ar/ArLens.tsx        Lente RA a pantalla completa
 src/ar/lensBody.ts       La víctima tapada con una sábana que cae sobre su forma, para la lente RA
 src/ar/pool.ts           El charco de sangre junto al cuerpo (maqueta, tamaño real y lente)
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
+src/game/places.ts       Qué lugar propio tiene cada caso, y qué sonidos no hay en él
+src/ar/places/           Los lugares en 3D: coche cama, bodega y teatro, con sus texturas; se descarga solo el que toca
 src/ar/DioramaView.tsx   La maqueta en pantalla (visor propio con sus herramientas) y model-viewer debajo para la RA
 src/ar/sceneViewer.ts    Visor 3D propio: marcadores que se tocan, linterna, luz UV, cinta métrica, la luz de la ventana y la tormenta
 src/ar/sky.ts            El cielo de la hora del crimen: altura del sol por mes, fase, luna, nubes y la luz que entra
@@ -1422,3 +1437,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 49 | Giros de la trama en Inspector y Leyenda: la pista decisiva se ve como una escena en la tele o en el móvil, con las pruebas de ese caso y su sello, y dos llamadas nuevas en cada caso difícil (una da una coartada, la otra la tira), en los seis idiomas y grabadas en español; versión 13 del generador | ✅ |
 | 50 | Retratos dibujados con más detalle: luz y volumen, iris y pelo con color, peinados, barbas, gafas y sombreros nuevos; en blanco y negro cuando el pelo es una pista | ✅ |
 | 51 | Avatar propio: editor en el perfil con 24 rasgos en miniaturas, guardado en la cuenta, y la cara de cada jugador en la sala, los móviles y la tele, en los seis idiomas | ✅ |
+| 52A | Cada crimen en su lugar, primera tanda: coche cama, bodega y teatro, con lo que los rodea, en la maqueta, a tamaño real y en la reconstrucción (8 casos escritos y los generados del tren y del teatro); versión ligera para la RA y los móviles lentos | ✅ |

@@ -164,7 +164,7 @@ export function ArLens({
   useEffect(() => {
     if (!ready || baseYaw.current === null) return;
     const room = info.room ?? { kind: 'room' as const, seed };
-    const plan = soundPlan({ ambience: info.ambience, era: info.era, kind: room.kind, seed: room.seed });
+    const plan = soundPlan({ ambience: info.ambience, era: info.era, kind: room.kind, seed: room.seed, place: info.place });
     const spots: Partial<Record<SoundSpot, Vec3>> = {};
     for (const [k, p] of Object.entries(lensPlaces(room.seed))) {
       const y = (baseYaw.current + p.yaw) * DEG;

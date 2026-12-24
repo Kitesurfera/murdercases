@@ -1,5 +1,6 @@
 // Época de la escena, para vestir la habitación 3D (suelo, paredes, muebles y lo que hay encima del
 // escritorio). Va fuera de los casos: solo cambia el aspecto de la maqueta, no el caso.
+import { type PlaceRef, placeOf } from '../game/places';
 import { createContext } from 'react';
 import type { Ambience, BodyMark, Case, Task } from '../game/types';
 import { type SkyIn, caseSky } from './sky';
@@ -55,6 +56,8 @@ export interface SceneInfo {
   room?: { kind: 'room' | 'elevator'; seed: number };
   /** La hora del crimen y el paisaje de la ventana (fase 44). */
   sky?: SkyIn;
+  /** El lugar propio del crimen (fase 52). */
+  place?: PlaceRef;
 }
 
 const infoCache = new WeakMap<Case, Map<string, SceneInfo>>();
@@ -80,6 +83,7 @@ export function sceneInfo(c: Case, isSolved: (t: Task) => boolean): SceneInfo {
     ambience: c.ambience,
     room: caseRoom(c),
     sky: caseSky(c, era(c.id)),
+    place: placeOf(c),
   };
   byKey.set(key, info);
   return info;

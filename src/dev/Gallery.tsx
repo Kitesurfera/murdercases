@@ -197,6 +197,8 @@ const ReconView = lazy(() => import('../ar/ReconView'));
  *  (?tv: como en la tele, con el centro más arriba para los subtítulos). */
 function Recon({ q }: { q: URLSearchParams }) {
   const id = q.get('recon') ?? '';
+  // Las capturas, con el lugar entero aunque WebGL vaya por software (?lento: como en un aparato lento)
+  if (!q.has('lento')) void import('../ar/sceneViewer').then((m) => (m.SceneViewer.adapt = false));
   const c = useMemo(
     () =>
       id === 'gen'

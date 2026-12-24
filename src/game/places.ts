@@ -1,0 +1,46 @@
+// Fase 52: el lugar propio de cada crimen. En vez de una habitación cualquiera, la escena 3D es el coche cama, la
+// bodega o el escenario del caso, con lo que tienen alrededor. Aquí solo se dice qué lugar toca (sin three ni DOM);
+// cómo es cada uno está en ar/places. Un caso sin lugar propio sigue con la habitación de siempre.
+import type { Case } from './types.js';
+
+export type PlaceId = 'train' | 'cellar' | 'theatre';
+
+export interface PlaceRef {
+  id: PlaceId;
+  /** Variante: la obra que se representa, el destino del tren, la piedra de la bodega… */
+  v: string;
+}
+
+/** Los casos escritos. */
+const CASES: Record<string, PlaceRef> = {
+  'ultimo-tren': { id: 'train', v: 'galicia' },
+  'europa-3': { id: 'train', v: 'venezia' },
+  'europa-5': { id: 'train', v: 'istanbul' },
+  'ultimo-brindis': { id: 'cellar', v: 'brick' },
+  'belenista-1': { id: 'cellar', v: 'brick' },
+  'compana-1': { id: 'cellar', v: 'granite' },
+  'funcion-continuar': { id: 'theatre', v: 'salon' },
+  'barcelona-2': { id: 'theatre', v: 'tosca' },
+};
+
+/** Los generados: por su escenario; la variante sale de la semilla de la habitación. */
+const SETTINGS: Record<string, { id: PlaceId; v: string[] }> = {
+  train: { id: 'train', v: ['express', 'galicia', 'venezia'] },
+  theater: { id: 'theatre', v: ['salon', 'forest', 'tosca'] },
+};
+
+export function placeOf(c: Pick<Case, 'id' | 'setting' | 'tasks'>): PlaceRef | undefined {
+  if (CASES[c.id]) return CASES[c.id];
+  const st = c.setting ? SETTINGS[c.setting] : undefined;
+  if (!st) return undefined;
+  const t = c.tasks.find((x) => x.kind === 'diorama');
+  const seed = t?.kind === 'diorama' ? t.scene.seed : 0;
+  return { id: st.id, v: st.v[Math.abs(seed) % st.v.length] };
+}
+
+/** Lo que el lugar no tiene y por tanto no suena: el reloj de pared o la estufa. */
+export const PLACE_MUTE: Record<PlaceId, readonly ('clock' | 'fire')[]> = {
+  train: ['clock', 'fire'],
+  cellar: ['clock', 'fire'],
+  theatre: ['clock', 'fire'],
+};

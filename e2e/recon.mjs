@@ -103,7 +103,8 @@ try {
   const d = await drawn(tv);
   assert(d && d.tris > 2000, `la habitación se pinta (${d?.tris} triángulos)`);
   assert(d.real, 'los maniquíes son los de movimientos reales (fase 48)');
-  assert(Math.abs(d.dur - storySeconds(c)) < 1.5, `la reconstrucción dura lo que la historia (${d.dur.toFixed(1)} s / ${storySeconds(c).toFixed(1)} s)`);
+  // Si la voz cuenta el golpe muy al final, la 3D dura algo más y el último párrafo la espera (TvFinale, `spare`).
+  assert(d.dur - storySeconds(c) > -1.5 && d.dur - storySeconds(c) < 8, `la reconstrucción dura lo que la historia (${d.dur.toFixed(1)} s / ${storySeconds(c).toFixed(1)} s)`);
   // Las fichas del arma y el móvil van en la banda negra de arriba (no tapan la imagen). Se miden de una vez: con
   // cada párrafo la escena se vuelve a montar y una ficha medida suelta puede no estar ya.
   const files = await tv.evaluate(() => [...document.querySelectorAll('.tv-recon-file')].map((e) => e.getBoundingClientRect().toJSON()));
@@ -127,14 +128,16 @@ try {
     if ((await tv.locator('.tv-recon[data-recon="lineup"]').count()) > 0) break;
   }
   if (await drop.count()) {
-    const db = await drop.boundingBox();
-    const sb = await tv.locator('.tv-op-sub').boundingBox();
-    assert(db.y + db.height < sb.y, 'el número de la prueba no tapa el subtítulo');
-    // Ni con las fichas del arma y el móvil (todo medido a la vez, por si cambia el subtítulo entretanto).
-    const hit = await tv.evaluate(() => {
+    // Todo medido a la vez: el rótulo se va a los pocos segundos y el subtítulo cambia entretanto.
+    const box = await tv.evaluate(() => {
       const d = document.querySelector('.tv-recon-3d .recon-drop')?.getBoundingClientRect();
-      return d ? [...document.querySelectorAll('.tv-recon-file')].map((f) => f.getBoundingClientRect()).filter((f) => d.right > f.left && f.right > d.left && d.bottom > f.top && f.bottom > d.top).length : 0;
+      const sub = document.querySelector('.tv-op-sub')?.getBoundingClientRect();
+      if (!d || !sub) return null;
+      const hit = [...document.querySelectorAll('.tv-recon-file')].map((f) => f.getBoundingClientRect()).filter((f) => d.right > f.left && f.right > d.left && d.bottom > f.top && f.bottom > d.top).length;
+      return { over: d.bottom >= sub.top, hit };
     });
+    assert(!box?.over, 'el número de la prueba no tapa el subtítulo');
+    const hit = box?.hit ?? 0;
     assert(hit === 0, 'el número de la prueba no choca con las fichas');
     await tv.waitForTimeout(800);
     await shot(tv, 'tele-historia-prueba');

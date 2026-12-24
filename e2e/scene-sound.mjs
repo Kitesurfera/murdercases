@@ -34,6 +34,7 @@ const vite = await createServer({
 const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
 const { soundPlan } = await vite.ssrLoadModule('/src/ar/soundPlan.ts');
 const { era } = await vite.ssrLoadModule('/src/ar/era.ts');
+const { placeOf } = await vite.ssrLoadModule('/src/game/places.ts');
 
 /** Lo que va a parar a los altavoces se copia también aquí (para grabarlo y medirlo). */
 function tap() {
@@ -211,6 +212,7 @@ try {
       era: era(c.id),
       kind: task.scene.kind,
       seed: task.scene.seed,
+      place: placeOf(c),
     });
     // Lo que suena siempre (los pasos del pasillo van y vienen)
     const loops = plan.sources.filter((s) => !s.every).map((s) => `${s.id}@${s.at}`);

@@ -20,7 +20,7 @@ import { EYE_CROUCH, EYE_STAND, WALK, cameraAt, nearestStand, roomHeading, roomP
 import { type Basis, basisFromEuler, headingOf, screenAngle, smooth } from './orientation';
 import { SceneSound, type Vec3, prefetchScene } from './sceneSound';
 import { SceneViewer } from './sceneViewer';
-import { loadTextures } from './textures';
+import { loadScene } from './places';
 
 /** Campo de visión vertical de la cámara del móvil en la pantalla (el mismo que la lente de búsqueda). */
 const VIDEO_FOV = 62;
@@ -117,7 +117,7 @@ export default function PhotoLens({
   useEffect(() => {
     let alive = true;
     setScene(null);
-    loadTextures()
+    loadScene(info.place)
       .then((tex) => alive && setScene(buildRoom(spec, blood, gun, { ...info, tex })))
       .catch(() => alive && failRef.current('webgl'));
     return () => {

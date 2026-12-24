@@ -2,6 +2,7 @@
 // semilla); la habitación (diorama.ts) pone los puntos de donde sale cada sonido y sceneSound.ts los toca con
 // grabaciones de verdad (public/scene) en 3D: al girar la maqueta, la lluvia sigue en la ventana.
 import type { Ambience, Case } from '../game/types';
+import { PLACE_MUTE, type PlaceRef, placeOf } from '../game/places';
 import type { Era } from './era';
 
 export type SceneSoundId = 'rain' | 'sea' | 'wind' | 'traffic' | 'crowd' | 'hum' | 'train' | 'night' | 'fire' | 'clock' | 'drip' | 'steps' | 'thunder' | 'rumble';
@@ -41,6 +42,8 @@ export interface PlanInput {
   era: Era;
   kind: 'room' | 'elevator';
   seed: number;
+  /** El lugar propio (fase 52): lo que no tiene, no suena. */
+  place?: PlaceRef;
 }
 
 /** Lo que entra por la ventana cerrada, según el ambiente del caso. */
@@ -69,17 +72,18 @@ function outside(a: Ambience | undefined, era: Era): SoundSource[] {
   }
 }
 
-export function soundPlan({ ambience, era, kind, seed }: PlanInput): SoundPlan {
+export function soundPlan({ ambience, era, kind, seed, place }: PlanInput): SoundPlan {
   // El ascensor: la maquinaria arriba, en el foso del techo. Nada más.
   if (kind === 'elevator') return { sources: [{ id: 'hum', at: 'ceiling', gain: -4, muffle: 2500 }], clock: false, stove: false, storm: false };
   const s = Math.abs(seed | 0);
   const old = era === 'old' || era === 'rustic';
   const sources = outside(ambience, era);
   // Reloj de pared: en las casas antiguas siempre; hoy, en las salas en silencio y en algunas más. En el tren, no.
-  const clock = ambience !== 'train' && (old || ambience === 'night' || s % 3 === 0);
+  const mute = place ? PLACE_MUTE[place.id] : [];
+  const clock = !mute.includes('clock') && ambience !== 'train' && (old || ambience === 'night' || s % 3 === 0);
   if (clock) sources.push({ id: 'clock', at: 'clock', gain: old ? -2 : -5, rate: old ? 0.9 : 1 });
   // Estufa de leña en las casas de piedra y el refugio de montaña.
-  const stove = era === 'rustic';
+  const stove = era === 'rustic' && !mute.includes('fire');
   if (stove) sources.push({ id: 'fire', at: 'stove', gain: -3 });
   // Un grifo que gotea al otro lado de la puerta: en las casas viejas y en algunas noches de lluvia.
   if (era === 'rustic' || (ambience === 'rain' && s % 2 === 0)) sources.push({ id: 'drip', at: 'door', gain: -8, muffle: 1800 });
@@ -107,17 +111,18 @@ export function caseRoom(c: Pick<Case, 'id' | 'tasks'>): { kind: 'room' | 'eleva
 }
 
 /** Los sonidos de todas las habitaciones 3D de un caso (maqueta, sangre, balística, fotos y la lente RA), para guardarlos al entrar. */
-export function caseSounds(c: Pick<Case, 'id' | 'ambience' | 'tasks'>, era: Era): SceneSoundId[] {
+export function caseSounds(c: Pick<Case, 'id' | 'ambience' | 'tasks' | 'setting'>, era: Era): SceneSoundId[] {
+  const place = placeOf(c);
   const ids = new Set<SceneSoundId>();
   for (const t of c.tasks) {
     const spec = t.kind === 'diorama' ? t.scene : t.kind === 'blood' || t.kind === 'trajectory' || t.kind === 'photo' ? t.room : null;
     if (!spec) continue;
-    for (const id of planSounds(soundPlan({ ambience: c.ambience, era, kind: spec.kind, seed: spec.seed }))) ids.add(id);
+    for (const id of planSounds(soundPlan({ ambience: c.ambience, era, kind: spec.kind, seed: spec.seed, place }))) ids.add(id);
     // A tamaño real se oyen los pasos propios
     ids.add('steps');
   }
   // La lente RA suena como la habitación de la escena
-  if (c.tasks.some((t) => t.kind === 'search')) for (const id of planSounds(soundPlan({ ambience: c.ambience, era, ...caseRoom(c) }))) ids.add(id);
+  if (c.tasks.some((t) => t.kind === 'search')) for (const id of planSounds(soundPlan({ ambience: c.ambience, era, ...caseRoom(c), place }))) ids.add(id);
   return [...ids];
 }
 

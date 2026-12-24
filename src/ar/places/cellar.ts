@@ -1,8 +1,11 @@
-// Muestra de la fase 52: la sala de barricas («El último brindis»).
+// Fase 52: la bodega. Una nave con bóveda de cañón, botelleros, mesa de cata y cajas de vino; alrededor, la nave de al
+// lado por el arco, la andana de barricas y la escalera. De ladrillo o toda de granito (la adega gallega).
 import * as THREE from 'three';
-import { bx, canvasTex, cyl, type Kit, lathe, Parts, rb } from '../../ar/furniture';
+import { bx, canvasTex, cyl, type Kit, lathe, Parts, rb } from '../furniture';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rng } from '../../game/rng';
-import { bottle, bulb, type Ctx, glow, photo, type Place, put, shade, spot, wineGlass } from './common';
+import type { TexKey } from '../textures';
+import { bottle, bulb, face, glow, type LightSpec, photo, type PlaceCtx, type PlaceMaker, type PlaceOut, shade, slot, spot, under, wineGlass } from './common';
 
 const SPRING = 1.55;
 const R = 1.75;
@@ -94,8 +97,8 @@ function vault(cx: number, z0: number, z1: number, a0: number, a1: number, r: nu
   const n = nx + 1;
   for (let i = 0; i < nx; i++) {
     const [a, b, c, d] = [i, i + 1, n + i, n + i + 1];
-    if (inner) idx.push(a, c, b, b, c, d);
-    else idx.push(a, b, c, b, d, c);
+    if (inner) idx.push(a, b, c, b, d, c);
+    else idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -219,26 +222,68 @@ function lampAt(kit: Kit, x: number, y: number, z: number) {
   return g;
 }
 
-export function cellar(ctx: Ctx): Place {
-  const { kit, L, whole } = ctx;
-  const g = new THREE.Group();
-  const brick = photo(kit, 'brick', '#e9cdb8');
-  const stone = photo(kit, 'stone', '#e6d9c4');
-  const block = photo(kit, 'stone', '#f4e8d2', {}, 0.7);
+/** Los muros: piedra con bóveda de ladrillo o granito de arriba abajo. */
+function walls(c: PlaceCtx) {
+  const { kit } = c;
+  const g = c.v === 'granite';
+  return {
+    brick: g ? photo(kit, 'stone', '#c9c6bf') : photo(kit, 'brick', '#e9cdb8'),
+    stone: g ? photo(kit, 'stone', '#dcdad4') : photo(kit, 'stone', '#e6d9c4'),
+    block: g ? photo(kit, 'stone', '#eeece6', {}, 0.7) : photo(kit, 'stone', '#f4e8d2', {}, 0.7),
+    shell: photo(kit, 'stone', g ? '#a9a59d' : '#b59a80', {}, 1.1),
+    cut: kit.plain(g ? '#5a5650' : '#5f4433', 0.98),
+    slabs: photo(kit, 'slabs', g ? '#dcd8d0' : '#f0ddc6'),
+  };
+}
+
+const LABEL = { n: 12 };
+
+/** Una barrica tumbada (con su número de tiza). */
+function layer(kit: Kit) {
+  const proto = barrel(kit);
+  return (root: THREE.Object3D, x: number, y: number, z: number, ry: number, label = true) => {
+    const b = proto.clone();
+    b.position.set(x, y, z);
+    b.rotation.y = ry;
+    root.add(b);
+    if (!label) return;
+    const c = chalk(String(LABEL.n++));
+    c.position.set(x + Math.sin(ry) * 0.446, y - 0.02, z + Math.cos(ry) * 0.446);
+    c.rotation.y = ry;
+    root.add(c);
+  };
+}
+
+/** Andana de `n` barricas y `levels` alturas sobre sus durmientes, con el centro de la primera en x0. */
+function stack(kit: Kit, root: THREE.Object3D, x0: number, n: number, z: number, levels: number) {
   const P = new Parts();
-  const lights: THREE.Object3D[] = [];
-  const add = (geo: THREE.BufferGeometry, m: THREE.Material) => {
+  const slat = photo(kit, 'oldplanks', '#8a7460');
+  for (const dz of [-0.25, 0.25]) P.add(bx(n * 0.74 + 0.05, 0.09, 0.09), slat, x0 + ((n - 1) * 0.74) / 2, 0.045, z + dz);
+  root.add(P.build('durmientes'));
+  const lay = layer(kit);
+  for (let l = 0; l < levels; l++) for (let i = 0; i < n - l; i++) lay(root, x0 + i * 0.74 + l * 0.37, 0.43 + l * 0.61, z, 0);
+}
+
+function make(ctx: PlaceCtx): PlaceOut {
+  const { kit, L } = ctx;
+  const M = walls(ctx);
+  LABEL.n = 12;
+  const shell = new THREE.Group();
+  shell.name = 'paredes';
+  const g = new THREE.Group();
+  const S = new Parts();
+  const P = new Parts();
+  const mesh = (to: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material) => {
     const me = new THREE.Mesh(geo, m);
-    g.add(me);
+    to.add(me);
     return me;
   };
-
-  // Muro del fondo: piedra hasta el arranque y ladrillo en el medio punto
-  const x1 = whole ? 5.35 : 1.8;
-  P.add(bx(x1 + 1.8, SPRING, 0.1), stone, (x1 - 1.8) / 2, SPRING / 2, -1.75);
-  const naves = whole ? [0, 3.6] : [0];
-  const shellM = photo(kit, 'stone', '#b59a80', {}, 1.1);
-  for (const cx of naves) {
+  // Muro del fondo: piedra hasta el arranque y el medio punto encima. La nave del crimen y la de al lado.
+  S.add(bx(3.6, SPRING, 0.1), M.stone, 0, SPRING / 2, -1.75);
+  P.add(bx(3.55, SPRING, 0.1), M.stone, 3.575, SPRING / 2, -1.75);
+  for (const cx of [0, 3.6]) {
+    const to = cx ? g : shell;
+    const own = cx ? P : S;
     const sh = new THREE.Shape();
     sh.moveTo(cx - R - 0.05, SPRING);
     sh.absarc(cx, SPRING, R + 0.05, Math.PI, 0, true);
@@ -246,128 +291,134 @@ export function cellar(ctx: Ctx): Place {
     const uv = half.attributes.uv;
     const p = half.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 1.3, p.getY(i) / 1.3);
-    add(half.translate(0, 0, -1.7), brick);
-    add(half.clone().scale(-1, 1, 1).translate(2 * cx, 0, -0.1).rotateY(0), kit.plain('#4a3a2e', 1)).material = kit.plain('#4a3a2e', 1);
+    mesh(to, half.translate(0, 0, -1.7), M.brick);
+    const rear = new THREE.CircleGeometry(R + 0.16, 40, 0, Math.PI);
+    mesh(to, rear.rotateY(Math.PI).translate(cx, SPRING, -1.8), M.shell);
     // Bóveda: entera al fondo y recortada en diagonal hacia delante, para ver dentro
-    const steps = cx > 0 ? 1 : 28;
+    const inn: THREE.BufferGeometry[] = [];
+    const out: THREE.BufferGeometry[] = [];
+    const steps = cx ? 1 : 28;
+    const depth = cx ? 0.55 : 3.5;
     for (let i = 0; i < steps; i++) {
-      const depth = cx > 0 ? 0.55 : 3.5;
       const z0 = -1.7 + (i * depth) / steps;
       const z1 = -1.7 + ((i + 1) * depth) / steps;
-      const end = i < 4 ? Math.PI : Math.max(0.42, 1.55 - (i - 4) * 0.045);
-      const e = end;
-      add(vault(cx, z0, z1, 0, e, R, true), brick);
-      add(vault(cx, z0, z1, 0, e, R + 0.16, false), shellM);
+      const e = i < 4 ? Math.PI : Math.max(0.42, 1.55 - (i - 4) * 0.045);
+      inn.push(vault(cx, z0, z1, 0, e, R, true));
+      out.push(vault(cx, z0 - (i ? 0 : 0.1), z1, 0, e, R + 0.16, false));
       // Canto del corte
-      const a = e;
-      const c = new THREE.Mesh(bx(0.17, 0.02, z1 - z0), kit.plain('#5f4433', 0.98));
-      c.position.set(cx - Math.cos(a) * (R + 0.08), SPRING + Math.sin(a) * (R + 0.08), (z0 + z1) / 2);
-      c.rotation.z = -a;
-      if (i > 3) g.add(c);
-      if (i === 3 || cx > 0) {
-        // Testa del anillo completo del fondo
-        const ring = new THREE.Mesh(new THREE.RingGeometry(R, R + 0.16, 40, 1, 0, Math.PI), kit.plain('#5f4433', 0.98));
-        ring.position.set(cx, SPRING, z1 + 0.002);
-        g.add(ring);
-      }
+      if (i > 3) own.add(bx(0.17, 0.02, z1 - z0), M.cut, cx - Math.cos(e) * (R + 0.08), SPRING + Math.sin(e) * (R + 0.08), (z0 + z1) / 2, [0, 0, -e]);
+      if (i === 3 || cx) mesh(to, new THREE.RingGeometry(R, R + 0.16, 40, 1, 0, Math.PI).translate(cx, SPRING, z1 + 0.002), M.cut);
     }
-    arch(P, block, cx, -1.58, R, 0, Math.PI, 0.24);
+    mesh(to, mergeGeometries(inn), M.brick);
+    mesh(to, mergeGeometries(out), M.shell);
+    arch(own, M.block, cx, -1.58, R, 0, Math.PI, 0.24);
   }
-  // Muro de la izquierda, con un arco que da a la nave siguiente (solo en el lugar entero)
-  if (!whole) P.add(bx(0.1, SPRING, 3.6), stone, -1.75, SPRING / 2, 0);
-  else {
-    P.add(bx(0.22, SPRING, 1.0), stone, -1.81, SPRING / 2, -1.3);
-    P.add(bx(0.22, SPRING, 0.75), stone, -1.81, SPRING / 2, 1.43);
-    P.add(bx(0.22, 0.35, 1.9), stone, -1.81, SPRING - 0.1, 0.12);
-    for (const z of [-0.8, 1.05]) for (let i = 0; i < 5; i++) P.add(rb(0.3, 0.27, 0.2, 0.02), block, -1.8, 0.14 + i * 0.28, z);
-  }
+  // Muro de la izquierda, con el arco que da a la nave siguiente
+  S.add(bx(0.22, SPRING, 1.0), M.stone, -1.81, SPRING / 2, -1.3);
+  S.add(bx(0.22, SPRING, 0.75), M.stone, -1.81, SPRING / 2, 1.43);
+  S.add(bx(0.22, 0.35, 1.9), M.stone, -1.81, SPRING - 0.1, 0.12);
+  for (const z of [-0.8, 1.05]) for (let i = 0; i < 5; i++) S.add(rb(0.3, 0.27, 0.2, 0.02), M.block, -1.8, 0.14 + i * 0.28, z);
   for (const z of [-1.55, 1.6]) {
-    P.add(rb(0.24, SPRING, 0.3, 0.02), block, -1.62, SPRING / 2, z);
-    P.add(rb(0.32, 0.1, 0.38, 0.02), block, -1.62, SPRING, z);
+    S.add(rb(0.24, SPRING, 0.3, 0.02), M.block, -1.62, SPRING / 2, z);
+    S.add(rb(0.32, 0.1, 0.38, 0.02), M.block, -1.62, SPRING, z);
   }
+  shell.add(lampAt(kit, 0, 2.35, -0.15));
+  shell.add(S.build('bodega'));
 
-  // Muebles del caso, vestidos de bodega
-  for (const pl of L.props) {
-    const w = Math.abs(Math.sin(pl.rot)) > 0.5 ? pl.d : pl.w;
-    const d = Math.abs(Math.sin(pl.rot)) > 0.5 ? pl.w : pl.d;
-    shade(g, pl.x, pl.z, w, d, 0, 0.85);
-    if (pl.p === 'table') put(g, pl, tasting(kit, pl.w, pl.d));
-    if (pl.p === 'shelf') put(g, pl, rack(kit, pl.w, pl.d));
-    if (pl.p === 'crate') put(g, pl, wineCrates(kit));
+  // ——— Alrededor ———
+  P.add(bx(3.55, 0.01, 3.6), M.slabs, 3.575, 0.004, 0);
+  P.add(bx(10.35, 0.01, 1.5), M.slabs, 0.175, 0.004, 2.55);
+  P.add(bx(3.2, 0.01, 3.6), M.slabs, -3.4, 0.004, 0);
+  P.add(bx(10.4, 0.18, 5.15), kit.plain('#2f2620', 1), 0.15, -0.096, 0.72);
+  stack(kit, g, 2.35, 4, -1.2, 3);
+  shade(g, 3.46, -1.2, 2.96, 0.95, 0, 0.85, 0.016);
+  const lay = layer(kit);
+  // La nave de al lado, que se ve por el arco
+  for (let i = 0; i < 3; i++)
+    for (const [x, l] of [[-2.75, true], [-4.1, false]] as const) {
+      lay(g, x, 0.43, -1.2 + i * 1.05, Math.PI / 2, l);
+      lay(g, x, 1.04, -0.7 + i * 1.05, Math.PI / 2, l);
+    }
+  shade(g, -2.75, -0.1, 1, 3.2, 0, 0.8, 0.016);
+  P.add(bx(3.2, SPRING + 0.4, 0.1), M.stone, -3.4, (SPRING + 0.4) / 2, -1.75);
+  g.add(lampAt(kit, -3.4, 2.2, 0.1));
+  // Pilar entre naves (cortado) y escalera de piedra
+  P.add(rb(0.42, 0.75, 0.42, 0.03), M.block, 2.02, 0.375, 1.6);
+  P.add(rb(0.52, 0.12, 0.52, 0.02), M.block, 2.08, 0.06, 1.6);
+  P.add(bx(0.4, 0.012, 0.4), M.cut, 2.02, 0.756, 1.6);
+  P.add(rb(0.3, SPRING, 0.3, 0.02), M.block, 1.96, SPRING / 2, -1.6);
+  P.add(rb(0.38, 0.1, 0.38, 0.02), M.block, 1.96, SPRING, -1.6);
+  const iron = kit.plain('#1e1d1c', 0.55, 0.7);
+  for (let i = 0; i < 6; i++) {
+    P.add(rb(1.1, 0.17 * (i + 1), 0.3, 0.012), M.block, 4.75, 0.085 * (i + 1), 1.9 - i * 0.3);
+    P.add(cyl(0.01, 0.01, 0.85, 8), iron, 4.24, 0.17 * (i + 1) + 0.42, 1.9 - i * 0.3);
   }
-  // Barricas: dos apiladas donde quede sitio junto a la pared del fondo
-  const proto = barrel(kit);
-  const slat = photo(kit, 'oldplanks', '#8a7460');
-  let num = 12;
-  const lay = (x: number, y: number, z: number, ry: number, label = true) => {
-    const b = proto.clone();
-    b.position.set(x, y, z);
-    b.rotation.y = ry;
-    g.add(b);
-    if (label) {
-      const c = chalk(String(num++));
-      c.position.set(x + Math.sin(ry) * 0.446, y - 0.02, z + Math.cos(ry) * 0.446);
-      c.rotation.y = ry;
-      g.add(c);
-    }
-  };
-  const row = (x0: number, n: number, z: number, levels: number) => {
-    P.add(bx(n * 0.74 + 0.05, 0.09, 0.09), slat, x0 + ((n - 1) * 0.74) / 2, 0.045, z - 0.25);
-    P.add(bx(n * 0.74 + 0.05, 0.09, 0.09), slat, x0 + ((n - 1) * 0.74) / 2, 0.045, z + 0.25);
-    shade(g, x0 + ((n - 1) * 0.74) / 2, z, n * 0.74, 0.95, 0, 0.85, whole ? 0.016 : 0.013);
-    for (let l = 0; l < levels; l++) for (let i = 0; i < n - l; i++) lay(x0 + i * 0.74 + l * 0.37, 0.43 + l * 0.61, z, 0);
-  };
-  // Ni encima de un mueble ni del cuerpo
-  const bodyNear = (a: number, b: number) => [0, 0.25, 0.5, 0.75, 1].some((k) => {
-    const x = L.head.x + (L.feet.x - L.head.x) * k;
-    const z = L.head.z + (L.feet.z - L.head.z) * k;
-    return z < -0.45 && x > a - 0.25 && x < b + 0.25;
-  });
-  const free = (a: number, b: number) => !bodyNear(a, b) && !L.props.some((p) => p.rect[2] < -0.8 && p.rect[0] < b && p.rect[1] > a);
-  for (let x = -1.3; x < 1.4; x += 0.1)
-    if (free(x - 0.36, x + 0.36)) {
-      const two = x < 0.7 && free(x + 0.36, x + 1.12);
-      row(x, two ? 2 : 1, -1.2, two ? 2 : 1);
-      break;
-    }
-  if (whole) {
-    const slabs = photo(kit, 'slabs', '#f0ddc6');
-    P.add(bx(3.55, 0.01, 3.6), slabs, 3.575, 0.004, 0);
-    P.add(bx(7.15 + 3.2, 0.01, 1.5), slabs, 0.175, 0.004, 2.55);
-    P.add(bx(3.2, 0.01, 3.6), slabs, -3.4, 0.004, 0);
-    P.add(bx(10.4, 0.18, 5.15), kit.plain('#2f2620', 1), 0.15, -0.096, 0.72);
-    row(2.35, 4, -1.2, 3);
-    // La nave de al lado, que se ve por el arco
-    for (let i = 0; i < 3; i++) {
-      lay(-2.75, 0.43, -1.2 + i * 1.05, Math.PI / 2, true);
-      lay(-2.75, 1.04, -0.7 + i * 1.05, Math.PI / 2, true);
-      lay(-4.1, 0.43, -1.2 + i * 1.05, Math.PI / 2, false);
-      lay(-4.1, 1.04, -0.7 + i * 1.05, Math.PI / 2, false);
-    }
-    P.add(bx(3.2, SPRING + 0.4, 0.1), stone, -3.4, (SPRING + 0.4) / 2, -1.75);
-    g.add(lampAt(kit, -3.4, 2.2, 0.1));
-    lights.push(bulb('#ffb765', 7, [-3.4, 2.1, 0.1], 5.5));
-    // Pilar entre naves (cortado) y escalera de piedra al fondo a la derecha
-    P.add(rb(0.42, 0.75, 0.42, 0.03), block, 1.8, 0.375, 1.6);
-    P.add(rb(0.52, 0.12, 0.52, 0.02), block, 1.8, 0.06, 1.6);
-    P.add(bx(0.4, 0.012, 0.4), kit.plain('#5f4433', 0.98), 1.8, 0.756, 1.6);
-    P.add(rb(0.36, SPRING, 0.3, 0.02), block, 1.8, SPRING / 2, -1.6);
-    P.add(rb(0.44, 0.1, 0.38, 0.02), block, 1.8, SPRING, -1.6);
-    for (let i = 0; i < 6; i++) P.add(rb(1.1, 0.17 * (i + 1), 0.3, 0.012), block, 4.75, 0.085 * (i + 1), 1.9 - i * 0.3);
-    // Barandilla de forja
-    for (let i = 0; i < 6; i++) P.add(cyl(0.01, 0.01, 0.85, 8), kit.plain('#1e1d1c', 0.55, 0.7), 4.24, 0.17 * (i + 1) + 0.42, 1.9 - i * 0.3);
-    P.add(cyl(0.016, 0.016, 1.78, 10), kit.plain('#1e1d1c', 0.55, 0.7), 4.24, 1.44, 1.15, [Math.PI / 2 + 0.515, 0, 0]);
-    // Barriles y una carretilla en primer término
-    lay(-3.9, 0.35, 2.55, 0.9, false);
-    g.add(lampAt(kit, 3.6, 2.3, -0.4));
-    lights.push(bulb('#ffb765', 9, [3.6, 2.2, -0.4], 5.5, true));
-  }
-  // Farol sobre la escena
-  g.add(lampAt(kit, 0, 2.35, -0.15));
-  lights.push(bulb('#ffc07a', 9, [0, 2.25, -0.15], 7, true));
+  P.add(cyl(0.016, 0.016, 1.78, 10), iron, 4.24, 1.44, 1.15, [Math.PI / 2 + 0.515, 0, 0]);
+  lay(g, -3.9, 0.35, 2.55, 0.9, false);
+  shade(g, -3.9, 2.55, 0.75, 0.95, 0.9, 0.8, 0.016);
+  g.add(lampAt(kit, 3.6, 2.3, -0.4));
+  g.add(P.build('naves'));
+
+  // Desde dentro, el resto de la bóveda (el corte solo se ve desde fuera)
+  const inside = new THREE.Group();
+  inside.name = 'paredes-dentro';
+  // …y los muros que cierran la nave por delante y por los lados
+  const I = new Parts();
+  const top = SPRING + 1.75;
+  I.add(face(10.35, top), M.stone, 0.175, top / 2, 3.3, [0, Math.PI, 0]);
+  I.add(face(5.15, top), M.stone, 5.35, top / 2, 0.72, [0, -Math.PI / 2, 0]);
+  I.add(face(5.15, top), M.stone, -5, top / 2, 0.72, [0, Math.PI / 2, 0]);
+  I.add(face(10.35, 1.5), M.brick, 0.175, top, 2.55, [Math.PI / 2, 0, 0]);
+  I.add(face(3.2, 3.6), M.brick, -3.4, SPRING + 0.4, 0, [Math.PI / 2, 0, 0]);
+  inside.add(I.build('cierre'));
+  mesh(inside, vault(3.6, -1.15, 1.8, Math.PI / 2, Math.PI, R - 0.004, true), M.brick);
+  mesh(inside, vault(0, -1.1, 1.8, 0.42, Math.PI, R - 0.004, true), M.brick);
+
+  const lights: LightSpec[] = [
+    bulb('#ffc07a', 9, [0, 2.25, -0.15], 7, { shadow: true }),
+    bulb('#ffb765', 7, [-3.4, 2.1, 0.1], 5.5, { around: true }),
+    bulb('#ffb765', 9, [3.6, 2.2, -0.4], 5.5, { around: true }),
+  ];
   const tb = L.props.find((p) => p.p === 'table');
   if (tb) lights.push(bulb('#ff9a40', 1.6, [tb.x, 1.15, tb.z], 2.6));
-  lights.push(...spot('#ffe0bd', whole ? 230 : 70, [2.8, 6.6, 6.2], [whole ? 0.7 : 0, 0.2, -0.2], whole ? 42 : 30, 0.9));
-  g.add(P.build('bodega'));
-  return { g, lights, env: 0.34, bg: '#120d09' };
+  const busy: [number, number][] = L.props.filter((p) => p.p === 'shelf' && p.rect[2] < -1.3).map((p) => [p.rect[0], p.rect[1]]);
+  return {
+    shell,
+    extra: [],
+    around: g,
+    inside,
+    door: { x: 0, z: 1.8, nx: 0, nz: -1, leaf: false },
+    sounds: { door: [-2.6, 1.2, 0.1], window: [4.8, 1.6, 0.4] },
+    plate: [slot(busy, -1.4, 1.5, 0.46, L.plateX ?? 0) ?? 0, 1.36],
+    tape: -1.81,
+    lamp: spot('#ffe0bd', 230, [2.8, 6.6, 6.2], [0.7, 0.2, -0.2], 42, 0.9, { shadow: true }),
+    lights,
+    env: 0.34,
+    view: { theta: 22, phi: 63, r: 10, target: [0.6, 0.9, 0], fit: 4.2 },
+    bounds: [-5.0, 5.35, -0.19, -1.85, 3.3],
+  };
 }
+
+export const maker: PlaceMaker = {
+  era: 'rustic',
+  tex: ['brick', 'brick-n', 'stone', 'stone-n', 'slabs', 'slabs-n', 'oldplanks'],
+  floor: (c) => ({ key: 'slabs' as unknown as TexKey, color: c.v === 'granite' ? '#b4b0a8' : '#c4b49f', rough: 0.75 }),
+  make,
+  prop(c, p) {
+    const g = new THREE.Group();
+    if (p.p === 'table') return { g: tasting(c.kit, p.w, p.d), shadows: [...[-0.36, 0.36].map((x) => ({ x, z: 0, w: 0.62, d: 0.62, a: 0.7, blur: 0.08, round: true })), ...[-0.36, 0.36].map((x) => ({ x, z: p.d / 2 + 0.24, w: 0.32, d: 0.32, a: 0.5, blur: 0.06, round: true }))] };
+    if (p.p === 'shelf') return { g: rack(c.kit, p.w, p.d), shadows: under(p.w, p.d) };
+    if (p.p === 'crate') return { g: g.add(wineCrates(c.kit)) as THREE.Group, shadows: under(0.6, 0.45, 0.7) };
+    return null;
+  },
+  extras(c, put) {
+    // Barricas junto a la pared del fondo, dos apiladas si caben
+    const one = (n: number, levels: number) => () => {
+      const g = new THREE.Group();
+      stack(c.kit, g, (-(n - 1) * 0.74) / 2, n, 0, levels);
+      return { g, shadows: under(n * 0.74, 0.9, 0.7) };
+    };
+    for (const [n, lv, h] of [[2, 2, 1.4], [1, 1, 0.8]] as const)
+      for (let x = -1.3; x <= 1.45; x += 0.1) if (put({ x, z: -1.18, rot: 0 }, n * 0.74, 0.95, h, one(n, lv))) return;
+  },
+};

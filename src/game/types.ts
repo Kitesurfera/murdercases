@@ -1133,6 +1133,8 @@ export interface Case {
   minutes: number;
   tutorial?: boolean;
   generated?: boolean;
+  /** El escenario de un caso generado (hotel, tren…): decide su lugar en 3D (fase 52). */
+  setting?: string;
   /** Caso escrito en un solo idioma (aún sin traducir): en los demás se juega en ese. */
   onlyLang?: Lang;
   /** Ambiente sonoro; si falta, lluvia. */

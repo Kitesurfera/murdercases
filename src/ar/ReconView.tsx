@@ -9,7 +9,7 @@ import { loadMocap } from './mocap';
 import { TV_LIFT, reconScene, reconScript } from './recon';
 import { type ReconFrame, ReconPlayer, castOf, geoOfRoom } from './reconPlayer';
 import { SceneViewer } from './sceneViewer';
-import { loadTextures } from './textures';
+import { loadScene } from './places';
 
 /** A partir de cuánto retraso (s) salta en vez de correr, y cuánto corre para ponerse al día. */
 const LOST = 2.5;
@@ -59,10 +59,11 @@ export default function ReconView({ c, duration, strike, time, follow, paused, o
       const sc = reconScene(c);
       const canvas = canvasRef.current;
       if (!sc || !canvas) return setFailed(true);
+      const info = sceneInfo(c, () => true);
       // Sin los movimientos reales (no han llegado), salen los maniquíes sencillos.
-      const [tex, mocap] = await Promise.all([loadTextures(), loadMocap()]);
+      const [tex, mocap] = await Promise.all([loadScene(info.place), loadMocap()]);
       if (!alive) return;
-      const room = buildRoom(sc.room, sc.blood, sc.gun, { ...sceneInfo(c, () => true), tex });
+      const room = buildRoom(sc.room, sc.blood, sc.gun, { ...info, tex });
       const geo = geoOfRoom(room, sc);
       const script = reconScript(c, geo, { duration, strike });
       let v: SceneViewer;

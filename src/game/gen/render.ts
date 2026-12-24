@@ -1371,6 +1371,7 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   return {
     id,
     generated: true,
+    setting: s.setting,
     title: st.titles[s.titleIdx],
     tagline: st.tagline,
     emoji: meta.emoji,
