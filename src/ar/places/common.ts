@@ -7,10 +7,11 @@
 import * as THREE from 'three';
 import { bodyPoint, type PlacedProp, type RoomLayout } from '../../game/roomLayout';
 import type { Era } from '../era';
-import { type Built, canvasTex, cyl, type Kit, lathe, Parts, type Shadow } from '../furniture';
+import { type Built, bx, canvasTex, cyl, curtain, type Kit, lathe, Parts, rb, type Shadow } from '../furniture';
 import type { RoomDoor } from '../recon';
 import type { Sky, SkyView } from '../sky';
 import type { TexKey } from '../textures';
+import { windowTexture } from '../windowView';
 import { PLACE_TILE, type PlaceTex } from './textures';
 
 /** Material con foto (y relieve, si lo hay) proyectada en metros. */
@@ -69,7 +70,7 @@ export interface PlaceOut extends PlaceView {
   /** Lo que solo se ve desde dentro: las paredes que faltan y el techo, con las caras hacia dentro. */
   inside?: THREE.Object3D;
   door: RoomDoor;
-  sounds: { door?: V3; window?: V3 };
+  sounds: { door?: V3; window?: V3; stove?: V3 };
   win?: { c: V3; n: V3; w: number; h: number };
   /** El número señuelo de la pared del fondo (x, y). */
   plate: [number, number];
@@ -94,8 +95,8 @@ export interface PlaceCtx {
 }
 
 export interface PlaceMaker {
-  /** La época de sus muebles y herrajes. */
-  era: Era;
+  /** La época de sus muebles y herrajes (o la de cada variante; si falta, la del caso). */
+  era: Era | Partial<Record<string, Era>>;
   tex: readonly PlaceTex[];
   /** Lo que se ve por la ventana en vez de la ciudad. */
   view?: SkyView;
@@ -236,3 +237,105 @@ export function drape(w: number, h: number, folds: number, depth: number, bunch 
   geo.computeVertexNormals();
   return geo;
 }
+
+/** Un hueco en la pared del fondo: centro, ancho, alféizar y alto. */
+export interface Hole {
+  u: number;
+  w: number;
+  y0: number;
+  h: number;
+}
+
+/** Tramo de la pared del fondo (de x0 a x1 y de y0 a y1) con sus huecos. */
+export function wallRun(P: Parts, wins: Hole[], x0: number, x1: number, y0: number, y1: number, m: THREE.Material, z: number, d: number) {
+  let a = x0;
+  for (const w of wins.filter((q) => q.y0 < y1 - 1e-4 && q.y0 + q.h > y0 + 1e-4 && q.u + q.w / 2 > x0 && q.u - q.w / 2 < x1).sort((p, q) => p.u - q.u)) {
+    const l = w.u - w.w / 2;
+    if (l > a) P.add(bx(l - a, y1 - y0, d), m, (a + l) / 2, (y0 + y1) / 2, z);
+    a = w.u + w.w / 2;
+    if (w.y0 > y0 + 1e-4) P.add(bx(w.w, w.y0 - y0, d), m, w.u, (y0 + w.y0) / 2, z);
+    if (w.y0 + w.h < y1 - 1e-4) P.add(bx(w.w, y1 - w.y0 - w.h, d), m, w.u, (y1 + w.y0 + w.h) / 2, z);
+  }
+  if (x1 > a) P.add(bx(x1 - a, y1 - y0, d), m, (a + x1) / 2, (y0 + y1) / 2, z);
+}
+
+/** Ventana de cuarterones con el paisaje de la hora del crimen; con tela, cortinas y su barra. */
+export function casement(ctx: PlaceCtx, win: Hole, frame: THREE.Material, o: { cols?: number; rows?: number; drapes?: THREE.Material; rod?: THREE.Material; zi?: number } = {}) {
+  const { u, w: W, y0, h } = win;
+  const zi = o.zi ?? -1.7;
+  const g = new THREE.Group();
+  g.name = 'ventana';
+  const F = new Parts();
+  for (const s of [-1, 1]) {
+    F.add(rb(0.07, h + 0.14, 0.05, 0.012), frame, u + s * (W / 2 + 0.01), y0 + h / 2, zi + 0.01, undefined, true);
+    F.add(rb(W + 0.16, 0.07, 0.05, 0.012), frame, u, y0 + h / 2 + s * (h / 2 + 0.01), zi + 0.01);
+  }
+  const cols = o.cols ?? 2;
+  const rows = o.rows ?? 3;
+  for (let i = 1; i < cols; i++) F.add(bx(i === cols / 2 ? 0.05 : 0.022, h, 0.025), frame, u - W / 2 + (W * i) / cols, y0 + h / 2, zi - 0.03, undefined, true);
+  for (let i = 1; i < rows; i++) F.add(bx(W, 0.022, 0.022), frame, u, y0 + (h * i) / rows, zi - 0.03);
+  F.add(rb(W + 0.24, 0.035, 0.14, 0.01), frame, u, y0 - 0.04, zi + 0.05);
+  g.add(F.build('marco'));
+  const vt = windowTexture(ctx.sky, ctx.era, ctx.seed + Math.round(u * 10), W, h);
+  const view = new THREE.Mesh(new THREE.PlaneGeometry(W, h), new THREE.MeshStandardMaterial({ map: vt, emissive: '#ffffff', emissiveMap: vt, emissiveIntensity: ctx.sky.glow, roughness: 0.12, metalness: 0.2 }));
+  view.name = 'paisaje';
+  view.userData.noShadow = true;
+  view.position.set(u, y0 + h / 2, zi - 0.07);
+  g.add(view);
+  if (o.drapes) {
+    const top = y0 + h + 0.2;
+    const C = new Parts();
+    for (const s of [-1, 1]) C.add(curtain(0.3, top - 0.03), o.drapes, u + s * (W / 2 + 0.12), top, zi + 0.04);
+    C.add(cyl(0.014, 0.014, W + 0.7, 12), o.rod ?? frame, u, top + 0.02, zi + 0.09, [0, 0, Math.PI / 2]);
+    for (const s of [-1, 1]) C.add(new THREE.SphereGeometry(0.03, 14, 10), o.rod ?? frame, u + s * (W / 2 + 0.36), top + 0.02, zi + 0.09);
+    g.add(C.build('cortina'));
+  }
+  return g;
+}
+
+/** Los tramos ocupados de la pared del fondo: el hueco, los muebles altos y los orificios a la altura de `y`. */
+export function backBusy(ctx: PlaceCtx, win: Hole | null, y: number): [number, number][] {
+  const b: [number, number][] = [];
+  if (win) b.push([win.u - win.w / 2 - 0.34, win.u + win.w / 2 + 0.34]);
+  if (ctx.glass) b[0] = [ctx.glass.u - ctx.glass.w / 2 - 0.12, ctx.glass.u + ctx.glass.w / 2 + 0.12];
+  for (const h of ctx.holes) if (h.wall === 'back' && Math.abs(h.y - y) < 0.35) b.push([h.u - 0.2, h.u + 0.2]);
+  for (const p of ctx.L.props) if ((p.p === 'shelf' || p.p === 'crate') && p.rect[2] < -1.3) b.push([p.rect[0] - 0.02, p.rect[1] + 0.02]);
+  return b;
+}
+
+/** El hueco de la pared del fondo: el de la balística o, si cabe entre los muebles altos, el del lugar. */
+export function backWindow(ctx: PlaceCtx, want: Hole): Hole | null {
+  if (ctx.glass) return { u: ctx.glass.u, w: ctx.glass.w, y0: ctx.glass.y0, h: ctx.glass.h };
+  if (marked(ctx, 'back')) return null;
+  const busy = ctx.L.props.filter((p) => p.p === 'shelf' && p.rect[2] < -1.3).map((p) => [p.rect[0], p.rect[1]] as [number, number]);
+  // Que quede sitio también para la placa
+  const u = slot(busy, -1.6, 1.7, want.w + 0.66, want.u);
+  if (u === null) return null;
+  const left = [...busy, [u - want.w / 2 - 0.34, u + want.w / 2 + 0.34] as [number, number]];
+  return slot(left, -1.68, 1.78, 0.46, 0) === null ? null : { ...want, u };
+}
+
+/** Mueble bajo de libros (0,95 m): donde uno alto, de espaldas, taparía la escena. */
+export function lowBooks(kit: Kit, w: number, d: number, wood: THREE.Material): Built {
+  const P = new Parts();
+  const h = 0.95;
+  for (const s of [-1, 1]) P.add(bx(0.03, h - 0.03, d), wood, s * (w / 2 - 0.015), (h - 0.03) / 2, 0, undefined, true);
+  P.add(rb(w + 0.04, 0.035, d + 0.03, 0.01), wood, 0, h - 0.017, 0);
+  P.add(bx(w - 0.05, h - 0.05, 0.015), wood, 0, h / 2, -d / 2 + 0.008);
+  P.add(bx(w - 0.05, 0.07, d - 0.03), wood, 0, 0.035, 0);
+  P.add(bx(w - 0.05, 0.022, d - 0.03), wood, 0, 0.5, 0);
+  const hues = ['#5b1f22', '#24382c', '#24304e', '#6e4a22', '#2b2724', '#8a7448'].map((c) => kit.leather(c));
+  for (const y of [0.07, 0.511]) {
+    let x = -w / 2 + 0.04;
+    while (x < w / 2 - 0.07) {
+      const t = 0.024 + kit.rnd() * 0.026;
+      const bh = 0.24 + kit.rnd() * 0.1;
+      P.add(bx(t - 0.002, bh, 0.2), hues[Math.floor(kit.rnd() * hues.length)], x + t / 2, y + bh / 2, d / 2 - 0.13);
+      x += t;
+    }
+  }
+  return { g: P.build('libreria-baja'), shadows: under(w, d) };
+}
+
+/** ¿Está el mueble en un lado abierto de la escena (de espaldas a la cámara)? */
+export const inFront = (p: PlacedProp) => p.rect[1] > 1.3 || p.rect[3] > 1.3 ? !(p.rect[0] < -1.3 || p.rect[2] < -1.3) : false;

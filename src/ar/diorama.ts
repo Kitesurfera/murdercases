@@ -396,7 +396,7 @@ function freeSpot(busy: Iv[], lo: number, hi: number, w: number, prefer: number)
 export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: TrajectorySpec, opts: SceneOpts = {}): THREE.Group {
   const L = roomLayout(spec);
   const maker = spec.kind === 'elevator' ? undefined : placeMaker(opts.place);
-  const era = maker?.era ?? opts.era ?? 'modern';
+  const era = (typeof maker?.era === 'object' ? maker.era[opts.place!.v] : maker?.era) ?? opts.era ?? 'modern';
   // La decoración tiene su propio azar: no toca la secuencia de la distribución.
   const deco = rng((spec.seed * 2654435761) ^ 0x37a);
   const [, wallC, accent] = spec.palette;
@@ -806,7 +806,9 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
       return true;
     });
   else if (!elevator) addExtras(kit, L, floor, place, root);
-  if (!elevator && plan.stove) {
+  // Un lugar propio con su estufa (al otro lado, en lo de alrededor) solo dice por dónde suena.
+  if (out?.sounds.stove) spots.stove = out.sounds.stove;
+  if (!elevator && plan.stove && !out?.sounds.stove) {
     // Estufa de leña (casas de piedra y el refugio): pegada a una pared o algo separada, con el tubo hasta el
     // techo, como en las cabañas. No tapa la puerta, la ventana ni nada del caso; el cuadro o el reloj, si
     // estorban, se cambian de sitio.

@@ -13,9 +13,9 @@ beforeAll(() => {
   (globalThis as any).document = { createElement: () => ({ width: 0, height: 0, getContext: () => any }) };
 });
 
-const WRITTEN = ['ultimo-tren', 'europa-3', 'europa-5', 'ultimo-brindis', 'belenista-1', 'compana-1', 'funcion-continuar', 'barcelona-2'];
-// Generados: con disparos (y la ventana rota), con sangre y sin nada, en el tren y en el teatro
-const SEEDS = [1, 40, 57, 73, 91, 150, 246, 21, 27, 84, 181, 298, 319];
+const WRITTEN = ['ultimo-tren', 'europa-3', 'europa-5', 'ultimo-brindis', 'belenista-1', 'compana-1', 'funcion-continuar', 'barcelona-2', 'carnaval', 'jaque-mate', 'barcelona-3', 'compana-4', 'relojero-4', 'ventisca', 'sala-12', 'barcelona-5'];
+// Generados: con disparos (y la ventana rota), con sangre y sin nada, en cada ambiente con lugar propio
+const SEEDS = [1, 40, 57, 73, 91, 150, 246, 21, 27, 84, 181, 298, 319, 103, 115, 214, 384, 294, 295, 378, 34, 37, 42, 61, 97, 156];
 
 interface Scene {
   name: string;
@@ -52,11 +52,11 @@ const named = (r: THREE.Object3D, n: string) => {
 const at = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(4));
 
 describe('qué lugar toca', () => {
-  it('todos los escritos de la lista, y los generados del tren y del teatro', () => {
+  it('todos los escritos de la lista, y los generados de cada ambiente', () => {
     for (const id of WRITTEN) expect(placeOf(buildCase({ id }, 'es')!), id).toBeDefined();
     const kinds = new Set(ALL.filter((s) => s.name.startsWith('generado')).map((s) => placeOf(s.c)?.id));
-    expect([...kinds].sort()).toEqual(['theatre', 'train']);
-    expect(ALL.some((s) => s.gun && s.c.setting === 'train') && ALL.some((s) => s.blood) && ALL.some((s) => s.gun && s.c.setting === 'theater')).toBe(true);
+    expect([...kinds].sort()).toEqual(['lodge', 'museum', 'study', 'theatre', 'train']);
+    for (const set of ['train', 'theater', 'mansion', 'lodge', 'museum']) expect(ALL.some((s) => s.gun && s.c.setting === set) && ALL.some((s) => s.blood && s.c.setting === set), set).toBe(true);
   });
   it('el mismo en todos los idiomas', () => {
     for (const lang of ['en', 'fr', 'de'] as const) expect(placeOf(generateCase({ seed: 73, difficulty: 4, minutes: 60, v: GEN_VERSION }, lang))).toEqual(placeOf(generateCase({ seed: 73, difficulty: 4, minutes: 60, v: GEN_VERSION }, 'es')));
@@ -150,7 +150,10 @@ describe.each(ALL.map((s) => [s.name, s] as const))('%s', (_, s) => {
     const room = await build(s);
     const { plan, spots } = room.userData.sound;
     expect(PLACE_MUTE[placeOf(s.c)!.id]).toContain('clock');
-    expect(plan.sources.filter((x: { id: string }) => x.id === 'clock' || x.id === 'fire')).toEqual([]);
+    const mute = PLACE_MUTE[placeOf(s.c)!.id];
+    expect(plan.sources.filter((x: { id: string }) => mute.includes(x.id as never))).toEqual([]);
+    // La estufa del refugio, si suena, suena donde se ve
+    if (plan.stove && spots.stove) expect(named(room, 'estufa')).toHaveLength(1);
     for (const x of plan.sources) expect(spots[x.at], x.at).toBeDefined();
   });
 });

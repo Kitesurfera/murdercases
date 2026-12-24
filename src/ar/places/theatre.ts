@@ -408,7 +408,8 @@ function make(ctx: PlaceCtx): PlaceOut {
   for (let x = -2.9; x <= 2.95; x += 0.58) {
     const sc = new THREE.SphereGeometry(0.12, 18, 10, 0, Math.PI, 0, Math.PI / 2);
     P.add(sc, shellM, x, 0.01, zF - 0.14, [0, 0, 0]);
-    P.add(new THREE.SphereGeometry(0.035, 12, 10), glow(kit, '#ffd18a', 3.2), x, 0.05, zF - 0.2);
+    P.add(cyl(0.022, 0.026, 0.045, 12), shellM, x, 0.03, zF - 0.16);
+    P.add(new THREE.SphereGeometry(0.035, 12, 10), glow(kit, '#ffd18a', 3.2), x, 0.08, zF - 0.16);
   }
   // Boca del escenario: pilastra izquierda entera con su arranque de arco; la derecha, cortada
   const cream = kit.plain('#d8c7a4', 0.6);

@@ -589,18 +589,22 @@ Se usan las dos elegidas, porque se complementan:
 
 Las pistas no cambian: el cuerpo, los marcadores, el número señuelo y el precinto siguen en el mismo sitio, y las pruebas de `tests/realscale.test.ts` lo comprueban.
 
-**Cada crimen, en su lugar** (fase 52, por tandas). La habitación deja de ser la misma para todos: la escena es el sitio de la historia y alrededor está lo que la rodea (`src/ar/places/`, texturas CC0 de Poly Haven en `src/ar/places/tex/`, unos 400 KB).
+**Cada crimen, en su lugar** (fase 52, por tandas). La habitación deja de ser la misma para todos: la escena es el sitio de la historia y alrededor está lo que la rodea (`src/ar/places/`, texturas CC0 de Poly Haven en `src/ar/places/tex/`, unos 470 KB).
 
 | Lugar | Casos | Alrededor |
 |---|---|---|
 | Coche cama | «Último tren a Coruña», «Europa Express» 3 y 5, generados del tren | El pasillo con su alfombra, el compartimento vecino, el costado con la librea de cada línea, los bogies y la vía |
 | Bodega | «El último brindis» (ladrillo), «El Belenista» 1 y «La Santa Compaña» 1 (granito) | Las bóvedas vecinas, las hileras de barricas numeradas, la escalera y los botelleros |
 | Teatro | «La función debe continuar» (un salón), «Barcelona, 1929» 2 (el castillo de Tosca), generados del teatro (salón, castillo o bosque) | La boca con su telón, las candilejas, el patio de butacas, los hombros y las varas con focos |
+| Despacho y biblioteca | «Carnaval» (la biblioteca del palacio), «Jaque mate» (la sala del torneo), «Barcelona, 1929» 3 (el despacho del cabaré), «El Relojero» 4 (la dirección del casino), «La Santa Compaña» 4 (el pazo), generados de la mansión | Librerías hasta el techo con su escalera, chimenea encendida, tableros a media partida con su mural, caja fuerte y mueble bar, mesa de ruleta |
+| Refugio de montaña | «Ventisca en el refugio», generados del refugio | Troncos, estufa de leña, litera, mochilas y raquetas; fuera, la nieve con las pisadas, los abetos, la leñera, los esquís y el trineo |
+| Museo | «La maldición de la sala 12» (la exposición egipcia), «Barcelona, 1929» 5 (la galería del Salón Oval), generados del museo (pintura o Egipto) | Los ataúdes pintados, los vasos canopos y el papiro; la balaustrada, los balcones con cortinas y cordones; los cuadros con su lámpara |
 
 - `src/game/places.ts` dice qué lugar toca: por caso en los escritos y por ambientación en los generados. Un caso sin lugar propio sigue en la habitación de siempre, y también si el lugar no se pudo descargar.
 - El lugar cambia el decorado y nunca lo que se investiga. `tests/places.test.ts` compara cada escena con la habitación de siempre: el cuerpo, los marcadores, los orificios, las varillas y los rastros están en el mismo punto, el precinto se lee por detrás y la placa se ve desde dentro.
 - Lo de alrededor se ve en el visor 3D y en la reconstrucción. A la RA va solo la habitación, para que quepa en la mesa o en el suelo y pese poco (de 1 a 3 MB). Si el móvil va lento, el visor baja la nitidez y, si no basta, quita lo de alrededor.
-- El reloj y la estufa solo suenan donde los hay.
+- El reloj y la estufa solo suenan donde los hay: en el refugio, el fuego se oye desde su estufa.
+- Un mueble alto en el lado abierto de la escena, que taparía el crimen de espaldas, sale bajo (librería de 95 cm o vitrina de mesa) y con la misma planta.
 
 **La víctima y las pruebas en 3D** (fase 37B):
 
@@ -1270,7 +1274,7 @@ src/ar/lensBody.ts       La víctima tapada con una sábana que cae sobre su for
 src/ar/pool.ts           El charco de sangre junto al cuerpo (maqueta, tamaño real y lente)
 src/ar/diorama.ts        Maqueta 3D procedural (three.js → GLB)
 src/game/places.ts       Qué lugar propio tiene cada caso, y qué sonidos no hay en él
-src/ar/places/           Los lugares en 3D: coche cama, bodega y teatro, con sus texturas; se descarga solo el que toca
+src/ar/places/           Los lugares en 3D: coche cama, bodega, teatro, despacho, refugio y museo, con sus texturas; se descarga solo el que toca
 src/ar/DioramaView.tsx   La maqueta en pantalla (visor propio con sus herramientas) y model-viewer debajo para la RA
 src/ar/sceneViewer.ts    Visor 3D propio: marcadores que se tocan, linterna, luz UV, cinta métrica, la luz de la ventana y la tormenta
 src/ar/sky.ts            El cielo de la hora del crimen: altura del sol por mes, fase, luna, nubes y la luz que entra
@@ -1438,3 +1442,4 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 50 | Retratos dibujados con más detalle: luz y volumen, iris y pelo con color, peinados, barbas, gafas y sombreros nuevos; en blanco y negro cuando el pelo es una pista | ✅ |
 | 51 | Avatar propio: editor en el perfil con 24 rasgos en miniaturas, guardado en la cuenta, y la cara de cada jugador en la sala, los móviles y la tele, en los seis idiomas | ✅ |
 | 52A | Cada crimen en su lugar, primera tanda: coche cama, bodega y teatro, con lo que los rodea, en la maqueta, a tamaño real y en la reconstrucción (8 casos escritos y los generados del tren y del teatro); versión ligera para la RA y los móviles lentos | ✅ |
+| 52B | Segunda tanda: despacho y biblioteca (seis variantes), refugio de montaña y museo (tres variantes); 16 casos escritos con lugar propio y cinco ambientes de los generados | ✅ |

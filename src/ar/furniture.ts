@@ -1012,7 +1012,7 @@ export function wallClock(kit: Kit): THREE.Group {
 }
 
 /** Llamas tras el cristal de la estufa. */
-function fireTexture() {
+export function fireTexture() {
   return canvasTex(256, 192, (g) => {
     // El hogar por dentro: ladrillo refractario ennegrecido, más claro abajo por el resplandor
     const back = g.createLinearGradient(0, 0, 0, 192);

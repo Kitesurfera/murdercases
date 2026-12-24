@@ -3,7 +3,7 @@
 // cómo es cada uno está en ar/places. Un caso sin lugar propio sigue con la habitación de siempre.
 import type { Case } from './types.js';
 
-export type PlaceId = 'train' | 'cellar' | 'theatre';
+export type PlaceId = 'train' | 'cellar' | 'theatre' | 'study' | 'lodge' | 'museum';
 
 export interface PlaceRef {
   id: PlaceId;
@@ -21,11 +21,22 @@ const CASES: Record<string, PlaceRef> = {
   'compana-1': { id: 'cellar', v: 'granite' },
   'funcion-continuar': { id: 'theatre', v: 'salon' },
   'barcelona-2': { id: 'theatre', v: 'tosca' },
+  carnaval: { id: 'study', v: 'library' },
+  'jaque-mate': { id: 'study', v: 'chess' },
+  'barcelona-3': { id: 'study', v: 'cabaret' },
+  'compana-4': { id: 'study', v: 'pazo' },
+  'relojero-4': { id: 'study', v: 'casino' },
+  ventisca: { id: 'lodge', v: 'refuge' },
+  'sala-12': { id: 'museum', v: 'egypt' },
+  'barcelona-5': { id: 'museum', v: 'oval' },
 };
 
 /** Los generados: por su escenario; la variante sale de la semilla de la habitación. */
 const SETTINGS: Record<string, { id: PlaceId; v: string[] }> = {
   train: { id: 'train', v: ['express', 'galicia', 'venezia'] },
+  mansion: { id: 'study', v: ['mansion', 'library'] },
+  lodge: { id: 'lodge', v: ['chalet', 'refuge'] },
+  museum: { id: 'museum', v: ['fine', 'egypt'] },
   theater: { id: 'theatre', v: ['salon', 'forest', 'tosca'] },
 };
 
@@ -43,4 +54,7 @@ export const PLACE_MUTE: Record<PlaceId, readonly ('clock' | 'fire')[]> = {
   train: ['clock', 'fire'],
   cellar: ['clock', 'fire'],
   theatre: ['clock', 'fire'],
+  study: ['clock', 'fire'],
+  lodge: ['clock'],
+  museum: ['clock', 'fire'],
 };
