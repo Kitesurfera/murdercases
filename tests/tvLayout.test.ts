@@ -255,6 +255,11 @@ describe('Tele 3 (sin servidor)', () => {
     const fin = finaleScenes(c);
     expect(fin.map((x) => x.k)).toEqual(['title', ...c.solution.story.map(() => 'story'), 'lineup']);
     for (const x of fin) expect(x.ms).toBeGreaterThanOrEqual(4500);
+    // Con pistas clave, una sola escena más, justo antes de la historia y de menos de 11 s.
+    const keys = finaleScenes(c, undefined, undefined, 3);
+    expect(keys.map((x) => x.k)).toEqual(['title', 'keys', ...c.solution.story.map(() => 'story'), 'lineup']);
+    expect(keys[1].ms).toBeGreaterThan(8000);
+    expect(keys[1].ms).toBeLessThan(11_000);
   });
 });
 

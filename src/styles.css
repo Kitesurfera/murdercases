@@ -15137,6 +15137,17 @@ p.exam-verdict.bad {
 .report .muted {
   color: #6b5d43;
 }
+.rp-more {
+  margin-top: 14px;
+  border-top: 2px solid #221c1224;
+}
+.rp-more > summary {
+  cursor: pointer;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
 .rp-steps {
   margin-top: 16px;
   border-top: 2px solid #221c1224;
@@ -15230,7 +15241,7 @@ p.exam-verdict.bad {
   margin-top: 8px;
 }
 
-/* En la tele: la partida repetida con el tablón llenándose */
+/* En la tele: el informe */
 .is-ended .tv-report {
   flex: 1 1 auto;
   min-height: 0;
@@ -15245,165 +15256,86 @@ p.exam-verdict.bad {
   bottom: 22px;
   z-index: 6;
 }
-.tv-staged .tv-aside.tv-rp-side {
-  gap: 16px;
-  padding: 24px 28px 104px;
-  border-radius: 18px;
-  background: var(--panel);
+/* Antes de la reconstrucción: las dos o tres pistas que lo decidieron, clavadas de una en una. */
+.tv-keys {
+  display: grid;
+  gap: 54px;
+  width: 100%;
 }
-.tv-rp-side .tv-op-kicker {
-  margin: 0;
-  font-size: 26px;
-  letter-spacing: 0.1em;
-  white-space: nowrap;
-}
-.tv-rp-clock-label {
-  display: block;
-  font-size: 22px;
-  color: var(--ink-dim);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.tv-rp-title {
+.tv-keys h2 {
   margin: 0;
   font-family: var(--font-head);
-  font-size: 66px;
+  font-size: 92px;
   line-height: 1;
-  letter-spacing: 0.02em;
-}
-.tv-rp-clock b {
-  display: block;
-  font-family: var(--font-head);
-  font-size: 108px;
-  line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--tape);
-  font-variant-numeric: tabular-nums;
 }
-.tv-rp-bar {
-  display: block;
-  height: 10px;
-  margin-top: 10px;
-  border-radius: 6px;
-  background: #ffffff18;
-  overflow: hidden;
-}
-.tv-rp-bar i {
-  display: block;
-  height: 100%;
-  background: var(--tape);
-  transition: width 0.5s ease-out;
-}
-.tv-rp-now {
-  position: relative;
-  padding: 18px 22px 20px 26px;
-  border-radius: 14px;
-  border-left: 12px solid var(--pc, var(--line));
-  background: var(--panel-2);
-  font-size: 32px;
-  line-height: 1.25;
-  animation: rise 0.4s ease-out;
-}
-.tv-rp-now.k-intro {
-  border-left-color: var(--tape);
-  font-family: var(--font-type);
-}
-.tv-rp-now.key {
-  background: linear-gradient(#f2c23026, #f2c23008), var(--panel-2);
-  box-shadow: inset 0 0 0 3px #f2c23088;
-}
-.tv-rp-now.k-mistake {
-  background: #e0303f26;
-  animation:
-    rise 0.4s ease-out,
-    shake 0.45s 0.4s;
-}
-.tv-rp-now.k-accuse.ok {
-  background: #4ad08a22;
-}
-.tv-rp-now.k-accuse.ko {
-  background: #e0303f22;
-}
-.tv-rp-line {
-  margin: 0;
-}
-.tv-rp-line i {
-  font-style: normal;
-}
-.tv-rp-key {
-  margin-top: 16px;
-  padding: 16px 18px 18px;
-  background: #fbf3cf;
-  color: var(--paper-ink);
-  font-family: var(--font-type);
-  font-size: 26px;
-  line-height: 1.3;
-  transform: rotate(-1deg);
-  box-shadow: 0 8px 14px #0008;
-  animation: rise 0.5s 0.25s ease-out both;
-}
-.tv-rp-key em {
-  font-style: normal;
-  font-family: var(--font-head);
-  font-size: 26px;
-  letter-spacing: 0.08em;
-  color: #9a7400;
-}
-.tv-rp-key p {
-  margin: 6px 0 0;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  overflow: hidden;
-}
-.tv-rp-accused {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  margin-top: 14px;
-}
-.tv-rp-accused .tv-guilty-stamp {
-  top: 50%;
-  font-size: 46px;
-  border-width: 6px;
-  animation-delay: 0.5s;
-}
-.tv-rp-innocent {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  padding: 2px 16px;
-  border: 6px solid var(--blue);
-  border-radius: 10px;
-  color: var(--blue);
-  background: #0b0d1099;
-  font-family: var(--font-head);
-  font-size: 44px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transform: translate(-50%, -50%) rotate(-12deg);
-  animation: slam 0.35s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
-}
-.tv-rp-past {
+.tv-keys ol {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(var(--n), minmax(0, 520px));
+  justify-content: center;
+  align-items: stretch;
+  gap: 44px;
+}
+.tv-keys li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 26px;
+  min-height: 380px;
+  padding: 58px 32px 28px;
+  background: #fbf3cf;
+  color: var(--paper-ink);
+  text-align: left;
+  box-shadow: 0 20px 34px #000b;
+  rotate: -1.4deg;
+  animation: rise 0.5s ease-out both;
+}
+.tv-keys li:nth-child(even) {
+  rotate: 1.2deg;
+}
+.tv-keys li::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9b9b, #c9202c 55%, #6d0d14);
+  box-shadow: 0 7px 8px #0007;
+}
+.tv-keys li p {
+  margin: 0;
+  font: 400 50px/1.16 var(--font-type);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+}
+.tv-keys li span {
+  padding-left: 16px;
+  border-left: 10px solid var(--pc);
+  font: 400 36px/1.15 var(--font-head);
+  letter-spacing: 0.03em;
+}
+.tv-keys li.miss {
+  background: #15171b;
+  color: var(--ink);
+  outline: 3px dashed var(--ink-dim);
+  outline-offset: -3px;
+}
+.tv-screen.portrait .tv-keys ol {
+  grid-template-columns: minmax(0, 860px);
+}
+.tv-screen.portrait .tv-keys li {
   min-height: 0;
-  overflow: hidden;
-  font-size: 23px;
-}
-.tv-rp-past li {
-  padding-left: 12px;
-  border-left: 5px solid var(--pc);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tv-rp-past time {
-  color: var(--ink-dim);
 }
 
 /* «Dónde os equivocasteis»: el inocente, lo que lo dejaba libre y el señuelo */
@@ -16416,24 +16348,6 @@ p.exam-verdict.bad {
 .tv-cast .mugshot-name {
   display: none;
 }
-.tv-rp-side .tv-op-kicker {
-  font-size: 34px;
-}
-.tv-rp-clock-label {
-  display: none;
-}
-.tv-rp-now {
-  font-size: 42px;
-}
-.tv-rp-key {
-  font-size: 36px;
-}
-.tv-rp-key em {
-  font-size: 34px;
-}
-.tv-rp-past {
-  display: none;
-}
 .tv-rp-wrong-head p {
   font-size: 38px;
 }
@@ -17309,18 +17223,6 @@ p.exam-verdict.bad {
   transform: rotate(-4deg);
 }
 .rp-twist.blue i { color: #8cc4ff; }
-/* En la repetición del informe, la escena tapa también la cabecera y la cinta (toda la tele). */
-.tv-twist.replay {
-  position: fixed;
-  z-index: 5;
-}
-.tv-report:has(.tv-twist.replay) {
-  position: static;
-}
-.tv-report:has(.tv-twist.replay) .tv-rp-skip {
-  bottom: auto;
-  top: 30px;
-}
 /* Pocas pistas y un nombre que no cabe bajo la foto: en letra estrecha, entero. */
 .tv-cork.heads.narrow .tv-suspect {
   padding-inline: 4px;

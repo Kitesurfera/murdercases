@@ -674,13 +674,12 @@ try {
   // Tele 3: tras la reconstrucción, las puntuaciones en el escenario de la tele.
   await tv.goto(`${BASE}/tv/${ended}`);
   await tv.locator('[data-act="skip-finale"]').click({ timeout: 4000 }).catch(() => {});
-  // Fase 42: el informe de la partida va entre la reconstrucción y las puntuaciones.
-  if (await tv.locator('.tv-report').waitFor({ timeout: 3000 }).then(() => true, () => false)) {
-    await check(tv, 'tv', 'tv-informe');
-    await tv.locator('[data-act="skip-report"]').click();
-  }
   await tv.locator('.tv-scores').waitFor();
   await check(tv, 'tv', 'tv-puntuaciones');
+  // El informe de la partida, desde las puntuaciones.
+  await tv.locator('[data-act="replay-report"]').click();
+  await tv.locator('.tv-report').waitFor();
+  await check(tv, 'tv', 'tv-informe');
   await tv.goto(`${BASE}/tv/${mid}`);
   await tv.locator('[data-act="tv-help"]').click();
   await tv.locator('.tv-overlay [data-tv-help]').waitFor();

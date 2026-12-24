@@ -98,7 +98,7 @@ try {
   await tv.locator('.tv-recon-3d[data-recon3d="wait"] .recon').waitFor({ timeout: 8000 });
   // 3. La historia: los maniquíes detrás de los subtítulos. Llega al acabar el título (4,5 s), sin atascarse: la
   // reconstrucción, en pausa detrás del título, no se repinta (con WebGL por software se acumulaban los fotogramas).
-  await tv.locator('.tv-recon.with3d[data-recon="story"]').waitFor({ timeout: 15_000 });
+  await tv.locator('.tv-recon.with3d[data-recon="story"]').waitFor({ timeout: 40_000 });
   await tv.locator('.tv-recon-3d[data-recon3d="on"] .recon[data-recon="ready"]').waitFor({ timeout: 20_000 });
   const d = await drawn(tv);
   assert(d && d.tris > 2000, `la habitación se pinta (${d?.tris} triángulos)`);

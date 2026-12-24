@@ -1,7 +1,7 @@
 // Fase 42: informe final de la partida. Tres jugadores resuelven «El último brindis» por la API; por el camino
 // atan un hilo del señuelo a un inocente, fallan un código, piden una pista y acusan al inocente antes de dar con
-// el culpable. Comprueba en la tele la repetición (el tablón se llena), «dónde os equivocasteis» (la prueba que lo
-// dejaba libre y el señuelo) y un premio para cada uno; en el móvil, el informe; y en la ficha del caso, el archivo.
+// el culpable. Comprueba en la tele el resumen (dos o tres pistas clave, la reconstrucción y las puntuaciones) y, al
+// pedirlo, el informe: «dónde os equivocasteis» (la prueba que lo dejaba libre y el señuelo) y un premio para cada uno; en el móvil, el informe; y en la ficha del caso, el archivo.
 // Uso: arranca `npm run dev` y luego `npm run e2e:report` (SHOTS=1 guarda capturas en e2e/shots/report/).
 // Con SHOTS, la partida (que el robot juega en segundos) se estira en lo que ven la tele y el móvil para que
 // parezca una de unos 38 minutos; las comprobaciones no dependen de eso.
@@ -150,40 +150,22 @@ try {
   assert(rep.wrong.length === 1 && rep.wrong[0].suspect === innocent.id && rep.wrong[0].fooledBy.includes(decoy), 'el informe sabe dónde se equivocaron y por qué');
   assert(rep.awards.length === 3 && new Set(rep.awards.map((a) => a.id)).size === 3, 'un premio distinto para cada uno');
 
-  // 2. En la tele: reconstrucción, y después el informe.
+  // 2. En la tele: las pistas clave (dos o tres), la reconstrucción y, sin nada más, las puntuaciones.
   await tv.locator('.tv-recon').waitFor({ timeout: 8000 });
+  const keys = tv.locator('.tv-keys');
+  await keys.waitFor({ timeout: 12_000 });
+  const nKeys = await keys.locator('li').count();
+  assert(nKeys >= 2 && nKeys <= 3 && nKeys === rep.top.length, `dos o tres pistas clave (${nKeys})`);
+  await tv.waitForTimeout(700 + 2600 * (nKeys - 1) + 700);
+  await shot(tv, 'tele-pistas-clave');
+  assert(!(await fits(tv, '.tv-keys')).length, `las pistas clave caben en la tele: ${await fits(tv, '.tv-keys')}`);
+  assert(!(await keys.locator('li p').evaluateAll((ps) => ps.some((p) => p.scrollHeight > p.clientHeight + 2))), 'las pistas clave se leen enteras');
+  await tv.locator('.tv-recon[data-recon="story"]').waitFor({ timeout: 8000 });
   await tv.locator('[data-act="skip-finale"]').click();
-  const report = tv.locator('.tv-report[data-tv-report="replay"]');
-  await report.waitFor({ timeout: 4000 });
-  assert((await tv.locator('.tv-report .tv-note').count()) === 0, 'la repetición empieza con el tablón vacío');
-  await tv.locator('.tv-rp-now[data-beat="solve"]').waitFor({ timeout: 6000 });
-  // Se sigue la repetición: la pista decisiva, la acusación al inocente con su sello y, al final, el culpable.
-  const seen = {};
-  for (const end = Date.now() + 90_000; !seen.ok && Date.now() < end; ) {
-    const now = tv.locator('.tv-rp-now');
-    const cls = (await now.getAttribute('class', { timeout: 1000 }).catch(() => '')) ?? '';
-    const notes = await tv.locator('.tv-report .tv-note').count();
-    if (/\bkey\b/.test(cls) && seen.key === undefined) {
-      seen.key = notes;
-      assert((await tv.locator('.tv-rp-key p').textContent()).length > 0, 'la pista decisiva, en grande');
-      await tv.waitForTimeout(900);
-      await shot(tv, 'tele-repeticion-pista-decisiva');
-      assert(!(await fits(tv, '.tv-report')).length, `la repetición cabe en la tele: ${await fits(tv, '.tv-report')}`);
-    } else if (/\bko\b/.test(cls) && seen.ko === undefined) {
-      seen.ko = notes;
-      assert((await now.textContent()).includes(innocent.name), 'la repetición enseña a quién acusaron');
-      await tv.waitForTimeout(1200);
-      await shot(tv, 'tele-repeticion-acusacion');
-    } else if (/\bok\b/.test(cls)) {
-      seen.ok = notes;
-      await tv.waitForTimeout(1300);
-      await shot(tv, 'tele-repeticion-culpable');
-    }
-    await tv.waitForTimeout(150);
-  }
-  assert(seen.key > 0 && seen.ko > 0 && seen.ok >= Math.max(seen.key, seen.ko), `el tablón se va llenando (${JSON.stringify(seen)})`);
-  const midNotes = Math.min(seen.key, seen.ko);
-  await tv.locator('.tv-report[data-tv-report="wrong"]').waitFor({ timeout: 12_000 });
+  await tv.locator('.tv-scores').waitFor({ timeout: 4000 });
+  assert((await tv.locator('.tv-report').count()) === 0, 'el informe no sale solo');
+  await tv.locator('[data-act="replay-report"]').click();
+  await tv.locator('.tv-report[data-tv-report="wrong"]').waitFor({ timeout: 4000 });
 
   // 3. «Dónde os equivocasteis»: el inocente, lo que lo dejaba libre y el señuelo.
   const wrong = tv.locator(`.tv-rp-wrong[data-wrong="${innocent.id}"][data-how="accused"]`);
@@ -221,7 +203,7 @@ try {
   assert(gap >= -2, `el cartel no tapa la lista del equipo (${Math.round(gap)} px)`);
   await shot(tv, 'tele-puntuaciones');
   await tv.locator('[data-act="replay-report"]').click();
-  await tv.locator('.tv-report[data-tv-report="replay"]').waitFor();
+  await tv.locator('.tv-report[data-tv-report="wrong"]').waitFor();
   await tv.keyboard.press('Escape');
   await tv.locator('.tv-scores').waitFor();
   // Volver a ver la reconstrucción devuelve a las puntuaciones, sin repetir el informe.
@@ -233,9 +215,13 @@ try {
   // 6. En el móvil: el informe en el resultado.
   await ana.locator('.result .report[data-report="solved"]').waitFor({ timeout: 10_000 });
   const pr = ana.locator('.result .report');
+  // A la vista, solo las pistas clave; lo demás, plegado.
+  assert((await pr.locator('.rp-note.key:visible').count()) === rep.top.length, 'las dos o tres pistas clave en el móvil');
+  assert((await pr.locator('.rp-award:visible, .rp-wrong:visible, .rp-beat:visible').count()) === 0, 'el informe entero, plegado');
+  await shot(ana, 'movil-resumen', pr);
+  await pr.locator('.rp-more > summary').click();
   assert((await pr.locator('.rp-award').count()) === 3, 'tres premios en el móvil');
   assert((await pr.locator(`.rp-wrong[data-wrong="${innocent.id}"] .rp-note.decoy[data-clue="${decoy}"]`).count()) === 1, 'el móvil explica el señuelo');
-  assert((await pr.locator('.rp-note.key').count()) >= 1, 'las pruebas que lo destaparon');
   await pr.locator('.rp-steps > summary').click();
   assert((await pr.locator('.rp-beat').count()) === rep.beats.length, `los ${rep.beats.length} pasos de la investigación`);
   assert((await pr.locator('.rp-beat.k-accuse.ko').count()) === 1 && (await pr.locator('.rp-beat.k-mistake').count()) === (slip ? 1 : 0), 'el paso en falso y el error, en los pasos');
@@ -252,6 +238,7 @@ try {
   const arch = ana.locator('details[data-case-report]');
   await arch.waitFor();
   await arch.locator(':scope > summary').click();
+  await arch.locator('.rp-more > summary').click();
   await arch.locator('.report[data-report="solved"] .rp-award').first().waitFor();
   assert((await arch.locator('.rp-award').count()) === 3, 'el archivo guarda los premios');
   assert((await arch.locator(`.rp-wrong[data-wrong="${innocent.id}"]`).count()) === 1, 'el archivo guarda dónde os equivocasteis');
@@ -267,11 +254,11 @@ try {
     const ipad = await ipadCtx.newPage();
     ipad.on('pageerror', (e) => errors.push(`ipad: ${e.message}`));
     await ipad.goto(`${BASE}/tv/${code}`);
+    await ipad.locator('.tv-keys').waitFor({ timeout: 12_000 });
+    await ipad.waitForTimeout(700 + 2600 * (nKeys - 1) + 700);
+    await shot(ipad, 'ipad-pistas-clave');
     await ipad.locator('[data-act="skip-finale"]').click();
-    await ipad.locator('.tv-rp-now.key').waitFor({ timeout: 60_000 });
-    await ipad.waitForTimeout(900);
-    await shot(ipad, 'ipad-repeticion');
-    await ipad.keyboard.press('ArrowRight');
+    await ipad.locator('[data-act="replay-report"]').click();
     await ipad.locator('.tv-report[data-tv-report="wrong"]').waitFor();
     await ipad.waitForTimeout(2200 + 900 * (await ipad.locator('.tv-rp-card').count()) + 1200);
     await shot(ipad, 'ipad-error');
@@ -280,7 +267,7 @@ try {
 
   assert(!errors.length, `sin errores en las páginas: ${errors.join(' | ')}`);
   console.log(
-    `OK: informe de «${c.title}» — repetición en la tele (tablón vacío → ${midNotes}+ notas, pista decisiva, acusación al inocente con su sello), «dónde os equivocasteis» (${innocent.name}, ${rep.wrong[0].cleared.length} a su favor, señuelo ${decoy}), ${rep.awards.map((a) => a.id).join('/')} en la tele, puntuaciones y móvil; ${rep.beats.length} pasos; archivo en la ficha del caso.`,
+    `OK: informe de «${c.title}» — ${nKeys} pistas clave y la reconstrucción en la tele, «dónde os equivocasteis» (${innocent.name}, ${rep.wrong[0].cleared.length} a su favor, señuelo ${decoy}), ${rep.awards.map((a) => a.id).join('/')} en la tele, puntuaciones y móvil; ${rep.beats.length} pasos; archivo en la ficha del caso.`,
   );
   if (SHOTS) writeFileSync(`${SHOTS}ok.txt`, 'ok');
 } finally {

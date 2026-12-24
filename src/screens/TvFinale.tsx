@@ -1,8 +1,8 @@
-// El final en la tele (Tele 3): primero la reconstrucción (lo que pasó, como subtítulos mientras el narrador
-// lo lee, y la rueda de reconocimiento en la que el sello «CULPABLE» cae sobre quien fue), después el informe
-// de la partida (la investigación repetida, dónde os equivocasteis y un premio para cada uno) y luego las
-// puntuaciones en el escenario de la tele, con el cartel para guardar. Mientras se cuenta la historia, detrás, la
-// reconstrucción en 3D (fase 46): los maniquíes en la habitación de la maqueta.
+// El final en la tele (Tele 3): las dos o tres pistas clave, la reconstrucción (lo que pasó, como subtítulos
+// mientras el narrador lo lee, y la rueda de reconocimiento en la que el sello «CULPABLE» cae sobre quien fue) y
+// las puntuaciones en el escenario de la tele, con el cartel para guardar. El informe (dónde os equivocasteis y los
+// premios) solo sale si se pide desde ahí. Mientras se cuenta la historia, detrás, la reconstrucción en 3D (fase
+// 46): los maniquíes en la habitación de la maqueta.
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { buildCase } from '../game/catalog';
 import { nextChapter } from '../game/campaign';
@@ -11,10 +11,11 @@ import { formatDuration, useT } from '../i18n';
 import { makePoster } from '../lib/poster';
 import { NARRATOR, resultSpeech } from '../lib/speechLines';
 import { hasRecon, storyAt, storyPlan, type StoryPlan } from '../lib/storyTime';
-import { oncePerRoom, type Stage } from '../lib/tvDevice';
+import { oncePerRoom } from '../lib/tvDevice';
 import { useScenes, type Scene as Spoken } from '../lib/tvScenes';
 import { VOICE_STYLE, speechMs } from '../lib/voice';
-import { buildReport } from '../game/report';
+import { clueHeadline } from '../game/headline';
+import { buildReport, type KeyMoment } from '../game/report';
 import { Chapa, DiffPips, PLAYER_COLORS, RoleIcon, Stamp } from '../ui/Art';
 import { AvatarChip } from '../ui/AvatarChip';
 import { feedback } from '../ui/Kit';
@@ -22,16 +23,20 @@ import { Mugshot } from '../ui/Portrait';
 import { AWARD_ICON, useAwardText } from '../ui/ReportView';
 import { TvReport } from './TvReport';
 
-type Scene = Spoken & ({ k: 'title' } | { k: 'story'; i: number } | { k: 'lineup' });
+type Scene = Spoken & ({ k: 'title' } | { k: 'keys' } | { k: 'story'; i: number } | { k: 'lineup' });
 
 /** Cada escena, lo que lee el narrador en ella (el fallo y la historia) y lo que dura. */
-export function finaleScenes(c: Case, plan: StoryPlan = storyPlan(c, null), verdict?: string): Scene[] {
+export function finaleScenes(c: Case, plan: StoryPlan = storyPlan(c, null), verdict?: string, keys = 0): Scene[] {
   return [
     { k: 'title', ms: 4500, say: verdict ? [verdict] : undefined, after: 700, min: 4500 },
+    ...(keys ? [{ k: 'keys' as const, ms: keysMs(keys) }] : []),
     ...c.solution.story.map((p, i) => ({ k: 'story' as const, i, ms: plan.ms[i], say: [p] })),
     { k: 'lineup', ms: lineupMs(c) },
   ];
 }
+/** Las pistas clave: salen de una en una, con tiempo para leerlas. */
+const KEY_STEP = 2.6;
+const keysMs = (n: number) => Math.round((0.6 + KEY_STEP * n + 2.2) * 1000);
 /** La rueda: cada inocente se aparta (0,8 s), el culpable da un paso al frente y cae el sello. */
 const LINEUP_STEP = 0.8;
 const lineupMs = (c: Case) => Math.round((1.2 + LINEUP_STEP * c.suspects.length + 1.4 + 4.5) * 1000);
@@ -48,22 +53,17 @@ const SPARE_MS = 12_000;
 const recon = new Map<string, boolean>();
 const FRESH_MS = 3 * 60_000;
 
-export function TvFinale({ c, state, lite, stage, voice }: { c: Case; state: RoomState; lite: boolean; stage: Stage; voice: boolean }) {
+export function TvFinale({ c, state, lite, voice }: { c: Case; state: RoomState; lite: boolean; voice: boolean }) {
   const { s } = useT();
   if (!recon.has(state.code)) recon.set(state.code, Date.now() - (state.endedAt ?? 0) < FRESH_MS && oncePerRoom(`mc:finale:${state.code}`));
   const [view, setView] = useState<'recon' | 'report' | 'scores'>(recon.get(state.code) ? 'recon' : 'scores');
-  // La primera vez, tras la reconstrucción viene el informe; si se vuelve a ver desde las puntuaciones, se vuelve a ellas.
-  const [again, setAgain] = useState(false);
-  if (view === 'recon') return <Reconstruction c={c} state={state} lite={lite} voice={voice} onDone={() => setView(again ? 'scores' : 'report')} />;
-  if (view === 'report') return <TvReport c={c} state={state} stage={stage} lite={lite} onDone={() => setView('scores')} />;
+  if (view === 'recon') return <Reconstruction c={c} state={state} lite={lite} voice={voice} onDone={() => setView('scores')} />;
+  if (view === 'report') return <TvReport c={c} state={state} lite={lite} onDone={() => setView('scores')} />;
   return (
     <Scores
       c={c}
       state={state}
-      onReplay={() => {
-        setAgain(true);
-        setView('recon');
-      }}
+      onReplay={() => setView('recon')}
       onReport={() => setView('report')}
       skipLabel={s.finale.replay}
     />
@@ -91,9 +91,10 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
   }, []);
   // La 3D puede necesitar algo más que la voz (historias muy cortas): el último párrafo la espera.
   const spare = useRef(0);
+  const keys = useMemo(() => buildReport(c, state).top, [c]);
   const scenes = useMemo(() => {
     const p = plan ?? storyPlan(c, null);
-    const list = finaleScenes(c, p, resultSpeech(c, !!state.result?.solved, s)[0]);
+    const list = finaleScenes(c, p, resultSpeech(c, !!state.result?.solved, s)[0], keys.length);
     const last = list[list.length - 2];
     const ms = last.ms;
     last.min = () => ms + spare.current;
@@ -105,6 +106,12 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
   // La reconstrucción 3D: se carga durante el título y sigue al párrafo que se está contando.
   const show3d = !lite && hasRecon(c);
   const follow = () => (sc.k === 'story' && plan ? storyAt(plan, sc.i, performance.now() - at.current) / 1000 : 0);
+  // Cada pista clave suena al clavarse.
+  useEffect(() => {
+    if (sc.k !== 'keys') return;
+    const ts = keys.map((_, k) => setTimeout(() => feedback('clue'), (0.6 + k * KEY_STEP) * 1000));
+    return () => ts.forEach(clearTimeout);
+  }, [sc.k]);
   // El golpe del sello suena cuando cae.
   useEffect(() => {
     if (sc.k !== 'lineup') return;
@@ -146,6 +153,7 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
             <p className="tv-op-tagline">{s.result.story}</p>
           </div>
         )}
+        {sc.k === 'keys' && <Keys c={c} state={state} keys={keys} />}
         {sc.k === 'story' && (
           <div className="tv-recon-story">
             <div className="tv-recon-files" aria-hidden>
@@ -202,6 +210,27 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
       <button className="tv-ctl tv-op-skip" data-act="skip-finale" data-tvnav autoFocus onClick={onDone}>
         ⏭ {s.finale.skip}
       </button>
+    </div>
+  );
+}
+
+/** Las dos o tres pistas que lo decidieron, en grande y con quién las sacó. */
+function Keys({ c, state, keys }: { c: Case; state: RoomState; keys: KeyMoment[] }) {
+  const { s, f } = useT();
+  return (
+    <div className="tv-keys" data-keys={keys.length}>
+      <h2>{state.result?.solved ? s.report.tvSolved : s.report.tvFailed}</h2>
+      <ol style={{ ['--n' as any]: keys.length }}>
+        {keys.map((k, i) => {
+          const p = state.players.find((x) => x.id === k.by);
+          return (
+            <li key={k.clue} className={k.by ? '' : 'miss'} data-clue={k.clue} style={{ animationDelay: `${0.6 + i * KEY_STEP}s`, ['--pc' as any]: p ? PLAYER_COLORS[p.color % PLAYER_COLORS.length] : '#9aa0a6' }}>
+              <p>{clueHeadline(c.clues[k.clue])}</p>
+              <span>{k.by ? f(s.report.foundBy, { name: p?.name ?? '?', t: Math.floor((k.t ?? 0) / 60_000) }) : `🕳️ ${s.report.unseen}`}</span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -288,7 +317,7 @@ function Scores({ c, state, onReplay, onReport, skipLabel }: { c: Case; state: R
             🎬 {skipLabel}
           </button>
           <button className="tv-ctl tv-fs-report" data-act="replay-report" data-tvnav onClick={onReport}>
-            🎞️ {s.report.steps}
+            📋 {s.report.title}
           </button>
         </div>
       </section>

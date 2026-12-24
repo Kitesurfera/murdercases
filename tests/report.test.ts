@@ -181,24 +181,21 @@ describe('informe final de una partida', () => {
   });
 });
 
-describe('repetición en la tele', () => {
-  it('el tablón se va llenando con el tiempo y acaba como al final', async () => {
-    const { boardAt, replayTimes } = await import('../src/game/report');
-    const s = play({ id: 'ascensor-7' });
-    const c = buildCase(s.caseRef, 'es')!;
-    const r = buildReport(c, s);
-    expect(Object.keys(boardAt(s, 0).solved)).toHaveLength(0);
-    let prev = 0;
-    for (const b of r.beats) {
-      const n = Object.keys(boardAt(s, b.t).solved).length;
-      expect(n).toBeGreaterThanOrEqual(prev);
-      prev = n;
+describe('resumen del final', () => {
+  it('como mucho tres pistas clave, encontradas y en orden; si faltan, las que no llegaron a ver', () => {
+    for (const id of ['ascensor-7', 'ultimo-brindis', 'vhs-1987', 'compana-2']) {
+      const s = play({ id });
+      const c = buildCase(s.caseRef, 'es')!;
+      const { top } = buildReport(c, s);
+      const { key } = reportData(c);
+      expect(top.length, id).toBe(Math.min(3, key.length));
+      expect(top.length, id).toBeGreaterThanOrEqual(2);
+      expect(new Set(top.map((k) => k.clue))).toEqual(new Set(key.slice(0, 3)));
+      for (const k of top) expect(k.by).toBeTruthy();
+      expect(top.map((k) => k.t)).toEqual([...top.map((k) => k.t!)].sort((a, b) => a - b));
+      // Sin nada resuelto: dos de las que se quedaron sin ver, sin dueño.
+      const none = buildReport(c, { ...s, solved: {}, log: [], accusations: [] }).top;
+      expect(none).toEqual(key.filter((x) => !buildReport(c, { ...s, solved: {}, log: [], accusations: [] }).keyFound.some((f) => f.clue === x)).slice(0, 2).map((clue) => ({ clue })));
     }
-    expect(prev).toBe(Object.keys(s.solved).length);
-    const times = replayTimes(r.beats);
-    expect(times).toHaveLength(r.beats.length);
-    const total = times.reduce((a, b) => a + b, 0);
-    expect(total).toBeGreaterThan(10_000);
-    expect(total).toBeLessThan(80_000);
   });
 });

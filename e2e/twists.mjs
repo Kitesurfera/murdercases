@@ -202,7 +202,8 @@ async function withTv() {
   await shot(tv, 'tele-corcho');
   await r.accuse();
 
-  // El informe: en el móvil, un capítulo por giro; en la tele, cada giro en su sitio de la repetición.
+  // El informe del móvil: un capítulo por giro.
+  await ana.locator('.rp-more > summary').click({ timeout: 15_000 });
   const chapters = ana.locator('.rp-twist');
   await chapters.first().waitFor({ timeout: 15_000 });
   assert((await chapters.count()) === 4, 'el informe del móvil cuenta los cuatro giros');
@@ -212,11 +213,6 @@ async function withTv() {
   await ana.locator('.gx-phone.full .gx.still').waitFor();
   await ana.locator('.gx-phone').click();
   assert((await ana.locator('.gx-phone').count()) === 0, 'un capítulo se vuelve a ver y se cierra con un toque');
-  await tv.locator('[data-act="skip-finale"]').click({ timeout: 15_000 });
-  await tv.locator('[data-twist-replay]').first().waitFor({ timeout: 45_000 });
-  await tv.waitForTimeout(4600);
-  await shot(tv, 'tele-repeticion');
-  assert(true, 'la repetición de la tele enseña los giros');
   await close();
 }
 

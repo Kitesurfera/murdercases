@@ -1,6 +1,6 @@
 // Informe final de la partida (fase 42). Se construye con lo que guarda la sala: tareas resueltas (quién y cuándo),
 // el registro (errores, ayudas, hilos, votos), las acusaciones y el tablón. Sale:
-//   · la investigación paso a paso (para repetirla en la tele con el tablón llenándose),
+//   · las dos o tres pistas clave (en la tele, justo antes de la reconstrucción) y la investigación paso a paso,
 //   · dónde se equivocó el equipo: las pruebas que dejaban libre al acusado y el señuelo que los despistó,
 //   · un premio para cada jugador, siempre por algo que hizo bien (nadie queda señalado como el peor).
 // Puro y sin textos: la interfaz lo pinta en cada idioma.
@@ -55,12 +55,22 @@ export interface PlayerAward {
   role?: RoleId;
 }
 
+/** Una pista clave del resumen: quién la sacó y cuándo, o sin dueño si el equipo no llegó a encontrarla. */
+export interface KeyMoment {
+  clue: string;
+  by?: string;
+  t?: number;
+}
+export const TOP_KEYS = 3;
+
 export interface GameReport {
   durationMs: number;
   beats: Beat[];
   /** Pistas decisivas encontradas, en orden, y las que se quedaron sin encontrar. */
   keyFound: { clue: string; by: string; t: number }[];
   keyMissed: string[];
+  /** Las dos o tres que resumen el caso (lo único que se enseña antes de la reconstrucción), en orden. */
+  top: KeyMoment[];
   wrong: WrongTurn[];
   /** Señuelos que salieron en el tablón y no os engañaron (pista → inocente). */
   dodged: { clue: string; suspect: string }[];
@@ -128,6 +138,9 @@ export function buildReport(c: Case, room: ReportInput): GameReport {
     .map((id) => ({ clue: id, ...found.get(id)! }))
     .sort((a, b) => a.t - b.t);
   const keyMissed = data.key.filter((id) => !found.has(id));
+  // El resumen: las primeras de la lista del caso (van por importancia) que encontraron; si no hay ni dos, las que faltaron.
+  const best = data.key.filter((id) => found.has(id)).slice(0, TOP_KEYS);
+  const top: KeyMoment[] = [...keyFound.filter((k) => best.includes(k.clue)), ...keyMissed.slice(0, Math.max(0, 2 - best.length)).map((clue) => ({ clue }))];
 
   // ---- Dónde os equivocasteis ----
   // Hilos atados a cada sospechoso: los del tablón al final y los que se ataron por el camino (registro).
@@ -167,6 +180,7 @@ export function buildReport(c: Case, room: ReportInput): GameReport {
     beats,
     keyFound,
     keyMissed,
+    top,
     wrong,
     dodged,
     awards: playerAwards(c, room, beats, keyFound),
@@ -238,23 +252,4 @@ export function playerAwards(c: Case, room: ReportInput, beats: Beat[], keyFound
   }
   // En el orden de la sala.
   return players.map((p) => out.find((a) => a.player === p.id)!).filter(Boolean);
-}
-
-/** El tablón como estaba a los `t` ms de empezar: tareas resueltas e hilos (para repetir la partida en la tele). */
-export function boardAt(room: ReportInput, t: number): Pick<RoomState, 'solved' | 'pins'> {
-  const T = (room.startedAt ?? 0) + t;
-  const solved = Object.fromEntries(Object.entries(room.solved).filter(([, v]) => v.at <= T));
-  const pins: Record<string, string> = {};
-  for (const e of [...room.log].sort((a, b) => a.at - b.at)) {
-    if (e.kind !== 'pin' || !e.clue || e.at > T) continue;
-    if (e.suspect) pins[e.clue] = e.suspect;
-    else delete pins[e.clue];
-  }
-  return { solved, pins };
-}
-
-/** Cuánto dura en la tele cada momento de la repetición: unos 40 s en total, más los decisivos y las acusaciones. */
-export function replayTimes(beats: Beat[], total = 40_000): number[] {
-  const per = Math.min(2400, Math.max(650, total / Math.max(1, beats.length)));
-  return beats.map((b) => Math.round(b.kind === 'accuse' ? Math.max(per * 1.8, 2600) : b.key ? Math.max(per * 1.6, 2200) : b.kind === 'solve' ? per : per * 0.75));
 }

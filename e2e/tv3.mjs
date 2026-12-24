@@ -212,6 +212,8 @@ try {
   await tv.locator('.tv-recon[data-recon="title"]').waitFor({ timeout: 6000 });
   await shot(tv, 'reconstruccion-titulo');
   await tv.keyboard.press('ArrowRight');
+  await tv.locator('.tv-recon[data-recon="keys"] .tv-keys li').first().waitFor();
+  await tv.keyboard.press('ArrowRight');
   await tv.locator('.tv-recon[data-recon="story"] .tv-op-sub').waitFor();
   assert((await tv.locator('.tv-op-sub').textContent()) === c.solution.story[0], 'la historia, como subtítulos');
   await shot(tv, 'reconstruccion-historia');
@@ -227,9 +229,6 @@ try {
   await tv.waitForTimeout(1000 + 800 * c.suspects.length + 1600);
   await shot(tv, 'reconstruccion-culpable');
   await tv.locator('[data-act="skip-finale"]').click();
-  // Después de la reconstrucción, el informe de la partida (fase 42; lo prueba a fondo e2e:report).
-  await tv.locator('.tv-report').waitFor({ timeout: 4000 });
-  await tv.locator('[data-act="skip-report"]').click();
 
   // 5. Las puntuaciones en el escenario de la tele, con el cartel.
   await tv.locator('.tv-scores[data-scores="win"]').waitFor();
@@ -280,7 +279,6 @@ try {
     await ipad.goto(`${BASE}/tv/${code}`);
     // Otra pantalla: también empieza por la reconstrucción.
     await ipad.locator('[data-act="skip-finale"]').click();
-    await ipad.locator('[data-act="skip-report"]').click();
     await ipad.locator('.tv-fs-poster[data-poster="ready"] img').waitFor({ timeout: 15000 });
     await shot(ipad, 'ipad-puntuaciones');
     await ipadCtx.close();
