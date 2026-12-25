@@ -238,4 +238,16 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - **En el móvil:** su ficha con el sello queda en la pestaña Acusar, con la prueba completa.
 - La idea sale de estudiar *L.A. Noire* y *Golden Idol*: fallar tiene consecuencias y enseña algo, en vez de decir solo «mal».
 - Captura: `docs/noche/20-error.jpg`.
-- Commit: el que se llama «Acusar a quien no fue: la sala, la prueba y el periódico».
+- Commit: `bc38d6d`.
+
+### 22. Archivo: los papeles hay que conseguirlos
+- **Antes:** a quien llevaba Archivo le tocaban cuatro documentos por caso que solo había que leer. Era el papel más soso.
+- **Ahora**, antes de leer cada uno:
+  - **Archivador:** eliges el cajón por la inicial y sacas la carpeta.
+  - **Sobre:** lo abres pasando el abrecartas por el borde.
+  - **Trozos:** alguien lo rompió, y juntas los seis pedazos.
+  - **Polvo:** lo limpias con el dedo.
+- En los casos generados salen los cuatro, uno por documento. Después se subraya el dato importante, como ya hacía.
+- Vale para todos los casos menos el tutorial, en los seis idiomas.
+- Captura: `docs/noche/21-archivo.jpg`.
+- Commit: el que se llama «Archivo: archivador, sobre, trozos y polvo».

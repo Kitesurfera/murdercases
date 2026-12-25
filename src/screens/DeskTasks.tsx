@@ -10,6 +10,8 @@ import { useDraft } from '../lib/draft';
 import { Mugshot } from '../ui/Art';
 import { DocView } from '../ui/Doc';
 import { feedback } from '../ui/Kit';
+import { Got, Unwrap } from '../ui/Unwrap';
+import { unwrapOf } from '../game/unwrap';
 
 type Submit<A> = (a: A) => Promise<boolean>;
 
@@ -23,6 +25,15 @@ const NARROW = [2, 4];
 export function ReadDoc({ task, c, solved, onSubmit }: { task: ReadTask; c: Case; solved: boolean; onSubmit: () => Promise<boolean> }) {
   const { s } = useT();
   const hunt = useMemo(() => keyHunt(c, task), [task.id, c]);
+  // Fase 77: antes de leerlo hay que conseguirlo (carpeta, sobre, trozos o polvo).
+  const wrap = useMemo(() => unwrapOf(c, task), [task.id, c]);
+  const [got, setGot] = useDraft('uw-got', false, !solved);
+  const [fresh, setFresh] = useState(false);
+  if (wrap && !solved && !got) return <Unwrap kind={wrap} doc={task.doc} seed={`${c.id}:${task.id}`} people={[c.victim.name, ...c.suspects.map((x) => x.name)]} onDone={() => (setFresh(true), setGot(true))} />;
+  const body = readBody();
+  return fresh ? <Got>{body}</Got> : body;
+
+  function readBody() {
   if (!hunt)
     return (
       <>
@@ -35,6 +46,7 @@ export function ReadDoc({ task, c, solved, onSubmit }: { task: ReadTask; c: Case
       </>
     );
   return <Highlighter task={task} hunt={hunt} solved={solved} onSubmit={onSubmit} />;
+  }
 }
 
 function Highlighter({ task, hunt, solved, onSubmit }: { task: ReadTask; hunt: KeyHunt; solved: boolean; onSubmit: () => Promise<boolean> }) {

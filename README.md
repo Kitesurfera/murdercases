@@ -1121,6 +1121,9 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:recreate` prueba la recreación con dos móviles y una tele en «La hora del Relojero» (`CASE=` y `D=` para otro caso, también una semilla generada; `L=` idioma): piezas cerradas, cada una de su rol, una mal a propósito que la tele y el móvil dicen con qué prueba choca, y al corregirla el sello y el «cómo» demostrado.
 
+### Conseguir los papeles
+Los documentos de Archivo (y las cartas y libretas de Análisis) hay que conseguirlos antes de leerlos: buscar la carpeta en el **archivador**, abrir el **sobre** con el abrecartas, juntar los **trozos** o quitar el **polvo** con el dedo. Se reparte solo dentro de cada caso para no repetir (`unwrapOf` en `src/game/unwrap.ts`), también en los generados; el tutorial queda como estaba. No cambia el documento ni la solución, y al recargar no se repite. Todo se puede hacer con el teclado. Componentes en `src/ui/Unwrap.tsx`, textos en `src/i18n/unwrap.ts`. `npm run e2e:unwrap` lo prueba (`CASES=id,semilla`, `L=`, `VW=`, `VH=`).
+
 ### La acusación equivocada
 Cuando se acusa a quien no fue, la tele lo cuenta como una escena (`src/screens/TvWrong.tsx`): la **sala de interrogatorios** («lo niega todo; y esta vez, dice la verdad»), la **prueba que le exculpa** y el **periódico de la mañana** con el error en portada y la acusación que queda. La prueba depende de lo que lleve el equipo (`alibiOf` en `src/game/report.ts`): si ya estaba en el tablón, sale; si es privada, dice quién la guarda; si falta, qué rol la tiene pendiente. En el móvil, en Acusar, queda su ficha con el sello «En libertad» y la misma prueba (`src/ui/Freed.tsx`). Los textos, en `src/i18n/wrongx.ts`.
 
