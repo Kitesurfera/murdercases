@@ -8,6 +8,7 @@ import { screens } from './screens';
 import { ScreenGate } from './ui/ScreenChoice';
 import { isTvDevice } from './lib/tvDevice';
 import { useCaseDicts } from './lib/caseDicts';
+import { Catch, FaultHost } from './ui/Fault';
 
 const { Auth, CardSheet, Home, NotesFab, Room, Shell, Tv, TvEnter } = screens;
 
@@ -20,8 +21,11 @@ export function App() {
   const dicts = useCaseDicts(profile.lang);
   return (
     <Suspense fallback={<Splash />}>
-      <Routes key={dicts} />
+      <Catch>
+        <Routes key={dicts} />
+      </Catch>
       <SplashOff />
+      <FaultHost />
     </Suspense>
   );
 }

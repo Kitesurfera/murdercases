@@ -12,6 +12,8 @@ import { useLocal } from '../lib/storage';
 import { confrontFace } from '../ui/faceMotion';
 import { DuoGate } from '../ui/Duo';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
+import { Catch, FaultButton } from '../ui/Fault';
+import { faultContext } from '../lib/faults';
 import { Match, Order, ReadDoc } from './DeskTasks';
 import { Affects } from '../ui/Affects';
 import { IvRoom } from '../ui/IvRoom';
@@ -61,6 +63,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
   const { s, f } = useT();
   const coached = useCoached(c);
   const { profile } = useLocal();
+  useEffect(() => (task ? faultContext({ task: task.id, kind: task.kind }) : undefined), [task?.id]);
   if (!task) return null;
   const status = taskStatus(c, state, task);
   const solved = status === 'solved';
@@ -119,6 +122,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
             🎓 {s.tut.kinds[task.kind]}
           </p>
         )}
+        <Catch task={draftScope}>
         <DuoGate c={c} state={state} act={act} task={task}>
         {coached && !solved && <HowTo c={c} state={state} task={task} />}
         <LockHelp c={c} state={state} act={act} task={task} solved={solved} />
@@ -202,6 +206,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
           </div>
         )}
         </DuoGate>
+        </Catch>
 
         {solved && task.reveals.length > 0 && (
           <div className="revealed">
@@ -219,6 +224,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
             {task.reveals.some((id) => c.clues[id].private) && <p className="muted small">{s.play.privateHint}</p>}
           </div>
         )}
+        <FaultButton />
       </div>
       </CastScope>
     </Sheet>

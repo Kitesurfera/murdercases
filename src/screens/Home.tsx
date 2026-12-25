@@ -17,6 +17,9 @@ import { LANG_NAMES, fmt, type Strings } from '../i18n/base';
 import { levelOpts, logout, myAvatar, myDiplomas, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
 import { scaleMinutes } from '../game/adapt';
 import { health, sendAction, useOnline } from '../lib/api';
+import { onFaultSent, sentFaults } from '../lib/faults';
+import { FaultButton } from '../ui/Fault';
+import { FAULT } from '../i18n/fault';
 import { navigate, query, usePath } from '../lib/router';
 import { local, useLocal, type BadgeEntry } from '../lib/storage';
 import { DossierSummary } from '../ui/Dossier';
@@ -1258,6 +1261,7 @@ function SettingsTab() {
         </div>
         <p className="muted small">{s.level.hint}</p>
       </section>
+      <FaultSettings />
       <section>
         <h3>{s.settings.server}</h3>
         <p className="muted">
@@ -1293,6 +1297,31 @@ function SettingsTab() {
         {s.brand} · {s.settings.about}
       </p>
     </div>
+  );
+}
+
+/** Fase 84: avisar de un fallo, y los avisos mandados desde este móvil. */
+function FaultSettings() {
+  const t = FAULT[useT().lang];
+  const [sent, setSent] = useState(sentFaults);
+  useEffect(() => onFaultSent(() => setSent(sentFaults())), []);
+  return (
+    <section data-setting="faults">
+      <h3>⚑ {t.title}</h3>
+      <p className="muted small">{t.setHint}</p>
+      <FaultButton />
+      {sent.length > 0 && (
+        <details className="fault-mine">
+          <summary>
+            {t.mine}: {sent.length}
+          </summary>
+          <p className="fault-codes">{sent.join(' · ')}</p>
+          <button className="btn btn-ghost btn-sm" onClick={() => navigator.clipboard?.writeText(sent.join(' ')).then(() => toast(t.copied, 'good'), () => {})}>
+            {t.copy}
+          </button>
+        </details>
+      )}
+    </section>
   );
 }
 

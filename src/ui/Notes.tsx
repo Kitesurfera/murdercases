@@ -6,6 +6,7 @@ import { useT } from '../i18n';
 import { fabPos, markNotesSeen, notesSeen, saveFabPos, useMyNotes } from '../lib/notes';
 import { useLocal } from '../lib/storage';
 import { PLAYER_COLORS } from './Art';
+import { FaultButton } from './Fault';
 import { Sheet, feedback, toast } from './Kit';
 
 export interface NotesRoom {
@@ -120,6 +121,7 @@ export function NotesFab({ room }: { room?: NotesRoom }) {
           </div>
         )}
         {canTeam && tab === 'team' ? <TeamNotes room={room!} /> : <MyNotes scope={room?.code ?? 'general'} inRoom={!!room} />}
+        <FaultButton />
       </Sheet>
     </>
   );

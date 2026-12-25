@@ -36,7 +36,7 @@ function walk(entry: string) {
 }
 
 describe('funciones de Vercel', () => {
-  for (const entry of ['api/game.ts', 'api/account.ts', 'api/voice.ts']) {
+  for (const entry of ['api/game.ts', 'api/account.ts', 'api/voice.ts', 'api/fault.ts']) {
     it(`${entry}: todos los imports relativos que carga llevan «.js» y existen`, () => {
       const { files, bad } = walk(entry);
       expect(files).toBeGreaterThan(1);

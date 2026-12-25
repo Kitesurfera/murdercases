@@ -329,3 +329,12 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - En español no cambia ninguna pista, así que las voces siguen igual.
 - Captura: `docs/noche/28-repaso.jpg`.
 - Commit: el que se llama «Repaso general».
+
+### 30. Nuevo: botón «Algo va mal»
+- **Commit:** el que se llama «Algo va mal»
+- **Capturas:** `docs/noche/29-fallo.jpg`
+- **Dónde está:** al pie de cada tarea, en el bloc de notas, en la hoja del equipo y en Ajustes.
+- Se elige qué pasa (no responde, no se lee, texto mal escrito…), si es en el móvil o en la tele, y se puede añadir una frase.
+- La app añade sola el caso, la tarea, el minuto y el tipo de aparato. Tacha los nombres del equipo y el código de la sala.
+- Sin conexión, el aviso espera y sale solo al volver.
+- **Si algo se rompe:** antes la pantalla se quedaba en negro. Ahora la partida sigue, el aviso sale solo y la tarea se puede volver a abrir. En la tele, la pantalla se recupera sola a los ocho segundos.

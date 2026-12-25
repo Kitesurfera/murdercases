@@ -16,8 +16,10 @@ import { installAudioUnlock } from './lib/sfx';
 import { installSpeechUnlock } from './lib/voice';
 import { ensureCaseLang } from './lib/caseDicts';
 import { local } from './lib/storage';
+import { watchErrors } from './lib/faults';
 
 reloadOnStaleChunks();
+watchErrors();
 installAudioUnlock();
 installSpeechUnlock();
 startAccountSync();

@@ -1567,3 +1567,13 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 `ClueBoard` (`src/screens/Play.tsx`) enseña el titular de las pistas de más de 90 letras (`clueHeadline`, el mismo de la tele) y su texto debajo; con más de 150 sale plegado a tres líneas. El filtro (`data-board-filter`) aparece con cuatro pistas o más si alguna está relacionada: todas, las de cada sospechoso y las que nadie ha relacionado. Lo que se elige se guarda por partida (`useDraft`).
 
 `npm run e2e:board` lo prueba con dos jugadores.
+
+## «Algo va mal» (fase 84)
+
+Botón para avisar de un fallo desde cualquier tarea, el bloc de notas, la hoja del equipo o Ajustes. El aviso se guarda en la misma base de datos que las salas (`server/fault.ts`, 180 días, 60 por hora como mucho).
+
+- `GET /api/fault?list`: los 40 últimos, solo con lo que apunta la app (caso, tarea, minuto, aparato, errores). Lo escrito a mano no sale.
+- `GET /api/fault?code=12-ABCDEF`: un aviso entero. El código solo lo tiene el móvil que lo mandó (Ajustes → «Algo va mal»).
+- `src/lib/faults.ts` tacha los nombres del equipo y el código de la sala antes de mandarlo, y guarda en cola los avisos sin conexión.
+- `Catch` (`src/ui/Fault.tsx`) recoge los errores de una pantalla o de una tarea: el resto sigue en pie y el aviso sale solo.
+- Prueba: `npm run e2e:fault`.

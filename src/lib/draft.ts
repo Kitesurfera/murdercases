@@ -57,3 +57,15 @@ export function purgeDrafts() {
     /* nada */
   }
 }
+
+/** Borra lo que estaba a medias en una tarea. */
+export function dropDrafts(scope: string) {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(`${PREFIX}${scope}:`)) localStorage.removeItem(k);
+    }
+  } catch {
+    /* nada */
+  }
+}

@@ -22,6 +22,8 @@ import { PhotoWall, photoSets } from '../ui/Polaroid';
 import { setAudioPrefs, sfx, useAudioPrefs } from '../lib/sfx';
 import { musicHere } from '../lib/music';
 import { TaskSheet } from './TaskView';
+import { FaultButton } from '../ui/Fault';
+import { faultContext } from '../lib/faults';
 import { LiveBanner } from '../ui/Cast';
 import { VoteBanner, VotePanel } from '../ui/Vote';
 import { DuoBanner } from '../ui/Duo';
@@ -234,6 +236,25 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
   useEffect(() => {
     if (touring) setTab('tasks');
   }, [touring]);
+
+  // Por si alguien avisa de un fallo: en qué punto de la partida estaba (sin nombres ni código).
+  useEffect(
+    () =>
+      faultContext(
+        {
+          caseId: state.caseRef.gen || state.caseRef.lvl ? JSON.stringify(state.caseRef) : state.caseRef.id,
+          tab,
+          role: role ?? undefined,
+          solved: Object.keys(state.solved),
+          minute: (now() - (state.startedAt ?? now())) / 60_000,
+          players: state.players.length,
+          remote,
+          tv: tvPresent(state, now()),
+        },
+        state.players.map((p) => p.name),
+      ),
+    [state.rev, tab, role],
+  );
 
   const walkie = remote ? <WalkieButton act={act} toName={s.remote.toAll} /> : null;
 
@@ -947,6 +968,7 @@ function TeamSheet({ open, onClose, state, act, now }: { open: boolean; onClose:
         </button>
       </section>
       )}
+      <FaultButton />
     </Sheet>
   );
 }

@@ -20694,3 +20694,24 @@ button.cf-field:not(.set) { background: repeating-linear-gradient(135deg, #e6c35
 .campaign-top.shot h2, .campaign-top.shot .campaign-kicker { text-shadow: 0 1px 6px #000; }
 .campaign.closed .cov-strip { filter: grayscale(0.8) brightness(0.7); }
 .campaign-top.shot .campaign-cover { background: #14110ed9; }
+
+/* Fase 84: «Algo va mal». */
+.fault-btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; margin: 14px auto 0; padding: 0 14px; border: 0; background: none; color: var(--ink-dim); font: 0.85rem/1 var(--font-mono); text-decoration: underline; text-decoration-color: #8886; text-underline-offset: 4px; }
+[data-setting='faults'] .fault-btn { margin: 6px 0 0; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; color: var(--ink); }
+.fault-layer { position: relative; z-index: 130; }
+.fault-layer .sheet-backdrop { z-index: 130; }
+.fault-q { margin: 14px 0 8px; font: normal 1.15rem/1 var(--font-head); letter-spacing: 0.04em; color: var(--tape); }
+.fault-q:first-child { margin-top: 0; }
+.fault-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px; }
+.fault-kinds button { display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 6px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: 0.95rem/1.2 var(--font-mono); text-align: left; }
+.fault-kinds button.active { border-color: var(--tape); background: #f2c2301f; }
+.fault-kinds span { font-size: 1.25rem; }
+.fault-text { display: block; width: 100%; margin: 14px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #0003; color: var(--ink); font: 1rem/1.4 var(--font-mono); resize: vertical; }
+.fault-mine { margin-top: 10px; }
+.fault-mine summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.fault-codes { font: 0.85rem/1.6 var(--font-mono); overflow-wrap: anywhere; user-select: all; }
+.fault-broken { display: grid; place-content: center; justify-items: center; gap: 14px; min-height: 100dvh; padding: 24px; text-align: center; }
+.fault-broken b { font: normal 1.8rem/1.1 var(--font-head); letter-spacing: 0.03em; }
+.fault-broken p { max-width: 34ch; margin: 0; }
+.fault-broken.in-task { min-height: 0; padding: 28px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.fault-layer .sheet { max-width: 520px; }
