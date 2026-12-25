@@ -44,6 +44,8 @@ export interface BadgeEntry {
   mistakes: number;
   roles: RoleId[];
   team: string[];
+  /** Los avatares del equipo, en el mismo orden (desde la fase 88: para la foto de la comisaría). */
+  looks?: string[];
   solvedAt: number;
   score?: number;
 }

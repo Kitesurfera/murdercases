@@ -19,6 +19,14 @@ export interface WalkSpot extends Spot {
   /** Hacia dónde mira el mueble y cuánto hay que agacharse (m) para verlo. */
   front?: { x: number; z: number };
   crouch?: number;
+  /** Se puede volver a coger las veces que se quiera (la vitrina de la comisaría; fase 88). */
+  again?: boolean;
+  /** Sin destello: ya se ha visto. */
+  quiet?: boolean;
+  /** Colgado en la pared: se mira de frente, a esta distancia (m). */
+  hung?: number;
+  /** Cómo se sostiene en la mano, si no es lo de siempre: la mirada, cuánto se vuelca hacia quien mira (rad) y cuánto baja (m). */
+  hold?: { pitch: number; tilt: number; drop: number };
   /** Si se está en su habitación: a través de un tabique no se alcanza. */
   within?: (p: Pose) => boolean;
 }

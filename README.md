@@ -1619,3 +1619,16 @@ Más o menos a mitad del caso (el 45 % de las tareas), el tablón ofrece pedir u
 - **En la tele**, el papel cae con su sello (`src/ui/Warrant.tsx`) y después se ve la casa por la cámara de pecho (`src/ar/HomeTv.tsx`), con los avisos de los demás.
 - **En el informe** cuenta como pista clave o como exculpación, pero una casa donde no se entró no sale como que se escapó.
 - Pruebas: `tests/home.test.ts` y `npm run e2e:home`.
+
+## Vuestra comisaría (fase 88)
+
+Un despacho en 3D, en Logros, que se llena con lo resuelto en este perfil: un objeto por caso en la vitrina, la foto del equipo, los diplomas, una placa por campaña y muebles que van llegando.
+
+- `src/game/station.ts` (sin three): el objeto de cada caso escrito (`SOUVENIRS`), los que puede dejar uno generado (`SHOWABLE`, siempre de su propia escena), los huecos de la vitrina (`slotAt`: un objeto no cambia de sitio al llegar otros), los muebles (`PERKS`), el equipo (`mates`) y el plano.
+- **Al añadir un caso escrito**, hay que darle su objeto en `SOUVENIRS`. Si no tiene modelo en `src/ar/evidence3d.ts`, se hace en `src/ar/station/souvenirs.ts`. La prueba falla si falta o si se repite.
+- `src/ar/station/build.ts` monta el despacho, `tank.ts` los peces y `load.ts` las imágenes (foto, etiquetas, diplomas y placas). `StationView.tsx` usa el mismo motor de paseo que la escena (`WalkSpot.again`, `quiet`, `hung` y `hold`).
+- La chapa guarda ahora el avatar de cada quien (`BadgeEntry.looks`), para la foto.
+- `/?tab=achievements&go=station` la abre directamente. La última visita se guarda en `mc:station`: lo que llegó después destella.
+- Sin 3D, la portada enseña los objetos en una fila.
+- La portada (`public/covers/comisaria.webp`) es una captura del propio despacho lleno.
+- Pruebas: `tests/station.test.ts` y `npm run e2e:station`.

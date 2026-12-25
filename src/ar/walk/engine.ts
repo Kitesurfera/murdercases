@@ -110,6 +110,11 @@ export class Walk {
   mark(id: string) {
     const s = this.spots.find((x) => x.id === id);
     if (!s) return;
+    if (s.again) {
+      s.quiet = true;
+      this.viewer.invalidate();
+      return;
+    }
     this.found.add(id);
     if (s.marker) s.marker.visible = true;
     s.open?.(1);
@@ -140,7 +145,7 @@ export class Walk {
   examine(s: WalkSpot, now: number) {
     if (this.held) return;
     const o = s.object;
-    this.held = { spot: s, t0: now, to: s.open ? this.stand(s) : undefined, back: 0, from: { ...this.pose }, yaw: 0, tilt: 0, vy: 0, home: o ? { pos: o.position.clone(), q: o.quaternion.clone() } : null };
+    this.held = { spot: s, t0: now, to: s.open || s.hung ? this.stand(s) : undefined, back: 0, from: { ...this.pose }, yaw: 0, tilt: 0, vy: 0, home: o ? { pos: o.position.clone(), q: o.quaternion.clone() } : null };
     this.stick = { x: 0, y: 0 };
   }
 
@@ -150,12 +155,15 @@ export class Walk {
     if (!s.front) return p;
     let best = { x: p.x, z: p.z };
     let bd = Infinity;
-    for (const d of [1.15, 1, 0.85, 0.7])
+    // Con el móvil de pie se ve menos a lo ancho: hay que echarse atrás para que quepa
+    const el = this.viewer.renderer.domElement;
+    const near = s.hung ? Math.max(s.hung, (s.size * 0.56) / (Math.tan((this.fov(el) * Math.PI) / 360) * (el.clientWidth / (el.clientHeight || 1) || 1))) : 0;
+    for (const d of s.hung ? [near, near + 0.2, near + 0.45, near + 0.7] : [1.15, 1, 0.85, 0.7])
       for (const side of [0, 0.25, -0.25, 0.5, -0.5]) {
         const x = s.x + s.front.x * d - s.front.z * side;
         const z = s.z + s.front.z * d + s.front.x * side;
         if (!free(this.g, x, z)) continue;
-        const cost = Math.abs(side) + (1.15 - d) * 1.4 + Math.hypot(x - p.x, z - p.z) * 0.15;
+        const cost = Math.abs(side) + (s.hung ? d - near : 1.15 - d) * 1.4 + Math.hypot(x - p.x, z - p.z) * 0.15;
         if (cost < bd) [bd, best] = [cost, { x, z }];
       }
     return best;
@@ -244,7 +252,7 @@ export class Walk {
         const l = look(at.x, at.z, s);
         const pitch = Math.atan2(s.y - WALKER.eye + (s.crouch ?? 0), Math.hypot(s.x - at.x, s.z - at.z) || 0.01);
         this.pose = between(h.from, { ...at, yaw: l.yaw, pitch: Math.max(-0.75, Math.min(0.1, pitch)) }, k);
-      } else this.pose = between(h.from, { ...h.from, yaw: face.yaw, pitch: -0.42 }, t);
+      } else this.pose = between(h.from, { ...h.from, yaw: face.yaw, pitch: s.hold?.pitch ?? -0.42 }, t);
       this.apply();
       const dir = v.camera.getWorldDirection(new THREE.Vector3());
       const at = v.camera.position.clone().addScaledVector(dir, Math.max(0.36, s.size * 1.75) / v.unit);
@@ -256,13 +264,19 @@ export class Walk {
       }
       const parent = o.parent!;
       const goal = parent.worldToLocal(at);
-      goal.y -= s.size * 0.12;
+      goal.y -= s.hold?.drop ?? s.size * 0.12;
       o.position.lerpVectors(h.home.pos, goal, t);
       o.position.y += Math.sin(t * Math.PI) * 0.12;
       // Tumbada en el suelo; en la mano, de cara
-      const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.75 + h.tilt, s.open ? this.pose.yaw : face.yaw, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), h.yaw));
+      const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler((s.hold?.tilt ?? 0.75) + h.tilt, s.open ? this.pose.yaw : face.yaw, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), h.yaw));
       o.quaternion.slerpQuaternions(h.home.q, parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn), t);
       o.updateMatrixWorld(true);
+    } else if (s.hung) {
+      // Colgado en la pared: se acerca a mirarlo de frente
+      const at = h.to ?? h.from;
+      const l = look(at.x, at.z, s);
+      // La ficha tapa la parte de abajo de la pantalla: se mira algo por debajo para que quede arriba
+      this.pose = between(h.from, { ...at, yaw: l.yaw, pitch: l.pitch - 0.14 }, t);
     } else {
       // No se coge (una mancha, un rastro, algo fijo): se agacha a verla de cerca
       const d = 0.75;
@@ -316,7 +330,7 @@ export class Walk {
     left.forEach((s, i) => {
       const g = this.glints.get(s.id)!;
       let a = 0;
-      if (!this.held && !(s.uv && mode !== 'uv' && !this.reveal)) {
+      if (!this.held && !s.quiet && !(s.uv && mode !== 'uv' && !this.reveal)) {
         const d = Math.hypot(s.x - this.pose.x, s.z - this.pose.z);
         const lit = mode === 'day' ? 0.4 : v.lit(g.position);
         const tw = Math.max(0, Math.sin(now / 520 + i * 2.1)) ** 6;

@@ -1341,6 +1341,9 @@ function markOf(emoji: string, label: string): FloorMark['kind'] | null {
 /** Rastros del suelo (sangre, huellas, surcos): no son un objeto que se pueda levantar. */
 export const isMark = (emoji: string) => ['🩸', '👞', '🥾', '👣', '〰️'].includes(emoji);
 
+/** Si tiene modelo propio (si no, va en una bolsa de pruebas). */
+export const hasModel = (emoji: string) => emoji in MODELS;
+
 /** Objeto 3D de una prueba (a tamaño real, apoyado en el suelo y centrado). Sin modelo propio, en su bolsa. */
 export function evidenceModel(kit: Kit, f: Found, seed = 1): THREE.Group {
   const r = rng(seed);

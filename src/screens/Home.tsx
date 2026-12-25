@@ -23,6 +23,7 @@ import { FAULT } from '../i18n/fault';
 import { EXPRESS } from '../i18n/express';
 import { navigate, query, usePath } from '../lib/router';
 import { local, useLocal, type BadgeEntry } from '../lib/storage';
+import { StationCard } from '../ui/Station';
 import { DossierSummary } from '../ui/Dossier';
 import { allRecords, caseBests } from '../game/dossier';
 import { Chapa, DiffPips, RoleIcon, Siren, Tape } from '../ui/Art';
@@ -962,6 +963,7 @@ function AchievementsTab() {
 
   return (
     <>
+      <StationCard />
       <DossierSummary />
       {CAMPAIGNS.map((def) => (
         <CampaignMedal key={def.id} def={def} />

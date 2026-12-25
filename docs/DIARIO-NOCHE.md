@@ -368,3 +368,14 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - **Para qué sirve:** en casa de quien lo hizo hay algo que le delata. En casa de un inocente se descubre por qué mentía, y queda libre.
 - La casa cambia con la época del caso, y sobre el aparador está la foto de quien vive allí.
 - Si el móvil no puede con el 3D, se elige dónde mirar en una lista.
+
+### 34. Nuevo: vuestra comisaría
+- **Commit:** el que se llama «Vuestra comisaría»
+- **Capturas:** `docs/noche/33-comisaria.jpg`
+- **Dónde está:** lo primero de Logros. Se pasea por dentro, como en la escena del crimen.
+- **La vitrina:** cada caso resuelto deja un objeto. La botella de «El último brindis», la máscara de «Carnaval», el faro, la locomotora, la bola de nieve del refugio… En los generados, una prueba de su propia escena. Se coge, se gira y se lee cuándo se resolvió, en cuánto tiempo y con quién.
+- **El corcho:** la foto del equipo, con el avatar de cada quien y los casos resueltos juntos. En la pared, los diplomas de la Academia y una placa por campaña terminada.
+- **Va creciendo:** cafetera (3 casos), planta (5), alfombra y lámpara (8), pecera con peces (12), sofá (16), diana (22) y un letrero de neón (30).
+- Por la ventana se ve la hora que es de verdad.
+- Los casos ya resueltos cuentan desde el primer día. De esos no se sabía el avatar de los demás, así que en la foto salen con uno inventado hasta que volváis a jugar.
+- Al resolver un caso nuevo, el resultado dice qué objeto va a la vitrina.

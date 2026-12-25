@@ -3,7 +3,7 @@ import { callsOn } from '../lib/callsOn';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { buildCase } from '../game/caseBook';
 import { cardCase } from '../lib/caseFiles';
-import { recordFrom } from '../game/dossier';
+import { avatarOfPlayer, recordFrom } from '../game/dossier';
 import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState, type ScoreBreakdown } from '../game/types';
 import { campaignText, formatDuration, useT } from '../i18n';
 import { health, useRoom } from '../lib/api';
@@ -38,6 +38,7 @@ import { PosterButton } from '../ui/PosterButton';
 import { CallSheet, ModeSwitch, RemoteInvite } from '../ui/Remote';
 import { isLocalCode } from '../lib/localRoom';
 import { saveReport } from '../lib/reports';
+import { StationNews } from '../ui/Station';
 import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
 import { FormReview } from '../ui/CaseForm';
@@ -571,6 +572,7 @@ export function useRewards(state: RoomState, c: Case, withBadge: boolean) {
         mistakes: state.result.mistakes,
         roles: me.roles,
         team: state.players.map((p) => p.name),
+        looks: state.players.map(avatarOfPlayer),
         solvedAt: state.endedAt ?? Date.now(),
         score: state.result.score?.total,
       });
@@ -598,6 +600,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
             <div className="result-badge">
               <Chapa level={c.difficulty} emoji={c.emoji} title={c.title} stars={r.stars} serial={state.code} size={tv ? 220 : 180} shine />
               {!tv && <p className="good">{s.result.badge}</p>}
+              {!tv && <StationNews c={c} room={state.code} />}
             </div>
           )}
         </div>
