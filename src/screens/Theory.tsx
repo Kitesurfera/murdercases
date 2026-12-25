@@ -103,11 +103,14 @@ function TheoryBench({ c, state, act, ps, onTask }: { c: Case; state: RoomState;
   const [ended, setEnded] = useState(false);
   const [busy, setBusy] = useState(false);
   const seen = useRef(run?.at);
+  const passes = useRef(0);
   useEffect(() => {
     if (!run || run.at === seen.current) return;
     seen.current = run.at;
     setEnded(false);
-    setPlay((n) => n + 1);
+    // Un número nuevo en cada pase: si se repitiera, un móvil lento que no llegó a pintar la imagen parada de en medio
+    // creería que esta película ya la acabó, y el resultado no saldría nunca.
+    setPlay((passes.current += 1));
   }, [run?.at]);
   // Al cambiar una pieza vuelve la imagen parada.
   useEffect(() => {
@@ -126,8 +129,10 @@ function TheoryBench({ c, state, act, ps, onTask }: { c: Case; state: RoomState;
   const full = theoryFull(state, ps);
   const wrong = run?.wrong ?? [];
   const title = (id: string) => c.tasks.find((t) => t.id === id)?.title ?? '';
-  // El resultado se dice cuando la escena llega al golpe (o ya, si no se está viendo).
-  const verdict = run && (play === 0 || ended) && (done || wrong.length > 0);
+  // El resultado se dice cuando la escena llega al golpe (o ya, si no se está viendo). La que se acaba de pedir y aún
+  // no ha empezado (`seen` va detrás) no cuenta: el sello asomaría un instante antes de la película.
+  const fresh = run?.at !== seen.current;
+  const verdict = run && !fresh && (play === 0 || ended) && (done || wrong.length > 0);
 
   return (
     <div className="theory">
@@ -191,7 +196,7 @@ function TheoryBench({ c, state, act, ps, onTask }: { c: Case; state: RoomState;
         })}
       </ol>
       {done ? (
-        <button className="btn btn-primary btn-block btn-big" data-act="theory-again" onClick={() => (setEnded(false), setPlay((n) => n + 1))}>
+        <button className="btn btn-primary btn-block btn-big" data-act="theory-again" onClick={() => (setEnded(false), setPlay((passes.current += 1)))}>
           ▶ {T.again}
         </button>
       ) : (

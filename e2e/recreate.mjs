@@ -107,11 +107,18 @@ if (mine(A).length) {
   await a.close();
 }
 await tv.evaluate(() => (window.__saw = 0));
+// El sello no asoma antes de la película: se apunta el estado de la escena en cuanto aparece.
+await b.evaluate(() => {
+  new MutationObserver(() => {
+    if (window.__early === undefined && document.querySelector('[data-verdict]')) window.__early = document.querySelector('.theory-stage').dataset.play;
+  }).observe(document.querySelector('.theory'), { childList: true, subtree: true });
+});
 await b.locator('[data-act="theory-run"]:not([disabled])').click();
 await tv.locator('[data-tv-theory]').waitFor({ timeout: 60_000 });
 for (const k of 'abc') SHOTS && (await tv.waitForTimeout(4500), await shot(tv, `4-tele-${k}`));
 await b.locator('[data-verdict="wrong"]').waitFor({ timeout: 90_000 });
 assert((await b.locator('[data-piece].bad').count()) === 1 && (await b.locator(`[data-piece="${first.id}"].bad`).count()) === 1, 'el móvil dice qué prueba contradice la escena');
+assert((await b.evaluate(() => window.__early)) === 'end', 'el resultado sale al acabar la película, no antes');
 await shot(b, '5-no-encaja');
 await tv.locator('[data-tv-theory="wrong"]').waitFor({ timeout: 90_000 });
 await shot(tv, '6-tele-no-encaja');

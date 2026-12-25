@@ -112,3 +112,5 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - En teles lentas no sale la película, solo las piezas y el sello.
 - Captura: `docs/noche/09-recrear.jpg`.
 - Arreglado de paso: en la película del final, la voz del primer párrafo salía a veces 2 o 3 segundos tarde. Ahora sale medio segundo después de su texto.
+- Arreglado después: al pulsar «Reproducir», el sello con el resultado asomaba un instante antes de la película; y en un móvil lento, al reproducirla por segunda vez, el resultado podía no salir nunca.
+- Commit: `b8bb869` (y esos dos arreglos, en el siguiente).
