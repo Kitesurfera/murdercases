@@ -12451,8 +12451,7 @@ span.tw[role='button'] {
   gap: 6px;
   margin: 6px 0 10px;
 }
-.micro-gun,
-.tool-card {
+.micro-gun {
   display: grid;
   gap: 1px;
   min-height: 44px;
@@ -12467,25 +12466,21 @@ span.tw[role='button'] {
   opacity: .78;
   transition: opacity .15s, box-shadow .15s;
 }
-.micro-gun.on,
-.tool-card.on {
+.micro-gun.on {
   opacity: 1;
   box-shadow: 0 0 0 2px var(--tape), 0 6px 14px -6px #000c;
 }
-.micro-gun.off,
-.tool-card.off {
+.micro-gun.off {
   opacity: .45;
   filter: grayscale(.6);
 }
-.micro-gun-owner,
-.tool-card-name {
+.micro-gun-owner {
   font-weight: 700;
 }
 .micro-gun-model {
   font-family: var(--font-type);
 }
-.micro-gun-class,
-.tool-card-w {
+.micro-gun-class {
   font-size: .72rem;
   color: #5b4a2f;
 }
@@ -12493,185 +12488,6 @@ span.tw[role='button'] {
   margin: 0 0 10px;
 }
 
-/* ---------- Marcas de herramienta: pinza, molde y placa de plomo ---------- */
-.tool-view {
-  padding: 10px 10px 12px;
-}
-.tool-cast-title {
-  margin: 0 0 4px;
-  font-size: .75rem;
-  color: #bfe9cf;
-  text-align: center;
-}
-.tool-svg {
-  display: block;
-  width: 100%;
-  max-width: 400px;
-  margin: 0 auto;
-  outline: none;
-}
-.tool-svg[data-act="tool-caliper"] {
-  touch-action: none;
-  cursor: ew-resize;
-}
-.tool-svg:focus-visible {
-  box-shadow: 0 0 0 3px var(--tape);
-  border-radius: 6px;
-}
-.tool-rubber {
-  fill: #7e8a93;
-  stroke: #4c565d;
-  stroke-width: 1;
-}
-.tool-imp {
-  fill: #4f5a62;
-  stroke: #2f373d;
-  stroke-width: 1;
-}
-.tool-imp.lead {
-  fill: #6d7378;
-  stroke: #3e4449;
-}
-.tool-ridge {
-  stroke: #e7edf1;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  opacity: .9;
-}
-.tool-lead {
-  fill: #9aa0a5;
-  stroke: #61676c;
-  stroke-width: 1;
-}
-.tool-lead.empty {
-  fill: #9aa0a555;
-  stroke-dasharray: 5 4;
-}
-.tool-guides line {
-  stroke-width: 1.4;
-  stroke-dasharray: 3 3;
-}
-.tool-guides line.ok {
-  stroke: var(--green);
-}
-.tool-guides line.miss {
-  stroke: var(--red);
-}
-.tool-beam {
-  fill: #cfd5da;
-  stroke: #808a92;
-  stroke-width: 1;
-}
-.tool-tick {
-  stroke: #2a3036;
-  stroke-width: .8;
-}
-.tool-tick-n {
-  font: 7px var(--font-mono);
-  fill: #2a3036;
-}
-.tool-jaw {
-  fill: #b7bfc6;
-  stroke: #6b747b;
-  stroke-width: 1;
-}
-.tool-slider {
-  fill: #e6ebee;
-  stroke: #6b747b;
-  stroke-width: 1.2;
-}
-.tool-jaw-line {
-  stroke: var(--tape);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-.tool-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 6px;
-  margin: 6px 0 10px;
-}
-.tool-card {
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: 3px;
-  align-content: start;
-}
-.tool-card .tool-icon {
-  margin-bottom: 2px;
-}
-.tool-card-name {
-  overflow-wrap: anywhere;
-}
-.tool-card.made .tool-card-w::after {
-  content: " · ▣";
-}
-.tool-icon {
-  width: 48px;
-  height: 16px;
-}
-.ti-handle {
-  fill: #b5462f;
-  stroke: #5e2014;
-  stroke-width: .8;
-}
-.ti-steel {
-  fill: #b9c2c9;
-  stroke: #59626a;
-  stroke-width: .6;
-}
-.ti-bar {
-  fill: #4a5259;
-  stroke: #22272b;
-  stroke-width: .6;
-}
-.tool-plate {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  width: 100%;
-  min-height: 64px;
-  margin: 4px 0 10px;
-  padding: 10px;
-  border: 1px solid #61676c;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #a8aeb3, #858b90);
-  color: #15191c;
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  touch-action: none;
-}
-.tool-plate:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-.tool-plate-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 0;
-  background: #f2c23055;
-}
-.tool-plate.holding .tool-plate-fill {
-  width: 100%;
-  transition: width var(--hold, 700ms) linear;
-}
-.tool-plate-label,
-.tool-plate-sub {
-  position: relative;
-}
-.tool-plate-label {
-  font-weight: 700;
-}
-.tool-plate-sub {
-  font-size: .75rem;
-}
-.tool-result {
-  margin: 0 0 10px;
-  font-size: .85rem;
-  text-align: center;
-}
 .bpa-warn {
   margin: 6px 0;
   padding: 6px 10px;
@@ -12679,11 +12495,6 @@ span.tw[role='button'] {
   border-radius: 6px;
   background: #e0303f1f;
   font-size: .85rem;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tool-plate.holding .tool-plate-fill {
-    transition: none;
-  }
 }
 
 /* ---------- Fase 37D: visor propio de la maqueta ---------- */
@@ -20835,3 +20646,29 @@ p.exam-verdict.bad {
 .fbx-locks button[aria-checked='true'] { border-color: var(--tape); box-shadow: 0 0 0 2px var(--tape); background: #fff7df; }
 @media (min-width: 700px) { .fbx-trays { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fbx-trays button { grid-template-columns: 1fr; justify-items: center; text-align: center; } .fbx-trays svg { grid-row: auto; width: 84px; } .fbx-in { justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .fbx-way, .fbx-slidein, .fbx-in i { animation: none; } }
+
+/* Fase 72: marcas de herramienta — la punta en la marca, la plancha de plomo y las rayas que siguen */
+.toolm .fbx-do { min-height: 2.9em; }
+.tmk-view { width: min(100%, 560px, 82vh); }
+.tmk-up path { stroke: #fff; stroke-width: 4; filter: drop-shadow(0 1px 2px #000); }
+.tmk-stuck { animation: tmk-stuck 0.3s linear 2; }
+@keyframes tmk-stuck { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.tmk-rattle { animation: tmk-rattle 0.16s linear 5; }
+@keyframes tmk-rattle { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+.tmk-guides path { stroke: #37d58a; stroke-width: 2.4; fill: none; }
+.tmk-guides circle { fill: #37d58a; stroke: #08110c; stroke-width: 1.4; }
+.tmk-guides [data-ok='0'] path { stroke: #ff4d43; }
+.tmk-guides [data-ok='0'] circle { fill: #ff4d43; }
+.tmk-guides [data-ok='0'] path.x { stroke: #fff; stroke-width: 1.6; }
+.tmk-thread { pointer-events: none; }
+.tmk-thread path { stroke: #ff2f2f; stroke-width: 1.5; }
+.tmk-thread circle { fill: #ff2f2f; stroke: #fff; stroke-width: 1.6; }
+.tmk-thread path.grip { stroke: #fff; fill: none; stroke-linecap: round; }
+.tmk-cap text { text-anchor: start; fill: #fff; stroke: #0b0c0e; stroke-width: 3.4px; }
+.tmk-rack { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; width: min(100%, 760px); margin: 0 auto 12px; }
+.tmk-rack b { font: 400 1.12rem var(--font-head); letter-spacing: 0.02em; }
+.tmk-rack button { display: grid; justify-items: center; gap: 1px; padding: 5px 5px 7px; border: 2px solid #ffffff24; border-radius: 10px; background: #e6dcc4; color: #1d1a14; font: inherit; font-size: 0.85rem; line-height: 1.2; text-align: center; cursor: pointer; overflow-wrap: anywhere; }
+.tmk-rack svg { width: 100%; max-width: 170px; }
+.tmk-rack button[aria-pressed='true'] { border-color: var(--tape); box-shadow: 0 0 0 2px var(--tape); background: #fff7df; }
+.tmk-rack button[data-out='1'] { opacity: 0.45; filter: grayscale(0.7); }
+@media (prefers-reduced-motion: reduce) { .tmk-stuck, .tmk-rattle { animation: none; } }

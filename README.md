@@ -943,12 +943,13 @@ npm run e2e:microscope
 
 ### Marcas de herramienta (inspector)
 
-Cuando el culpable **forzó** algo (una puerta, una ventana o un cajón; no en los envenenamientos ni en las caídas), la punta de la herramienta dejó su huella. El inspector tiene un **molde de silicona** de la marca y las herramientas requisadas (`src/screens/ToolmarkTask.tsx`):
+Cuando el culpable **forzó** algo (una puerta, una ventana o un cajón; no en los envenenamientos ni en las caídas), la punta de la herramienta dejó su huella en la madera. El inspector la compara con las herramientas requisadas (`src/screens/ToolmarkTask.tsx`). Desde la fase 72 no hay calibre ni medidas:
 
-1. **Medir.** Se arrastra la boca móvil de la **pinza** hasta el otro borde de la marca y se anota la medida (vale medio milímetro de margen). Las herramientas de otra anchura quedan fuera.
-2. **Marcas de prueba.** Con cada herramienta de esa anchura se hace una marca en una **placa de plomo**, manteniendo pulsado como quien aprieta la punta. Las **mellas** del filo dejan rayas: con la buena, todas caen en su sitio bajo el molde; basta una fuera para descartarla.
+1. **La punta.** Se coge una herramienta y se empuja dentro de la marca: no cabe, baila o encaja.
+2. **El plomo.** Se arrastra por una plancha de plomo, justo debajo de la marca. Las **mellas** del filo, que se ven en el dibujo, van dejando rayas.
+3. **Las rayas.** Con la buena, todas las de la marca siguen en el plomo; basta una que se corte para descartarla.
 
-En **Novato** y **Detective** la pinza se engancha al borde, la app tacha las herramientas de otra anchura y marca con guías verdes o rojas qué rayas casan. En **Inspector** y **Leyenda** se compara a ojo: la gemela de la misma anchura falla por una sola mella y otra herramienta se queda a un milímetro. El modelo es puro (`src/game/toolmark.ts`) y los textos, con el destornillador, el formón y la palanqueta, están en los seis idiomas (`src/game/toolmarkText.ts`).
+En **Novato** y **Detective** la app descarta las que bailan y pinta en verde o en rojo las rayas. En **Inspector** y **Leyenda** se compara a ojo, pasando un hilo rojo: la gemela de la misma anchura falla por una sola mella y otra herramienta se queda a un milímetro. El modelo es puro (`src/game/toolmark.ts`) y los textos, con el destornillador, el formón y la palanqueta, están en los seis idiomas (`src/game/toolmarkText.ts` y `src/i18n/toolx.ts`).
 
 ```bash
 npm run e2e:toolmark
@@ -1152,7 +1153,7 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:microscope` prueba el microscopio en cuatro casos generados v11 con disparo: pone cada arma en la platina, arrastra el campo para rodar la bala y la afina con las flechas hasta que se alinea; en Detective y Leyenda entrega antes un arma de la misma clase, que resta (véase [Microscopio de comparación](#microscopio-de-comparación-criminalista)).
 
-`npm run e2e:toolmark` prueba las marcas de herramienta en cuatro casos generados v11: mide con la pinza arrastrando la boca móvil, hace las marcas de prueba manteniendo pulsada la placa y, en Detective y Leyenda, mide mal y entrega antes la gemela de la misma anchura (véase [Marcas de herramienta](#marcas-de-herramienta-inspector)).
+`npm run e2e:toolmark` prueba las marcas de herramienta en cuatro casos generados v11: empuja cada punta en la marca (no cabe, baila o encaja), raya el plomo con las que encajan y, en Detective y Leyenda, entrega antes la gemela de la misma anchura (véase [Marcas de herramienta](#marcas-de-herramienta-inspector)).
 
 `npm run e2e:academy` prueba la Academia (arranca su propio servidor):
 - recorre las lecciones de los diez cursos (Forense, Criminalista y Analista digital), cada paso con su figura y el ejemplo resuelto;
@@ -1311,7 +1312,7 @@ src/game/microscopeText.ts Textos del microscopio de comparación en seis idioma
 src/screens/MicroscopeTask.tsx Microscopio: ocular partido que se rueda arrastrando, bases de las balas y fichas de las armas
 src/game/toolmark.ts      Marcas de herramienta: anchuras por herramienta, mellas del filo, encaje con tolerancia y errores
 src/game/toolmarkText.ts  Textos de las marcas de herramienta en seis idiomas y la función que la monta
-src/screens/ToolmarkTask.tsx Marcas de herramienta: pinza que se arrastra, molde, placa de plomo que se mantiene pulsada
+src/screens/ToolmarkTask.tsx Marcas de herramienta: la punta en la marca, la plancha de plomo y las rayas que siguen
 src/game/diplomas.ts     Academia: cursos por rol, tamaño del examen, experiencia por diploma; unir y limpiar diplomas
 src/game/academy.ts      Academia: ejercicio de un curso a partir de una semilla (del generador de casos), corrección y semillas del examen
 src/screens/Academy.tsx  Academia: cursos por rol, lección por pasos, práctica con pistas, examen y diploma

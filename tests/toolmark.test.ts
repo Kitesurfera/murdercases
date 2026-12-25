@@ -124,7 +124,6 @@ describe('Marcas de herramienta: la tarea y los textos', () => {
           expect(b).toContain('Carla Vidal');
           expect(a).not.toBe(b);
           expect(T.story('Carla', tool, place)).toContain('Carla');
-          expect(T.cast[place].length).toBeGreaterThan(4);
         }
       for (const tool of TOOL_KINDS) expect(T.tools[tool].length).toBeGreaterThan(3);
       expect(T.hints).toHaveLength(2);

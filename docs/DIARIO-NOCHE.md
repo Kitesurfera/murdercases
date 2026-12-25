@@ -187,4 +187,15 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - En los niveles altos los repartes tú, y si te equivocas te explica por qué. En Leyenda sigue habiendo un pelo de otra persona para despistar.
 - Las respuestas de los casos son las mismas. En los seis idiomas.
 - Captura: `docs/noche/15-pelos.jpg`.
-- Commit: el que se llama «Pelos y fibras: cinta, microscopio y mechones».
+- Commit: `162bba3`.
+
+### 17. Marcas de herramienta: la punta en la marca
+- **Antes:** medías una marca con un calibre de medio en medio milímetro, apuntabas la medida y mantenías pulsada una placa gris.
+- **Ahora:**
+  - Ves la cerradura forzada y el hueco astillado en la madera (puerta, ventana o cajón).
+  - Coges la herramienta de cada sospechoso y **empujas la punta dentro**: no cabe, baila o encaja.
+  - Con las que encajan, **rayas una plancha de plomo** justo debajo. Las mellas del filo dejan rayas: con la buena, todas siguen las de la madera.
+- En los niveles fáciles la app pinta las rayas en verde o en rojo. En los difíciles lo compruebas tú pasando un hilo rojo.
+- Las respuestas de los casos son las mismas. En los seis idiomas. El giro de la tele que usa esta prueba también lleva los dibujos nuevos.
+- Captura: `docs/noche/16-herramientas.jpg`.
+- Commit: el que se llama «Marcas de herramienta: la punta en la marca y el plomo».

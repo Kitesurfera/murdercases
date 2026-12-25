@@ -14,8 +14,6 @@ export interface ToolmarkText {
   hints: [string, string];
   /** Nombre de cada herramienta, para las fichas («Destornillador»). */
   tools: Record<ToolKind, string>;
-  /** Rótulo del molde según lo que se forzó («Molde del marco de la puerta»). */
-  cast: Record<Place, string>;
   /** Pista: con qué herramienta y de quién se forzó (dos redacciones). */
   clue: (culprit: string, tool: ToolKind, place: Place, k?: number) => string;
   /** Frase de la solución. */
@@ -32,15 +30,13 @@ export const TOOLMARK_TEXT: Record<Lang, ToolmarkText> = {
     return {
       lang: 'es',
       title: 'Marcas de herramienta',
-      prompt:
-        'Quien entró forzó la cerradura con una herramienta de punta plana, y la punta dejó su huella. Mide la marca del molde con la pinza y haz marcas de prueba con las herramientas requisadas: solo una deja las rayas en su sitio.',
+      prompt: 'Forzaron la cerradura con una herramienta plana, y la punta dejó su huella en la madera. Averigua cuál de las requisadas fue.',
       question: '¿Con qué herramienta se forzó?',
       hints: [
-        'Mide la marca de borde a borde: las herramientas de otra anchura quedan fuera.',
-        'Las mellas del filo dejan rayas. Pon la marca de prueba debajo del molde: con la buena, todas las rayas caen en su sitio; basta una fuera para descartarla.',
+        'Prueba cada punta en la marca: la buena entra justa, sin holgura.',
+        'Dos encajan. El filo de cada una tiene sus propias mellas, y en el plomo dejan rayas: con la buena, todas siguen las de la marca.',
       ],
       tools: { screwdriver: 'Destornillador', chisel: 'Formón', crowbar: 'Palanqueta' },
-      cast: { door: 'Molde del marco de la puerta', window: 'Molde del marco de la ventana', drawer: 'Molde del cajón del escritorio' },
       clue: (c, t, pl, k = 0) =>
         [
           `Marcas de herramienta: ${pick(thing, pl)} se forzó con ${pick(art, t)} de ${c}. Las mellas del filo casan con la marca.`,
@@ -56,15 +52,13 @@ export const TOOLMARK_TEXT: Record<Lang, ToolmarkText> = {
     return {
       lang: 'en',
       title: 'Tool marks',
-      prompt:
-        'Whoever got in forced the lock with a flat-tipped tool, and the tip left its print. Measure the mark on the cast with the calliper and make test marks with the seized tools: only one puts the lines in the right place.',
+      prompt: 'The lock was forced with a flat tool, and its tip left a print in the wood. Find out which of the seized tools it was.',
       question: 'Which tool was it forced with?',
       hints: [
-        'Measure the mark from edge to edge: tools of another width are out.',
-        'The nicks on the blade leave lines. Put the test mark under the cast: with the right tool, every line falls in place; a single one out is enough to rule it out.',
+        'Try each tip in the mark: the right one goes in snugly, with no play.',
+        'Two of them fit. Each blade has its own nicks, and they leave lines in the lead: with the right one, every line follows those of the mark.',
       ],
       tools: { screwdriver: 'Screwdriver', chisel: 'Chisel', crowbar: 'Crowbar' },
-      cast: { door: 'Cast of the door frame', window: 'Cast of the window frame', drawer: 'Cast of the desk drawer' },
       clue: (c, t, pl, k = 0) =>
         [
           `Tool marks: ${pick(thing, pl)} was forced with ${c}'s ${pick(tool, t)}. The nicks on the blade match the mark.`,
@@ -81,15 +75,13 @@ export const TOOLMARK_TEXT: Record<Lang, ToolmarkText> = {
     return {
       lang: 'fr',
       title: 'Traces d’outils',
-      prompt:
-        'La personne entrée a forcé la serrure avec un outil à bout plat, et le bout a laissé son empreinte. Mesurez la trace du moulage au pied à coulisse et faites des traces de test avec les outils saisis : un seul place les stries au bon endroit.',
+      prompt: 'La serrure a été forcée avec un outil plat, et sa pointe a laissé une empreinte dans le bois. Trouvez lequel des outils saisis c’était.',
       question: 'Avec quel outil a-t-on forcé ?',
       hints: [
-        'Mesurez la trace d’un bord à l’autre : les outils d’une autre largeur sont écartés.',
-        'Les ébréchures de la lame laissent des stries. Placez la trace de test sous le moulage : avec le bon outil, chaque strie tombe à sa place ; une seule décalée suffit à l’écarter.',
+        'Essayez chaque pointe dans la trace : la bonne entre juste, sans jeu.',
+        'Deux conviennent. Chaque lame a ses propres ébréchures, qui laissent des stries dans le plomb : avec la bonne, toutes prolongent celles de la trace.',
       ],
       tools: { screwdriver: 'Tournevis', chisel: 'Ciseau à bois', crowbar: 'Pied-de-biche' },
-      cast: { door: 'Moulage du chambranle de la porte', window: 'Moulage du cadre de la fenêtre', drawer: 'Moulage du tiroir du bureau' },
       clue: (c, t, pl, k = 0) =>
         [
           `Traces d’outils : ${pick(forced, pl)} avec le ${pick(tool, t)} de ${c}. Les ébréchures de la lame correspondent à la trace.`,
@@ -108,15 +100,13 @@ export const TOOLMARK_TEXT: Record<Lang, ToolmarkText> = {
     return {
       lang: 'pt',
       title: 'Marcas de ferramenta',
-      prompt:
-        'Quem entrou forçou a fechadura com uma ferramenta de ponta plana, e a ponta deixou a sua marca. Mede a marca do molde com o paquímetro e faz marcas de teste com as ferramentas apreendidas: só uma deixa as riscas no sítio.',
+      prompt: 'Forçaram a fechadura com uma ferramenta plana, e a ponta deixou a sua marca na madeira. Descobre qual das apreendidas foi.',
       question: 'Com que ferramenta se forçou?',
       hints: [
-        'Mede a marca de ponta a ponta: as ferramentas de outra largura ficam de fora.',
-        'As mossas do gume deixam riscas. Põe a marca de teste por baixo do molde: com a certa, todas as riscas caem no sítio; basta uma fora para a excluir.',
+        'Experimenta cada ponta na marca: a certa entra justa, sem folga.',
+        'Duas encaixam. O gume de cada uma tem as suas mossas, e no chumbo deixam riscas: com a certa, todas seguem as da marca.',
       ],
       tools: { screwdriver: 'Chave de fendas', chisel: 'Formão', crowbar: 'Pé de cabra' },
-      cast: { door: 'Molde do aro da porta', window: 'Molde do caixilho da janela', drawer: 'Molde da gaveta da secretária' },
       clue: (c, t, pl, k = 0) =>
         [
           `Marcas de ferramenta: ${pick(forced, pl)} ${pick(withT, t)} de ${c}. As mossas do gume coincidem com a marca.`,
@@ -135,15 +125,13 @@ export const TOOLMARK_TEXT: Record<Lang, ToolmarkText> = {
     return {
       lang: 'it',
       title: 'Segni di attrezzi',
-      prompt:
-        'Chi è entrato ha forzato la serratura con un attrezzo a punta piatta, e la punta ha lasciato la sua impronta. Misura il segno del calco con il calibro e fai segni di prova con gli attrezzi sequestrati: solo uno mette le righe al loro posto.',
+      prompt: 'Hanno forzato la serratura con un attrezzo piatto, e la punta ha lasciato la sua impronta nel legno. Scopri quale di quelli sequestrati è stato.',
       question: 'Con quale attrezzo si è forzato?',
       hints: [
-        'Misura il segno da un bordo all’altro: gli attrezzi di un’altra larghezza sono esclusi.',
-        'Le intaccature della lama lasciano righe. Metti il segno di prova sotto il calco: con quello giusto, ogni riga cade al suo posto; ne basta una fuori per escluderlo.',
+        'Prova ogni punta nel segno: quella giusta entra precisa, senza gioco.',
+        'Due combaciano. La lama di ognuno ha le sue intaccature, che nel piombo lasciano righe: con quello giusto, tutte seguono quelle del segno.',
       ],
       tools: { screwdriver: 'Cacciavite', chisel: 'Scalpello', crowbar: 'Piede di porco' },
-      cast: { door: 'Calco dello stipite della porta', window: 'Calco del telaio della finestra', drawer: 'Calco del cassetto della scrivania' },
       clue: (c, t, pl, k = 0) =>
         [
           `Segni di attrezzi: ${pick(forced, pl)} ${pick(withT, t)} di ${c}. Le intaccature della lama combaciano con il segno.`,
@@ -160,15 +148,13 @@ export const TOOLMARK_TEXT: Record<Lang, ToolmarkText> = {
     return {
       lang: 'de',
       title: 'Werkzeugspuren',
-      prompt:
-        'Wer eingedrungen ist, hat das Schloss mit einem flachen Werkzeug aufgebrochen, und die Spitze hat ihren Abdruck hinterlassen. Miss die Spur am Abguss mit dem Messschieber und mach Vergleichsspuren mit den beschlagnahmten Werkzeugen: Nur eines setzt die Linien an die richtige Stelle.',
+      prompt: 'Das Schloss wurde mit einem flachen Werkzeug aufgebrochen, und die Spitze hat ihren Abdruck im Holz hinterlassen. Finde heraus, welches der beschlagnahmten es war.',
       question: 'Mit welchem Werkzeug wurde aufgebrochen?',
       hints: [
-        'Miss die Spur von Kante zu Kante: Werkzeuge anderer Breite fallen raus.',
-        'Die Scharten der Klinge hinterlassen Linien. Leg die Vergleichsspur unter den Abguss: Beim richtigen Werkzeug sitzt jede Linie an ihrer Stelle; schon eine daneben schließt es aus.',
+        'Probiere jede Spitze in der Spur: Die richtige sitzt genau, ohne Spiel.',
+        'Zwei passen. Jede Klinge hat eigene Scharten, die im Blei Riefen hinterlassen: Beim richtigen Werkzeug laufen alle Riefen der Spur weiter.',
       ],
       tools: { screwdriver: 'Schraubenzieher', chisel: 'Stemmeisen', crowbar: 'Brecheisen' },
-      cast: { door: 'Abguss vom Türrahmen', window: 'Abguss vom Fensterrahmen', drawer: 'Abguss von der Schreibtischschublade' },
       clue: (c, t, pl, k = 0) =>
         [
           `Werkzeugspuren: ${cap(pick(subj, pl))} wurde mit dem ${pick(tool, t)} von ${c} aufgebrochen. Die Scharten der Klinge passen zur Spur.`,
