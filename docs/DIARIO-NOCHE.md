@@ -51,3 +51,13 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - **Antes:** desde la autopsia en 3D, los botones no pasaban de 520 píxeles y se centraban solos en el ordenador, la tablet y el móvil en horizontal.
 - **Ahora:** ocupan lo que deben.
 - Commit: `9223229`.
+
+### 6. La sala de interrogatorios
+- **Antes:** la cara del sospechoso en un recuadro verdoso, una barra de nervios y una lista de preguntas iguales.
+- **Ahora:** una sala de verdad, dibujada con el mismo estilo que los retratos: el sospechoso sentado a la mesa con su ropa, la lámpara, el cristal, el vaso de agua y la grabadora (en los casos antiguos, cuaderno y tintero).
+- El cuerpo también habla: manos juntas, dedos inquietos, la mano a la cara, los brazos cruzados. La luz se cierra según suben los nervios.
+- Cada pregunta dice su **tono** antes de hacerla: suave, directa o dura. Así se decide cuánto apretar en vez de adivinarlo.
+- En el careo, la prueba buena cae **de golpe en la mesa** con el sello «¡Contradicción!». Con una equivocada, cruza los brazos: «¿Y eso qué tiene que ver conmigo?».
+- En la tele ocupa toda la pantalla, vista desde detrás del cristal, con quien interroga de espaldas.
+- Vale para todos los casos, también los generados.
+- Captura: `docs/noche/05-sala.jpg`.

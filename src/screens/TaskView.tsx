@@ -9,11 +9,13 @@ import { WALK } from '../i18n/walk';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
-import { Mugshot } from '../ui/Art';
 import { confrontFace } from '../ui/faceMotion';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { Choice, Match, Order, ReadDoc } from './DeskTasks';
 import { Affects } from '../ui/Affects';
+import { IvRoom } from '../ui/IvRoom';
+import { IvCard, IvHud } from '../ui/IvHud';
+import { DESK } from '../i18n/desk';
 import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
 import { BloodExam } from './BloodTask';
 import { GunshotExam, TrajectoryExam } from './BallisticsTask';
@@ -295,14 +297,23 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
   const [pick, setPick] = useDraft<string | null>('pick', null, !solved);
   const [wrong, setWrong] = useDraft<string[]>('wrong', [], !solved);
   const [busy, setBusy] = useState(false);
+  // Una prueba que no viene a cuento: se cruza de brazos y se crece un momento.
+  const [smug, setSmug] = useState(false);
+  useEffect(() => {
+    if (!smug) return;
+    const t = setTimeout(() => setSmug(false), 3200);
+    return () => clearTimeout(t);
+  }, [smug]);
+  const face = confrontFace(c, suspect.name, solved);
   return (
     <div className="confront">
-      <div className="interview">
-        <Mugshot person={suspect} name={suspect.name} size={96} mood={solved ? 'nervous' : 'calm'} live={confrontFace(c, suspect.name, solved)} />
-        <div className="speech">
-          <div className="muted small">{s.play.statement}</div>
-          <p>{task.statement}</p>
-        </div>
+      <IvRoom caseId={c.id} suspect={suspect} nerves={face.nerves} tells={face.tells} pose={smug ? 'shut' : undefined} mood={solved ? 'nervous' : 'calm'} view="phone" room={s.play.room2}>
+        <IvHud caseId={c.id} name={suspect.name} />
+        {solved && <IvCard text={c.clues[task.answer]?.text ?? ''} />}
+      </IvRoom>
+      <div className="speech ivr-says">
+        <div className="muted small">{smug && !solved ? s.play.reply : s.play.statement}</div>
+        <p>{smug && !solved ? `«${DESK[lang].soWhat}»` : task.statement}</p>
       </div>
       {cast.live && !solved ? (
         <button className="btn btn-ghost voice-repeat" data-act="play-on-tv" onClick={() => cast.push({ play: true })}>
@@ -340,23 +351,26 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
               </button>
             ))}
           </div>
-          <button
-            className="btn btn-primary btn-block sticky-bottom"
-            data-act="present"
-            disabled={!pick || busy}
-            onClick={async () => {
-              if (!pick) return;
-              setBusy(true);
-              const ok = await onSubmit(pick);
-              setBusy(false);
-              if (!ok) {
-                setWrong((w) => [...w, pick]);
-                setPick(null);
-              }
-            }}
-          >
-            ⚖️ {s.play.present}
-          </button>
+          {/* El botón sale al elegir: vacío, solo taparía las pruebas. */}
+          {pick && (
+            <button
+              className="btn btn-primary btn-block sticky-bottom"
+              data-act="present"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const ok = await onSubmit(pick);
+                setBusy(false);
+                if (!ok) {
+                  setWrong((w) => [...w, pick]);
+                  setPick(null);
+                  setSmug(true);
+                }
+              }}
+            >
+              ⚖️ {s.play.present}
+            </button>
+          )}
         </>
       )}
     </div>

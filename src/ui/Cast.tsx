@@ -5,7 +5,8 @@ import { castable, liveCast, openQuestions, tvPresent } from '../game/cast';
 import { findTask, simulateInterview } from '../game/engine';
 import type { Case, InterviewTask, RoomState, Task } from '../game/types';
 import { Sheet, feedback, toast } from './Kit';
-import { Mugshot } from './Art';
+import { IvRoom } from './IvRoom';
+import { IvHud } from './IvHud';
 import { speak, VOICE_STYLE } from '../lib/voice';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
@@ -219,16 +220,10 @@ function LiveWatch({ c, task, asked, by, speakHere }: { c: Case; task: Interview
   }, [asked.length]);
   return (
     <div className="live-watch" data-live-watch={task.id}>
-      <div className="lw-head">
-        <Mugshot person={suspect} label={suspect.name} size={84} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} />
-        <div className="lw-who">
-          <b>{suspect.name}</b>
-          <span className="muted small">{f(s.remote.liveOn, { name: by, suspect: suspect.name })}</span>
-          <div className="nerves-bar">
-            <i style={{ width: `${nerves}%`, background: nerves >= 75 ? 'var(--red)' : nerves >= 45 ? 'var(--tape)' : 'var(--green)' }} />
-          </div>
-        </div>
-      </div>
+      <IvRoom caseId={c.id} suspect={suspect} nerves={nerves} view="phone" room={s.play.room2}>
+        <IvHud caseId={c.id} name={suspect.name} nerves={nerves} />
+      </IvRoom>
+      <span className="muted small">{f(s.remote.liveOn, { name: by, suspect: suspect.name })}</span>
       <div className="lw-talk">
         <p className="lw-intro muted">{task.intro}</p>
         {run.asked.length === 0 && <p className="muted small">{s.remote.liveNone}</p>}

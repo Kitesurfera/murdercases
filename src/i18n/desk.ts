@@ -23,6 +23,12 @@ export interface DeskText {
   /** ¿A quién afecta? */
   who: string;
   linked: string;
+  /** Interrogatorio y careo: el tono de cada pregunta, la réplica a una prueba que no viene a cuento y el sello. */
+  soft: string;
+  firm: string;
+  hard: string;
+  soWhat: string;
+  caught: string;
 }
 
 export const DESK: Record<Lang, DeskText> = {
@@ -44,6 +50,11 @@ export const DESK: Record<Lang, DeskText> = {
     no: 'Descartado',
     who: '¿A quién afecta?',
     linked: 'Unida a {name}',
+    soft: 'Suave',
+    firm: 'Directa',
+    hard: 'Dura',
+    soWhat: '¿Y eso qué tiene que ver conmigo?',
+    caught: '¡Contradicción!',
   },
   en: {
     mark1: 'Highlight the one thing that matters to the case.',
@@ -63,6 +74,11 @@ export const DESK: Record<Lang, DeskText> = {
     no: 'Ruled out',
     who: 'Who does this point to?',
     linked: 'Linked to {name}',
+    soft: 'Gentle',
+    firm: 'Direct',
+    hard: 'Harsh',
+    soWhat: 'And what does that have to do with me?',
+    caught: 'Contradiction!',
   },
   fr: {
     mark1: 'Surligne la seule donnée qui compte pour l’affaire.',
@@ -82,6 +98,11 @@ export const DESK: Record<Lang, DeskText> = {
     no: 'Écarté',
     who: 'Qui est concerné ?',
     linked: 'Reliée à {name}',
+    soft: 'Douce',
+    firm: 'Directe',
+    hard: 'Dure',
+    soWhat: 'Et en quoi ça me concerne ?',
+    caught: 'Contradiction !',
   },
   pt: {
     mark1: 'Sublinha o dado que importa para o caso.',
@@ -101,6 +122,11 @@ export const DESK: Record<Lang, DeskText> = {
     no: 'Descartado',
     who: 'A quem diz respeito?',
     linked: 'Ligada a {name}',
+    soft: 'Suave',
+    firm: 'Direta',
+    hard: 'Dura',
+    soWhat: 'E o que é que isso tem a ver comigo?',
+    caught: 'Contradição!',
   },
   it: {
     mark1: 'Evidenzia il dato che conta per il caso.',
@@ -120,6 +146,11 @@ export const DESK: Record<Lang, DeskText> = {
     no: 'Escluso',
     who: 'Chi riguarda?',
     linked: 'Collegata a {name}',
+    soft: 'Gentile',
+    firm: 'Diretta',
+    hard: 'Dura',
+    soWhat: 'E questo cosa c’entra con me?',
+    caught: 'Contraddizione!',
   },
   de: {
     mark1: 'Markiere die Angabe, die für den Fall zählt.',
@@ -139,5 +170,10 @@ export const DESK: Record<Lang, DeskText> = {
     no: 'Ausgeschlossen',
     who: 'Wen betrifft das?',
     linked: 'Verbunden mit {name}',
+    soft: 'Sanft',
+    firm: 'Direkt',
+    hard: 'Hart',
+    soWhat: 'Und was hat das mit mir zu tun?',
+    caught: 'Widerspruch!',
   },
 };

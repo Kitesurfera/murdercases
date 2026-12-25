@@ -7,12 +7,14 @@ import type { Case, Cast, ConfrontTask, InterviewTask, RoomState, Task } from '.
 import { useT } from '../i18n';
 import { fitText, onFontsReady } from '../lib/tvDevice';
 import { speak, VOICE_STYLE } from '../lib/voice';
-import { Mugshot, RoleIcon } from '../ui/Art';
+import { RoleIcon } from '../ui/Art';
 import { confrontFace } from '../ui/faceMotion';
 import { DocView } from '../ui/Doc';
 import { Fingerprint } from '../ui/Fingerprint';
 import { Morgue } from '../ui/Morgue';
-import { CctvFrame, RoomCam } from './Minigames';
+import { CctvFrame } from './Minigames';
+import { IvRoom } from '../ui/IvRoom';
+import { IvCard, IvHud } from '../ui/IvHud';
 
 // La escena en 3D por la cámara de pecho de quien anda por ella (fase 59)
 const WalkTv = lazy(() => import('../ar/WalkTv'));
@@ -220,15 +222,13 @@ function Recording({ c, task, cast, voice, solved }: { c: Case; task: ConfrontTa
     if (solved && !wasSolved.current && voice) speak(task.reply, lang, who, { ...VOICE_STYLE.caught, interrupt: true });
     wasSolved.current = solved;
   }, [solved]);
+  const face = confrontFace(c, suspect.name, solved);
   return (
     <div className="tv-iv">
-      <div className="tv-iv-suspect">
-        <Mugshot person={suspect} name={suspect.name} size={430} mood={solved ? 'nervous' : 'calm'} live={confrontFace(c, suspect.name, solved)} />
-        <div className="tv-tape" aria-hidden>
-          <i />
-          <i />
-        </div>
-      </div>
+      <IvRoom caseId={c.id} suspect={suspect} nerves={face.nerves} tells={face.tells} mood={solved ? 'nervous' : 'calm'} view="tv" room={s.play.room2}>
+        <IvHud caseId={c.id} name={suspect.name} />
+        {solved && <IvCard text={c.clues[task.answer]?.text ?? ''} />}
+      </IvRoom>
       <div className="tv-iv-talk" data-fit>
         <div className="tv-quote">
           <span className="muted">{s.play.statement}</span>
@@ -265,22 +265,12 @@ function LiveInterview({ c, state, task, cast, voice }: { c: Case; state: RoomSt
     if (asked.length > heard.current && lastQ && voice) speak(run.failed ? [lastQ.reply, task.lawyer] : lastQ.reply, lang, who, { ...VOICE_STYLE.interview(nerves), interrupt: true });
     heard.current = asked.length;
   }, [asked.length]);
-  const mood = nerves >= 100 ? '🤬' : nerves >= 75 ? '😰' : nerves >= 45 ? '😟' : '😐';
   const tips = (cast.tips ?? []).map((t) => ({ q: task.questions.find((q) => q.id === t.q), by: state.players.find((p) => p.id === t.by)?.name ?? '?' })).filter((t) => t.q);
   return (
     <div className="tv-iv" data-nerves={nerves}>
-      <div className="tv-iv-suspect">
-        <RoomCam suspect={suspect} size={470} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} nerves={nerves} />
-        <div className="tv-nerves">
-          <div className="nerves-head">
-            <span>{s.play.nerves}</span>
-            <span className="mood">{mood}</span>
-          </div>
-          <div className="nerves-bar">
-            <i style={{ width: `${nerves}%`, background: nerves >= 75 ? 'var(--red)' : nerves >= 45 ? 'var(--tape)' : 'var(--green)' }} />
-          </div>
-        </div>
-      </div>
+      <IvRoom caseId={c.id} suspect={suspect} nerves={nerves} view="tv" room={s.play.room2}>
+        <IvHud caseId={c.id} name={suspect.name} nerves={nerves} />
+      </IvRoom>
       <div className="tv-iv-talk">
         <div className="tv-iv-transcript" data-fit>
           {!lastQ && <p className="tv-iv-intro">{task.intro}</p>}

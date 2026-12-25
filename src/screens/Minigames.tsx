@@ -11,6 +11,9 @@ import { ListenButton } from '../ui/Listen';
 import { Morgue } from '../ui/Morgue';
 import { speak, stopSpeaking, VOICE_STYLE } from '../lib/voice';
 import { useCast } from '../ui/Cast';
+import { DESK } from '../i18n/desk';
+import { IvRoom } from '../ui/IvRoom';
+import { IvHud } from '../ui/IvHud';
 
 type Submit<T> = (a: T) => Promise<boolean>;
 
@@ -507,41 +510,9 @@ function Polygraph({ levels }: { levels: number[] }) {
 /** Contador de la grabación, hh:mm:ss. */
 const tc = (sec: number) => [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map((v) => String(v).padStart(2, '0')).join(':');
 
-/** Fecha y hora sobreimpresas en la imagen de la cámara de la sala, al segundo. */
-function CamClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const p = (v: number) => String(v).padStart(2, '0');
-  return (
-    <span className="iv-cam-clock" aria-hidden>
-      {p(now.getDate())}/{p(now.getMonth() + 1)} {p(now.getHours())}:{p(now.getMinutes())}:{p(now.getSeconds())}
-    </span>
-  );
-}
-
-/** El sospechoso visto por la cámara de la sala de interrogatorios (en el móvil y en la tele). */
-export function RoomCam({ suspect, size, mood, nerves }: { suspect: Person; size: number; mood: 'calm' | 'nervous' | 'angry'; nerves?: number }) {
-  const { s } = useT();
-  return (
-    <div className="iv-cam-wrap">
-      <div className="iv-cam">
-        {/* Fase 41A: con los nervios del medidor, la cara está viva (y la sigue; un testigo no tiene mentiras que delatar). */}
-        <Mugshot person={suspect} label={suspect.name} size={size} mood={mood} photo="photo" live={nerves === undefined ? undefined : { nerves, seed: suspect.name }} />
-        <span className="iv-cam-rec" aria-hidden>
-          <i className="rec-dot" /> REC
-        </span>
-        <span className="iv-cam-id" aria-hidden>
-          {s.play.camRoom}
-        </span>
-        <CamClock />
-      </div>
-      <div className="iv-cam-name">{suspect.name}</div>
-    </div>
-  );
-}
+/** El tono de una pregunta: lo que se sabe antes de hacerla. Dos duras seguidas y pide un abogado. */
+export const toneOf = (delta: number) => (delta <= 15 ? 'soft' : delta <= 30 ? 'firm' : 'hard');
+const TONE_ICON = { soft: '🤝', firm: '☝️', hard: '🔥' };
 
 export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; c: Case; solved: boolean; onSubmit: Submit<string[]> }) {
   const { s, f, lang } = useT();
@@ -585,6 +556,7 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
     }
   };
   const available = task.questions.filter((q) => !run.asked.includes(q.id) && (!q.after || run.asked.includes(q.after)));
+  const lastQ = task.questions.find((q) => q.id === run.asked[run.asked.length - 1]);
   // Minutos del contador de la grabación: cada pregunta y cada respuesta llevan su tiempo, siempre el mismo.
   const surname = suspect.name.split(' ').slice(-1)[0].toUpperCase();
   const times: number[] = [];
@@ -598,22 +570,55 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
       times.push(t);
     }
   }
-  const mood = nerves >= 100 ? '🤬' : nerves >= 75 ? '😰' : nerves >= 45 ? '😟' : '😐';
   return (
     <div className="interview-task">
-      <div className="interview">
-        <RoomCam suspect={suspect} size={150} mood={nerves >= 100 ? 'angry' : nerves >= 60 ? 'nervous' : 'calm'} nerves={nerves} />
-        <div className="nerves">
-          <div className="nerves-head">
-            <span>{s.play.nerves}</span>
-            <span className="mood">{mood}</span>
-          </div>
-          <div className="nerves-bar">
-            <i style={{ width: `${nerves}%`, background: nerves >= 75 ? 'var(--red)' : nerves >= 45 ? 'var(--tape)' : 'var(--green)' }} />
-          </div>
-          <p className="muted small">{task.intro}</p>
+      <IvRoom caseId={c.id} suspect={suspect} nerves={nerves} view="phone" room={s.play.room2}>
+        <IvHud caseId={c.id} name={suspect.name} nerves={nerves} />
+      </IvRoom>
+      {!lastQ && <p className="ivr-intro">{task.intro}</p>}
+      {/* Lo último que se ha dicho, justo debajo de la escena; todo lo anterior, en la transcripción del final. */}
+      {lastQ && (
+        <div className="speech ivr-says" key={`${lastQ.id}${run.failed}`}>
+          <div className="muted small">— {lastQ.text}</div>
+          <p>{lastQ.reply}</p>
+          {run.failed && !solved && <p className="ivr-lawyer">{task.lawyer}</p>}
         </div>
-      </div>
+      )}
+      {done ? (
+        <p className="good">✔ {s.play.interviewDone}</p>
+      ) : run.failed ? (
+        <button
+          className="btn btn-ghost btn-block"
+          data-act="retry"
+          onClick={() => {
+            setSeq([]);
+            cast.push({ asked: [] });
+          }}
+        >
+          ↺ {s.play.retry}
+        </button>
+      ) : (
+        <div className="questions">
+          {available.map((q) => (
+            <button key={q.id} className={`option ${cast.tips[q.id] ? 'tipped' : ''}`} data-q={q.id} onClick={() => ask(q.id)}>
+              <span>{q.text}</span>
+              <span className={`tone ${toneOf(q.delta)}`}>
+                {TONE_ICON[toneOf(q.delta)]} {DESK[lang][toneOf(q.delta)]}
+              </span>
+              {cast.tips[q.id] && <span className="tip-badge">💡 {f(s.cast.tipBy, { name: cast.tips[q.id] })}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {run.asked.length > 0 && (
+        <ListenButton
+          text={run.failed && !solved ? task.lawyer : (task.questions.find((q) => q.id === run.asked[run.asked.length - 1])?.reply ?? '')}
+          spec={who}
+          style={VOICE_STYLE.interview(nerves)}
+          label={s.voice.repeat}
+          className="btn btn-ghost voice-repeat"
+        />
+      )}
       <Polygraph levels={run.nerves} />
       {/* Transcripción de la grabación: hora del contador, quién habla y lo que dice, a máquina. */}
       <div className="transcript">
@@ -649,38 +654,6 @@ export function Interview({ task, c, solved, onSubmit }: { task: InterviewTask; 
           </div>
         )}
       </div>
-      {run.asked.length > 0 && (
-        <ListenButton
-          text={run.failed && !solved ? task.lawyer : (task.questions.find((q) => q.id === run.asked[run.asked.length - 1])?.reply ?? '')}
-          spec={who}
-          style={VOICE_STYLE.interview(nerves)}
-          label={s.voice.repeat}
-          className="btn btn-ghost voice-repeat"
-        />
-      )}
-      {done ? (
-        <p className="good">✔ {s.play.interviewDone}</p>
-      ) : run.failed ? (
-        <button
-          className="btn btn-ghost btn-block"
-          data-act="retry"
-          onClick={() => {
-            setSeq([]);
-            cast.push({ asked: [] });
-          }}
-        >
-          ↺ {s.play.retry}
-        </button>
-      ) : (
-        <div className="questions">
-          {available.map((q) => (
-            <button key={q.id} className={`option ${cast.tips[q.id] ? 'tipped' : ''}`} data-q={q.id} onClick={() => ask(q.id)}>
-              ❓ {q.text}
-              {cast.tips[q.id] && <span className="tip-badge">💡 {f(s.cast.tipBy, { name: cast.tips[q.id] })}</span>}
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
