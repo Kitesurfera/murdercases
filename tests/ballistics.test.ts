@@ -11,6 +11,7 @@ import {
   interpolate,
   muzzleHeight,
   planDist,
+  rodGap,
   rangeAnswer,
   rangeKind,
   rangeLayout,
@@ -23,7 +24,9 @@ import {
 } from '../src/game/ballistics';
 import { GEN_VERSION, SETTING_DIORAMA } from '../src/game/gen/data';
 import { generateCase } from '../src/game/gen';
+import { REACH } from '../src/game/blood';
 import { WALL_T } from '../src/game/roomLayout';
+import { muzzleAt } from '../src/ui/Room3';
 import { buildCase } from '../src/game/catalog';
 import { validateCase } from '../src/game/engine';
 import { registerDicts, type Dict } from '../src/game/i18n';
@@ -97,6 +100,17 @@ describe('balística: trayectorias', () => {
       const [lo, hi] = MUZZLE_BANDS[g.posture];
       expect(lay.shooter.h).toBeGreaterThan(lo);
       expect(lay.shooter.h).toBeLessThan(hi);
+    }
+  });
+
+  it('con el maniquí en el cruce, los láseres dan todos en la pistola solo en la postura buena', () => {
+    for (const [room, g] of specs()) {
+      const lay = trajectoryLayout(room, g);
+      const p = shooterSpot(lay.holes);
+      for (const pose of POSTURES) {
+        const all = lay.holes.every((h) => rodGap(h, { x: p.x, y: muzzleAt(pose), z: p.z }) < REACH);
+        expect(all, `${room.seed} ${g.posture} probando ${pose}`).toBe(pose === g.posture);
+      }
     }
   });
 

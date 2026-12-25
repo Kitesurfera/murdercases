@@ -1,149 +1,148 @@
-// Resuelve en la interfaz las tareas de balística (fase 16), como lo haría un jugador.
-//  Trayectorias: varillas en los orificios (y lectura del inclinómetro si toca), láseres, punto del tirador,
-//  alturas del cañón, postura y, con ventana, el lado (por el cráter) y el primer orificio.
-//  Distancia de disparo: lo que se ve alrededor de la herida, calibre sobre el tatuaje, interpolación e informe.
-// Lo usan e2e/ballistics.mjs y la partida completa.
+// Resuelve en la interfaz las tareas de balística (fases 16 y 70), como lo haría un jugador.
+//  Trayectorias: girar cada varilla hasta el arañazo, llevar al tirador al cruce de los láseres y probar posturas; con
+//  ventana, dar la vuelta al cristal (por dónde saltó) y repasar las grietas (cuáles se paran).
+//  Distancia de disparo: frotar con la gasa y disparar a la piel de prueba a la misma distancia.
+// Lo usan e2e/ballistics.mjs, la Academia y la partida completa.
+import { carry } from './bloodSolver.mjs';
 
-const DEG = Math.PI / 180;
+/** Punto de un SVG → pantalla (con su matriz real: vale aunque el dibujo no llene la caja). */
+async function onScreen(svg, x, y) {
+  return svg.evaluate((el, [a, b]) => {
+    const m = el.getScreenCTM();
+    return [m.a * a + m.c * b + m.e, m.b * a + m.d * b + m.f];
+  }, [x, y]);
+}
 
-/** Punto (x, z) de la planta o (x, y) de una foto → coordenadas de pantalla, a partir del viewBox del SVG. */
-async function toScreen(svg, x, y) {
-  await svg.scrollIntoViewIfNeeded();
-  const box = await svg.boundingBox();
-  const [x0, y0, W, H] = (await svg.getAttribute('viewBox')).split(' ').map(Number);
-  return [box.x + ((x - x0) / W) * box.width, box.y + ((y - y0) / H) * box.height];
+/** Gira la varilla de un orificio hasta ponerla en su arañazo. */
+async function turnRod(page, sheet, n, { manual, assert }) {
+  const box = sheet.locator(`[data-scrape="${n}"]`);
+  await box.waitFor({ timeout: 6000 });
+  const svg = box.locator('svg').first();
+  // En el centro: en la Academia la barra de abajo taparía el borde de la foto
+  await svg.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const goal = (Number(await box.getAttribute('data-goal')) * Math.PI) / 180;
+  const at = (a) => onScreen(svg, Math.cos(a) * 60, -Math.sin(a) * 60);
+  await page.mouse.move(...(await at(goal + 1.6)));
+  await page.mouse.down();
+  await page.mouse.move(...(await at(goal + 0.9)), { steps: 3 });
+  await page.mouse.up();
+  assert((await box.getAttribute('data-ok')) === '0', 'fuera del arañazo no encaja');
+  await page.mouse.move(...(await at(goal + 0.9)));
+  await page.mouse.down();
+  await page.mouse.move(...(await at(goal + (manual ? 0.05 : 0.1))), { steps: 5 });
+  await page.mouse.up();
+  await sheet.locator(`[data-scrape="${n}"][data-ok="1"]`).waitFor({ timeout: 3000 });
 }
 
 export async function solveTrajectory(page, task, lay, spot, B, { shot, label, check3d = false, assert }) {
   const sheet = page.locator('.sheet');
   const manual = task.gun.calc === 'manual';
-  // 1. Varillas (e inclinómetro)
-  const read = {};
-  for (const h of lay.holes) {
-    await sheet.locator(`[data-hole="${h.n}"]`).click();
-    if (manual) {
-      const v = Number(await sheet.locator('.incl').getAttribute('data-incl'));
-      read[h.n] = Math.round(v);
-      await sheet.locator(`[data-input="e${h.n}"]`).fill(String(read[h.n]).replace('.', ','));
-      await sheet.locator(`[data-act="ok-e${h.n}"]`).click();
-    } else read[h.n] = h.elev;
+  const [posture, side, first] = task.answer.split('-');
+  // 1. Las varillas
+  for (const [i, h] of lay.holes.entries()) {
+    if (i === 1) await shot(page, `${label}-1-varilla`);
+    await turnRod(page, sheet, h.n, { manual, assert });
   }
-  await shot(page, `${label}-varillas`);
-  await sheet.locator('[data-act="bpa-next"]').click();
-  // 2. Láseres y punto del tirador
-  for (const h of lay.holes) await sheet.locator(`[data-plan-hole="${h.n}"]`).click();
-  const plan = sheet.locator('svg.gun-plan');
-  const [px, py] = await toScreen(plan, spot.x, spot.z);
-  await page.mouse.click(px, py);
-  await sheet.locator('[data-act="fix-spot"]').click();
-  await sheet.locator('.plan-ring.ok').waitFor({ timeout: 4000 });
-  await shot(page, `${label}-laser`);
-  await sheet.locator('[data-act="bpa-next"]').click();
-  // 3. Altura de la boca del cañón
-  const hs = lay.holes.map((h) => B.muzzleHeight(h.y, B.planDist(h, spot), read[h.n]));
-  if (manual) {
-    for (const [i, h] of lay.holes.entries()) {
-      await sheet.locator(`[data-input="h${h.n}"]`).fill(hs[i].toFixed(2));
-      await sheet.locator(`[data-act="ok-h${h.n}"]`).click();
-    }
-    // La calculadora: tan(12) × 2,5
-    for (const k of ['1', '2', 'tan', '×', '2', '.', '5', '=']) await sheet.locator(`.calc [data-key="${k}"]`).click();
-    const out = Number((await sheet.locator('[data-calc-display]').textContent()).replace(',', '.'));
-    assert(Math.abs(out - Math.tan(12 * DEG) * 2.5) < 0.001, `calculadora: tan(12) × 2,5 = ${out}`);
-  }
-  const muzzle = Number(await sheet.locator('.bpa-origin').getAttribute('data-muzzle'));
-  assert(Math.abs(muzzle - lay.shooter.h) < 0.12, `boca del cañón ${muzzle} m (real ${lay.shooter.h.toFixed(2)} m)`);
-  assert(B.shooterPostureFor(muzzle) === task.gun.posture, `la altura ${muzzle} da la postura ${task.gun.posture}`);
-  if (check3d) {
-    await sheet.locator('[data-act="gun-3d"]').click();
-    // model-viewer solo carga el modelo cuando está a la vista.
-    await sheet.locator('model-viewer[data-gun="1"]').scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => document.querySelector('model-viewer[data-gun="1"]')?.loaded === true, null, { timeout: 30000 });
-    const parts = await page.evaluate(() => {
-      const names = [];
-      window.__gunRoom.traverse((o) => names.push(o.name));
-      return { rods: names.filter((n) => n === 'varilla').length, lasers: names.filter((n) => n === 'laser').length, glass: names.includes('cristal'), shooter: names.includes('tirador') };
-    });
-    assert(parts.rods === lay.holes.length && parts.lasers === lay.holes.length && parts.shooter, `escena 3D con varillas, láseres y tirador (${JSON.stringify(parts)})`);
-    assert(parts.glass === !!lay.glass, 'la ventana solo si la tarea la lleva');
-    if (!process.env.BASE_URL) {
-      const usdz = await page.evaluate(async () => {
-        const { USDZExporter } = await import('/node_modules/three/examples/jsm/exporters/USDZExporter.js');
-        return (await new USDZExporter().parseAsync(window.__gunRoom)).byteLength;
-      });
-      assert(usdz > 10000, `USDZ con el láser (${usdz} bytes)`);
-      console.log(`Trayectorias: escena con varillas y láser para AR Quick Look (${Math.round(usdz / 1024)} KB)`);
-    }
-    await sheet.locator('model-viewer[data-gun="1"]').scrollIntoViewIfNeeded();
-    await shot(page, `${label}-3d`);
-  }
-  await sheet.locator(`[data-q="posture"] [data-opt="${task.gun.posture}"]`).click();
-  await shot(page, `${label}-altura`);
+  // 2. El tirador: postura, y arrastrarlo al cruce
+  const gun = sheet.locator('.bpa.gun');
+  await sheet.locator(`.bpa.gun[data-lit="${lay.holes.length}"] [data-q="posture"]`).waitFor({ timeout: 5000 });
+  await sheet.locator(`[data-q="posture"] [data-opt="${posture}"]`).click();
+  await carry(page, sheet.locator('.r3'), spot);
+  assert((await gun.getAttribute('data-near')) === '1', 'el tirador está en el cruce de los láseres');
+  const truth = posture === task.gun.posture;
+  if (!manual) assert((Number(await sheet.locator('[data-hits]').getAttribute('data-hits')) === lay.holes.length) === truth, 'los láseres dan todos en la pistola solo con la postura buena');
+  await shot(page, `${label}-2-tirador`);
+  if (check3d) await room3d(page, sheet, lay, { shot, label, assert });
+  await sheet.locator('[data-act="pose-ok"]').click();
+  // 3. El cristal
   if (lay.glass) {
-    await sheet.locator('[data-act="bpa-next"]').click();
-    // El cráter está en la cara de salida: si está en la de fuera, se disparó desde dentro.
-    const craterFace = await sheet.locator('.glass-faces figure:has([data-crater])').first().getAttribute('data-face');
-    const side = craterFace === 'out' ? 'in' : 'out';
-    assert(side === task.gun.glass.from, 'el cráter dice el lado');
+    const pane = sheet.locator('.gun-pane');
+    await pane.waitFor({ timeout: 4000 });
+    if (await pane.locator('svg[data-crater="0"]').count()) await sheet.locator('[data-act="flip"]').click();
+    await pane.locator('svg[data-crater="1"]').waitFor({ timeout: 3000 });
+    const face = await sheet.locator('[data-glass]').getAttribute('data-glass');
+    assert((face === 'out' ? 'in' : 'out') === task.gun.glass.from, 'el lado que saltó dice desde dónde se disparó');
     await sheet.locator(`[data-q="side"] [data-opt="${side}"]`).click();
-    await sheet.locator(`[data-q="first"] [data-opt="${task.gun.glass.first}"]`).click();
-    await shot(page, `${label}-cristal`);
+    // Pasar el dedo por una grieta que se para
+    const i = lay.glass.cracks.findIndex((c) => c.stopped);
+    const c = lay.glass.cracks[i];
+    const [px, py] = c.pts[c.pts.length - 1];
+    const s = pane.locator('svg').first();
+    await s.scrollIntoViewIfNeeded();
+    await page.mouse.click(...(await onScreen(s, (face === 'in' ? px : lay.glass.w - px) * 100, (lay.glass.h - py) * 100)));
+    assert(Number(await sheet.locator('[data-lit].gore-hits').getAttribute('data-lit')) >= 1, 'la grieta se ilumina');
+    await s.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot(page, `${label}-3-grieta`);
+    await sheet.locator(`[data-q="first"] [data-opt="${first}"]`).click();
+    await shot(page, `${label}-3-cristal`);
+    await sheet.locator('[data-act="check"]').click();
   }
-  await sheet.locator('[data-act="check"]').click();
   await sheet.locator('.revealed').waitFor({ timeout: 5000 });
+}
+
+async function room3d(page, sheet, lay, { shot, label, assert }) {
+  await sheet.locator('[data-act="gun-3d"]').click();
+  // model-viewer solo carga el modelo cuando está a la vista.
+  await sheet.locator('model-viewer[data-gun="1"]').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector('model-viewer[data-gun="1"]')?.loaded === true, null, { timeout: 30000 });
+  const parts = await page.evaluate(() => {
+    const names = [];
+    window.__gunRoom.traverse((o) => names.push(o.name));
+    return { rods: names.filter((n) => n === 'varilla').length, lasers: names.filter((n) => n === 'laser').length, glass: names.includes('cristal'), shooter: names.includes('tirador') };
+  });
+  assert(parts.rods === lay.holes.length && parts.lasers === lay.holes.length && parts.shooter, `escena 3D con varillas, láseres y tirador (${JSON.stringify(parts)})`);
+  assert(parts.glass === !!lay.glass, 'la ventana solo si la tarea la lleva');
+  if (!process.env.BASE_URL) {
+    const usdz = await page.evaluate(async () => {
+      const { USDZExporter } = await import('/node_modules/three/examples/jsm/exporters/USDZExporter.js');
+      return (await new USDZExporter().parseAsync(window.__gunRoom)).byteLength;
+    });
+    assert(usdz > 10000, `USDZ con el láser (${usdz} bytes)`);
+    console.log(`Trayectorias: escena con varillas y láser para AR Quick Look (${Math.round(usdz / 1024)} KB)`);
+  }
+  await sheet.locator('model-viewer[data-gun="1"]').scrollIntoViewIfNeeded();
+  await shot(page, `${label}-3d`);
 }
 
 export async function solveGunshot(page, task, lay, B, { shot, label, assert }) {
   const sheet = page.locator('.sheet');
   const manual = task.range.calc === 'manual';
-  // 1. Examinar (con la herida limpia se ve el tatuaje bajo el hollín)
-  await sheet.locator('svg.wound-photo').waitFor();
-  await page.waitForTimeout(400);
-  await shot(page, `${label}-herida`);
-  await sheet.locator('[data-act="clean"]').click();
-  const truth = { collar: true, soot: lay.soot > 0, stipple: lay.dots.length > 0, imprint: lay.imprint };
-  for (const [k, v] of Object.entries(truth)) if (v) await sheet.locator(`[data-feat="${k}"]`).click();
-  await sheet.locator('[data-act="check-features"]').click();
-  assert((await sheet.locator('[data-kind]').getAttribute('data-kind')) === lay.kind, 'la lectura de la herida');
-  await shot(page, `${label}-examinar`);
-  await sheet.locator('[data-act="bpa-next"]').click();
-  let estimate = lay.estimate;
-  if (lay.dots.length) {
-    // 2. Calibre sobre los puntos más alejados
-    const photo = sheet.locator('svg.wound-photo.stain-photo');
-    const xs = lay.dots.map((d) => d.x);
-    for (const x of [Math.min(...xs), Math.max(...xs)]) {
-      const [sx, sy] = await toScreen(photo, x, 0);
-      await page.mouse.click(sx, sy);
-    }
-    const reading = Number(await sheet.locator('.caliper-display').getAttribute('data-reading'));
-    assert(Math.abs(reading - lay.diameter) <= 1.5, `calibre ${reading} mm (real ${lay.diameter} mm)`);
-    await shot(page, `${label}-calibre`);
-    await sheet.locator('[data-act="record"]').click();
-    await sheet.locator('[data-act="bpa-next"]').click();
-    // 3. Disparos de prueba
-    estimate = B.interpolate(lay.chart, reading);
-    if (manual) {
-      await sheet.locator('[data-input="cm"]').fill(String(Math.round(estimate)));
-      await sheet.locator('[data-act="ok-cm"]').click();
-    } else {
-      const shown = Number(await sheet.locator('[data-estimate]').getAttribute('data-estimate'));
-      assert(Math.abs(shown - estimate) < 0.1, `distancia interpolada ${shown} cm`);
-    }
-    await shot(page, `${label}-comparar`);
-    await sheet.locator('[data-act="bpa-next"]').click();
+  // 1. La gasa: se frota de lado a lado
+  const photo = sheet.locator('.gauze-photo');
+  await photo.waitFor();
+  await photo.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
+  const [, , W] = (await photo.getAttribute('viewBox')).split(' ').map(Number);
+  await page.mouse.move(...(await onScreen(photo, W * 0.26, 0)));
+  await page.mouse.down();
+  for (let i = 0; i < 12 && (await photo.count()); i++) {
+    if (Number(await photo.getAttribute('data-wipe', { timeout: 1000 }).catch(() => 1)) >= 1) break;
+    if (i === 3) await shot(page, `${label}-1-gasa`);
+    await page.mouse.move(...(await onScreen(photo, (i % 2 ? 1 : -1) * W * 0.2, (i % 3) * 3 - 3)), { steps: 4 });
   }
-  // 4. Informe: la opción más cercana a lo calculado
-  const ids = task.options.map((o) => o.id);
-  const pick =
-    lay.kind === 'contact'
-      ? 'contact'
-      : lay.kind === 'distant'
-        ? 'distant'
-        : ids.filter((id) => id.startsWith('d')).reduce((a, b) => (Math.abs(Number(b.slice(1)) - estimate) < Math.abs(Number(a.slice(1)) - estimate) ? b : a));
-  assert(pick === task.answer, `informe: ${pick} (respuesta ${task.answer})`);
-  await sheet.locator(`[data-q="distance"] [data-opt="${pick}"]`).click();
-  await shot(page, `${label}-informe`);
+  await page.mouse.up();
+  await sheet.locator('.gsr-found').waitFor({ timeout: 4000 });
+  assert((await sheet.locator('[data-kind]').getAttribute('data-kind')) === lay.kind, 'lo que queda tras la gasa');
+  // 2. Disparos de prueba: primero uno que no es y luego el bueno
+  const range = sheet.locator('.gun-range');
+  const go = async (id) => {
+    await range.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const b = await range.locator(`[data-stop="${id}"]`).boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height * 0.7);
+    await sheet.locator(`.gun-range[data-at="${id}"]`).waitFor({ timeout: 2000 });
+    await sheet.locator('[data-act="fire"]').click();
+    await sheet.locator(`.gun-halves[data-fired="${id}"]`).waitFor({ timeout: 2000 });
+  };
+  const truth = B.rangeAnswer(task.range);
+  const other = task.options.map((o) => o.id).find((id) => id !== truth);
+  await go(other);
+  if (!manual) assert((await sheet.locator('[data-like]').getAttribute('data-like')) !== '2', 'a otra distancia no se parecen');
+  await shot(page, `${label}-2-distinto`);
+  await go(truth);
+  if (!manual) assert((await sheet.locator('[data-like]').getAttribute('data-like')) === '2', 'a la misma distancia son iguales');
+  await page.waitForTimeout(450);
+  await shot(page, `${label}-3-igual`);
+  if (task.answer !== truth) await go(task.answer);
   await sheet.locator('[data-act="check"]').click();
   await sheet.locator('.revealed').waitFor({ timeout: 5000 });
 }

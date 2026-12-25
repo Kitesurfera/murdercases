@@ -193,6 +193,15 @@ export const shooterSpot = (holes: Pick<Hole, 'x' | 'z' | 'dir'>[]) => convergen
 /** Distancia en planta (m) de un orificio al punto del tirador. */
 export const planDist = (h: Pick<Hole, 'x' | 'z'>, p: { x: number; z: number }) => Math.hypot(h.x - p.x, h.z - p.z);
 
+/** Lo cerca que pasa de la boca del cañón `w` (m) el láser de un orificio. */
+export function rodGap(h: Pick<Hole, 'x' | 'y' | 'z' | 'dir' | 'elev'>, w: { x: number; y: number; z: number }): number {
+  const a = h.elev * DEG;
+  const v = [Math.cos(h.dir) * Math.cos(a), Math.sin(a), Math.sin(h.dir) * Math.cos(a)];
+  const d = [w.x - h.x, w.y - h.y, w.z - h.z];
+  const t = d[0] * v[0] + d[1] * v[1] + d[2] * v[2];
+  return Math.hypot(d[0] - v[0] * t, d[1] - v[1] * t, d[2] - v[2] * t);
+}
+
 /** Tolerancias: lectura del inclinómetro (°), punto del tirador en la planta (m) y altura calculada (m o 5 %). */
 export const GUN_TOL = { elev: 1, spot: 0.25, height: 0.05 };
 

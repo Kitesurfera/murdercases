@@ -106,7 +106,7 @@ export function BloodExam({ task, solved, onSubmit }: { task: BloodTask; solved:
             key={cur.n}
             st={cur}
             floor={task.room.palette[0]}
-            tol={manual ? 3.5 : 5}
+            tol={manual ? 0.05 : 0.08}
             onAngle={setLive}
             onDone={() => {
               feedback('success', 20);
@@ -184,6 +184,8 @@ export function BloodExam({ task, solved, onSubmit }: { task: BloodTask; solved:
                 </g>
               );
             })}
+            {/* Asa por encima de los muebles: el maniquí siempre se puede coger */}
+            {strung && posture && manual && !placed && <circle data-grab="" className="r3-grip" cx={cam.p(man.x, h, man.z).x} cy={cam.p(man.x, h, man.z).y} r="20" />}
             {strung && !posture && manual && (
               <g data-grab="" className="r3-spot" transform={`translate(${cam.p(man.x, 0, man.z).x} ${cam.p(man.x, 0, man.z).y})`}>
                 <ellipse rx="22" ry="12" />
@@ -269,26 +271,40 @@ export function BloodExam({ task, solved, onSubmit }: { task: BloodTask; solved:
   );
 }
 
-function PoseIcon({ pose }: { pose: Posture }) {
+export function PoseIcon({ pose, gun }: { pose: Posture; gun?: boolean }) {
+  const [x, y] = { standing: [30, 21], low: [26, 32], floor: [24, 43] }[pose];
   return (
     <svg viewBox="0 0 60 56" aria-hidden="true">
       <line x1="4" y1="53" x2="56" y2="53" className="ground" />
       {pose === 'standing' && (
         <>
           <circle cx="30" cy="9" r="6" />
-          <path d="M30,17 V34 M30,34 L25,51 M30,34 L35,51 M30,20 L23,33 M30,20 L37,33" />
+          <path d={`M30,17 V34 M30,34 L25,51 M30,34 L35,51 ${gun ? '' : 'M30,20 L23,33 M30,20 L37,33'}`} />
         </>
       )}
       {pose === 'low' && (
         <>
           <circle cx="26" cy="20" r="6" />
-          <path d="M26,28 V42 M26,42 L41,43 L31,50 H20 M26,31 L36,39" />
+          <path d={`M26,28 V42 M26,42 L41,43 L31,50 H20 ${gun ? '' : 'M26,31 L36,39'}`} />
         </>
       )}
-      {pose === 'floor' && (
+      {pose === 'floor' && !gun && (
         <>
           <circle cx="11" cy="46" r="6" />
           <path d="M19,47 H36 L54,49 M22,47 L31,40" />
+        </>
+      )}
+      {/* Boca abajo, con la cabeza levantada */}
+      {pose === 'floor' && gun && (
+        <>
+          <circle cx="33" cy="38" r="6" />
+          <path d="M30,47 H18 L4,49" />
+        </>
+      )}
+      {gun && (
+        <>
+          <path d={pose === 'floor' ? 'M30,47 L42,44' : `M${x},${y} H${x + 13}`} />
+          <path d={pose === 'floor' ? 'M44,48 V43 H56' : `M${x + 15},${y + 5} V${y - 1} H${x + 27}`} className="iron" />
         </>
       )}
     </svg>
@@ -393,99 +409,6 @@ export function NumInput({
 
 // ---------------------------------------------------------------- Calculadora pericial
 
-function evaluate(expr: string): number {
-  // Solo números y + − × ÷, con prioridad de × y ÷.
-  const tokens = expr.match(/\d*\.?\d+(?:e[-+]?\d+)?|[+\-×÷]/g) ?? [];
-  const vals: number[] = [];
-  const ops: string[] = [];
-  let neg = false;
-  let expectNum = true;
-  for (const t of tokens) {
-    if (expectNum) {
-      if (t === '-' || t === '−') {
-        neg = !neg;
-        continue;
-      }
-      const v = parseFloat(t) * (neg ? -1 : 1);
-      neg = false;
-      const op = ops[ops.length - 1];
-      if (op === '×' || op === '÷') {
-        ops.pop();
-        const a = vals.pop()!;
-        vals.push(op === '×' ? a * v : a / v);
-      } else vals.push(v);
-      expectNum = false;
-    } else {
-      ops.push(t === '−' ? '-' : t);
-      expectNum = true;
-    }
-  }
-  let acc = vals[0] ?? 0;
-  let k = 1;
-  for (const op of ops) {
-    if (op === '+') acc += vals[k++] ?? 0;
-    else if (op === '-') acc -= vals[k++] ?? 0;
-  }
-  return acc;
-}
-
-export function Calculator({ title }: { title: string }) {
-  const { lang } = useT();
-  const [expr, setExpr] = useState('');
-  const [out, setOut] = useState<string | null>(null);
-  const dec = (0.5).toLocaleString(lang).charAt(1);
-  const show = (v: number) => (Number.isFinite(v) ? String(Math.round(v * 1e4) / 1e4) : 'Error');
-  const press = (k: string) => {
-    feedback('tap', 5);
-    if (k === 'C') {
-      setExpr('');
-      setOut(null);
-      return;
-    }
-    if (k === '⌫') {
-      setExpr((e) => e.slice(0, -1));
-      setOut(null);
-      return;
-    }
-    const cur = out !== null ? out : expr;
-    if (k === '=') {
-      const v = show(evaluate(cur));
-      setOut(v);
-      setExpr(v);
-      return;
-    }
-    if (k === 'sin⁻¹' || k === 'tan') {
-      const x = evaluate(cur);
-      const v = k === 'tan' ? Math.tan(x * DEG) : Math.asin(x) / DEG;
-      const sv = show(v);
-      setOut(sv);
-      setExpr(sv);
-      return;
-    }
-    setOut(null);
-    setExpr((e) => (out !== null && /[\d.]/.test(k) ? k : e + k));
-  };
-  const keys = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '=', '+', 'C', '⌫', 'sin⁻¹', 'tan'];
-  const display = (out ?? expr).replace(/\./g, dec) || '0';
-  return (
-    <div className="calc" role="group" aria-label={title}>
-      <div className="calc-head">
-        🧮 {title} <span className="muted small">(°)</span>
-      </div>
-      <output className="calc-display" data-calc-display>
-        {display}
-      </output>
-      <div className="calc-keys">
-        {keys.map((k) => (
-          <button key={k} type="button" className={`calc-key ${/[÷×−+=]/.test(k) ? 'op' : ''} ${k.length > 2 ? 'fn' : ''}`} data-key={k} onClick={() => press(k === '−' ? '-' : k)}>
-            {k === '.' ? dec : k}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Contorno de la mancha (mm): elipse con el borde algo festoneado, cola hacia +x y gotitas satélite. */
 export function stainShape(st: Stain, cx: number, cy: number) {
   const rx = st.l / 2;
@@ -534,8 +457,8 @@ function Ring({ st, floor, tol, onAngle, onDone }: { st: Stain; floor: string; t
   const { W, H, cx, cy } = photoGeom(st);
   const shape = useMemo(() => stainShape(st, cx, cy), [st, cx, cy]);
   const goal = impactAngle(st.w, st.l);
-  // En las muy alargadas, un grado cambia mucho el largo: se afina en proporción.
-  const near = Math.min(tol, goal * 0.12);
+  // Se compara el largo, que es lo que se ve: en las manchas casi redondas, un pelo cambia el ángulo varios grados.
+  const fits = (a: number) => Math.abs(st.w / Math.sin(a * DEG) - st.l) <= tol * st.l;
   const [angle, setAngle] = useState(goal > 60 ? 28 : 80);
   const [ok, setOk] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
@@ -555,7 +478,7 @@ function Ring({ st, floor, tol, onAngle, onDone }: { st: Stain; floor: string; t
   };
   const check = () => {
     if (ok) return;
-    if (Math.abs(live.current - goal) <= near) {
+    if (fits(live.current)) {
       setOk(true);
       live.current = goal;
       setAngle(goal);
@@ -641,7 +564,7 @@ function Ring({ st, floor, tol, onAngle, onDone }: { st: Stain; floor: string; t
       </svg>
       <div className="gore-lean">
         <Lean angle={angle} />
-        <b role="status">{ok ? X.fits : Math.abs(diff) <= near ? X.letGo : diff > 0 ? X.longer : X.shorter}</b>
+        <b role="status">{ok ? X.fits : fits(angle) ? X.letGo : diff > 0 ? X.longer : X.shorter}</b>
       </div>
     </div>
   );

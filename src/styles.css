@@ -20902,3 +20902,101 @@ p.exam-verdict.bad {
   .gore-ring > svg { max-height: 52vh; }
   .bpa-wall { max-height: 68vh; }
 }
+
+/* Fase 70: balística — el arañazo, los láseres, el cristal en la mano y la galería de tiro */
+.gun-scrape > svg { cursor: grab; }
+.gun-scrape .fissure { fill: none; stroke: #5b4d3e; stroke-width: 0.9; opacity: 0.7; }
+.gun-rod .knob { fill: var(--tape); stroke: #16130a; stroke-width: 1.6; }
+.gun-rod .led { fill: #5a1212; }
+.gun-rod .led.on { fill: #ff2b2b; filter: drop-shadow(0 0 4px #ff2b2b); }
+.gun-rod .ray { stroke: #ff3030; stroke-width: 2.4; filter: drop-shadow(0 0 4px #ff2020); animation: gun-ray 0.4s ease-out; }
+@keyframes gun-ray { from { opacity: 0; } }
+.r3-hole { fill: #0a0807; stroke: #d8cdb9; stroke-width: 1.2; }
+.r3-beam { pointer-events: none; }
+.r3-beam line { stroke: #ff3b3b; stroke-width: 1.7; stroke-linecap: round; }
+.r3-beam .glow { stroke: #ff2020; stroke-width: 6; opacity: 0.26; }
+.r3-beam.live line { stroke: var(--tape); stroke-dasharray: 6 5; }
+.r3-beam.live .glow { opacity: 0; }
+.r3-beam.good line { stroke: #37d58a; stroke-width: 2.4; }
+.r3-beam.good .glow { stroke: #37d58a; }
+.r3-grip { fill: #f3c13a1f; stroke: var(--tape); stroke-width: 1.6; stroke-dasharray: 4 4; }
+.r3-tag { pointer-events: none; }
+.r3-muzzle circle { fill: #fff2; stroke: #fff; stroke-width: 1.4; }
+.r3-window .frame { fill: #6d4c2c; stroke: #2d1d0e; stroke-width: 0.8; }
+.r3-window .pane { fill: #9fc3d4; opacity: 0.8; }
+.r3-window polyline { fill: none; stroke: #f7fcff; stroke-width: 0.7; }
+.gun-pane { position: relative; width: min(100%, 420px, 58vh); margin: 0 auto 12px; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 18px #0008; animation: gun-flip 0.42s ease-out; }
+@keyframes gun-flip { from { transform: perspective(700px) rotateY(78deg); } }
+.gun-pane > svg { display: block; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.gun-pane .frame { fill: #5e4227; }
+.gun-pane .glass.in { fill: #2c4152; }
+.gun-pane .glass.out { fill: #8fb4c6; }
+.gun-pane .sheen { stroke: #fff; stroke-width: 0.09; opacity: 0.08; }
+.gun-pane polyline { fill: none; stroke: #eaf6ff; stroke-width: 0.0045; stroke-linejoin: round; stroke-linecap: round; }
+.gun-pane .concentric polyline { stroke-width: 0.003; opacity: 0.65; }
+.gun-pane.out polyline { stroke: #fff; stroke-width: 0.0055; }
+.gun-pane .stop polyline { stroke: #ff5252; stroke-width: 0.012; }
+.gun-pane .stop circle { fill: #ff5252; stroke: #fff; stroke-width: 0.004; }
+.gun-pane .free polyline { stroke: #37d58a; stroke-width: 0.012; }
+.gun-pane .bore { fill: #05070a; stroke: #fff; stroke-width: 0.004; }
+.gun-pane .burst polygon { fill: #f4fbff; opacity: 0.82; stroke: #6f8b9a; stroke-width: 0.003; }
+.gun-pane .burst .in { fill: #a9c4d1; }
+.gun-pane .letter { pointer-events: none; }
+.gun-pane .letter circle { fill: #10131a; stroke: #cfc8b8; stroke-width: 0.5; }
+.gun-pane .letter text { fill: #fff; font: 700 6.4px var(--font-mono); text-anchor: middle; }
+.gun-pane .letter.on circle { fill: var(--tape); }
+.gun-pane .letter.on text { fill: #111; }
+.gun-face { position: absolute; left: 10px; top: 10px; padding: 3px 10px; border-radius: 8px; background: #10131ad9; color: #fff; font-weight: 700; font-size: 0.95rem; pointer-events: none; }
+.gore-poses.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gore-poses.two button { align-content: center; min-height: 52px; }
+.gore-poses .pane { stroke: #9fd4ec; stroke-width: 4; }
+.gore-poses .arrow { stroke: #ff5a4d; stroke-width: 3.4; }
+.gore-poses .iron { stroke: var(--tape); }
+.gore-hits.stop { color: #ff7d74; }
+.wound-photo.gauze-photo { display: block; width: min(100%, 620px, 86vh); margin: 0 auto; border-radius: 12px; }
+.gauze-photo { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.gauze { pointer-events: none; }
+.gauze .shadow { fill: #0005; }
+.gauze .cloth { fill: #f6f3ea; stroke: #cfc8b6; stroke-width: 0.5; stroke-linejoin: round; }
+.gauze .weave { fill: none; stroke: #cbc4b2; stroke-width: 0.35; }
+.gauze .stain { fill: #15120f; filter: blur(1.5px); }
+.gsr-found { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+.gsr-found li { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 10px; background: #ffffff0d; }
+.gsr-found li.yes { background: #f3c13a1f; font-weight: 700; }
+.gsr-found i { width: 40px; height: 40px; border-radius: 9px; background: #f6f3ea; }
+.gsr-found .swab { background: repeating-linear-gradient(0deg, #0000 0 5px, #cbc4b288 5px 6px), repeating-linear-gradient(90deg, #f6f3ea 0 5px, #ddd6c6 5px 6px); }
+.gsr-found .swab.black { background: radial-gradient(circle, #15120f 0 36%, #15120f00 66%), #f6f3ea; }
+.gsr-found .specks { background: #d6a58b; }
+.gsr-found .specks.on { background: radial-gradient(circle at 24% 30%, #3a130c 0 2px, #0000 3px), radial-gradient(circle at 62% 22%, #3a130c 0 2px, #0000 3px), radial-gradient(circle at 78% 58%, #3a130c 0 2px, #0000 3px), radial-gradient(circle at 38% 68%, #3a130c 0 2px, #0000 3px), radial-gradient(circle at 60% 82%, #3a130c 0 2px, #0000 3px), radial-gradient(circle, #1c0604 0 4px, #0000 5px), #d6a58b; }
+.gsr-found .muzzle { background: radial-gradient(circle, #1c0604 0 4px, #0000 5px 11px, #7d2f22 11px 14px, #0000 15px), #d6a58b; }
+.gun-halves { margin: 0 auto; max-width: min(620px, 84vh); }
+.gun-halves svg { display: block; width: 100%; border-radius: 12px 12px 0 0; }
+.gun-halves .cut { stroke: #fff; }
+.gun-halves .empty { fill: #1a1f28; }
+.gun-halves .ask { fill: #ffffff59; font-family: var(--font-mono); font-weight: 700; text-anchor: middle; }
+.gun-halves figcaption { display: grid; grid-template-columns: 1fr 1fr; background: #10131a; border-radius: 0 0 12px 12px; }
+.gun-halves figcaption span { padding: 6px; text-align: center; font-weight: 700; }
+.gun-halves .test-shot { animation: gun-ray 0.35s ease-out; }
+.gun-range { display: block; width: 100%; max-width: min(640px, 120vh); margin: 12px auto 0; border-radius: 12px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.gun-range:focus-visible, .gun-scrape > svg:focus-visible, .gauze-photo:focus-visible { outline: 3px solid var(--tape); outline-offset: 2px; }
+.gun-range.locked { cursor: default; }
+.gun-range .back { fill: #232a34; }
+.gun-range .bench { fill: #151a21; }
+.gun-range .stand { fill: #4a5461; }
+.gun-range .skin { fill: #d6a58b; stroke: #7a4a34; }
+.gun-range .skin-lit { fill: #f3cdb6; }
+.gun-range .rail { fill: none; stroke: #8794a3; stroke-width: 5; }
+.gun-range .rail.thin { stroke-width: 2; }
+.gun-range .stop line { stroke: #cfd6de; stroke-width: 2; }
+.gun-range .stop text { fill: #dfe5ec; font: 700 13px var(--font-mono); text-anchor: middle; }
+.gun-range .stop.on line { stroke: var(--tape); stroke-width: 4; }
+.gun-range .stop.on text { fill: var(--tape); }
+.gun-range .steel { fill: #59636f; stroke: #11151a; stroke-width: 1.2; stroke-linejoin: round; }
+.gun-range .grip { fill: #6b4424; stroke: #11151a; stroke-width: 1.2; stroke-linejoin: round; }
+.gun-range .drum { fill: #434b56; stroke: #11151a; stroke-width: 1.2; }
+.gun-range .line { fill: none; stroke: #11151a; stroke-width: 1.5; }
+.gun-range .shine { fill: none; stroke: #c4ced9; stroke-width: 1.1; }
+.gun-range .flash path { fill: #ffd75e; stroke: #ff7a1f; stroke-width: 1.2; animation: gun-flash 0.35s ease-out forwards; transform-origin: 0 0; }
+@keyframes gun-flash { 0% { opacity: 1; transform: scale(0.6); } 40% { opacity: 1; transform: scale(1.5); } 100% { opacity: 0; transform: scale(1); } }
+.gun-at { margin: 6px 0 10px; text-align: center; font-size: 1.1rem; }
+@media (prefers-reduced-motion: reduce) { .gun-pane, .gun-halves .test-shot, .gun-rod .ray { animation: none; } }

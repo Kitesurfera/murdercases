@@ -700,23 +700,22 @@ Esta prueba resuelve la tarea en la interfaz, como un jugador, en un caso fácil
 
 ### Balística (trayectorias y distancia de disparo)
 
-Desde la fase 16, en los casos con **disparo** hay dos tareas de balística (`src/screens/BallisticsTask.tsx`).
+Desde la fase 16, en los casos con **disparo** hay dos tareas de balística (`src/screens/BallisticsTask.tsx`). En la fase 70 se rehicieron: no hay tablas, calibre ni calculadora, y todo se hace con la vista y el dedo.
 
 **🔦 Trayectorias** (criminalista):
 
-1. **Varillas.** Los orificios de bala están en las paredes. Al tocar cada uno se mete una varilla y se lee su inclinación. En los casos fáciles la app la lee sola. En los difíciles (dificultad 3 o más) se lee en un inclinómetro y se apunta a mano, con 1° de margen.
-2. **Láser.** En la planta se enciende un láser desde cada varilla. Donde se cruzan estaba el tirador, y ese punto se marca en la planta.
-3. **Altura del cañón.** La altura de la boca del cañón es h = altura del orificio + d · tan α, con d la distancia en la planta. En los casos difíciles se calcula con la calculadora pericial. La altura dice la postura: de pie (1,2 a 1,8 m), sentado o de rodillas (0,6 a 1,2 m) o tumbado en el suelo.
-4. **Cristal** (dificultad 2 o más, cuando la bala cruzó la ventana). El cráter, el bisel en forma de cono, sale en la cara por donde salió la bala, así que dice si se disparó desde dentro o desde fuera. Si hay dos orificios, las fracturas del segundo se paran al llegar a las del primero, y eso da el orden.
+1. **El arañazo.** La bala arañó la pared antes de entrar. Se gira la varilla hasta ponerla sobre el arañazo y su láser se enciende en la habitación.
+2. **El tirador.** La sala (`Room3`, la misma de la sangre) se gira con el dedo. Se arrastra a quien disparó hasta donde se cruzan los láseres y se prueba de pie, agachado o tumbado. En automático los láseres se ponen verdes cuando dan en la pistola (`rodGap` < 20 cm); en manual hay que verlo.
+3. **El cristal** (dificultad 2 o más, cuando hay ventana). Se le da la vuelta: el lado con el agujero desconchado es por donde salió la bala. Al pasar el dedo por las grietas se ve cuáles se paran en otra que ya estaba, y eso da el orden de los disparos.
 
 El botón **Ver el láser en la escena** abre la habitación a tamaño real con las varillas en los orificios, los láseres rojos hasta la boca del cañón, la silueta del tirador y, si la hay, la ventana con el cristal agrietado (`addBallistics` en `src/ar/diorama.ts`). En el iPhone se ve con AR Quick Look.
 
 **🎯 Distancia de disparo** (forense):
 
-1. **Examinar.** La herida sale en una foto, tal cual o limpia (al limpiarla, el hollín se va y se ve el tatuaje de pólvora debajo). Hay que marcar lo que se ve: anillo de contusión, hollín, tatuaje e impronta de la boca del cañón. Con impronta es un disparo a cañón tocante; sin hollín ni tatuaje, a distancia.
-2. **Medir el tatuaje.** Con el calibre se mide el diámetro del tatuaje, de punto a punto, sobre la foto con escala.
-3. **Disparos de prueba.** Se compara con la tabla de disparos de prueba hechos con la misma arma y la misma munición. Entre las dos distancias de la tabla se interpola. En los casos fáciles lo hace la app y en los difíciles se hace a mano.
-4. **Informe.** Se elige la distancia. La tabla solo vale para esa arma y esa munición. Más allá de unos 90 cm (revólver) o 70 cm (pistola) no queda tatuaje, y solo se puede decir «a distancia». La tarea recuerda también que la ropa o el pelo pueden frenar la pólvora.
+1. **La gasa.** Se frota la herida: el hollín se va y ensucia la gasa; los puntitos de pólvora se quedan. Lo que se ha visto queda apuntado solo.
+2. **Disparos de prueba.** El arma corre por un carril con las distancias posibles y se dispara a una piel de prueba. La herida y el disparo se ven en dos medias fotos a la misma escala; cuando son iguales, esa es la distancia. En automático la app dice si se parecen; en manual, no.
+
+La tarea recuerda también que la ropa o el pelo pueden frenar la pólvora.
 
 El modelo es puro y determinista (`src/game/ballistics.ts`). Los orificios están en paredes libres, no detrás de un mueble. Las inclinaciones salen de la boca del cañón real, y el tatuaje crece casi en línea recta con la distancia (más en un revólver que en una pistola). `tests/ballistics.test.ts` comprueba en cientos de combinaciones que los láseres se cruzan cerca del tirador y que la postura y la distancia salen bien con el error máximo que se acepta. Los casos generados tienen el método «disparo» desde la **versión 3 del generador**. Los casos de las versiones 1 y 2 se generan igual que antes.
 
@@ -1273,7 +1272,7 @@ src/ui/TvHelp.tsx        Cómo poner la partida en la tele
 src/screens/Minigames.tsx  Autopsia, huellas, cifrado, cámara e interrogatorio
 src/screens/BloodTask.tsx  Manchas de sangre: calibre, ángulos, hilos, origen y golpes
 src/game/blood.ts        Geometría de las salpicaduras (manchas, convergencia, altura de origen)
-src/screens/BallisticsTask.tsx  Balística: varillas, láser, altura del cañón, cristal y distancia de disparo
+src/screens/BallisticsTask.tsx  Balística: arañazo y varillas, tirador y láseres, cristal, gasa y disparos de prueba
 src/game/ballistics.ts   Modelo balístico (orificios, tirador, cristal, tatuaje y disparos de prueba)
 src/screens/DeathTimeTask.tsx  Hora de la muerte: dibujos de la ropa, cámara térmica, signos dibujados y cruce
 src/game/deathtime.ts    Modelo de Henssge, tabla de signos, ventana, opciones y geometría del nomograma

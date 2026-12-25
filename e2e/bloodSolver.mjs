@@ -18,8 +18,8 @@ async function stretch(page, ring, len) {
 }
 
 /** Arrastra el maniquí hasta `goal` (m) siguiendo la lectura de la sala, como quien lo lleva con la vista. */
-async function carry(page, room, goal) {
-  await room.locator('svg').first().scrollIntoViewIfNeeded();
+export async function carry(page, room, goal) {
+  await room.locator('svg').first().evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const read = async () => (await room.getAttribute('data-man')).split(',').map(Number);
   const b = await room.locator('[data-grab]').last().boundingBox();
   let p = [b.x + b.width / 2, b.y + b.height / 2];

@@ -160,4 +160,20 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Las respuestas de los casos son las mismas. En los seis idiomas y también en la Academia.
 - **Por si no te gusta:** ya no hay cuentas de senos y tangentes en esta tarea. Si alguien las echa de menos, se pueden recuperar solo para el nivel más alto.
 - Captura: `docs/noche/13-sangre.jpg`.
-- Commit: el que se llama «Manchas de sangre: anillo, maniquí y sala que se gira».
+- Commit: `bf86472`.
+
+### 15. Balística: láseres, cristal y galería de tiro
+- **Antes:** cuatro pestañas por tarea, con inclinómetro, planta, tabla de alturas con tangentes, calibre y una fórmula para repartir distancias.
+- **Ahora, trayectorias:**
+  - **El arañazo:** giras una varilla hasta ponerla sobre la marca que dejó la bala en la pared, y **se enciende su láser**.
+  - **El tirador:** arrastras un maniquí con pistola hasta donde se cruzan los láseres y lo pruebas de pie, agachado o tumbado. En la postura buena, los láseres dan en el arma.
+  - **La ventana:** le das la vuelta al cristal para ver por qué lado saltó, y repasas las grietas con el dedo para saber qué disparo fue antes.
+- **Ahora, distancia de disparo:**
+  - **La gasa:** frotas la herida. Si sale negra, hubo hollín.
+  - **La galería de tiro:** mueves el arma por un carril y disparas a una piel de prueba. Cuando las dos medias fotos son iguales, esa es la distancia.
+- Las respuestas de los casos son las mismas. En los seis idiomas y también en la Academia (cambié tres textos de las lecciones para que cuadren).
+- **Arreglos en las manchas de sangre** (la del punto 14), que encontré al probar esta:
+  - A veces un mueble tapaba el maniquí y no se podía coger. Ahora lleva un círculo amarillo por encima de todo.
+  - En las manchas casi redondas, el anillo costaba mucho de encajar.
+- Captura: `docs/noche/14-balistica.jpg`.
+- Commit: el que se llama «Balística: láseres, cristal y galería de tiro».

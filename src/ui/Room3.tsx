@@ -171,6 +171,8 @@ interface Rig {
   head: J;
   chest: J;
   limbs: [J, J, number][];
+  /** Solo quien dispara: la boca del cañón. */
+  muzzle?: J;
 }
 
 const RIG: Record<Pose, Rig> = {
@@ -226,13 +228,71 @@ const RIG: Record<Pose, Rig> = {
   },
 };
 
+const legs = RIG.standing.limbs.slice(6);
+/** Las mismas posturas con una pistola en las manos: la boca del cañón queda a la altura propia de cada una. */
+const SHOOTER: Record<Pose, Rig & { muzzle: J }> = {
+  standing: {
+    head: [0, 1.585, 0.02],
+    chest: [0, 1.25, 0],
+    muzzle: [0, 1.42, 0.74],
+    limbs: [
+      [[0, 1.42, 0], [0, 1.0, 0], 0.15],
+      [[-0.18, 1.39, 0], [0.18, 1.39, 0], 0.07],
+      [[-0.2, 1.38, 0], [-0.16, 1.33, 0.27], 0.05],
+      [[-0.16, 1.33, 0.27], [-0.02, 1.37, 0.5], 0.042],
+      [[0.2, 1.38, 0], [0.16, 1.33, 0.27], 0.05],
+      [[0.16, 1.33, 0.27], [0.02, 1.37, 0.5], 0.042],
+      ...legs,
+    ],
+  },
+  low: {
+    head: [0, 1.02, 0.02],
+    chest: [0, 0.76, 0],
+    muzzle: [0, 0.9, 0.74],
+    limbs: [
+      [[0, 0.86, 0], [0, 0.42, -0.04], 0.15],
+      [[-0.18, 0.85, 0], [0.18, 0.85, 0], 0.07],
+      [[-0.2, 0.84, 0], [-0.16, 0.8, 0.27], 0.05],
+      [[-0.16, 0.8, 0.27], [-0.02, 0.85, 0.5], 0.042],
+      [[0.2, 0.84, 0], [0.16, 0.8, 0.27], 0.05],
+      [[0.16, 0.8, 0.27], [0.02, 0.85, 0.5], 0.042],
+      [[-0.1, 0.38, 0], [-0.13, 0.42, 0.4], 0.075],
+      [[-0.13, 0.42, 0.4], [-0.13, 0.06, 0.38], 0.055],
+      [[0.1, 0.38, 0], [0.13, 0.08, 0.1], 0.075],
+      [[0.13, 0.08, 0.1], [0.13, 0.07, -0.34], 0.055],
+    ],
+  },
+  floor: {
+    head: [0, 0.33, 0.12],
+    chest: [0, 0.18, -0.1],
+    muzzle: [0, 0.26, 0.74],
+    limbs: [
+      [[0, 0.2, 0], [0, 0.15, -0.42], 0.14],
+      [[-0.18, 0.2, 0], [0.18, 0.2, 0], 0.07],
+      [[-0.2, 0.19, 0], [-0.2, 0.06, 0.24], 0.05],
+      [[-0.2, 0.06, 0.24], [-0.02, 0.2, 0.5], 0.042],
+      [[0.2, 0.19, 0], [0.2, 0.06, 0.24], 0.05],
+      [[0.2, 0.06, 0.24], [0.02, 0.2, 0.5], 0.042],
+      [[-0.09, 0.13, -0.44], [-0.17, 0.1, -0.88], 0.075],
+      [[-0.17, 0.1, -0.88], [-0.2, 0.07, -1.28], 0.055],
+      [[0.09, 0.13, -0.44], [0.17, 0.1, -0.88], 0.075],
+      [[0.17, 0.1, -0.88], [0.2, 0.07, -1.28], 0.055],
+    ],
+  },
+};
+
+/** Altura (m) de la boca del cañón del maniquí que dispara. */
+export const muzzleAt = (pose: Pose) => SHOOTER[pose].muzzle[1];
+
 /** Altura de la herida del maniquí (cabeza o pecho) en cada postura: para saber si los hilos llegan. */
 export const woundHeight = (pose: Pose, wound: 'head' | 'chest') => RIG[pose][wound][1];
 
-/** Un maniquí de articulaciones con la herida justo encima de (x, z). `dir`: hacia dónde mira (rad, atan2(z, x)). */
-export function mannequin(cam: Cam, { pose, wound, x, z, dir }: { pose: Pose; wound: 'head' | 'chest'; x: number; z: number; dir: number }): Solid[] {
-  const rig = RIG[pose];
-  const off = rig[wound][2];
+/** Un maniquí de articulaciones con la herida (o, si dispara, la boca del cañón) justo encima de (x, z). `dir`: hacia dónde mira (rad, atan2(z, x)). */
+export function mannequin(cam: Cam, { pose, wound, x, z, dir }: { pose: Pose; wound: 'head' | 'chest' | 'muzzle'; x: number; z: number; dir: number }): Solid[] {
+  const shoots = wound === 'muzzle';
+  const rig = shoots ? SHOOTER[pose] : RIG[pose];
+  const mark = shoots ? SHOOTER[pose].muzzle : rig[wound];
+  const off = mark[2];
   const c = Math.cos(dir);
   const s = Math.sin(dir);
   const at = ([side, y, fwd]: J) => cam.p(x + (fwd - off) * c - side * s, y, z + (fwd - off) * s + side * c);
@@ -253,7 +313,7 @@ export function mannequin(cam: Cam, { pose, wound, x, z, dir }: { pose: Pose; wo
     };
   });
   const h = at(rig.head);
-  const w = at(rig[wound]);
+  const w = at(mark);
   const r = 0.115 * h.s;
   out.push({
     z: h.z,
@@ -264,6 +324,24 @@ export function mannequin(cam: Cam, { pose, wound, x, z, dir }: { pose: Pose; wo
       </g>
     ),
   });
+  if (shoots) {
+    // La pistola: del puño a la boca del cañón
+    const [mx, my, mz] = mark;
+    const back = at([mx, my, mz - 0.25]);
+    const grip = at([mx, my - 0.12, mz - 0.25]);
+    const t = 0.05 * back.s;
+    out.push({
+      z: (w.z + back.z) / 2 - 0.05,
+      el: (
+        <g key="gun" strokeLinecap="round" fill="none">
+          <path d={`M${w.x},${w.y} L${back.x},${back.y} L${grip.x},${grip.y}`} stroke="#d9dee4" strokeWidth={t + 1.8} strokeLinejoin="round" />
+          <path d={`M${w.x},${w.y} L${back.x},${back.y} L${grip.x},${grip.y}`} stroke="#1c2127" strokeWidth={t} strokeLinejoin="round" />
+        </g>
+      ),
+    });
+    out.push({ z: Math.min(w.z, h.z) - 0.2, el: <g key="mz" className="r3-muzzle"><circle cx={w.x} cy={w.y} r={Math.max(4, 0.06 * w.s)} /></g> });
+    return out;
+  }
   out.push({
     z: Math.min(w.z, h.z) - 0.2,
     el: (

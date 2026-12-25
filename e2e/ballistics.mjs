@@ -34,13 +34,13 @@ function findCase(difficulty, want) {
   throw new Error(`sin caso de disparo de dificultad ${difficulty}`);
 }
 
-const measurable = (k) => k === 'close' || k === 'intermediate';
 const browser = await chromium.launch();
 try {
   for (const [difficulty, want] of [
-    [1, measurable],
-    [2, (k) => !measurable(k)],
-    [3, measurable],
+    [1, (k) => k === 'close'],
+    [2, (k) => k === 'contact'],
+    [3, (k) => k === 'intermediate'],
+    [4, (k) => k === 'distant'],
   ]) {
     const { ref, c } = findCase(difficulty, want);
     const A = `gun-test-${ref.gen.seed}-${difficulty}`;
