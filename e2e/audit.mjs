@@ -114,6 +114,8 @@ async function check(page, vp, screen) {
       if (r.width === 0 || r.height === 0 || st.visibility === 'hidden' || st.opacity === '0') continue;
       if (r.bottom < 0 || r.top > innerHeight) continue;
       if (el.closest('.alphabet, .ar-lens')) continue;
+      // Las chinchetas del mapa: se ven de 26 px, pero su zona táctil (::before) es de 44
+      if (el.matches('.city-p')) continue;
       if (r.width < 40 || r.height < 40) {
         const label = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('data-act') || el.className).trim().slice(0, 30);
         out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} «${label}» ${Math.round(r.width)}×${Math.round(r.height)}`);
@@ -474,6 +476,8 @@ try {
     await page.locator('[data-inbox="ask"]').waitFor();
     await check(page, vp, '19c-distancia-peticion');
     await page.locator('[data-act="inbox-no"]').click();
+    // La pista privada (la fecha de nacimiento) es del archivo: se mira con ese rol.
+    await page.locator('.role-chips .chip').last().click();
     await page.locator('[data-private] [data-act="pass"]').first().click();
     await page.locator('.sheet .recipients').waitFor();
     await check(page, vp, '19d-pasar-pista');

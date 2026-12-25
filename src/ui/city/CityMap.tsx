@@ -57,9 +57,13 @@ export function CityMap({
         const e = new CityEngine(canvas.current, d.seed, d.towers, d.places);
         eng.current = e;
         const fit = () => {
-          const r = box.current!.getBoundingClientRect();
+          // El último aviso de tamaño puede llegar con el mapa ya cerrado
+          const b = box.current;
+          if (dead || !b) return;
+          const r = b.getBoundingClientRect();
+          const [w, h0] = [b.clientWidth, b.clientHeight];
           e.resize(r.width, r.height);
-          setView((v) => ({ k: (v?.k ?? 0) + 1, w: box.current!.clientWidth, h: box.current!.clientHeight, at: (x, y, h) => e.at(x, y, h) }));
+          setView((v) => ({ k: (v?.k ?? 0) + 1, w, h: h0, at: (x, y, h) => e.at(x, y, h) }));
         };
         e.set(cur.current, true);
         fit();

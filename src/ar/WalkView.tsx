@@ -215,7 +215,8 @@ export default function WalkView({ c, task, found, reveal, onFind, onClose, onFa
     if (walkRef.current) walkRef.current.stick = { x: (dx * k) / r, y: (-dy * k) / r };
   };
   const stickMove = (e: React.PointerEvent) => {
-    const b = stickRef.current!.getBoundingClientRect();
+    const b = stickRef.current?.getBoundingClientRect();
+    if (!b) return;
     knob(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2);
   };
   const T = touch.current;
