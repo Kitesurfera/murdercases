@@ -99,10 +99,11 @@ describe('nivel del capítulo en una partida en este móvil', () => {
 
   it('se adapta al rango del jugador, salvo que lo quiera como está escrito', async () => {
     const { createLocalRoom, loadLocalRoom } = await import('../src/lib/localRoom');
+    // La llamada anónima (fase 86) va desde el nivel 2: el capítulo adaptado a 1 no la lleva.
     expect(loadLocalRoom(createLocalRoom(CH_LOCAL, 'Ana', { rank: 0 }))!.caseRef).toEqual({ id: 'europa-3', lvl: 1 });
-    expect(loadLocalRoom(createLocalRoom(CH_LOCAL, 'Ana', { rank: 8 }))!.caseRef).toEqual({ id: 'europa-3', lvl: 4 });
-    expect(loadLocalRoom(createLocalRoom(CH_LOCAL, 'Ana', { rank: 8, fixed: true }))!.caseRef).toEqual(CH_LOCAL);
-    expect(loadLocalRoom(createLocalRoom(CH_LOCAL, 'Ana'))!.caseRef).toEqual(CH_LOCAL);
+    expect(loadLocalRoom(createLocalRoom(CH_LOCAL, 'Ana', { rank: 8 }))!.caseRef).toEqual({ id: 'europa-3', lvl: 4, call: true });
+    expect(loadLocalRoom(createLocalRoom(CH_LOCAL, 'Ana', { rank: 8, fixed: true }))!.caseRef).toEqual({ ...CH_LOCAL, call: true });
+    expect(loadLocalRoom(createLocalRoom(CH_LOCAL, 'Ana'))!.caseRef).toEqual({ ...CH_LOCAL, call: true });
   });
 });
 

@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { tasksInPlay } from '../game/call';
+import { CALL_UI } from '../i18n/call';
+import { CallBanner, CallRing } from '../ui/Call';
 import { accusationsLeft, boardClues, findTask, privateCluesFor, refutedClues, rolesOf, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
 import { formatClock } from '../game/gen';
 import { tvPresent } from '../game/cast';
@@ -212,6 +215,8 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
   };
 
   const solvedCount = Object.keys(state.solved).length;
+  // La llamada anónima no cuenta hasta que suena.
+  const total = tasksInPlay(c, state).length;
   const task = openTask ? findTask(c, openTask) ?? null : null;
 
   // Tutorial guiado: qué le toca ahora a este jugador.
@@ -275,9 +280,9 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
         </button>
       </header>
       <div className="play-sub">
-        <span>{f(s.play.progress, { n: solvedCount, m: c.tasks.length })}</span>
+        <span>{f(s.play.progress, { n: solvedCount, m: total })}</span>
         <div className="progress thin">
-          <i style={{ width: `${(solvedCount / c.tasks.length) * 100}%` }} />
+          <i style={{ width: `${(solvedCount / total) * 100}%` }} />
         </div>
         {myRoles.length > 1 && tab === 'tasks' && (
           <div className="role-chips">
@@ -313,6 +318,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
       <LiveBanner c={c} state={state} act={act} now={now} />
       <VoteBanner c={c} state={state} act={act} now={now} />
       <DuoBanner c={c} state={state} />
+      <CallBanner c={c} state={state} />
       <main className="page play-page">
         {tab === 'tasks' && step && (
           <GuideCard
@@ -364,6 +370,19 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
       </nav>
 
       <TaskSheet task={task} c={c} state={state} act={act} now={now} onClose={() => setOpenTask(null)} onOpen={setOpenTask} />
+      <CallRing
+        c={c}
+        state={state}
+        act={act}
+        hold={briefing || !!twist}
+        busy={!!openTask || team}
+        onOpen={(t) => {
+          setTeam(false);
+          setRole(t.role);
+          setTab('tasks');
+          setOpenTask(t.id);
+        }}
+      />
       {briefing && <Briefing c={c} roles={myRoles} onClose={closeBriefing} />}
       {touring && tab === 'tasks' && <CoachTour name={profile.name} roles={myRoles} onClose={() => setTour(false)} />}
       <TeamSheet open={team} onClose={() => setTeam(false)} state={state} act={act} now={now} />
@@ -398,8 +417,8 @@ function Timer({ start, minutes, now }: { start: number; minutes: number; now: (
 }
 
 function TasksView({ c, state, act, role, onOpen, target, tips }: { c: Case; state: RoomState; act: Act; role: RoleId; onOpen: (id: string) => void; target?: string | null; tips?: boolean }) {
-  const { s, f } = useT();
-  const tasks = c.tasks.filter((t) => t.role === role);
+  const { s, f, lang } = useT();
+  const tasks = tasksInPlay(c, state).filter((t) => t.role === role);
   const priv = privateCluesFor(c, state, [role]);
   const owner = (r: RoleId) => state.players.find((p) => p.roles.includes(r));
   const landscape = useMedia(LANDSCAPE_PHONE);
@@ -434,12 +453,12 @@ function TasksView({ c, state, act, role, onOpen, target, tips }: { c: Case; sta
           const needs = st === 'locked' ? (t.requires ?? []).filter((r) => !state.solved[r]).map((r) => findTask(c, r)!) : [];
           return (
             <li key={t.id}>
-              <button className={`task-card ${st}${t.id === target ? ' guide-target' : ''}`} data-task={t.id} disabled={st === 'locked'} onClick={() => onOpen(t.id)}>
+              <button className={`task-card ${st}${t.kind === 'call' && st === 'open' && !state.pickup ? ' ringing' : ''}${t.id === target ? ' guide-target' : ''}`} data-task={t.id} disabled={st === 'locked'} onClick={() => onOpen(t.id)}>
                 <span className="task-ico">{st === 'locked' ? '🔒' : t.icon}</span>
                 <span className="task-main">
                   <b>{t.title}</b>
                 </span>
-                <span className={`status status-${st}`}>{st === 'solved' ? '✔' : st === 'open' ? s.play.pending : s.play.locked}</span>
+                <span className={`status status-${st}`}>{st === 'solved' ? '✔' : st === 'open' ? (t.kind === 'call' && !state.pickup ? CALL_UI[lang].rings : s.play.pending) : s.play.locked}</span>
                 {needs.length > 0 && (
                   <span className="task-needs">
                     <span className="task-needs-h">⏳ {s.play.needs}</span>

@@ -43,6 +43,7 @@ import { answers, cleanCallUrl, clueNeeds, holds } from '../src/game/remote.js';
 import { cleanPhoto, judgePhoto, photoChecklist } from '../src/game/photo.js';
 import { REAL_SIZE } from '../src/game/roomLayout.js';
 import { SHOUTS, type Shout, cleanWalk } from '../src/game/walk.js';
+import { callNow, canCall } from '../src/game/call.js';
 import { DUO_FORCE, duoAnswer, duoPending, duoReader, duosOf } from '../src/game/duo.js';
 import { FEW, blankOptions, formFull, formNeeds, formOf, formWrong, readsLeft } from '../src/game/form.js';
 import { pieceOpen, piecesOf, theoryFull, theoryWrong } from '../src/game/theory.js';
@@ -102,6 +103,12 @@ export function freezeLevel(s: RoomState) {
   if (!written) return;
   const lvl = s.fixedLevel ? written : teamLevel(written, s.players.map((p) => p.rank).filter((r): r is number => r !== undefined));
   s.caseRef = lvl === written ? { id } : { id, lvl };
+}
+
+/** Fase 86: la llamada anónima se decide al empezar y queda en `caseRef.call`: el caso no cambia a media partida. */
+export function setCall(s: RoomState) {
+  const c = buildCase(s.caseRef, 'es');
+  if (c && canCall(c)) s.caseRef = { ...s.caseRef, call: true };
 }
 
 function pushLog(s: RoomState, e: LogEntry) {
@@ -260,11 +267,20 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       if (s.players.length < MIN_PLAYERS) fail('too-few-players');
       s.players = autoAssign(s.players);
       freezeLevel(s);
+      if (action.call === true) setCall(s);
       s.phase = 'playing';
       s.startedAt = now;
       if (duosOf(caseData()).size) s.duo = {};
       pushLog(s, { at: now, kind: 'start', by: playerId });
       break;
+    case 'pickup': {
+      if (s.phase !== 'playing') fail('wrong-phase');
+      const task = callNow(caseData(), s) ?? fail('bad-request');
+      if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
+      if (s.pickup) return { state: prev, dirty: false };
+      s.pickup = { at: now, by: playerId };
+      break;
+    }
     case 'ping':
       if (now - prev.players.find((p) => p.id === playerId)!.seenAt < 20_000) return { state: prev, dirty: false };
       break;

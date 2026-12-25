@@ -1,3 +1,4 @@
+import { callsOn } from '../lib/callsOn';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { buildCase } from '../game/caseBook';
 import { cardCase } from '../lib/caseFiles';
@@ -462,7 +463,7 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
               </p>
             )
           )}
-          <button className="btn btn-primary btn-big btn-block" disabled={state.players.length < MIN_PLAYERS} onClick={() => run(act({ type: 'start' }))}>
+          <button className="btn btn-primary btn-big btn-block" disabled={state.players.length < MIN_PLAYERS} onClick={() => run(act({ type: 'start', call: callsOn() }))}>
             🚨 {s.lobby.start}
           </button>
         </div>

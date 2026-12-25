@@ -77,6 +77,7 @@ const es: CoachText = {
   kinds: {
     read: ['Lee el documento entero: horas, nombres y cifras.', 'Subraya la frase o la fila que importa para el caso. Si no hay nada que buscar, pulsa «Anotado».'],
     code: ['El código lo encuentra otra persona del equipo. Pregunta quién lo tiene.', 'Escríbelo en el teclado y pulsa ✔.'],
+    call: ['Contesta y baja la voz con el mando: lo que importa es lo que se oye detrás.', 'Cuenta al equipo lo que oyes. Ellos ven la lista de cabinas y te dicen el número.'],
     choice: ['Lee arriba los hallazgos y la pregunta.', 'Marca tu respuesta y firma el informe. Si fallas, cuenta como error y puedes volver a probar.'],
     search: ['Pulsa «Entrar en la escena»: a la izquierda, la palanca para andar; desliza el dedo para mirar.', 'Cuando algo brille, acércate y pulsa «Examinar»; luego márcalo.', 'Hay rastros que solo se ven con la luz ultravioleta: el botón morado.'],
     confront: ['Escucha lo que declara.', 'Busca entre las pruebas del tablón la que demuestra que miente y preséntala.'],
@@ -158,6 +159,7 @@ const en: CoachText = {
   kinds: {
     read: ['Read the whole document: times, names and figures.', 'Highlight the sentence or row that matters to the case. If there’s nothing to look for, tap “Noted”.'],
     code: ['Someone else on the team finds the code. Ask who has it.', 'Type it on the keypad and tap ✔.'],
+    call: ['Answer and turn the voice down with the slider: what matters is what you hear behind it.', 'Tell the team what you hear. They have the list of phone boxes and will give you the number.'],
     choice: ['Read the findings and the question at the top.', 'Mark your answer and sign the report. If you’re wrong it counts as a mistake, and you can try again.'],
     search: ['Tap “Enter the scene”: the stick on the left walks; slide your finger to look around.', 'When something glints, get closer and tap “Examine”; then mark it.', 'Some traces only show under ultraviolet light: the purple button.'],
     confront: ['Listen to the statement.', 'Among the evidence on the board, find the piece that proves it’s a lie and present it.'],
@@ -239,6 +241,7 @@ const fr: CoachText = {
   kinds: {
     read: ['Lis tout le document : heures, noms et chiffres.', 'Surligne la phrase ou la ligne qui compte pour l’affaire. S’il n’y a rien à chercher, touche « Noté ».'],
     code: ['C’est quelqu’un d’autre dans l’équipe qui trouve le code. Demande qui l’a.', 'Tape-le sur le clavier et touche ✔.'],
+    call: ['Réponds et baisse la voix avec le curseur : ce qui compte, c’est ce qu’on entend derrière.', 'Raconte à l’équipe ce que tu entends. Les autres ont la liste des cabines et te donnent le numéro.'],
     choice: ['Lis les constatations et la question en haut.', 'Marque ta réponse et signe le rapport. Une erreur compte, mais tu peux réessayer.'],
     search: ['Touche « Entrer sur la scène » : à gauche, le manche pour marcher ; glisse le doigt pour regarder.', 'Quand quelque chose brille, approche-toi et touche « Examiner » ; puis marque-le.', 'Certaines traces ne se voient qu’à la lumière ultraviolette : le bouton violet.'],
     confront: ['Écoute sa déclaration.', 'Parmi les preuves du tableau, trouve celle qui montre le mensonge et présente-la.'],
@@ -320,6 +323,7 @@ const pt: CoachText = {
   kinds: {
     read: ['Lê o documento todo: horas, nomes e números.', 'Sublinha a frase ou a linha que importa para o caso. Se não houver nada a procurar, toca em «Anotado».'],
     code: ['O código é encontrado por outra pessoa da equipa. Pergunta quem o tem.', 'Escreve-o no teclado e toca em ✔.'],
+    call: ['Atende e baixa a voz com o comando: o que importa é o que se ouve atrás.', 'Conta à equipa o que ouves. Eles veem a lista de cabines e dizem-te o número.'],
     choice: ['Lê em cima os achados e a pergunta.', 'Marca a tua resposta e assina o relatório. Se falhares, conta como erro e podes tentar de novo.'],
     search: ['Toca em «Entrar na cena»: à esquerda, o manípulo para andar; desliza o dedo para olhar.', 'Quando algo brilhar, aproxima-te e toca em «Examinar»; depois marca-o.', 'Há vestígios que só se veem com luz ultravioleta: o botão roxo.'],
     confront: ['Ouve o que declara.', 'Entre as provas do quadro, procura a que mostra que mente e apresenta-a.'],
@@ -401,6 +405,7 @@ const it: CoachText = {
   kinds: {
     read: ['Leggi tutto il documento: orari, nomi e cifre.', 'Evidenzia la frase o la riga che conta per il caso. Se non c’è niente da cercare, tocca «Annotato».'],
     code: ['Il codice lo trova un’altra persona della squadra. Chiedi chi ce l’ha.', 'Scrivilo sul tastierino e tocca ✔.'],
+    call: ['Rispondi e abbassa la voce con il cursore: conta quello che si sente dietro.', 'Racconta alla squadra che cosa senti. Loro vedono l’elenco delle cabine e ti dicono il numero.'],
     choice: ['Leggi in alto i riscontri e la domanda.', 'Segna la tua risposta e firma il rapporto. Se sbagli conta come errore, ma puoi riprovare.'],
     search: ['Tocca «Entra nella scena»: a sinistra la leva per camminare; scorri il dito per guardare.', 'Quando qualcosa luccica, avvicinati e tocca «Esamina»; poi segnalo.', 'Certe tracce si vedono solo con la luce ultravioletta: il pulsante viola.'],
     confront: ['Ascolta la dichiarazione.', 'Tra le prove della bacheca cerca quella che dimostra la bugia e presentala.'],
@@ -482,6 +487,7 @@ const de: CoachText = {
   kinds: {
     read: ['Lies das ganze Dokument: Uhrzeiten, Namen und Zahlen.', 'Markiere den Satz oder die Zeile, die für den Fall zählt. Gibt es nichts zu suchen, tippe auf „Notiert“.'],
     code: ['Den Code findet jemand anderes im Team. Frag, wer ihn hat.', 'Gib ihn auf dem Tastenfeld ein und tippe auf ✔.'],
+    call: ['Nimm ab und dreh die Stimme mit dem Regler herunter: Wichtig ist, was dahinter zu hören ist.', 'Erzähl dem Team, was du hörst. Die anderen haben die Liste der Telefonzellen und sagen dir die Nummer.'],
     choice: ['Lies oben die Befunde und die Frage.', 'Markiere deine Antwort und unterschreib den Bericht. Eine falsche zählt als Fehler, du darfst es aber noch einmal versuchen.'],
     search: ['Tippe auf „Tatort betreten“: links der Stick zum Gehen; wische, um dich umzusehen.', 'Wenn etwas glitzert, geh näher und tippe auf „Untersuchen“; dann markiere es.', 'Manche Spuren zeigt nur UV-Licht: die violette Taste.'],
     confront: ['Hör dir die Aussage an.', 'Such unter den Beweisen an der Pinnwand den, der die Lüge zeigt, und leg ihn vor.'],

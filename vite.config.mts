@@ -45,6 +45,8 @@ function serviceWorkerPlugin(): Plugin {
         : [];
       // Los sonidos de la escena 3D (fase 43, unos 2 MB): se guardan aparte al entrar en un caso (ver ar/sceneSound).
       const scene = existsSync('public/scene') ? readdirSync('public/scene').filter((f) => f.endsWith('.mp3')).map((f) => `/scene/${f}`) : [];
+      // Las llamadas anónimas (fase 86) van con ellos: cada una se guarda al sonar.
+      if (existsSync('public/calls')) scene.push(...readdirSync('public/calls').filter((f) => f.endsWith('.mp3')).map((f) => `/calls/${f}`));
       const version = createHash('sha256').update([...list, ...music, ...voice, ...scene].join('|')).digest('hex').slice(0, 12);
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: swSource(version, list, music, voice, scene) });
     },
@@ -138,12 +140,12 @@ self.addEventListener('fetch', (e) => {
   }
   // La API siempre va a la red: las salas son en vivo.
   if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  if (url.pathname.startsWith('/music/') || url.pathname.startsWith('/scene/')) {
+  if (url.pathname.startsWith('/music/') || url.pathname.startsWith('/scene/') || url.pathname.startsWith('/calls/')) {
     // Música y sonidos de la escena: lo guardado primero; si no, se descarga entero y se guarda. Las peticiones
     // parciales van a la red.
     if (req.headers.has('range')) return;
     e.respondWith(
-      caches.open(url.pathname.startsWith('/scene/') ? SCENE : MUSIC).then((c) =>
+      caches.open(url.pathname.startsWith('/music/') ? MUSIC : SCENE).then((c) =>
         c.match(req, { ignoreVary: true }).then(
           (hit) =>
             hit ||

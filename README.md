@@ -1586,3 +1586,23 @@ Un caso generado de Novato recortado a diez minutos: `GenParams.express` (`src/g
 - Los motivos que contaba el móvil pasan a la caja fuerte; causa y hora de la muerte, al cuerpo si el forense ya tiene otra prueba.
 - Lleva las dos llamadas de la historia (`story.ts`) aunque sea de Novato. Sin pruebas cerradas (`duo.ts`), informe (`form.ts`) ni recreación (`theory.ts`).
 - Pruebas: `tests/express.test.ts` y `npm run e2e:express`.
+
+## Suena el teléfono (fase 86)
+
+A mitad de la partida llama alguien sin decir quién es, y suena un solo móvil: el de quien lleva el rol con menos tareas. Detrás de la voz se oye el sitio (campanas, una sirena de barco, un tren…). Quien atiende cuenta lo que oye; los demás tienen la lista de cabinas con su número. Con la buena, la patrulla encuentra a la persona y su declaración libra a un inocente al que apuntaban señuelos.
+
+- `src/game/call.ts` añade la tarea `x-call` y la pista `c-x-call` al montar el caso, solo si `caseRef.call` es cierto. Lo pone el servidor al empezar (`{ type: 'start', call: true }`), así que las partidas en marcha y los casos sin llamada no cambian. No la llevan el tutorial, los casos de Novato, el exprés, `punta-negra`, `ventisca` ni Barcelona 1929.
+- Suena con el 40 % de las demás tareas resueltas (`CALL_AT`). Hasta entonces no sale en la lista ni en la cuenta (`tasksInPlay`). `pickup` guarda quién ha contestado: la tele y el móvil dejan de sonar.
+- Doce sitios con tres ruidos cada uno (`PLACES`), nunca los mismos tres. Hay `nivel + 2` cabinas, y se parecen más cuanto más difícil es el caso.
+- `src/lib/callSound.ts` toca la voz y el fondo a la vez con Web Audio; el mando «Voz / Fondo» baja una y sube el otro. Las ayudas de la tarea nombran los ruidos, para quien no oye bien o juega sin sonido.
+- `tools/calls/build.py` monta los fondos con grabaciones CC0 de Freesound (créditos en `tools/calls/calls.json`) y graba las voces de los seis idiomas con el entorno de `tools/voices`. Deja los MP3 en `public/calls/` y la lista en `src/lib/callSamples.ts`:
+
+```bash
+~/.venvs/voices/bin/python tools/calls/build.py ~/calls-cache bg
+```
+
+```bash
+~/.venvs/voices/bin/python tools/calls/build.py ~/calls-cache voice es
+```
+
+- Pruebas: `tests/call.test.ts` y `npm run e2e:call`.

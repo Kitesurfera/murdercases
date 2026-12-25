@@ -340,6 +340,12 @@ onSpeaking((on) => {
   if (active) fade(active, targetGain(active), on ? 0.3 : 1.5);
 });
 
+/** Se está escuchando una llamada (lib/callSound): la música casi se calla. */
+export function setMusicDuck(on: boolean) {
+  duck = on ? 0.06 : 1;
+  if (active) fade(active, targetGain(active), on ? 0.3 : 1.5);
+}
+
 // Si iOS obliga a rehacer el contexto de audio, los reproductores van con el viejo: se rehacen y la pieza sigue.
 onAudioRebuild(() => {
   const resume = active?.track && phase !== 'idle' ? { track: active.track, at: active.el.currentTime } : null;

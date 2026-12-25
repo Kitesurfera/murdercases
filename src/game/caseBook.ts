@@ -6,6 +6,7 @@ import { adaptCase } from './adapt.js';
 import { generateCase } from './gen/index.js';
 import { dictFor, localizeCase, onDicts } from './i18n.js';
 import { withStory } from './story.js';
+import { withCall } from './call.js';
 
 /**
  * Los casos escritos a mano. En el servidor y en las pruebas están todos (`catalog.ts`); en el móvil, cada uno se carga
@@ -123,12 +124,13 @@ export function rawCase(ref: CaseRef, lang: Lang): Case | undefined {
 }
 
 export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
-  const key = `${ref.id}|${ref.gen ? JSON.stringify(ref.gen) : ''}|${lang}|${ref.lvl ?? ''}`;
+  const key = `${ref.id}|${ref.gen ? JSON.stringify(ref.gen) : ''}|${lang}|${ref.lvl ?? ''}|${ref.call ? 'call' : ''}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const raw = rawCase(ref, lang);
   if (!raw) return undefined;
-  const c = withStory(sealDoor(raw, lang), lang, ref.gen);
+  const told = withStory(sealDoor(raw, lang), lang, ref.gen);
+  const c = ref.call ? withCall(told, lang, ref) : told;
   if (cache.size > 64) cache.clear();
   cache.set(key, c);
   return c;

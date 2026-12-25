@@ -3,6 +3,7 @@
 // un aviso más pequeño arriba. Al abrir la tele a mitad de partida no se repite lo que ya había.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boardClues, timelineUnlocked } from '../game/engine';
+import { CALL_CLUE } from '../game/call';
 import { clueHeadline } from '../game/headline';
 import { TWIST_TEXT, callLine } from '../game/twistText';
 import { foundTwists, type FoundTwist } from '../game/twists';
@@ -11,7 +12,7 @@ import { useT } from '../i18n';
 import { PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { clueMs, noteSize } from '../lib/tvLayout';
 import { fitText, onFontsReady, type Stage } from '../lib/tvDevice';
-import { sfx } from '../lib/sfx';
+import { audioPrefs, sfx } from '../lib/sfx';
 import { NARRATOR, clueSpeech } from '../lib/speechLines';
 import { SAY_AFTER, spokenMs } from '../lib/storyTime';
 import { playScene } from '../lib/tvScenes';
@@ -47,7 +48,7 @@ const CLUE_MIN = 5500;
 const holdMs = (e: ClueEv) => (e.tw ? twistMs(e.text) : clueMs(e.text));
 const clip = (t: string, n = 70) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
 
-export function TvSpotlight({ c, state, lite, stage, voice }: { c: Case; state: RoomState; lite: boolean; stage: Stage; voice: boolean }) {
+export function TvSpotlight({ c, state, lite, stage, voice, hold }: { hold?: boolean; c: Case; state: RoomState; lite: boolean; stage: Stage; voice: boolean }) {
   const { s, f, lang } = useT();
   const board = boardClues(c, state);
   const player = (id?: string) => state.players.find((p) => p.id === id);
@@ -111,7 +112,8 @@ export function TvSpotlight({ c, state, lite, stage, voice }: { c: Case; state: 
   }, [state.rev]);
 
   // La pista de turno: se queda su tiempo y luego vuela al tablón.
-  const cur = clues[0];
+  // (Mientras suena la llamada anónima, espera y empieza de nuevo después.)
+  const cur = hold ? undefined : clues[0];
   // La barra de tiempo de la nota: lo que va a tardar la voz (o en leerse).
   const [bar, setBar] = useState(0);
   useEffect(() => {
@@ -119,13 +121,15 @@ export function TvSpotlight({ c, state, lite, stage, voice }: { c: Case; state: 
     setLeaving(false);
     setBar(clueMs(cur.text));
     const lines = clueSpeech(cur.text, s);
+    // La llamada anónima no está grabada: con voces realistas, no se lee (la voz del aparato desentona).
+    const read = voice && !(cur.id === CALL_CLUE && audioPrefs().realVoice);
     let t1: ReturnType<typeof setTimeout> | undefined;
     let alive = true;
     // La voz sale con la nota (en un giro, cuando sale su texto) y la nota no se va hasta que acaba.
-    if (voice && !cur.tw) void speechMs(lines, lang, NARRATOR).then((x) => alive && setBar(spokenMs(x.ms, CLUE_MIN)));
+    if (read && !cur.tw) void speechMs(lines, lang, NARRATOR).then((x) => alive && setBar(spokenMs(x.ms, CLUE_MIN)));
     const off = playScene(
       { ms: holdMs(cur), say: lines, after: cur.tw ? TWIST_AT.text + 250 : SAY_AFTER, gap: cur.tw ? 1300 : undefined, min: cur.tw ? TWIST_AT.stamp + 2500 : CLUE_MIN },
-      { voice, lang, speak: { interrupt: 'narrator' } },
+      { voice: read, lang, speak: { interrupt: 'narrator' } },
       () => {
         setLeaving(true);
         t1 = setTimeout(() => setClues((q) => q.slice(1)), lite ? 0 : FLY_MS);

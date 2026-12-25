@@ -3,6 +3,7 @@
 // una escena (la apertura, cada pista en grande, el desenlace) lo lee la propia escena, para que la voz y la imagen
 // vayan a la vez (lib/tvScenes); aquí queda el parte cuando no hay apertura.
 import { useEffect, useRef } from 'react';
+import { CALL_CLUE } from '../game/call';
 import { boardClues } from '../game/engine';
 import { foundTwists } from '../game/twists';
 import type { Case, Lang, RoomState } from '../game/types';
@@ -10,6 +11,7 @@ import type { Strings } from '../i18n/strings';
 import { NARRATOR, briefingSpeech, clueSpeech, resultSpeech } from './speechLines';
 import { clueMs } from './tvLayout';
 import { TWIST_AT, twistMs } from './twistTime';
+import { audioPrefs } from './sfx';
 import { speak, VOICE_STYLE } from './voice';
 
 export { NARRATOR, briefingSpeech, clueSpeech, resultSpeech };
@@ -67,6 +69,8 @@ export function useNarrator(c: Case | undefined, state: RoomState | null | undef
       // El giro va primero, como en la tele.
       const fresh = board.slice(seen.current).sort((a, b) => Number(twists.has(b.clue.id)) - Number(twists.has(a.clue.id)));
       for (const b of fresh) {
+        // La llamada anónima no está grabada: con voces realistas, no se lee (la voz del aparato desentona).
+        if (b.clue.id === CALL_CLUE && audioPrefs().realVoice) continue;
         const say = () => speak(clueSpeech(b.clue.text, s), lang, NARRATOR);
         const twist = twists.has(b.clue.id);
         // Sin giros por delante, a la cola de la voz enseguida; detrás de uno, cuando acaba su escena.

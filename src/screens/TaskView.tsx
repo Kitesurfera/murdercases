@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { CallExam } from '../ui/Call';
 import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
 import { ASSIST_COST, hintPrice } from '../game/score';
 import { canAssist } from '../game/adapt';
@@ -162,6 +163,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         {task.kind === 'uvdoc' && <UvExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'printdots' && <PrintDotsExam c={c} task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'typewriter' && <TypewriterExam c={c} task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'call' && <CallExam task={task} c={c} state={state} act={act} solved={solved} onSubmit={solve} />}
         {task.kind === 'photo' && <PhotoExam task={task} c={c} state={state} act={act} solved={solved} />}
 
         {steps > 0 && !solved && (c.tutorial || coached) && (

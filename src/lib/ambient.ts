@@ -55,6 +55,12 @@ onSpeaking((on) => {
   retarget(on ? 0.15 : 0.8);
 });
 
+/** Se está escuchando una llamada (lib/callSound): el ambiente se aparta. */
+export function setAmbientDuck(on: boolean) {
+  duck = on ? 0.08 : 1;
+  retarget(on ? 0.15 : 0.8);
+}
+
 /** El visor 3D está sonando con grabaciones de verdad: el ambiente sintetizado baja casi del todo. */
 export function setSceneAmbience(on: boolean) {
   const k = on ? 0.18 : 1;

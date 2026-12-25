@@ -1,8 +1,10 @@
+import { tasksInPlay } from './call.js';
 import { ROLE_IDS, type AwardId, type Case, type RoleId, type RoomState, type ScoreBreakdown, type Task } from './types.js';
 
 export const TASK_POINTS: Record<Task['kind'], number> = {
   read: 20,
   code: 100,
+  call: 130,
   choice: 100,
   search: 120,
   confront: 120,
@@ -75,7 +77,7 @@ export function computeScore(
   const names = (ids: string[]) =>
     [...new Set(ids)].map((id) => room.players.find((p) => p.id === id)?.name).filter((n): n is string => !!n);
   const roles = ROLE_IDS.map((role) => {
-    const tasks = c.tasks.filter((t) => t.role === role);
+    const tasks = tasksInPlay(c, room).filter((t) => t.role === role);
     let points = 0;
     let mistakes = 0;
     let hints = 0;

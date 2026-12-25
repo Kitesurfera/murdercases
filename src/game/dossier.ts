@@ -342,7 +342,7 @@ export function buildDossier(recordsIn: PlayRecord[], badges: BadgeEntry[], dipl
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const num = (x: unknown, lo: number, hi: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo);
-const TASK_KINDS = new Set<string>(['read', 'code', 'choice', 'search', 'confront', 'order', 'match', 'body', 'prints', 'cipher', 'frames', 'interview', 'diorama', 'blood', 'trajectory', 'gunshot', 'deathtime', 'insects', 'tox', 'shoe', 'dna', 'fibres', 'microscope', 'toolmark', 'antenna', 'enf', 'composite', 'pattern', 'recover', 'exif', 'signature', 'uvdoc', 'printdots', 'typewriter', 'photo']);
+const TASK_KINDS = new Set<string>(['read', 'code', 'call', 'choice', 'search', 'confront', 'order', 'match', 'body', 'prints', 'cipher', 'frames', 'interview', 'diorama', 'blood', 'trajectory', 'gunshot', 'deathtime', 'insects', 'tox', 'shoe', 'dna', 'fibres', 'microscope', 'toolmark', 'antenna', 'enf', 'composite', 'pattern', 'recover', 'exif', 'signature', 'uvdoc', 'printdots', 'typewriter', 'photo']);
 
 /** Tipos de tarea que acepta el registro. Las fases nuevas añaden los suyos aquí. */
 export function addTaskKinds(...kinds: string[]) {

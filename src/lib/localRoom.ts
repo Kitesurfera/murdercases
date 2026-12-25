@@ -1,9 +1,10 @@
 // Partidas en un solo móvil: la misma lógica que el servidor (server/game.ts), pero la sala vive en este
 // teléfono. Funcionan sin conexión (con la app ya guardada por el service worker) y sin cuenta.
 // El jugador lleva los seis papeles; vale para jugar solo o pasándose el móvil.
-import { applyAction, freezeLevel, GameError, newRoom } from '../../server/game';
+import { applyAction, freezeLevel, GameError, newRoom, setCall } from '../../server/game';
 import { ROLE_IDS, type Action, type ActionResponse, type CaseRef, type RoomState } from '../game/types';
 import type { CourseId } from '../game/diplomas';
+import { callsOn } from './callsOn';
 import { local } from './storage';
 
 const KEY = 'mc:local:';
@@ -40,6 +41,7 @@ export function createLocalRoom(caseRef: CaseRef, name: string, opts: { rank?: n
   const s = newRoom(code, playerId, { type: 'create', caseRef, name, ...opts }, now);
   s.players[0].roles = [...ROLE_IDS];
   freezeLevel(s);
+  if (callsOn()) setCall(s);
   s.phase = 'playing';
   s.startedAt = now;
   s.log.push({ at: now, kind: 'start', by: playerId });

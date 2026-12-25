@@ -35,6 +35,8 @@ export type TaskStatus = 'locked' | 'open' | 'solved';
 
 export function taskStatus(_c: Case, room: Pick<RoomState, 'solved'>, task: Task): TaskStatus {
   if (room.solved[task.id]) return 'solved';
+  // La llamada anónima (call.ts) suena cuando el caso va por la mitad.
+  if (task.kind === 'call') return Object.keys(room.solved).length >= task.after ? 'open' : 'locked';
   const reqs = task.requires ?? [];
   return reqs.every((r) => room.solved[r]) ? 'open' : 'locked';
 }
@@ -68,11 +70,14 @@ export function storyMoments(c: Case, tasks: readonly Task[]): { cover?: number;
   const st = c.story;
   // Un capítulo difícil rebajado al nivel de un equipo novato se queda sin giros, también sin este.
   if (!st || (c.difficulty < 3 && !c.express)) return {};
-  const n = c.tasks.length;
+  // La llamada anónima (call.ts) va aparte: ni cuenta ni trae otra detrás.
+  const n = c.tasks.filter((t) => t.kind !== 'call').length;
   const clash = (t: Task) => t.reveals.some((id) => st.avoid.includes(id));
   let cover: number | undefined;
+  let done = 0;
   for (let i = 0; i < tasks.length; i++) {
-    const done = i + 1;
+    if (tasks[i].kind === 'call') continue;
+    done++;
     if (cover === undefined) {
       if (done > n * COVER_TO) return {};
       if (done >= n * COVER_FROM && !clash(tasks[i])) cover = i;
@@ -126,6 +131,7 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
     case 'read':
       return true;
     case 'code':
+    case 'call':
     case 'diorama':
       return typeof answer === 'string' && normalizeCode(answer) === normalizeCode(task.answer);
     case 'choice':
@@ -267,6 +273,7 @@ export function solutionText(c: Case, task: Task): string {
     case 'search':
       return '';
     case 'code':
+    case 'call':
     case 'diorama':
       return task.answer;
     case 'choice':

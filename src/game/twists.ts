@@ -134,7 +134,7 @@ function autoTwists(c: Case): Twist[] {
   const culprit = c.suspects.find((x) => x.id === c.solution.suspectId);
   if (!culprit) return [];
   const out: Twist[] = [];
-  const usable = (id: string) => !!c.clues[id] && !c.clues[id].private && !!taskOfClue(c, id);
+  const usable = (id: string) => id !== 'c-x-call' && !!c.clues[id] && !c.clues[id].private && !!taskOfClue(c, id);
 
   // El inocente al que más señuelos apuntan, con una prueba que hable de él.
   const aimed = (sid: string) => Object.values(data.decoys ?? {}).filter((x) => x === sid).length;

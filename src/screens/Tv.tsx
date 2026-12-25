@@ -25,6 +25,8 @@ import { usePagedBoard } from '../lib/tvPages';
 import { TvSpotlight } from './TvSpotlight';
 import { TvPhotoSpot } from './TvPhotos';
 import { TvCast } from './TvCast';
+import { callNow, tasksInPlay } from '../game/call';
+import { TvCall, useTvRing } from '../ui/Call';
 import { TvVote } from './TvVote';
 import { TvTheory } from './TvTheory';
 import { TvWrong } from './TvWrong';
@@ -83,7 +85,8 @@ export function Tv({ code }: { code: string }) {
   // La tele es el narrador: lee el parte al empezar, cada pista nueva y el desenlace.
   const prefs = useAudioPrefs();
   // Y pone la música policiaca mientras se juega (los móviles se callan si hay tele).
-  useMusic(state?.phase === 'playing' && c ? state.caseRef.id : null, state && c ? musicIntensity(state, c.tasks.length) : 0, 1);
+  const ringing = useTvRing(c, state);
+  useMusic(state?.phase === 'playing' && c ? state.caseRef.id : null, state && c ? musicIntensity(state, c.tasks.length) : 0, state && c && callNow(c, state) ? 0.4 : 1);
   const voice = profile.sound && prefs.voice && voiceSupported();
   useVoicePack(state && !state.caseRef.gen ? state.caseRef.id : undefined, lang, voice && prefs.realVoice);
   useGenVoices(state?.caseRef, lang, voice && prefs.realVoice);
@@ -181,6 +184,8 @@ export function Tv({ code }: { code: string }) {
   const url = `${location.origin}/join/${state.code}`;
   const solved = Object.keys(state.solved).length;
   const playing = state.phase === 'playing';
+  // La llamada anónima no cuenta hasta que suena.
+  const total = tasksInPlay(c, state).length;
   const over = playing && now() - state.startedAt! > c.minutes * 60_000;
   // Lo que un móvil está enseñando en la tele ocupa el sitio del tablón hasta que lo quita; una votación
   // secreta, por encima de todo (hasta un minuto después de abrir los sobres).
@@ -255,12 +260,12 @@ export function Tv({ code }: { code: string }) {
           </span>
           {playing && (
             <>
-              <div className="tv-progress" aria-label={f(s.play.progress, { n: solved, m: c.tasks.length })}>
+              <div className="tv-progress" aria-label={f(s.play.progress, { n: solved, m: total })}>
                 <b>
-                  {solved}/{c.tasks.length}
+                  {solved}/{total}
                 </b>
                 <div className="progress">
-                  <i style={{ width: `${(solved / c.tasks.length) * 100}%` }} />
+                  <i style={{ width: `${(solved / total) * 100}%` }} />
                 </div>
               </div>
               <span className={`timer big ${over ? 'over' : ''}`}>⏱ {formatDuration(now() - state.startedAt!)}</span>
@@ -360,7 +365,8 @@ export function Tv({ code }: { code: string }) {
         {playing ? (c.tutorial || paged) && <TvTicker c={c} state={state} lite={lite} /> : <Tape text={s.brand.toUpperCase()} />}
       </div>
       {playing && <TvPhotoSpot c={c} state={state} lite={lite} />}
-      {playing && <TvSpotlight c={c} state={state} lite={lite} stage={stage} voice={voice} />}
+      {playing && <TvCall c={c} state={state} big={ringing} sound={!state.remote} />}
+      {playing && <TvSpotlight hold={ringing} c={c} state={state} lite={lite} stage={stage} voice={voice} />}
       {playing && !c.tutorial && <TvTheory c={c} state={state} lite={lite} />}
       {playing && !c.tutorial && <TvForm c={c} state={state} />}
       {playing && <TvWrong c={c} state={state} voice={voice} />}

@@ -7,6 +7,7 @@ import type { Face } from '../ui/face.js';
 import type { Shout, WalkCast } from './walk.js';
 import type { PieceId, Theory } from './theory.js';
 import type { DuoState } from './duo.js';
+import type { CallPlace } from './call.js';
 import type { BlankId, FormState } from './form.js';
 
 export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
@@ -66,6 +67,18 @@ export interface CodeTask extends TaskBase {
   kind: 'code';
   lock: string;
   prompt: string;
+  answer: string;
+}
+
+/** La llamada anónima (call.ts): se añade al empezar la partida, y no aparece hasta que suena. */
+export interface CallTask extends TaskBase {
+  kind: 'call';
+  /** Tareas resueltas con las que suena. */
+  after: number;
+  /** Desde dónde llaman, y con cuál de las tres voces. */
+  place: CallPlace;
+  voice: 0 | 1 | 2;
+  booths: { place: CallPlace; number: string; name: string; text: string }[];
   answer: string;
 }
 
@@ -1030,6 +1043,7 @@ export interface TypewriterTask extends TaskBase {
 }
 
 export type Task =
+  | CallTask
   | PhotoTask
   | ShoeTask
   | DnaTask
@@ -1139,6 +1153,8 @@ export interface CaseRef {
   gen?: GenParams;
   /** Capítulo de campaña adaptado al equipo: nivel al que se juega (se fija al empezar; ver adapt.ts). */
   lvl?: Difficulty;
+  /** Con llamada anónima (se fija al empezar; ver call.ts). */
+  call?: true;
 }
 
 export interface Case {
@@ -1187,6 +1203,8 @@ export interface Case {
   report?: CaseReportData;
   /** Giro de la historia (fase 49D): dos llamadas que llegan solas durante la partida. Ver `story.ts`. */
   story?: CaseStory;
+  /** Llamada anónima (fase 86): a quién libra. Ver `call.ts`. */
+  call?: { suspect: string };
 }
 
 export interface CaseStory {
@@ -1348,6 +1366,8 @@ export interface RoomState {
   form?: FormState;
   /** «Prueba y manual» (fase 79): los aparatos que cierran algunas pruebas. Sin este campo (salas viejas), ninguno. */
   duo?: Record<string, DuoState>;
+  /** La llamada anónima (fase 86), ya contestada: cuándo y quién. */
+  pickup?: { at: number; by: string };
   /** Partida a distancia: cada jugador en su casa (se elige en la sala de espera). Las pistas 🔒 se pasan por la app. */
   remote?: true;
   /** A distancia: pistas 🔒 que se pasan los jugadores y peticiones de un dato. */
@@ -1469,7 +1489,10 @@ export type Action =
   | { type: 'autoAssign' }
   /** Opciones de la sala: tarjetas impresas (solo en la espera) y partida a distancia. */
   | { type: 'options'; cards?: boolean; remote?: boolean }
-  | { type: 'start' }
+  /** `call`: con llamada anónima, si el caso la admite. */
+  | { type: 'start'; call?: boolean }
+  /** Contestar a la llamada: deja de sonar en la tele y en los demás móviles. */
+  | { type: 'pickup' }
   | { type: 'ping' }
   | { type: 'solve'; taskId: string; answer?: string | string[] | Record<string, string> | ScenePhoto[] }
   | { type: 'hint'; taskId: string }

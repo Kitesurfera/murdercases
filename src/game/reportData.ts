@@ -11,5 +11,7 @@ export function reportData(c: Case): CaseReportData {
   for (const [sid, ids] of Object.entries(raw.clears)) if (sus.has(sid) && sid !== c.solution.suspectId) clears[sid] = ids.filter(ok);
   const decoys: Record<string, string> = {};
   for (const [cid, sid] of Object.entries(raw.decoys ?? {})) if (ok(cid) && sus.has(sid) && sid !== c.solution.suspectId) decoys[cid] = sid;
+  // La llamada anónima (call.ts) libra a alguien más.
+  if (c.call && ok('c-x-call')) clears[c.call.suspect] = [...(clears[c.call.suspect] ?? []), 'c-x-call'];
   return { key: raw.key.filter(ok), clears, decoys };
 }

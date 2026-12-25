@@ -347,3 +347,13 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - **El giro:** alguien llama y le da una coartada a quien lo hizo; más tarde, otra llamada la tira y la tele lo cuenta. Antes solo pasaba en los casos difíciles.
 - Para ir rápido no lleva aparatos cerrados de dos, ni informe, ni recreación.
 - Al terminar, el botón «Otro exprés» trae el siguiente.
+
+### 32. Nuevo: suena el teléfono
+- **Commit:** el que se llama «Suena el teléfono»
+- **Capturas:** `docs/noche/31-llamada.jpg`
+- **Cuándo pasa:** más o menos a mitad del caso, en los de nivel Detective o más. No sale en el tutorial ni en el exprés, ni donde no hay cabinas (el faro, el refugio y Barcelona 1929).
+- Suena **un solo móvil**, el de quien tiene menos tareas, y la tele enseña el teléfono y dice de quién es.
+- La voz no dice dónde está, pero detrás se oye el sitio: campanas, gaviotas, un tren, el tranvía… Son grabaciones reales. Un mando baja la voz y sube el fondo.
+- Los demás ven en su móvil las cabinas de la zona, con un dibujo y su número. Hay que hablar para dar con la buena.
+- **Para qué sirve:** quien llamó declara, y eso libra a un inocente al que apuntaban pistas falsas.
+- Jugando solo, las cabinas salen en el mismo móvil. Las ayudas de la tarea dicen qué ruidos son.
