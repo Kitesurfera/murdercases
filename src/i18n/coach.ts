@@ -106,10 +106,10 @@ const es: CoachText = {
     pattern: ['Mueve la lámpara hasta que brille el rastro que dejó el dedo.', 'Empieza por el borrón más grande y sigue el trazo.', 'Dibuja el mismo patrón uniendo los puntos.'],
     recover: ['Los mensajes van numerados: toca entre los dos donde se salte un número.', 'Toca los trozos de memoria que llenan esos huecos.', 'Mira la fecha, pon el móvil en hora de invierno o de verano y firma.'],
     exif: ['Gira cada foto: por detrás pone cuándo se hizo.', 'Compara esa hora con la hora a la que se mandó. Si está recortada, tira de la esquina.', 'Ponle el sello: vale de coartada o es de antes.'],
-    signature: ['Pon cada firma auténtica encima de la dudosa y céntrala.', 'Pasa la lupa: temblores y paradas son de quien copia despacio.', 'Marca lo que ves y contesta al informe.'],
-    uvdoc: ['Cambia a la luz ultravioleta y toca la casilla que brilla distinto.', 'Pon la luz rasante y túmbala: salen los surcos de lo que ponía antes.', 'Ese es el dato de verdad.'],
-    printdots: ['Enciende la luz azul para ver los puntos de la impresora.', 'Toca una columna y suma lo que vale cada punto con la clave de lectura.', 'El número de serie te dice qué impresora fue.'],
-    typewriter: ['Toca en la carta las letras que salen torcidas, rotas o descolocadas.', 'Busca la máquina cuya muestra tiene los mismos defectos.'],
+    signature: ['Toca una firma auténtica y arrástrala encima de la dudosa.', 'Si se enciende entera, la dudosa es un calco de esa.', 'Pasa la lupa por la dudosa para ver cómo se hizo y firma el informe.'],
+    uvdoc: ['Arrastra la lámpara por el libro y toca la hora que brilla distinto.', 'Frota la hoja de debajo: sale la hora que ponía antes.'],
+    printdots: ['Arrastra la luz azul por la hoja: salen los puntos de la impresora.', 'Pon la columna roja de la plantilla sobre la columna llena.', 'Busca la impresora que lleva ese número.'],
+    typewriter: ['Toca en la carta las letras que salen torcidas, rotas o descolocadas.', 'Escríbelas en cada máquina: la buena las hace igual.'],
   },
 };
 
@@ -187,10 +187,10 @@ const en: CoachText = {
     pattern: ['Move the lamp until the trail left by the finger shines.', 'Start at the biggest smudge and follow the stroke.', 'Draw the same pattern by joining the dots.'],
     recover: ['Messages are numbered: tap between the two where a number is skipped.', 'Tap the scraps of memory that fill those gaps.', 'Look at the date, set the phone to winter or summer time and sign.'],
     exif: ['Turn each photo over: the back says when it was taken.', 'Compare that time with the time it was sent. If it is cropped, pull the corner.', 'Stamp it: a good alibi, or an older photo.'],
-    signature: ['Lay each genuine signature over the questioned one and centre it.', 'Use the magnifier: tremors and stops come from someone copying slowly.', 'Mark what you see and answer the report.'],
-    uvdoc: ['Switch to ultraviolet light and tap the box that glows differently.', 'Switch to raking light and lower it: the grooves of the original writing appear.', 'That’s the real entry.'],
-    printdots: ['Turn on the blue light to see the printer’s dots.', 'Tap a column and add up what each dot is worth using the reading key.', 'The serial number tells you which printer it was.'],
-    typewriter: ['On the letter, tap the characters that come out crooked, broken or out of line.', 'Find the machine whose sample has the same defects.'],
+    signature: ['Tap a genuine signature and drag it over the questioned one.', 'If it lights up completely, the questioned one was traced from it.', 'Move the loupe over the questioned one to see how it was made, then sign.'],
+    uvdoc: ['Drag the lamp over the book and tap the time that glows differently.', 'Rub the page underneath: the original time shows up.'],
+    printdots: ['Drag the blue light over the page: the printer’s dots appear.', 'Put the template’s red column on the full column.', 'Find the printer with that number.'],
+    typewriter: ['Tap the letters that come out crooked, broken or out of place.', 'Type them on each machine: the right one prints them the same.'],
   },
 };
 
@@ -268,10 +268,10 @@ const fr: CoachText = {
     pattern: ['Déplace la lampe jusqu’à voir briller la trace du doigt.', 'Pars de la plus grosse tache et suis le tracé.', 'Dessine le même schéma en reliant les points.'],
     recover: ['Les messages sont numérotés : touche entre les deux où un numéro saute.', 'Touche les morceaux de mémoire qui comblent ces trous.', 'Regarde la date, mets le téléphone à l’heure d’hiver ou d’été et signe.'],
     exif: ['Retourne chaque photo : au dos, on lit quand elle a été prise.', 'Compare cette heure à celle de l’envoi. Si elle est recadrée, tire le coin.', 'Mets le tampon : bon alibi ou photo d’avant.'],
-    signature: ['Pose chaque signature authentique sur la douteuse et centre-la.', 'À la loupe, tremblements et arrêts trahissent quelqu’un qui copie lentement.', 'Marque ce que tu vois et réponds au rapport.'],
-    uvdoc: ['Passe à la lumière ultraviolette et touche la case qui brille autrement.', 'Passe à la lumière rasante et couche-la : les sillons du texte d’origine apparaissent.', 'C’est la vraie donnée.'],
-    printdots: ['Allume la lumière bleue pour voir les points de l’imprimante.', 'Touche une colonne et additionne la valeur de chaque point avec la clé de lecture.', 'Le numéro de série te dit quelle imprimante c’était.'],
-    typewriter: ['Sur la lettre, touche les caractères tordus, cassés ou décalés.', 'Trouve la machine dont l’échantillon a les mêmes défauts.'],
+    signature: ['Touche une signature authentique et fais-la glisser sur la douteuse.', 'Si elle s’allume en entier, la douteuse en est un calque.', 'Passe la loupe sur la douteuse pour voir comment elle a été faite, puis signe.'],
+    uvdoc: ['Promène la lampe sur le registre et touche l’heure qui brille autrement.', 'Frotte la feuille du dessous : l’heure d’origine apparaît.'],
+    printdots: ['Promène la lumière bleue sur la feuille : les points de l’imprimante sortent.', 'Pose la colonne rouge du cache sur la colonne pleine.', 'Cherche l’imprimante qui porte ce numéro.'],
+    typewriter: ['Touche les lettres tordues, cassées ou décalées.', 'Tape-les sur chaque machine : la bonne les fait pareil.'],
   },
 };
 
@@ -349,10 +349,10 @@ const pt: CoachText = {
     pattern: ['Move a lâmpada até brilhar o rasto que o dedo deixou.', 'Começa pela mancha maior e segue o traço.', 'Desenha o mesmo padrão unindo os pontos.'],
     recover: ['As mensagens são numeradas: toca entre as duas onde falta um número.', 'Toca nos pedaços de memória que enchem esses buracos.', 'Vê a data, põe o telemóvel na hora de inverno ou de verão e assina.'],
     exif: ['Vira cada foto: atrás diz quando foi tirada.', 'Compara essa hora com a do envio. Se está cortada, puxa o canto.', 'Põe o carimbo: serve de álibi ou é de antes.'],
-    signature: ['Põe cada assinatura autêntica por cima da duvidosa e centra-a.', 'Passa a lupa: tremores e paragens são de quem copia devagar.', 'Marca o que vês e responde ao relatório.'],
-    uvdoc: ['Muda para a luz ultravioleta e toca na casa que brilha de forma diferente.', 'Põe a luz rasante e baixa-a: aparecem os sulcos do que lá estava antes.', 'Esse é o dado verdadeiro.'],
-    printdots: ['Acende a luz azul para veres os pontos da impressora.', 'Toca numa coluna e soma o valor de cada ponto com a chave de leitura.', 'O número de série diz-te que impressora foi.'],
-    typewriter: ['Toca, na carta, nas letras que saem tortas, partidas ou desalinhadas.', 'Procura a máquina cuja amostra tem os mesmos defeitos.'],
+    signature: ['Toca numa assinatura autêntica e arrasta-a para cima da duvidosa.', 'Se se acender toda, a duvidosa é um decalque dessa.', 'Passa a lupa pela duvidosa para veres como foi feita e assina.'],
+    uvdoc: ['Arrasta a lâmpada pelo livro e toca na hora que brilha de forma diferente.', 'Esfrega a folha de baixo: aparece a hora que lá estava antes.'],
+    printdots: ['Arrasta a luz azul pela folha: aparecem os pontos da impressora.', 'Põe a coluna vermelha do molde sobre a coluna cheia.', 'Procura a impressora com esse número.'],
+    typewriter: ['Toca nas letras que saem tortas, partidas ou fora do sítio.', 'Escreve-as em cada máquina: a certa fá-las iguais.'],
   },
 };
 
@@ -430,10 +430,10 @@ const it: CoachText = {
     pattern: ['Sposta la lampada finché brilla la traccia lasciata dal dito.', 'Parti dalla macchia più grande e segui il tratto.', 'Disegna la stessa sequenza unendo i punti.'],
     recover: ['I messaggi sono numerati: tocca tra i due dove salta un numero.', 'Tocca i pezzi di memoria che riempiono quei buchi.', 'Guarda la data, metti il telefono sull’ora solare o legale e firma.'],
     exif: ['Gira ogni foto: dietro c’è scritto quando è stata scattata.', 'Confronta quell’ora con quella dell’invio. Se è ritagliata, tira l’angolo.', 'Metti il timbro: vale come alibi o è di prima.'],
-    signature: ['Metti ogni firma autentica sopra quella dubbia e centrala.', 'Usa la lente: tremori e pause sono di chi copia piano.', 'Segna quello che vedi e rispondi al referto.'],
-    uvdoc: ['Passa alla luce ultravioletta e tocca la casella che brilla in modo diverso.', 'Passa alla luce radente e abbassala: appaiono i solchi di ciò che c’era prima.', 'Quello è il dato vero.'],
-    printdots: ['Accendi la luce blu per vedere i puntini della stampante.', 'Tocca una colonna e somma il valore di ogni puntino con la chiave di lettura.', 'Il numero di serie ti dice quale stampante era.'],
-    typewriter: ['Nella lettera, tocca i caratteri storti, rotti o fuori posto.', 'Cerca la macchina il cui campione ha gli stessi difetti.'],
+    signature: ['Tocca una firma autentica e trascinala sopra quella dubbia.', 'Se si accende tutta, quella dubbia è un suo ricalco.', 'Passa la lente su quella dubbia per vedere come è stata fatta e firma.'],
+    uvdoc: ['Trascina la lampada sul registro e tocca l’ora che brilla in modo diverso.', 'Strofina il foglio sotto: esce l’ora che c’era prima.'],
+    printdots: ['Trascina la luce blu sul foglio: escono i puntini della stampante.', 'Metti la colonna rossa della mascherina sulla colonna piena.', 'Cerca la stampante con quel numero.'],
+    typewriter: ['Tocca le lettere storte, rotte o fuori posto.', 'Scrivile su ogni macchina: quella giusta le fa uguali.'],
   },
 };
 
@@ -511,10 +511,10 @@ const de: CoachText = {
     pattern: ['Beweg die Lampe, bis die Spur des Fingers glänzt.', 'Beginne beim größten Fleck und folge der Linie.', 'Zeichne dasselbe Muster, indem du die Punkte verbindest.'],
     recover: ['Die Nachrichten sind nummeriert: Tippe zwischen die zwei, wo eine Nummer fehlt.', 'Tippe auf die Speicherstücke, die diese Lücken füllen.', 'Sieh aufs Datum, stell das Handy auf Winter- oder Sommerzeit und unterschreib.'],
     exif: ['Dreh jedes Foto um: Hinten steht, wann es aufgenommen wurde.', 'Vergleiche diese Zeit mit der Sendezeit. Ist es beschnitten, zieh an der Ecke.', 'Setz den Stempel: gutes Alibi oder älteres Foto.'],
-    signature: ['Leg jede echte Unterschrift über die fragliche und richte sie mittig aus.', 'Nimm die Lupe: Zittern und Absetzen verraten langsames Nachzeichnen.', 'Markiere, was du siehst, und beantworte den Bericht.'],
-    uvdoc: ['Schalte auf UV-Licht und tippe auf das Feld, das anders leuchtet.', 'Schalte auf Streiflicht und senke es: Die Rillen der ursprünglichen Schrift erscheinen.', 'Das ist der echte Eintrag.'],
-    printdots: ['Schalte das blaue Licht ein, um die Punkte des Druckers zu sehen.', 'Tippe auf eine Spalte und zähl die Werte der Punkte mit dem Leseschlüssel zusammen.', 'Die Seriennummer verrät dir den Drucker.'],
-    typewriter: ['Tippe im Brief auf die Buchstaben, die schief, gebrochen oder verrutscht sind.', 'Such die Maschine, deren Probe dieselben Fehler hat.'],
+    signature: ['Tippe auf eine echte Unterschrift und zieh sie über die fragliche.', 'Leuchtet sie ganz auf, wurde die fragliche davon abgepaust.', 'Fahr mit der Lupe über die fragliche, um zu sehen, wie sie gemacht wurde, und unterschreib.'],
+    uvdoc: ['Zieh die Lampe über das Buch und tippe auf die Uhrzeit, die anders leuchtet.', 'Reib das Blatt darunter ein: Die ursprüngliche Uhrzeit erscheint.'],
+    printdots: ['Zieh das blaue Licht über das Blatt: Die Punkte des Druckers erscheinen.', 'Leg die rote Spalte der Schablone auf die volle Spalte.', 'Such den Drucker mit dieser Nummer.'],
+    typewriter: ['Tippe auf die Buchstaben, die schief, gebrochen oder verrutscht sind.', 'Tippe sie auf jeder Maschine: Die richtige druckt sie genauso.'],
   },
 };
 

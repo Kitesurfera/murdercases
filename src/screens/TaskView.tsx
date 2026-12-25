@@ -154,8 +154,8 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         {task.kind === 'exif' && <ExifExam task={task} c={c} solved={solved} onSubmit={solve} />}
         {task.kind === 'signature' && <SignatureExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'uvdoc' && <UvExam task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'printdots' && <PrintDotsExam task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'typewriter' && <TypewriterExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'printdots' && <PrintDotsExam c={c} task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'typewriter' && <TypewriterExam c={c} task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'photo' && <PhotoExam task={task} c={c} state={state} act={act} solved={solved} />}
 
         {steps > 0 && !solved && (c.tutorial || coached) && (

@@ -123,4 +123,17 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Las pistas son las mismas: los mensajes delatan a quien amenazaba, y la foto vieja deja sin coartada a quien la mandó.
 - Vale para todos los casos, también los generados, y en los seis idiomas.
 - Captura: `docs/noche/10-movil.jpg`.
-- Commit: el que se llama «El móvil de la víctima y las fotos del grupo, para tocar».
+- Commit: `aa2119c`.
+
+### 12. Documentos: firma, libro retocado, impresora y máquina de escribir
+- **Antes:** listas para marcar, una rejilla en la que había que sumar columnas (64, 32, 16…), tablas de números de serie y tres o cuatro pestañas por tarea.
+- **Ahora:**
+  - **Firma dudosa:** una **mesa de luz**. Arrastras cada firma auténtica encima de la dudosa y se enciende lo que coincide. Si se enciende entera, es un calco. Luego pasas la **lupa** y las señales se anotan solas.
+  - **Libro de registro:** una **lámpara ultravioleta que sigue a tu dedo**. La hora retocada brilla distinto. Después **frotas con tóner la hoja de debajo** y sale la hora de verdad.
+  - **Puntos de impresora:** una luz azul enseña los puntos; pones encima una **plantilla con ventanas** y buscas la impresora que lleva ese número en la placa.
+  - **Máquina de escribir:** tocas las letras raras de la carta y las **escribes en cada máquina**, tecla a tecla, hasta dar con la que las hace igual.
+- La impresora y la máquina llevan el retrato de su dueño: se ve enseguida a quién señala la prueba.
+- Vale para todos los casos, también los generados, y en los seis idiomas.
+- **Sin probar en un aparato de verdad:** conviene probar con el dedo la lámpara, la lupa y el tóner.
+- Captura: `docs/noche/11-documentos.jpg`.
+- Commit: el que se llama «Documentos: mesa de luz, lámpara, tóner, plantilla y máquinas».
