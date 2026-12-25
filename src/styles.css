@@ -12289,34 +12289,10 @@ span.tw[role='button'] {
   background: var(--tape);
 }
 
-.fib-refs {
-  flex: 1 1 180px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--panel);
-  font-size: .8rem;
-}
-.fib-refs h5 {
-  margin: 2px 0 6px;
-  font-family: var(--font-head);
-  font-size: .95rem;
-  font-weight: 400;
-  letter-spacing: .04em;
-}
-.fib-key {
-  display: grid;
-  gap: 3px;
-  margin: 0;
-  padding-left: 16px;
-}
 
 /* ================================================================ Fase 34: microscopio de comparación y marcas de herramienta */
 
 /* ---------- Microscopio: el ocular partido ---------- */
-.micro-view {
-  padding: 10px 10px 12px;
-}
 .micro-heads {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -12330,83 +12306,9 @@ span.tw[role='button'] {
 .micro-field {
   display: block;
   width: 100%;
-  max-width: 300px;
+  max-width: 420px;
   margin: 0 auto;
-  touch-action: none;
-  cursor: ns-resize;
-  border-radius: 50%;
-  outline: none;
-}
-.micro-field:focus-visible {
-  box-shadow: 0 0 0 3px var(--tape);
-}
-.micro-rim {
-  fill: #050505;
-  stroke: #2f3a36;
-  stroke-width: 3;
-}
-.micro-split {
-  stroke: #f2c230cc;
-  stroke-width: 1.2;
-}
-.micro-ok {
-  fill: none;
-  stroke: var(--green);
-  stroke-width: 3;
-  stroke-dasharray: 6 5;
-}
-.micro-land {
-  fill: #2a160933;
-  stroke: #1d0f0666;
-  stroke-width: .6;
-}
-.micro-stria {
-  stroke: #2a1407;
-  stroke-linecap: round;
-  opacity: .85;
-}
-.micro-damage {
-  fill: #5a3a1f;
-  stroke: #2b1a0c;
-  stroke-width: .8;
-  opacity: .92;
-}
-.micro-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 8px 0 4px;
-}
-.micro-roll {
-  flex: 0 0 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  font-size: 1rem;
-}
-.micro-readout {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 112px;
-  font-family: var(--font-mono);
-  font-size: .9rem;
-  color: #d8f3e3;
-}
-.micro-score {
-  font-weight: 400;
-  font-size: .8rem;
-  color: #9fbfae;
-}
-.micro-score.ok {
-  color: var(--green);
-}
-.micro-bases {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 6px;
+  border-radius: 10px;
 }
 .micro-base {
   display: flex;
@@ -12444,48 +12346,6 @@ span.tw[role='button'] {
   stroke: #1b0e05;
   stroke-width: 3;
   stroke-linecap: round;
-}
-.micro-guns {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 6px;
-  margin: 6px 0 10px;
-}
-.micro-gun {
-  display: grid;
-  gap: 1px;
-  min-height: 44px;
-  padding: 7px 10px;
-  border: 1px solid #0003;
-  border-radius: 10px;
-  background: var(--paper) var(--paper-tex);
-  color: var(--paper-ink);
-  font-family: var(--font-mono);
-  font-size: .8rem;
-  text-align: left;
-  opacity: .78;
-  transition: opacity .15s, box-shadow .15s;
-}
-.micro-gun.on {
-  opacity: 1;
-  box-shadow: 0 0 0 2px var(--tape), 0 6px 14px -6px #000c;
-}
-.micro-gun.off {
-  opacity: .45;
-  filter: grayscale(.6);
-}
-.micro-gun-owner {
-  font-weight: 700;
-}
-.micro-gun-model {
-  font-family: var(--font-type);
-}
-.micro-gun-class {
-  font-size: .72rem;
-  color: #5b4a2f;
-}
-.micro-key {
-  margin: 0 0 10px;
 }
 
 .bpa-warn {
@@ -20672,3 +20532,18 @@ p.exam-verdict.bad {
 .tmk-rack button[aria-pressed='true'] { border-color: var(--tape); box-shadow: 0 0 0 2px var(--tape); background: #fff7df; }
 .tmk-rack button[data-out='1'] { opacity: 0.45; filter: grayscale(0.7); }
 @media (prefers-reduced-motion: reduce) { .tmk-stuck, .tmk-rattle { animation: none; } }
+
+/* Fase 73: microscopio de comparación — el tanque de agua y las dos medias balas */
+.micro .fbx-do { min-height: 2.9em; }
+.mcx-view { width: min(100%, 600px, 88vh); cursor: ns-resize; }
+.mcx-view.still { cursor: default; }
+.mcx-split { stroke: #ffd23a; stroke-width: 1.6; }
+.mcx-split.ok { stroke: #37d58a; stroke-width: 2.6; filter: drop-shadow(0 0 5px #37d58a); }
+.mcx-ring { pointer-events: none; }
+.mcx-tank .flash { animation: mcx-flash 0.22s ease-out both; }
+@keyframes mcx-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.mcx-tank .trail circle { opacity: 0; animation: mcx-bubble 1.2s ease-out both; }
+@keyframes mcx-bubble { 0% { opacity: 0; } 12% { opacity: 0.95; } 100% { opacity: 0.25; transform: translateY(-26px); } }
+.mcx-tank .slug { animation: mcx-slug 1.15s cubic-bezier(0.05, 0.9, 0.3, 1) both; }
+@keyframes mcx-slug { 0% { transform: translate(60px, 113px); } 45% { transform: translate(238px, 115px) rotate(4deg); } 100% { transform: translate(258px, 194px) rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) { .mcx-tank .trail circle, .mcx-tank .slug, .mcx-tank .flash { animation-duration: 0.01s; animation-delay: 0s !important; } }

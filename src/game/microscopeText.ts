@@ -24,11 +24,11 @@ export const MICRO_TEXT: Record<Lang, MicroText> = {
     lang: 'es',
     title: 'Microscopio de comparación',
     prompt:
-      'A la izquierda, la bala sacada del cuerpo; a la derecha, las balas de prueba disparadas en el laboratorio con las armas requisadas. Rueda la de prueba hasta que sus marcas sigan las de la otra al cruzar la raya: solo un arma las alinea.',
+      'La bala del cuerpo guarda las rayas del cañón que la disparó, y cada cañón deja las suyas. Averigua de qué arma salió.',
     question: '¿Con qué arma se disparó?',
     hints: [
-      'Primero la clase: cuántos campos tiene la base de la bala y hacia dónde se inclinan las marcas. Un arma de otra clase queda fuera sin rodar nada.',
-      'Rueda despacio, grado a grado. Con el arma buena, cada raya sigue al otro lado con el mismo grosor; con las demás, nunca casan más que unas pocas.',
+      'Mira primero los surcos anchos: cuántos hay y hacia dónde se inclinan. Si no son como los de la bala del cuerpo, esa arma no fue.',
+      'Gira despacio la bala de prueba. Con el arma buena llega un punto en que cada raya sigue al otro lado con el mismo grosor y parecen una sola bala.',
     ],
     clue: (c, k = 0) =>
       [
@@ -43,11 +43,11 @@ export const MICRO_TEXT: Record<Lang, MicroText> = {
     lang: 'en',
     title: 'Comparison microscope',
     prompt:
-      'On the left, the bullet taken from the body; on the right, test bullets fired in the lab with the seized guns. Roll the test bullet until its marks carry on from the other one across the line: only one gun lines them up.',
+      'The bullet from the body carries the lines of the barrel that fired it, and every barrel leaves its own. Find out which gun it came from.',
     question: 'Which gun fired the shot?',
     hints: [
-      'Class first: how many lands the base of the bullet shows and which way the marks lean. A gun of another class is out without rolling anything.',
-      'Roll slowly, one degree at a time. With the right gun, every line carries on across with the same thickness; with the others, only a few ever match.',
+      'Look at the wide grooves first: how many there are and which way they lean. If they aren’t like those on the bullet from the body, it wasn’t that gun.',
+      'Roll the test bullet slowly. With the right gun there’s a point where every line carries on across with the same thickness and the two halves look like one bullet.',
     ],
     clue: (c, k = 0) =>
       [
@@ -62,11 +62,11 @@ export const MICRO_TEXT: Record<Lang, MicroText> = {
     lang: 'fr',
     title: 'Microscope de comparaison',
     prompt:
-      'À gauche, la balle extraite du corps ; à droite, les balles de test tirées au labo avec les armes saisies. Faites tourner la balle de test jusqu’à ce que ses marques prolongent celles de l’autre de part et d’autre du trait : une seule arme les aligne.',
+      'La balle du corps garde les stries du canon qui l’a tirée, et chaque canon laisse les siennes. Trouvez de quelle arme elle vient.',
     question: 'Avec quelle arme a-t-on tiré ?',
     hints: [
-      'D’abord la classe : combien de champs montre le culot de la balle et de quel côté penchent les marques. Une arme d’une autre classe est écartée sans rien faire tourner.',
-      'Tournez doucement, degré par degré. Avec la bonne arme, chaque strie se prolonge de l’autre côté avec la même épaisseur ; avec les autres, seules quelques-unes coïncident.',
+      'Regardez d’abord les rayures larges : combien il y en a et de quel côté elles penchent. Si elles diffèrent de celles de la balle du corps, ce n’est pas cette arme.',
+      'Faites tourner doucement la balle d’essai. Avec la bonne arme, il y a un point où chaque strie se prolonge de l’autre côté avec la même épaisseur : on dirait une seule balle.',
     ],
     clue: (c, k = 0) =>
       [
@@ -81,11 +81,11 @@ export const MICRO_TEXT: Record<Lang, MicroText> = {
     lang: 'pt',
     title: 'Microscópio de comparação',
     prompt:
-      'À esquerda, a bala tirada do corpo; à direita, as balas de teste disparadas no laboratório com as armas apreendidas. Roda a bala de teste até as suas marcas continuarem as da outra ao atravessar a linha: só uma arma as alinha.',
+      'A bala do corpo guarda as riscas do cano que a disparou, e cada cano deixa as suas. Descobre de que arma saiu.',
     question: 'Com que arma se disparou?',
     hints: [
-      'Primeiro a classe: quantos campos tem a base da bala e para onde se inclinam as marcas. Uma arma de outra classe fica de fora sem rodar nada.',
-      'Roda devagar, grau a grau. Com a arma certa, cada risca continua do outro lado com a mesma espessura; com as outras, só umas poucas coincidem.',
+      'Olha primeiro para as estrias largas: quantas são e para onde se inclinam. Se não forem como as da bala do corpo, não foi essa arma.',
+      'Roda devagar a bala de teste. Com a arma certa há um ponto em que cada risca continua do outro lado com a mesma espessura e parecem uma só bala.',
     ],
     clue: (c, k = 0) =>
       [
@@ -100,11 +100,11 @@ export const MICRO_TEXT: Record<Lang, MicroText> = {
     lang: 'it',
     title: 'Microscopio comparatore',
     prompt:
-      'A sinistra, il proiettile estratto dal corpo; a destra, i proiettili di prova sparati in laboratorio con le armi sequestrate. Ruota quello di prova finché i suoi segni proseguono quelli dell’altro oltre la linea: solo un’arma li allinea.',
+      'Il proiettile del corpo conserva le righe della canna che l’ha sparato, e ogni canna lascia le sue. Scopri da quale arma viene.',
     question: 'Con quale arma si è sparato?',
     hints: [
-      'Prima la classe: quanti pieni mostra la base del proiettile e da che parte pendono i segni. Un’arma di un’altra classe è esclusa senza ruotare nulla.',
-      'Ruota piano, un grado alla volta. Con l’arma giusta, ogni riga prosegue dall’altra parte con lo stesso spessore; con le altre, ne combaciano solo poche.',
+      'Guarda prima le rigature larghe: quante sono e da che parte pendono. Se non sono come quelle del proiettile del corpo, non è stata quell’arma.',
+      'Gira piano il proiettile di prova. Con l’arma giusta arriva un punto in cui ogni riga prosegue dall’altra parte con lo stesso spessore e sembrano un solo proiettile.',
     ],
     clue: (c, k = 0) =>
       [
@@ -119,11 +119,11 @@ export const MICRO_TEXT: Record<Lang, MicroText> = {
     lang: 'de',
     title: 'Vergleichsmikroskop',
     prompt:
-      'Links das Projektil aus dem Körper, rechts die Vergleichsgeschosse, im Labor aus den beschlagnahmten Waffen abgefeuert. Dreh das Vergleichsgeschoss, bis seine Spuren die des anderen über die Trennlinie hinweg fortsetzen: Nur eine Waffe bringt sie zur Deckung.',
+      'Das Geschoss aus dem Körper trägt die Riefen des Laufs, und jeder Lauf hinterlässt seine eigenen. Finde heraus, aus welcher Waffe es kam.',
     question: 'Aus welcher Waffe wurde geschossen?',
     hints: [
-      'Zuerst die Klasse: wie viele Felder der Geschossboden zeigt und in welche Richtung die Spuren geneigt sind. Eine Waffe anderer Klasse fällt raus, ohne zu drehen.',
-      'Dreh langsam, Grad für Grad. Bei der richtigen Waffe setzt sich jede Linie mit derselben Stärke drüben fort; bei den anderen passen nur wenige.',
+      'Schau zuerst auf die breiten Züge: wie viele es sind und wohin sie geneigt sind. Sehen sie anders aus als am Geschoss aus dem Körper, war es diese Waffe nicht.',
+      'Dreh das Vergleichsgeschoss langsam. Bei der richtigen Waffe läuft an einer Stelle jede Riefe drüben gleich stark weiter, und beide Hälften sehen aus wie ein Geschoss.',
     ],
     clue: (c, k = 0) =>
       [

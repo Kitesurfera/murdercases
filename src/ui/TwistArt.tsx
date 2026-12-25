@@ -202,7 +202,7 @@ function MicroArt({ c, tw, still }: P) {
         <b>{T.evidence}</b>
         <b>{f(T.recordOf, { name: first })}</b>
       </div>
-      <svg className="gx-micro" viewBox="20 0 260 260" aria-hidden>
+      <svg className="gx-micro" viewBox="0 20 320 200" aria-hidden>
         <FieldArt ev={gun} evMarks={marks} offset={d.offset} damage={d.damage} gun={gun} roll={roll} aligned={k === 1} />
       </svg>
     </Card>

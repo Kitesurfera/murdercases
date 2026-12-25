@@ -931,11 +931,11 @@ Las dos técnicas van en la **versión 10 del generador**: `techSet` las mete en
 
 Desde la fase 34, cuando hubo un **disparo**, el forense saca la bala del cuerpo y el criminalista la compara con **balas de prueba** disparadas en el laboratorio con las armas requisadas a los sospechosos (`src/screens/MicroscopeTask.tsx`). En esos casos el arma no aparece en la escena (se la llevó quien disparó): queda un casquillo del 9 mm.
 
-1. **El ocular partido.** Un círculo dividido por una raya: a la izquierda, la bala del cuerpo; a la derecha, la de prueba del arma que esté en la platina.
-2. **La clase.** Cada modelo deja un número de **campos** (las muescas de la base de la bala) y un **giro** (las marcas suben o bajan hacia la derecha). Un arma de otra clase queda fuera sin rodar nada.
-3. **Rodar.** Se arrastra el campo arriba o abajo (o con las flechas) para girar la bala de prueba. Con el arma buena, en un solo giro, cada estría sigue al otro lado de la raya con su mismo grosor. Con las demás, como mucho casa la mitad.
+1. **El tanque.** Se elige un arma requisada: el laboratorio la dispara en un tanque de agua y recupera la bala entera.
+2. **Dos medias balas.** A la izquierda, la del cuerpo, con la punta abierta por el impacto; a la derecha, la de prueba. Los **surcos anchos** (cuántos y hacia dónde se inclinan) dicen si es la misma clase de cañón.
+3. **Girar.** Se arrastra la bala arriba o abajo (o con las flechas). Con el arma buena, en un solo giro, cada raya sigue al otro lado con su mismo grosor y las dos mitades parecen una sola bala. El anillo de la esquina va pintando lo que ya se ha girado.
 
-En **Novato** y **Detective** la app tacha las armas de otra clase, mide la concordancia y la bala se engancha cuando está cerca. En **Inspector** y **Leyenda** la clase se saca a ojo con la chuleta, la mitad de los inocentes comparten clase con el culpable y la bala del cuerpo viene **deformada** en un tramo (el impacto borró sus marcas). El modelo es puro (`src/game/microscope.ts`): cinco pistolas de 9 mm, unas sesenta estrías por cañón con tres grosores, y `microErrors` exige que solo un arma y un giro alineen. Los textos están en los seis idiomas (`src/game/microscopeText.ts`).
+En **Novato** y **Detective** la app descarta las armas de otra clase y las que han dado la vuelta entera, y la buena se engancha al pasar cerca. En **Inspector** y **Leyenda** todo es a ojo, la mitad de los inocentes comparten clase con el culpable y la bala del cuerpo viene **aplastada** en un tramo. El modelo es puro (`src/game/microscope.ts`): cinco pistolas de 9 mm, unas sesenta estrías por cañón con tres grosores, y `microErrors` exige que solo un arma y un giro alineen. Los textos están en los seis idiomas (`src/game/microscopeText.ts` y `src/i18n/microx.ts`).
 
 ```bash
 npm run e2e:microscope
@@ -1151,7 +1151,7 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:fibres` prueba la tarea de pelos y fibras en cuatro casos generados v10: pasa la cinta con el ratón hasta llevarse todos los restos, arrastra cada uno hasta verle la raíz, lo pone en su bandeja (y prueba una equivocada), descarta la trampa de Leyenda y compara los mechones, con un color equivocado antes de acertar (véase [Pelos y fibras](#pelos-y-fibras-criminalista)).
 
-`npm run e2e:microscope` prueba el microscopio en cuatro casos generados v11 con disparo: pone cada arma en la platina, arrastra el campo para rodar la bala y la afina con las flechas hasta que se alinea; en Detective y Leyenda entrega antes un arma de la misma clase, que resta (véase [Microscopio de comparación](#microscopio-de-comparación-criminalista)).
+`npm run e2e:microscope` prueba el microscopio en cuatro casos generados v11 con disparo: dispara las armas en el tanque, arrastra para girar la bala y la afina con las flechas hasta que las rayas siguen; en Detective y Leyenda entrega antes un arma de la misma clase, que resta (véase [Microscopio de comparación](#microscopio-de-comparación-criminalista)).
 
 `npm run e2e:toolmark` prueba las marcas de herramienta en cuatro casos generados v11: empuja cada punta en la marca (no cabe, baila o encaja), raya el plomo con las que encajan y, en Detective y Leyenda, entrega antes la gemela de la misma anchura (véase [Marcas de herramienta](#marcas-de-herramienta-inspector)).
 
@@ -1309,7 +1309,7 @@ src/game/fibresText.ts    Textos de la tarea de pelos y fibras en seis idiomas y
 src/screens/FibresTask.tsx Pelos y fibras: cinta que recoge los restos, microscopio, bandejas y mechones
 src/game/microscope.ts    Microscopio de comparación: cinco pistolas (clase), estrías con grosor, concordancia por giro y errores
 src/game/microscopeText.ts Textos del microscopio de comparación en seis idiomas y la función que la monta
-src/screens/MicroscopeTask.tsx Microscopio: ocular partido que se rueda arrastrando, bases de las balas y fichas de las armas
+src/screens/MicroscopeTask.tsx Microscopio: el tanque de agua, las dos medias balas que se giran arrastrando y las armas requisadas
 src/game/toolmark.ts      Marcas de herramienta: anchuras por herramienta, mellas del filo, encaje con tolerancia y errores
 src/game/toolmarkText.ts  Textos de las marcas de herramienta en seis idiomas y la función que la monta
 src/screens/ToolmarkTask.tsx Marcas de herramienta: la punta en la marca, la plancha de plomo y las rayas que siguen

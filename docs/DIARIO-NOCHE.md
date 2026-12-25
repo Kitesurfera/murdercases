@@ -198,4 +198,15 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - En los niveles fáciles la app pinta las rayas en verde o en rojo. En los difíciles lo compruebas tú pasando un hilo rojo.
 - Las respuestas de los casos son las mismas. En los seis idiomas. El giro de la tele que usa esta prueba también lleva los dibujos nuevos.
 - Captura: `docs/noche/16-herramientas.jpg`.
-- Commit: el que se llama «Marcas de herramienta: la punta en la marca y el plomo».
+- Commit: `08e43a4`.
+
+### 18. Microscopio de comparación: el tanque y las dos medias balas
+- **Antes:** un círculo marrón con rayas, los grados en números y una chuleta de texto para distinguir las clases de cañón.
+- **Ahora:**
+  - Eliges la pistola de un sospechoso y ves cómo el laboratorio **la dispara en un tanque de agua** para sacar su bala.
+  - Bajo el microscopio aparecen **dos medias balas de cobre**: la del cuerpo, con la punta abierta por el golpe, y la de esa pistola.
+  - Giras la bala con el dedo hasta que las rayas siguen de una mitad a la otra y **parecen una sola bala**.
+- En los niveles fáciles la app descarta las que no pueden ser y la buena se engancha sola. En los difíciles es a ojo, y la bala viene aplastada en un trozo.
+- Las respuestas de los casos son las mismas. En los seis idiomas. El giro de la tele y la Academia usan los dibujos nuevos.
+- Captura: `docs/noche/17-microscopio.jpg`.
+- Commit: el que se llama «Microscopio: el tanque de agua y las dos medias balas».
