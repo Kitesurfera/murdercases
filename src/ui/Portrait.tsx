@@ -41,7 +41,8 @@ export function Grain({ seed, light }: { seed: number; light: boolean }) {
  * «photo», la foto de la víctima que da la familia; «booking», la reseña policial del detenido (regla de estatura y
  * cartel), que solo sale cuando el culpable ya está detenido; «avatar», el fondo que eligió el jugador (fase 51).
  */
-export type PhotoKind = 'id' | 'photo' | 'booking' | 'avatar';
+/** `selfie`: solo la persona, sin pared detrás (va encima de otra foto). */
+export type PhotoKind = 'id' | 'photo' | 'booking' | 'avatar' | 'selfie';
 
 export function Portrait({
   f,
@@ -117,8 +118,8 @@ export function Portrait({
           <feColorMatrix type="saturate" values="0" />
         </filter>
       </defs>
-      {kind === 'avatar' ? <AvatarBack bg={f.bg ?? 'plain'} uid={uid} /> : <rect width="100" height="110" fill={`url(#${uid}-bg)`} />}
-      <rect width="100" height="110" fill={`url(#${uid}-spot)`} />
+      {kind === 'avatar' ? <AvatarBack bg={f.bg ?? 'plain'} uid={uid} /> : kind !== 'selfie' && <rect width="100" height="110" fill={`url(#${uid}-bg)`} />}
+      {kind !== 'selfie' && <rect width="100" height="110" fill={`url(#${uid}-spot)`} />}
       {light && <rect width="100" height="110" fill={`url(#${uid}-shadow)`} />}
       {kind === 'booking' &&
         [20, 35, 50, 65, 80, 95].map((y) => (
@@ -157,8 +158,8 @@ export function Portrait({
           )}
         </HeadRig>
       </g>
-      {!plain && <rect width="100" height="110" fill={`url(#${uid}-vig)`} />}
-      {!live && !plain && <rect width="100" height="110" filter={`url(#${uid}-grain)`} opacity={light ? 0.05 : kind === 'avatar' ? 0.045 : 0.09} />}
+      {!plain && kind !== 'selfie' && <rect width="100" height="110" fill={`url(#${uid}-vig)`} />}
+      {!live && !plain && kind !== 'selfie' && <rect width="100" height="110" filter={`url(#${uid}-grain)`} opacity={light ? 0.05 : kind === 'avatar' ? 0.045 : 0.09} />}
       {placard && kind === 'booking' && (
         <>
           <rect x="31" y="95" width="38" height="11" rx="1.2" fill="#d8d2c2" />

@@ -1,0 +1,261 @@
+// Textos de las dos herramientas de informática de la fase 66 (el móvil de la víctima y las fotos del grupo), en los
+// seis idiomas.
+import type { Lang } from '../game/types';
+
+interface PhoneText {
+  /** Mensajes borrados */
+  chats: string;
+  me: string;
+  findGaps: string;
+  peek: string;
+  gapsLeft: string;
+  trash: string;
+  trashHelp: string;
+  contact: string;
+  edited: string;
+  greenwich: string;
+  phone: string;
+  whichTime: string;
+  winter: string;
+  summer: string;
+  setSeason: string;
+  between: string;
+  sign: string;
+  /** Fotos del grupo */
+  flip: string;
+  front: string;
+  uncrop: string;
+  taken: string;
+  sentAt: string;
+  touched: string;
+  satellite: string;
+  here: string;
+  fakeDate: string;
+  whole: string;
+  gap: string;
+  ok: string;
+  old: string;
+  stampOk: string;
+  stampOld: string;
+  lookFirst: string;
+  cropped: string;
+}
+
+export const PHONE: Record<Lang, PhoneText> = {
+  es: {
+    chats: 'Mensajes',
+    me: 'La víctima',
+    findGaps: 'Los mensajes van numerados. Toca entre los dos donde se salte un número.',
+    peek: 'Mirar entre el {a} y el {b}',
+    gapsLeft: 'Huecos: {n} de {m}',
+    trash: 'Restos en la memoria',
+    trashHelp: 'Toca los trozos que llenan los huecos.',
+    contact: 'Un contacto de la agenda',
+    edited: 'Versión antigua',
+    greenwich: 'Hora de Greenwich',
+    phone: 'Hora del móvil',
+    whichTime: 'La memoria guarda la hora de Greenwich. ¿Qué hora marcaba el móvil ese día?',
+    winter: 'Hora de invierno',
+    summer: 'Hora de verano',
+    setSeason: 'Elige según la fecha.',
+    between: 'Encaja entre el mensaje anterior y el siguiente.',
+    sign: 'Firmar',
+    flip: 'Girar la foto',
+    front: 'Ver la foto',
+    uncrop: 'Tira de la esquina: está recortada',
+    taken: 'Hecha',
+    sentAt: 'Mandada',
+    touched: 'Retocada',
+    satellite: 'Satélite',
+    here: 'en Greenwich; aquí, {h} h más',
+    fakeDate: 'Esta app cambia la fecha de las fotos',
+    whole: 'La foto entera',
+    gap: 'entre hacerla y mandarla',
+    ok: 'Vale de coartada',
+    old: 'Es de antes',
+    stampOk: 'Coartada',
+    stampOld: 'Foto vieja',
+    lookFirst: 'Antes, gira la foto y mira cuándo se hizo.',
+    cropped: 'Recortada',
+  },
+  en: {
+    chats: 'Messages',
+    me: 'The victim',
+    findGaps: 'Messages are numbered. Tap between the two where a number is skipped.',
+    peek: 'Look between {a} and {b}',
+    gapsLeft: 'Gaps: {n} of {m}',
+    trash: 'Leftovers in memory',
+    trashHelp: 'Tap the scraps that fill the gaps.',
+    contact: 'A contact from the address book',
+    edited: 'Old version',
+    greenwich: 'Greenwich time',
+    phone: 'Phone time',
+    whichTime: 'Memory stores Greenwich time. What time did the phone show that day?',
+    winter: 'Winter time',
+    summer: 'Summer time',
+    setSeason: 'Choose by the date.',
+    between: 'It fits between the message before and the one after.',
+    sign: 'Sign',
+    flip: 'Turn the photo over',
+    front: 'See the photo',
+    uncrop: 'Pull the corner: it has been cropped',
+    taken: 'Taken',
+    sentAt: 'Sent',
+    touched: 'Edited',
+    satellite: 'Satellite',
+    here: 'in Greenwich; here, {h} h later',
+    fakeDate: 'This app changes the date of photos',
+    whole: 'The whole photo',
+    gap: 'between taking and sending it',
+    ok: 'Good alibi',
+    old: 'It is older',
+    stampOk: 'Alibi',
+    stampOld: 'Old photo',
+    lookFirst: 'First turn the photo over and see when it was taken.',
+    cropped: 'Cropped',
+  },
+  fr: {
+    chats: 'Messages',
+    me: 'La victime',
+    findGaps: 'Les messages sont numérotés. Touchez entre les deux où un numéro saute.',
+    peek: 'Regarder entre le {a} et le {b}',
+    gapsLeft: 'Trous : {n} sur {m}',
+    trash: 'Restes dans la mémoire',
+    trashHelp: 'Touchez les morceaux qui comblent les trous.',
+    contact: 'Un contact du répertoire',
+    edited: 'Ancienne version',
+    greenwich: 'Heure de Greenwich',
+    phone: 'Heure du téléphone',
+    whichTime: 'La mémoire garde l’heure de Greenwich. Quelle heure affichait le téléphone ce jour-là ?',
+    winter: 'Heure d’hiver',
+    summer: 'Heure d’été',
+    setSeason: 'Choisissez selon la date.',
+    between: 'Il tient entre le message d’avant et celui d’après.',
+    sign: 'Signer',
+    flip: 'Retourner la photo',
+    front: 'Voir la photo',
+    uncrop: 'Tirez le coin : elle est recadrée',
+    taken: 'Prise',
+    sentAt: 'Envoyée',
+    touched: 'Retouchée',
+    satellite: 'Satellite',
+    here: 'à Greenwich ; ici, {h} h de plus',
+    fakeDate: 'Cette appli change la date des photos',
+    whole: 'La photo entière',
+    gap: 'entre la prise et l’envoi',
+    ok: 'Vaut comme alibi',
+    old: 'Elle est d’avant',
+    stampOk: 'Alibi',
+    stampOld: 'Vieille photo',
+    lookFirst: 'D’abord, retournez la photo et regardez quand elle a été prise.',
+    cropped: 'Recadrée',
+  },
+  pt: {
+    chats: 'Mensagens',
+    me: 'A vítima',
+    findGaps: 'As mensagens são numeradas. Toque entre as duas onde falta um número.',
+    peek: 'Ver entre a {a} e a {b}',
+    gapsLeft: 'Buracos: {n} de {m}',
+    trash: 'Restos na memória',
+    trashHelp: 'Toque nos pedaços que enchem os buracos.',
+    contact: 'Um contacto da agenda',
+    edited: 'Versão antiga',
+    greenwich: 'Hora de Greenwich',
+    phone: 'Hora do telemóvel',
+    whichTime: 'A memória guarda a hora de Greenwich. Que horas marcava o telemóvel nesse dia?',
+    winter: 'Hora de inverno',
+    summer: 'Hora de verão',
+    setSeason: 'Escolha pela data.',
+    between: 'Encaixa entre a mensagem anterior e a seguinte.',
+    sign: 'Assinar',
+    flip: 'Virar a foto',
+    front: 'Ver a foto',
+    uncrop: 'Puxe o canto: está cortada',
+    taken: 'Tirada',
+    sentAt: 'Enviada',
+    touched: 'Retocada',
+    satellite: 'Satélite',
+    here: 'em Greenwich; aqui, mais {h} h',
+    fakeDate: 'Esta app muda a data das fotos',
+    whole: 'A foto inteira',
+    gap: 'entre tirá-la e enviá-la',
+    ok: 'Serve de álibi',
+    old: 'É de antes',
+    stampOk: 'Álibi',
+    stampOld: 'Foto antiga',
+    lookFirst: 'Primeiro, vire a foto e veja quando foi tirada.',
+    cropped: 'Cortada',
+  },
+  it: {
+    chats: 'Messaggi',
+    me: 'La vittima',
+    findGaps: 'I messaggi sono numerati. Tocca tra i due dove salta un numero.',
+    peek: 'Guarda tra il {a} e il {b}',
+    gapsLeft: 'Buchi: {n} di {m}',
+    trash: 'Resti nella memoria',
+    trashHelp: 'Tocca i pezzi che riempiono i buchi.',
+    contact: 'Un contatto della rubrica',
+    edited: 'Versione vecchia',
+    greenwich: 'Ora di Greenwich',
+    phone: 'Ora del telefono',
+    whichTime: 'La memoria conserva l’ora di Greenwich. Che ora segnava il telefono quel giorno?',
+    winter: 'Ora solare',
+    summer: 'Ora legale',
+    setSeason: 'Scegli in base alla data.',
+    between: 'Sta tra il messaggio prima e quello dopo.',
+    sign: 'Firma',
+    flip: 'Gira la foto',
+    front: 'Vedi la foto',
+    uncrop: 'Tira l’angolo: è ritagliata',
+    taken: 'Scattata',
+    sentAt: 'Inviata',
+    touched: 'Ritoccata',
+    satellite: 'Satellite',
+    here: 'a Greenwich; qui, {h} h in più',
+    fakeDate: 'Questa app cambia la data delle foto',
+    whole: 'La foto intera',
+    gap: 'tra lo scatto e l’invio',
+    ok: 'Vale come alibi',
+    old: 'È di prima',
+    stampOk: 'Alibi',
+    stampOld: 'Foto vecchia',
+    lookFirst: 'Prima gira la foto e guarda quando è stata scattata.',
+    cropped: 'Ritagliata',
+  },
+  de: {
+    chats: 'Nachrichten',
+    me: 'Das Opfer',
+    findGaps: 'Die Nachrichten sind nummeriert. Tippe zwischen die zwei, wo eine Nummer fehlt.',
+    peek: 'Zwischen {a} und {b} nachsehen',
+    gapsLeft: 'Lücken: {n} von {m}',
+    trash: 'Reste im Speicher',
+    trashHelp: 'Tippe auf die Stücke, die die Lücken füllen.',
+    contact: 'Ein Kontakt aus dem Adressbuch',
+    edited: 'Alte Fassung',
+    greenwich: 'Greenwich-Zeit',
+    phone: 'Handyzeit',
+    whichTime: 'Der Speicher merkt sich die Greenwich-Zeit. Wie spät war es an dem Tag auf dem Handy?',
+    winter: 'Winterzeit',
+    summer: 'Sommerzeit',
+    setSeason: 'Wähle nach dem Datum.',
+    between: 'Sie passt zwischen die Nachricht davor und die danach.',
+    sign: 'Unterschreiben',
+    flip: 'Foto umdrehen',
+    front: 'Foto ansehen',
+    uncrop: 'Zieh an der Ecke: Es ist beschnitten',
+    taken: 'Aufgenommen',
+    sentAt: 'Gesendet',
+    touched: 'Bearbeitet',
+    satellite: 'Satellit',
+    here: 'in Greenwich; hier {h} Std. später',
+    fakeDate: 'Diese App ändert das Datum von Fotos',
+    whole: 'Das ganze Foto',
+    gap: 'zwischen Aufnahme und Senden',
+    ok: 'Taugt als Alibi',
+    old: 'Es ist älter',
+    stampOk: 'Alibi',
+    stampOld: 'Altes Foto',
+    lookFirst: 'Dreh zuerst das Foto um und sieh nach, wann es aufgenommen wurde.',
+    cropped: 'Beschnitten',
+  },
+};

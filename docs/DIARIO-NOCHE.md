@@ -114,3 +114,13 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Arreglado de paso: en la película del final, la voz del primer párrafo salía a veces 2 o 3 segundos tarde. Ahora sale medio segundo después de su texto.
 - Arreglado después: al pulsar «Reproducir», el sello con el resultado asomaba un instante antes de la película; y en un móvil lento, al reproducirla por segunda vez, el resultado podía no salir nunca.
 - Commit: `b8bb869` (y esos dos arreglos, en el siguiente).
+
+### 11. Mensajes borrados y fotos del grupo
+- **Antes:** una tabla de base de datos con números, un registro en hexadecimal, un conversor de horas y fichas de datos en inglés (`DateTimeOriginal`…).
+- **Ahora:**
+  - **Mensajes borrados:** el móvil de la víctima, con sus conversaciones. Los mensajes van numerados: tocas donde se salta un número, se abre el hueco y lo rellenas con los **restos de la memoria**. El mensaje se recompone letra a letra. La hora se pone con **dos relojes** y la hoja del calendario.
+  - **Fotos del grupo:** cada sospechoso sale en su foto, en el sitio donde dice que estaba. La **giras** y por detrás pone cuándo se hizo; si está recortada, **tiras de la esquina** y aparece el reloj de la pared. Le pones el sello: «Vale de coartada» o «Es de antes».
+- Las pistas son las mismas: los mensajes delatan a quien amenazaba, y la foto vieja deja sin coartada a quien la mandó.
+- Vale para todos los casos, también los generados, y en los seis idiomas.
+- Captura: `docs/noche/10-movil.jpg`.
+- Commit: el que se llama «El móvil de la víctima y las fotos del grupo, para tocar».

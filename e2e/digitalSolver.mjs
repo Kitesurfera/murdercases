@@ -1,8 +1,8 @@
 // Resuelve las tres tareas de informática forense (fase 20) como lo haría un jugador, comprobando cada paso.
 // La usan e2e/digital.mjs, la partida completa y la auditoría.
 //   solvePattern: luz rasante → leer las manchas (tramos y borrón de inicio) → un intento malo → dibujar arrastrando.
-//   solveRecover: huecos en los _id → registros del diario → conversor Unix → huso (a mano en Leyenda) → hora.
-//   solveExif: EXIF y miniatura de cada foto → veredicto (uno equivocado primero) → hora real.
+//   solveRecover: tocar donde se salta un número → encajar los restos → hora de invierno o de verano (a mano en Leyenda) → firmar.
+//   solveExif: girar cada foto → estirar la recortada → sello (uno equivocado primero) → hora real.
 
 const pause = (page, ms = 120) => page.waitForTimeout(ms);
 
@@ -74,94 +74,111 @@ export async function solvePattern(page, task, DIG, { shot = async () => {}, lab
 
 export async function solveRecover(page, task, DIG, { shot = async () => {}, label = 'borrados', assert, clockText }) {
   const db = task.db;
-  await page.locator('table.dig-db').waitFor();
+  await page.locator('.pm-thread').waitFor();
   const gaps = DIG.idGaps(db.rows);
-  // Un toque donde no salta la numeración no cuenta.
+  const found = async () => Number(await page.locator('[data-gaps-found]').getAttribute('data-gaps-found'));
+  // Mirar donde no salta la numeración no cuenta.
   const plain = db.rows.find((r) => !gaps.some((g) => g[0] === r.id + 1) && db.rows.some((x) => x.id === r.id + 1));
   if (plain) {
     await page.locator(`[data-row="${plain.id}"]`).click();
     await pause(page);
-    assert(Number(await page.locator('[data-gaps-found]').getAttribute('data-gaps-found')) === 0, 'sin hueco no cuenta');
+    assert((await found()) === 0, 'sin hueco no cuenta');
   }
-  for (const [a] of gaps) {
+  for (const [a, b] of gaps) {
     const row = page.locator(`[data-row="${a - 1}"]`);
     await row.scrollIntoViewIfNeeded();
     await row.click();
-    await page.locator(`[data-gap^="${a}-"]`).waitFor();
+    for (let id = a; id <= b; id++) await page.locator(`[data-slot="${id}"]`).waitFor();
   }
-  assert(Number(await page.locator('[data-gaps-found]').getAttribute('data-gaps-found')) === gaps.length, 'todos los huecos');
+  assert((await found()) === gaps.length, 'todos los huecos');
   await shot(page, `${label}-1-huecos`);
-  await page.locator('[data-act="bpa-next"]').click();
 
-  // Diario: una versión vieja no vale; los que llenan huecos, sí.
+  // Restos de la memoria: una versión vieja no vale; los que llenan huecos, sí.
   const old = db.carved.find((c) => c.kind === 'old');
   if (old) {
     await page.locator(`[data-carve="${old.off}"]`).click();
     await pause(page);
-    assert((await page.locator(`[data-carve="${old.off}"]`).getAttribute('aria-pressed')) === 'false', 'la versión vieja no se recupera');
+    assert((await page.locator('[data-recovered]').count()) === 0, 'la versión vieja no se recupera');
   }
   const deleted = db.carved.filter((c) => DIG.fillsGap(gaps, c));
+  await shot(page, `${label}-2-restos`);
   for (const c of deleted) await page.locator(`[data-carve="${c.off}"]`).click();
-  await page.locator('[data-recovered]').first().waitFor();
+  await page.locator('.pm-clocks').waitFor();
   assert((await page.locator('[data-recovered]').count()) === deleted.length, 'se recuperan los borrados');
-  await shot(page, `${label}-2-diario`);
-  await page.locator('[data-act="bpa-next"]').click();
 
-  // Conversor y huso.
+  // Los relojes: el de Greenwich y el del móvil, en hora de invierno o de verano.
   const key = deleted.find((c) => c.id === task.key);
-  await page.locator(`[data-ts-row="${key.id}"]`).click();
-  const utc = await page.locator('[data-utc]').getAttribute('data-utc');
-  assert(utc === DIG.utcText(key.ts), `el conversor da ${DIG.utcText(key.ts)}: ${utc}`);
   const real = DIG.offsetAt(db.base, key.ts);
+  const utc = DIG.dayMin(DIG.localMinutes(db.base, db.date, key.ts) - real);
+  assert(Number(await page.locator('[data-utc]').getAttribute('data-utc')) === utc, `Greenwich marca ${clockText(utc)}`);
   if (db.calc === 'manual') {
     const wrong = real === db.base ? db.base + 60 : db.base;
-    await page.locator(`[data-q="offset"] [data-opt="${wrong}"]`).click();
+    await page.locator(`[data-season="${wrong}"]`).click();
     await pause(page);
-    assert((await page.locator('[data-offset]').count()) === 0, 'el huso equivocado no se acepta');
+    assert(await page.locator('[data-act="check"]').isDisabled(), 'con la hora equivocada no se firma');
     await shot(page, `${label}-3-huso`);
-    await page.locator(`[data-q="offset"] [data-opt="${real}"]`).click();
+    await page.locator(`[data-season="${real}"]`).click();
   }
-  assert(Number(await page.locator('[data-offset]').getAttribute('data-offset')) === real, `huso UTC+${real / 60}`);
-  const local = await page.locator(`[data-local-row="${key.id}"] [data-local]`).getAttribute('data-local');
-  const want = clockText(DIG.dayMin(DIG.localMinutes(db.base, db.date, key.ts)));
-  assert(local === want, `hora del móvil ${want}: ${local}`);
+  const want = DIG.dayMin(DIG.localMinutes(db.base, db.date, key.ts));
+  assert(Number(await page.locator('[data-local]').getAttribute('data-local')) === want, `el móvil marca ${clockText(want)}`);
+  const local = clockText(want);
+  assert((await page.locator(`[data-msg="${key.id}"] time`).textContent()) === local, 'el mensaje enseña su hora');
+  await pause(page, 900);
   await shot(page, `${label}-4-hora`);
-  await page.locator('[data-act="bpa-next"]').click();
-
-  await page.locator(`[data-q="time"] [data-opt="${task.answer}"]`).click();
-  await shot(page, `${label}-5-respuesta`);
   await page.locator('[data-act="check"]').click();
-  return { gaps: gaps.length, deleted: deleted.length, carved: db.carved.length, calc: db.calc, utc, local };
+  return { gaps: gaps.length, deleted: deleted.length, carved: db.carved.length, calc: db.calc, utc: clockText(utc), local };
 }
 
 export async function solveExif(page, task, DIG, { shot = async () => {}, label = 'fotos', assert }) {
-  await page.locator('.dig-photos').waitFor();
+  await page.locator('.px-tabs').waitFor();
   const truth = (p) => (DIG.provesAlibi(p, task.base, task.summer) ? 'ok' : 'old');
-  let wrongTried = false;
+  let first = true;
   for (const p of task.photos) {
-    const li = page.locator(`li[data-photo="${p.owner}"]`);
-    await li.scrollIntoViewIfNeeded();
-    await li.locator('[data-act="exif"]').click();
-    const exif = await li.locator('table.dig-exif').textContent();
-    assert(exif.includes(DIG.exifDate(task.date, p.taken, 7 + (p.taken % 40))), `EXIF de ${p.ownerName} con DateTimeOriginal`);
-    if (p.software) assert(exif.includes(p.software), 'Software en el EXIF');
-    if (p.thumbClock) {
-      await li.locator('[data-act="thumb"]').click();
-      const clock = Number(await li.locator('svg[data-clock]:not([data-clock=""])').getAttribute('data-clock'));
-      assert(clock === DIG.photoTime(p, task.base, task.summer), `la miniatura enseña la hora real: ${clock}`);
-      await shot(page, `${label}-miniatura`);
-    }
+    await page.locator(`[data-photo-tab="${p.owner}"]`).click();
+    const card = page.locator(`[data-photo="${p.owner}"]`);
+    await card.waitFor();
+    const stamped = async () => (await card.getAttribute('data-done')) === '1';
     const v = truth(p);
-    if (!wrongTried) {
-      wrongTried = true;
-      await li.locator(`[data-opt="${v === 'ok' ? 'old' : 'ok'}"]`).click();
+    const other = v === 'ok' ? 'old' : 'ok';
+    if (first) {
+      // Sin mirarla por detrás no se le pone el sello.
+      await card.locator(`[data-opt="${v}"]`).click();
       await pause(page);
-      assert((await li.getAttribute('data-done')) === '0', 'el veredicto equivocado no vale');
+      assert(!(await stamped()), 'sin girar la foto no hay sello');
     }
-    await li.locator(`[data-opt="${v}"]`).click();
-    assert((await li.getAttribute('data-done')) === '1', `veredicto de ${p.ownerName}: ${v}`);
+    await card.locator('[data-act="flip"]').click();
+    await card.locator('.px-flip.back [data-back="1"]').waitFor();
+    await pause(page, 750);
+    assert(Number(await card.locator('[data-taken]').getAttribute('data-taken')) === p.taken, `por detrás pone cuándo se hizo la de ${p.ownerName}`);
+    assert(Number(await card.locator('[data-gap]').getAttribute('data-gap')) === p.sentAt - p.taken, 'la línea enseña cuánto pasó');
+    if (p.software) assert((await card.locator('.px-back').textContent()).includes(p.software), 'y con qué se retocó');
+    if (first || p.thumbClock) await shot(page, `${label}-reverso-${p.owner}`);
+    if (p.thumbClock) {
+      await card.locator('[data-act="flip"]').click();
+      await pause(page, 750);
+      // La esquina se arrastra; si no llega, se toca.
+      const b = await card.locator('[data-act="uncrop"] i').boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2 + 34, b.y + b.height / 2 - 34, { steps: 5 });
+      await page.mouse.up();
+      await card.locator('.px-snap.open').waitFor();
+      const real = DIG.photoTime(p, task.base, task.summer);
+      assert(Number(await card.locator('.px-snap').getAttribute('data-clock')) === real, `el reloj de la pared marca la hora real: ${real}`);
+      assert(Number(await card.locator('[data-gap]').getAttribute('data-gap')) === p.sentAt - real, 'y la línea la cuenta');
+      await pause(page, 1000);
+      await shot(page, `${label}-entera`);
+    }
+    if (first) {
+      await card.locator(`[data-opt="${other}"]`).click();
+      await pause(page);
+      assert(!(await stamped()), 'el veredicto equivocado no vale');
+    }
+    first = false;
+    await card.locator(`[data-opt="${v}"]`).click();
+    await page.locator(`[data-photo-tab="${p.owner}"][data-done="${v}"]`).waitFor();
+    if (v === 'old') (await pause(page, 500), await shot(page, `${label}-1-sello`));
   }
-  await shot(page, `${label}-1-veredictos`);
   const q = page.locator(`[data-q="time"] [data-opt="${task.answer}"]`);
   await q.scrollIntoViewIfNeeded();
   await q.click();

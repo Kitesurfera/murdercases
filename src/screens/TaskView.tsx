@@ -36,7 +36,8 @@ import { AntennaMap } from './AntennaTask';
 import { EnfLab } from './EnfTask';
 import { CompositeKit } from './CompositeTask';
 import { PhotoExam } from './PhotoTask';
-import { ExifExam, PatternExam, RecoverExam } from './DigitalTask';
+import { PatternExam } from './DigitalTask';
+import { ExifExam, RecoverExam } from './PhoneTask';
 import { PrintDotsExam, SignatureExam, TypewriterExam, UvExam } from './DocumentTask';
 import { ListenButton } from '../ui/Listen';
 import { CastScope, useCast } from '../ui/Cast';
@@ -149,8 +150,8 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         {task.kind === 'enf' && <EnfLab task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'composite' && <CompositeKit task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'pattern' && <PatternExam task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'recover' && <RecoverExam task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'exif' && <ExifExam task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'recover' && <RecoverExam task={task} c={c} solved={solved} onSubmit={solve} />}
+        {task.kind === 'exif' && <ExifExam task={task} c={c} solved={solved} onSubmit={solve} />}
         {task.kind === 'signature' && <SignatureExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'uvdoc' && <UvExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'printdots' && <PrintDotsExam task={task} solved={solved} onSubmit={solve} />}

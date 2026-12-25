@@ -1,7 +1,7 @@
 // Prueba de la informática forense (fase 20) en casos generados v5: el analista abre el móvil por las manchas del
-// patrón, recupera los mensajes borrados del diario de la base de datos y mira los metadatos de las fotos del grupo.
+// patrón, recupera los mensajes borrados con los restos de la memoria y gira las fotos del grupo.
 // Inspector: patrón corto y la app pone el huso; Leyenda: manchas tenues, más señuelos, el huso a mano y una foto con
-// la fecha cambiada (hay que leer el GPS y la miniatura).
+// la fecha cambiada (hay que mirar el satélite o el reloj de la pared).
 // Uso: `npm run dev` y luego `npm run e2e:digital` (SHOTS=1 para fotos, también a lo ancho).
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
@@ -98,7 +98,7 @@ try {
     console.log(
       `OK: dificultad ${difficulty} (${viewport.width} px, caso ${seed}) · patrón de ${pat.length} puntos con ${pat.decoys} señuelo(s) a ${pat.light}° · ` +
         `${rec.gaps} hueco(s), ${rec.deleted}/${rec.carved} registros, huso ${rec.calc} → ${rec.utc} UTC = ${rec.local} · ` +
-        `${ex.photos} fotos, la de ${ex.fake} es de antes${ex.tampered ? ' (fecha cambiada: GPS y miniatura)' : ''}`,
+        `${ex.photos} fotos, la de ${ex.fake} es de antes${ex.tampered ? ' (fecha cambiada: satélite y reloj)' : ''}`,
     );
     await ctx.close();
   }
