@@ -91,6 +91,10 @@ export function CityMap({
   };
   // Cada rótulo, al lado de su número donde menos pise a los demás (a la derecha, a la izquierda, debajo o encima).
   const sides: Record<string, Side> = {};
+  // Encima o debajo, cerca del borde, el rótulo se corre hacia dentro.
+  const shift: Record<string, number> = {};
+  // En un mapa estrecho, los rótulos largos van en dos líneas.
+  const lines = (s: string) => (!big && (view?.w || 340) < 320 ? twoLines(s) : [s]);
   if (at) {
     const [w, h] = [view?.w || 340, view?.h || 300];
     const [z, cw] = big ? [2, 20] : [1, CH];
@@ -101,12 +105,16 @@ export function CityMap({
     const opts = pins.map((p): [Side, Box][] => {
       const pl = d.places.find((q) => q.id === p.id)!;
       const q = at(pl.x, pl.y);
-      const [x, y, lw] = [q.x * w, q.y * h, p.label.length * cw + 12 * z];
+      const ls = lines(p.label);
+      const [x, y, lw] = [q.x * w, q.y * h, Math.max(...ls.map((l) => l.length)) * cw + 12 * z];
+      const lh = (ls.length > 1 ? 36 : 22) * z;
+      const bx = Math.max(3, Math.min(w - lw - 3, x - lw / 2));
+      shift[p.id] = Math.round(bx - (x - lw / 2));
       return [
-        ['r', { x: x + 16 * z, y: y - 11 * z, w: lw, h: 22 * z }],
-        ['l', { x: x - 16 * z - lw, y: y - 11 * z, w: lw, h: 22 * z }],
-        ['b', { x: x - lw / 2, y: y + 15 * z, w: lw, h: 22 * z }],
-        ['t', { x: x - lw / 2, y: y - 37 * z, w: lw, h: 22 * z }],
+        ['r', { x: x + 16 * z, y: y - lh / 2, w: lw, h: lh }],
+        ['l', { x: x - 16 * z - lw, y: y - lh / 2, w: lw, h: lh }],
+        ['b', { x: bx, y: y + 15 * z, w: lw, h: lh }],
+        ['t', { x: bx, y: y - 15 * z - lh, w: lw, h: lh }],
       ];
     });
     const alone = (b: Box) => taken.reduce((a, o) => a + over(b, o), 0) + 5 * (Math.max(0, 2 - b.x) + Math.max(0, b.x + b.w - w + 2)) * b.h + (b.y < 0 || b.y + b.h > h ? 4000 : 0);
@@ -148,7 +156,7 @@ export function CityMap({
             const body = (
               <>
                 <i>{p.out ? '✕' : p.n}</i>
-                <span>{p.label}</span>
+                <span className={lines(p.label).length > 1 ? 'two' : ''} style={(side === 'b' || side === 't') && shift[p.id] ? { marginLeft: shift[p.id] } : undefined}>{lines(p.label).join('\n')}</span>
               </>
             );
             return onPin ? (
@@ -165,6 +173,14 @@ export function CityMap({
       )}
     </div>
   );
+}
+
+/** El rótulo partido por el espacio que deja las dos líneas más parejas; si es corto, entero. */
+function twoLines(s: string): string[] {
+  if (s.length <= 11 || !s.includes(' ')) return [s];
+  const cuts = [...s].flatMap((c, i) => (c === ' ' ? [i] : []));
+  const i = cuts.reduce((a, b) => (Math.max(b, s.length - b) < Math.max(a, s.length - a) ? b : a));
+  return [s.slice(0, i), s.slice(i + 1)];
 }
 
 type Side = 'r' | 'l' | 'b' | 't';

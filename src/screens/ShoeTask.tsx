@@ -65,7 +65,7 @@ export function ShoeExam({ task, solved, onSubmit }: { task: ShoeTask; solved: b
           </div>
           <fieldset className="bpa-q shoe-catalog" data-q="model">
             <legend>{T.modelQ}</legend>
-            <div className="shoe-grid">
+            <div className="shoe-grid" tabIndex={0}>
               {shown.map((m) => (
                 <button
                   key={m}

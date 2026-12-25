@@ -227,7 +227,8 @@ function useSheet(max: number) {
       const p = page.current;
       if (!p || !W) return;
       p.style.width = `${w}px`;
-      const h = p.scrollHeight;
+      // Un documento muy largo enseña solo su principio: entero saldría como una tira estrecha.
+      const h = Math.min(p.scrollHeight, w * 1.4);
       const k = Math.min(1, max / h);
       setM((x) => (Math.abs(x.w - w) < 1 && Math.abs(x.h - h) < 1 ? x : { w, h, k }));
     };

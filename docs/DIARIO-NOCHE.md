@@ -250,4 +250,19 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - En los casos generados salen los cuatro, uno por documento. Después se subraya el dato importante, como ya hacía.
 - Vale para todos los casos menos el tutorial, en los seis idiomas.
 - Captura: `docs/noche/21-archivo.jpg`.
-- Commit: el que se llama «Archivo: archivador, sobre, trozos y polvo».
+- Commit: `e0de6c9`.
+
+### 23. Repaso de todas las pantallas (ya de día)
+- Revisadas en siete tamaños: móvil pequeño, normal, grande y en horizontal, ordenador, y tele normal y Full HD. Además, en alemán a 320 px, que es donde peor cabe el texto.
+- **Tele:**
+  - Con cinco o seis sospechosos, la rueda final hacía dos filas y se cortaba por abajo: se perdían el cómo y el porqué. Ahora va en una fila.
+- **Móvil en horizontal:**
+  - «Recrear el crimen», interrogatorios, antenas, fotos del grupo y patrón del móvil, a dos columnas: la escena fija a un lado y lo que se toca al otro. Antes, el mapa de antenas tapaba la brújula y no se podía apuntar.
+- **Móvil:**
+  - Las fichas de filiación se cortaban por la derecha; ahora cada persona es una ficha con todos sus datos.
+  - En «¿A quién afecta?» caben las cinco caras.
+  - En «Recrear el crimen», al salir «No encaja» se ve la pieza que falla y por qué.
+  - Los avisos ya no se amontonan sobre la herramienta: como mucho, dos a la vez.
+  - Los rótulos del mapa de antenas y de las huellas no se pisan en pantallas estrechas.
+- Captura: `docs/noche/22-repaso.jpg`.
+- Commit: el que se llama «Repaso de pantallas: horizontal, fichas y rueda de la tele».

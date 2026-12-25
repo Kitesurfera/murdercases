@@ -177,6 +177,8 @@ export async function solveExif(page, task, DIG, { shot = async () => {}, label 
       await card.locator('[data-act="flip"]').click();
       await pause(page, 750);
       // La esquina se arrastra; si no llega, se toca.
+      await card.locator('[data-act="uncrop"]').scrollIntoViewIfNeeded();
+      await pause(page, 150);
       const b = await card.locator('[data-act="uncrop"] i').boundingBox();
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
       await page.mouse.down();

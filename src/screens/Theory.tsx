@@ -11,6 +11,7 @@ import { useT } from '../i18n';
 import { THEORY } from '../i18n/theory';
 import { PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { Sheet, feedback, toast } from '../ui/Kit';
+import { reducedMotion } from '../ui/TwistCard';
 import { useLocal } from '../lib/storage';
 import type { useRoom } from '../lib/api';
 
@@ -134,8 +135,14 @@ function TheoryBench({ c, state, act, ps, onTask }: { c: Case; state: RoomState;
   const fresh = run?.at !== seen.current;
   const verdict = run && !fresh && (play === 0 || ended) && (done || wrong.length > 0);
 
+  // En un móvil, la prueba que no cuadra puede quedar debajo de la escena: se lleva a la vista.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (verdict) root.current?.querySelector(done ? '[data-verdict]' : '[data-piece].bad')?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [verdict, done]);
+
   return (
-    <div className="theory">
+    <div className="theory" ref={root}>
       <div className="theory-stage" data-play={play ? (ended ? 'end' : 'on') : 'still'}>
         <Suspense fallback={<div className="recon recon-wait" aria-hidden />}>
           <ReconView c={c} look={look} play={play} label={T.title} labels={false} onEnd={() => (setEnded(true), feedback(done ? 'success' : 'error'))} />

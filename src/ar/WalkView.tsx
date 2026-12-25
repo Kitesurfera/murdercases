@@ -285,6 +285,7 @@ export default function WalkView({ c, task, found, reveal, onFind, onClose, onFa
           {!mouse.current && (
             <div
               className="walk-stick"
+              role="group"
               ref={stickRef}
               aria-label={W.move}
               onPointerDown={(e) => {

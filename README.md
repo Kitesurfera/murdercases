@@ -1187,6 +1187,8 @@ Cuando se acusa a quien no fue, la tele lo cuenta como una escena (`src/screens/
 
 `npm run audit` recorre todas las pantallas (incluidas las hojas de cada tipo de tarea y la tele) en iPhone SE, iPhone 15, iPhone Pro Max, en horizontal y en un portátil (1366×768). Busca desbordes, botones de menos de 40 px, errores de consola y fallos de accesibilidad (axe, WCAG 2 AA), y deja capturas e informe en `e2e/shots/audit/`. `VIEWPORTS=se,land` limita los tamaños.
 
+`npm run audit:scenes` completa la anterior con las pantallas que llegan durante la partida: el paseo hasta la escena, los papeles del archivo, cada tipo de tarea antes y después de resolverla, «Recrear el crimen», la ficha de quien queda en libertad y, en la tele, la llegada, el interrogatorio y el final. `VIEWPORTS` y `PARTS` eligen tamaños y partes, `KINDS` limita las tareas y `AUDIT_LANG` cambia el idioma.
+
 `npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, un caso pedido al generador (nivel y duración) y un caso Leyenda con todos los minijuegos; también descarta un caso generado. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
 
 ## Despliegue en Vercel

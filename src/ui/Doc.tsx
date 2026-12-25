@@ -101,7 +101,8 @@ function BlockView({ b, i: n, m }: { b: Block; i: number; m?: Marker }) {
     case 'table':
       return (
         <div className="doc-table-wrap">
-          <table className="doc-table">
+          {/* Con muchas columnas, en un móvil cada fila pasa a ser una ficha (data-h: el nombre de la columna). */}
+          <table className={`doc-table ${b.head.length > 4 ? 'many' : ''}`}>
             <thead>
               <tr>
                 {b.head.map((h, i) => (
@@ -113,7 +114,7 @@ function BlockView({ b, i: n, m }: { b: Block; i: number; m?: Marker }) {
               {b.rows.map((r, i) => (
                 <tr key={i} className={rowClass(m, `${n}.${i}`)}>
                   {r.map((c, j) => (
-                    <td key={j}>
+                    <td key={j} data-h={b.head[j]}>
                       <span className="mk-in">{c}</span>
                       {m && j === 0 && <Hit id={`${n}.${i}`} m={m} text={r.join(' · ')} />}
                     </td>

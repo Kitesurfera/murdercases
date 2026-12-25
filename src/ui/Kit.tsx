@@ -50,8 +50,8 @@ export function Toasts() {
   const [items, setItems] = useState<ToastItem[]>([]);
   useEffect(() => {
     const l = (t: ToastItem) => {
-      // Un aviso idéntico al último lo sustituye en vez de apilarse.
-      setItems((xs) => [...xs.filter((x) => x.text !== t.text).slice(-2), t]);
+      // Un aviso igual, u otro fallo, sustituye al anterior: apilados tapaban la herramienta en los móviles pequeños.
+      setItems((xs) => [...xs.filter((x) => x.text !== t.text && !(t.kind === 'bad' && x.kind === 'bad')).slice(-1), t]);
       setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== t.id)), 3200);
     };
     toastListeners.add(l);

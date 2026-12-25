@@ -20382,3 +20382,63 @@ p.exam-verdict.bad {
 .uw-page canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; transition: opacity 0.6s; }
 .uw-page canvas:focus-visible { outline: 3px solid var(--tape); outline-offset: -3px; }
 .uw-table.whole canvas { opacity: 0; }
+
+/* Fase 78: repaso de pantallas. Las tablas con muchas columnas, en un móvil, como fichas: no se corta ningún dato. */
+@media (max-width: 560px) {
+  .doc-table.many thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .doc-table.many, .doc-table.many tbody { display: block; }
+  .doc-table.many tr { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 14px; padding: 8px 2px 10px; border-top: 1px solid #0003; }
+  .doc-table.many tr:first-child { border-top: 0; }
+  .doc-table.many td, .marking .doc-table.many td { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 2px 0; border: 0; border-bottom: 1px dotted #0004; text-align: right; }
+  .doc-table.many td:first-child { grid-column: 1 / -1; border: 0; font-weight: 700; font-size: 1.05em; text-align: left; }
+  .doc-table.many td:not(:first-child)::before { content: attr(data-h); opacity: 0.72; font-size: 0.86em; text-align: left; }
+}
+.theory-proof .link { display: inline-block; min-height: 40px; padding: 9px 2px; }
+/* Con el móvil tumbado: la foto a un lado y, al otro, la línea y los sellos, sin subir y bajar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .px-tabs button { grid-template-columns: auto 1fr; justify-items: start; align-items: center; padding: 4px 8px; }
+  .px-tabs .mugshot { width: 34px; height: 34px; }
+  .px-card { width: min(100%, 780px); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 18px; }
+  .px-claim { grid-column: 1; grid-row: 1; }
+  .px-flip { grid-column: 1; grid-row: 2 / span 3; }
+  .px-line { grid-column: 2; grid-row: 2; }
+  .px-card > [data-act='flip'] { grid-column: 2; grid-row: 1; margin: 0; }
+  .px-judge { grid-column: 2; grid-row: 3; }
+}
+/* Móvil tumbado: la escena fija a la izquierda y lo que se toca, a la derecha (recrear el crimen, interrogatorios, antenas y patrón). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .theory, .interview-task, .confront, .bpa.ant, .bpa.dig { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: 18px; }
+  .theory > *, .interview-task > *, .confront > *, .bpa.ant > *, .bpa.dig > * { grid-column: 2; min-width: 0; }
+  .theory > .theory-stage, .interview-task > .ivr, .confront > .ivr, .bpa.ant > .city, .bpa.dig > .dig-pattern { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 0; margin-top: 0; }
+  .interview-task > .ivr, .confront > .ivr { width: min(100%, 78vh); justify-self: center; }
+  .bpa.ant > .city, .ant.aiming > .city { max-height: 76vh; width: 100%; }
+  .theory > .theory-stage { width: 100%; margin: 0; }
+  .theory > .theory-stage .recon { max-height: none; }
+}
+@media (max-width: 400px) {
+  .course-tabs button { padding-inline: 3px; font-size: 0.84rem; letter-spacing: -0.02em; }
+}
+/* Tele: con cinco o seis sospechosos, la rueda en una sola fila; en dos se perdía por abajo el cómo y el porqué. */
+.tv-screen:not(.portrait) .tv-lineup-row:has(li:nth-child(5)) { flex-wrap: nowrap; gap: 14px; padding-inline: 22px; }
+.tv-screen:not(.portrait) .tv-lineup-row:has(li:nth-child(5)) li { flex: 0 1 290px; width: auto; min-width: 0; }
+.tv-screen:not(.portrait) .tv-lineup-row:has(li:nth-child(5)) b { font-size: 38px; overflow-wrap: anywhere; }
+.tv-screen:not(.portrait) .tv-lineup-row:has(li:nth-child(5)) .tv-guilty-stamp { font-size: 64px; }
+/* «¿A quién afecta?»: las caras se estrechan para que quepan todas; a la última no se la come el borde. */
+.affects-row { gap: 4px; }
+.affects-who { flex: 1 1 46px; min-width: 46px; max-width: 72px; width: auto; }
+.affects-who .mugshot { max-width: 100%; }
+@media (max-width: 560px) {
+  .doc-table.many tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .doc-table.many td:last-child:nth-child(even) { grid-column: 1 / -1; }
+}
+@media (max-width: 350px) {
+  .doc-table.many tr { grid-template-columns: minmax(0, 1fr); }
+}
+.affects { min-width: 0; }
+.city-p span.two { white-space: pre; line-height: 1.15; text-align: center; }
+.city-p.r span.two, .city-p.l span.two { top: 50%; transform: translateY(-50%); }
+@media (max-width: 350px) {
+  .affects-who { font-size: 0.68rem; }
+  .prints-task .print-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .prints-task .print-opt { font-size: 0.72rem; hyphens: auto; overflow-wrap: anywhere; }
+}
