@@ -1,6 +1,6 @@
 // El giro en el móvil (fase 49C). Con la tele puesta, una tarjeta de unos segundos que manda mirar la pantalla grande;
 // sin tele, la escena entera a pantalla completa. También se puede volver a ver desde el tablón (⚡ en la nota).
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TWIST_TEXT } from '../game/twistText';
 import type { FoundTwist } from '../game/twists';
@@ -8,10 +8,13 @@ import { twistMs } from '../lib/twistTime';
 import type { ReportInput } from '../game/report';
 import type { Case } from '../game/types';
 import { useT } from '../i18n';
-import { TwistScene } from './TwistScene';
+import { reducedMotion } from '../lib/motion';
+
+// Los dibujos de los giros usan los de las herramientas: bajan aparte, cuando sale uno.
+const TwistScene = lazy(() => import('./TwistScene').then((m) => ({ default: m.TwistScene })));
 
 const CARD_MS = 5000;
-export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 
 function useSize() {
   const get = () => ({ w: window.innerWidth, h: window.innerHeight });
@@ -60,7 +63,9 @@ export function TwistCard({ c, state, tw, tv, stay, onClose }: { c: Case; state:
       ) : (
         <span className="gx-fit" style={{ width: sw * k, height: sh * k }}>
           <span className="gx-fit-in" style={{ width: sw, height: sh, transform: `scale(${k})` }}>
-            <TwistScene c={c} state={state} tw={tw} w={sw} h={sh} still={!!stay || reducedMotion()} foot={<p className="gx-tap">{T.tap}</p>} />
+            <Suspense>
+              <TwistScene c={c} state={state} tw={tw} w={sw} h={sh} still={!!stay || reducedMotion()} foot={<p className="gx-tap">{T.tap}</p>} />
+            </Suspense>
           </span>
         </span>
       )}

@@ -3,7 +3,7 @@
 // Tiene que coincidir con lo que pasan a speak() las pantallas: el narrador (lib/narration), el «Escuchar» del
 // parte (Play), las votaciones (TvVote), los interrogatorios (Minigames, TvCast) y los careos (TaskView, TvCast).
 import { ROLE_IDS, type Case } from '../game/types.js';
-import { fmt, type Strings } from '../i18n/strings.js';
+import { fmt, type Strings } from '../i18n/base.js';
 import { briefingSpeech, clueSpeech, resultSpeech } from './speechLines.js';
 import { splitStage } from './speechText.js';
 import { NARRATOR_SEED, spokenText, voiceKey } from './voiceKey.js';

@@ -11,7 +11,7 @@ import { useT } from '../i18n';
 import { THEORY } from '../i18n/theory';
 import { PLAYER_COLORS, RoleIcon } from '../ui/Art';
 import { Sheet, feedback, toast } from '../ui/Kit';
-import { reducedMotion } from '../ui/TwistCard';
+import { reducedMotion } from '../lib/motion';
 import { useLocal } from '../lib/storage';
 import type { useRoom } from '../lib/api';
 

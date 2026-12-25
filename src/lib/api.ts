@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Action, ActionResponse, PollResponse, RoomState } from '../game/types';
 import { local } from './storage';
+import { caseReady, ensureCase } from './caseFiles';
 import { isLocalCode, loadLocalRoom, localAct } from './localRoom';
 
 const ENDPOINT = '/api/game';
@@ -36,9 +37,22 @@ export function useRoom(code: string) {
   const [offline, setOffline] = useState(false);
   const rev = useRef(-1);
   const offset = useRef(0);
+  /** Cambia con cada sala: lo que llegue tarde de la anterior no entra. */
+  const room = useRef(0);
 
-  const accept = useCallback((s: RoomState | undefined, now: number) => {
+  const accept = useCallback(function take(s: RoomState | undefined, now: number) {
     offset.current = now - Date.now();
+    // La sala no se enseña hasta tener su caso (y su traducción). Si falla, se prueba otra vez con la siguiente consulta.
+    const lang = local.get().profile.lang;
+    if (s && !caseReady(s.caseRef, lang)) {
+      const at = Date.now();
+      const run = room.current;
+      ensureCase(s.caseRef, lang).then(
+        () => run === room.current && take(s, now + Date.now() - at),
+        () => setOffline(true),
+      );
+      return;
+    }
     if (s && s.rev >= rev.current) {
       rev.current = s.rev;
       setState(s);
@@ -48,6 +62,7 @@ export function useRoom(code: string) {
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
+    room.current++;
     rev.current = -1;
     setState(null);
     setError(null);

@@ -4,7 +4,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Look } from "../game/account";
 import { CHAPTER_IDS } from "../game/campaign";
-import { CATALOG_REFS, buildCase } from "../game/catalog";
+import { CATALOG_REFS } from "../game/caseBook";
+import { cardCase } from "../lib/caseFiles";
 import {
   AWARD_IDS,
   avatarOf,
@@ -408,7 +409,7 @@ export function DossierSheet({
         ) : (
           <ul className="case-records">
             {cases.map((b) => {
-              const c = buildCase(b.caseRef, lang);
+              const c = cardCase(b.caseRef, lang);
               return (
                 <li key={b.caseRef.id} data-record={b.caseRef.id}>
                   <span className="cr-title">
@@ -447,7 +448,7 @@ export function DossierSheet({
             <p className="muted small">{s.dossier.missedHint}</p>
             <ul className="case-records missed">
               {d.missed.slice(0, 10).map((r) => {
-                const c = buildCase(r.caseRef, lang);
+                const c = cardCase(r.caseRef, lang);
                 return (
                   <li key={r.caseRef.id} data-missed={r.caseRef.id}>
                     <span className="cr-title">

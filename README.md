@@ -1200,6 +1200,24 @@ Cuando se acusa a quien no fue, la tele lo cuenta como una escena (`src/screens/
 
 `npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, un caso pedido al generador (nivel y duración) y un caso Leyenda con todos los minijuegos; también descarta un caso generado. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
 
+## Abrir rápido (fase 81)
+
+La app baja por partes: el arranque, la pantalla que pide la dirección (portada, sala o tele), un idioma y el caso que se juega. El resto llega en segundo plano, con la portada ya en pantalla.
+
+- **Portada de carga:** va dentro de `index.html` (huella, título y luces) y se ve antes de que baje nada. `firstPaintPlugin` (`vite.config.mts`) pone la hoja de estilos detrás y adelanta la descarga de la pantalla que toca.
+- **Regla:** nada de `src/` puede importar `game/catalog` ni `i18n/strings` (lo comprueba `tests/case-files.test.ts`): arrastrarían los 39 casos y los seis idiomas.
+- **Al tocar el título, el lema, el sitio o el nivel de un caso:** `npm run cards`. Si se olvida, falla la misma prueba.
+- **Versión nueva con la app abierta:** si un archivo de la versión anterior ya no está, la app se recarga sola una vez; la partida sigue donde estaba.
+
+Medido con un móvil lento (procesador ×4 más lento), primera visita:
+
+| | Antes | Ahora |
+| --- | --- | --- |
+| 4G floja: se ve algo | 7,9 s | 0,3 s |
+| 4G floja: se puede tocar | 7,9 s | 3,4 s |
+| 4G normal: se puede tocar | 2,5 s | 1,1 s |
+| Descarga hasta poder tocar | 1.303 KB | 502 KB |
+
 ## Despliegue en Vercel
 
 Vercel no admite servidores de WebSockets permanentes, así que el servidor del juego son dos **funciones de Vercel** (`api/game.ts` para las salas y `api/account.ts` para las cuentas). El estado de cada sala se guarda en **Upstash Redis**, y los móviles se sincronizan consultando cada 1,5 s.
@@ -1251,7 +1269,12 @@ src/game/adapt.ts        Campañas adaptativas: nivel del equipo, cálculos, se�
 src/lib/today.ts         La fecha de hoy (en desarrollo se puede fingir otra)
   i18n/<idioma>/         Diccionarios de traducción de cada caso
 src/game/i18n.ts         Traducción de casos: huellas de texto y localizeCase
-src/lib/caseDicts.ts     Carga del diccionario del idioma elegido
+src/game/caseBook.ts     Registro de casos (vacío: cada uno se apunta al cargarse) y casos generados
+src/game/catalog.ts      Los 39 casos y los seis idiomas de golpe: servidor, pruebas y desarrollo (la app no lo importa)
+src/game/cases/cards/    Ficha de portada de cada caso por idioma (se genera con npm run cards)
+src/lib/caseDicts.ts     Carga del idioma elegido (interfaz, titulares, textos del generador)
+src/lib/caseFiles.ts     Carga de cada caso cuando hace falta (ensureCase) y su ficha mientras tanto (cardCase)
+src/screens/index.ts     Las pantallas, cada una en su descarga, y la recarga si hay versión nueva
 src/game/gen/            Generador de casos con semilla
   skeleton.ts            Lógica neutra: culpable único, coartadas, pruebas por rol
   render.ts              Esqueleto → caso jugable
@@ -1424,7 +1447,7 @@ src/ui/AvatarChip.tsx    La cara del jugador en redondo, junto a su nombre
 src/ui/AvatarBack.tsx    Los doce fondos del avatar
 src/ui/Corpse.tsx        Cadáver en la mesa de autopsias con las marcas del caso
 e2e/                     Partidas completas, lente RA y auditoría de pantallas
-src/i18n/strings.ts      Textos de la interfaz (6 idiomas)
+src/i18n/strings/        Textos de la interfaz, un archivo por idioma (strings.ts los junta para el servidor y las pruebas)
 ```
 
 Los casos generados se identifican por `{seed, difficulty, minutes, v}`. Con la misma semilla, el mismo caso aparece igual en todos los móviles y en el servidor, en cualquier idioma. `v` es la versión del generador: si cambia su lógica, sube `GEN_VERSION` para no alterar casos ya asignados. Desde la v6, `minutes` cuenta: en el tercio corto de su nivel el caso trae un minijuego menos y en el largo, uno más (hasta cuatro). Desde la v12, el criminalista hace además el reportaje fotográfico de la escena en Detective, Inspector y Leyenda, salvo en el tercio corto (véase [Fotografía forense](#fotografía-forense-criminalista)). Desde la v13, los de Inspector y Leyenda traen la llamada de los [giros de la trama](#giros-de-la-trama); las tareas son las mismas que en la v12.

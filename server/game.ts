@@ -1,5 +1,5 @@
 // Lógica pura de una sala: recibe el estado y una acción, devuelve el nuevo estado.
-import { buildCase } from '../src/game/catalog.js';
+import { buildCase } from '../src/game/caseBook.js';
 import { cleanAvatar } from '../src/game/avatar.js';
 import { cleanDiplomaIds } from '../src/game/diplomas.js';
 import { CHAPTER_IDS } from '../src/game/campaign.js';

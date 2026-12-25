@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { buildCase } from '../game/catalog';
+import { buildCase } from '../game/caseBook';
 import { liveCase } from '../game/adapt';
 import { boardClues, timelineUnlocked } from '../game/engine';
 import { voteOnTv } from '../game/vote';

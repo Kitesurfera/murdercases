@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { CATALOG_REFS, UPCOMING, buildCase } from '../game/catalog';
+import { CATALOG_REFS, UPCOMING, buildCase } from '../game/caseBook';
+import { cardCase, caseReady, ensureAllCases, ensureCase, useCaseFiles } from '../lib/caseFiles';
 import { lengthOptions, pickParams, settingOf } from '../game/gen';
 import { CAMPAIGNS, CHAPTER_IDS, campaignOpen, chapterStatuses, seasonInfo, type CampaignDef, type ChapterStatus } from '../game/campaign';
 import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
@@ -8,9 +9,10 @@ import { lastReport } from '../lib/reports';
 import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
 import { today } from '../lib/today';
+import { prefetchRoom } from '.';
 import { useCoachText } from '../ui/Coach';
 import { CATALOG, isHidden } from '../game/account';
-import { LANG_NAMES, fmt, type Strings } from '../i18n/strings';
+import { LANG_NAMES, fmt, type Strings } from '../i18n/base';
 import { levelOpts, logout, myAvatar, myDiplomas, showAuth, useChapterLevel, useLevelFor, useServerHealth, useSession } from '../lib/account';
 import { scaleMinutes } from '../game/adapt';
 import { health, sendAction, useOnline } from '../lib/api';
@@ -39,6 +41,12 @@ export function Home() {
   const path = usePath();
   const tab = (query(path).get('tab') as Tab) || 'cases';
   const { s } = useT();
+  const { lang } = useT();
+  // Con la portada ya en pantalla: la sala y los casos, en segundo plano (abrir una ficha o una sala es inmediato).
+  useEffect(() => {
+    const t = setTimeout(() => (prefetchRoom(), void ensureAllCases(lang)), 1500);
+    return () => clearTimeout(t);
+  }, [lang]);
   const setTab = (t: Tab) => navigate(t === 'cases' ? '/' : `/?tab=${t}`, true);
 
   return (
@@ -97,7 +105,7 @@ function ResumeBanner() {
     if (!lastRoom?.code || Date.now() - lastRoom.at > 8 * 3600_000) return;
     if (isLocalCode(lastRoom.code)) {
       const st = loadLocalRoom(lastRoom.code);
-      const c = st && st.phase !== 'ended' ? buildCase(st.caseRef, lang) : undefined;
+      const c = st && st.phase !== 'ended' ? cardCase(st.caseRef, lang) : undefined;
       if (st && c) setInfo({ code: st.code, title: c.title, emoji: c.emoji });
       else local.setLastRoom(null);
       return;
@@ -112,7 +120,7 @@ function ResumeBanner() {
           local.setLastRoom(null);
           return;
         }
-        const c = buildCase(st.caseRef, lang);
+        const c = cardCase(st.caseRef, lang);
         if (c) setInfo({ code: st.code, title: c.title, emoji: c.emoji });
       })
       .catch(() => {});
@@ -210,13 +218,13 @@ function CasesTab() {
     const out: ListItem[] = [];
     for (const ref of CATALOG_REFS) {
       if (gone.has(ref.id)) continue;
-      const c = buildCase(ref, lang);
+      const c = cardCase(ref, lang);
       if (c) out.push({ ref, c, solved: solvedIds.has(ref.id), isNew: false });
     }
     // Los escritos a mano, de más fácil a más difícil (el tutorial, primero).
     out.sort((x, y) => x.c.difficulty - y.c.difficulty || x.c.minutes - y.c.minutes);
     for (const a of mine) {
-      const c = buildCase(a.ref, lang);
+      const c = cardCase(a.ref, lang);
       if (c) out.push({ ref: a.ref, c, from: a.from, solved: solvedIds.has(a.ref.id), isNew: !solvedIds.has(a.ref.id) });
     }
     return out;
@@ -227,7 +235,7 @@ function CasesTab() {
       assigned
         .filter(isHidden)
         .sort((x, y) => y.hidden! - x.hidden!)
-        .map((a) => ({ ref: a.ref, c: buildCase(a.ref, lang) }))
+        .map((a) => ({ ref: a.ref, c: cardCase(a.ref, lang) }))
         .filter((x): x is { ref: CaseRef; c: Case } => !!x.c),
     [assigned, lang],
   );
@@ -360,7 +368,7 @@ function GenSheet({ start, onClose }: { start: Difficulty; onClose: () => void }
     const p = pickParams(level, opts[len], busy);
     const ref = { id: `gen-${p.seed.toString(36)}`, gen: p };
     local.addAssigned({ ref, from: { id: 'generator' }, createdAt: Date.now() });
-    const c = buildCase(ref, lang);
+    const c = cardCase(ref, lang);
     feedback('unlock');
     toast(f(s.gen.made, { title: c?.title ?? '' }), 'good');
     onClose();
@@ -516,7 +524,7 @@ function useCampaigns() {
         const st = chapterStatuses(def, solvedIds);
         const items: ListItem[] = def.chapters.map((id, i) => ({
           ref: { id },
-          c: buildCase({ id }, lang)!,
+          c: cardCase({ id }, lang)!,
           solved: st[i] === 'solved',
           isNew: false,
           chapter: i + 1,
@@ -778,20 +786,31 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   const [askScreen, setAskScreen] = useState(false);
   useEffect(() => setName(local.get().profile.name), [item]);
   const online = useOnline();
+  // El caso entero se carga al abrir su ficha: con él llega el texto de presentación (y se puede jugar en este móvil).
+  const files = useCaseFiles();
+  const ready = !!item && caseReady(item.ref, lang);
+  useEffect(() => {
+    if (item) ensureCase(item.ref, lang).catch(() => {});
+  }, [item, lang]);
   const myLevel = useChapterLevel(item?.c);
   // Informe de la última partida de este caso en este dispositivo (fase 42).
   const saved = useMemo(() => (item ? lastReport(item.ref) : undefined), [item]);
-  const savedCase = useMemo(() => (saved ? buildCase(saved.input.caseRef, lang) : undefined), [saved, lang]);
+  const savedCase = useMemo(() => (saved && caseReady(saved.input.caseRef, lang) ? buildCase(saved.input.caseRef, lang) : undefined), [saved, lang, files]);
   if (!item) return null;
-  const c = item.c;
+  const c = (ready && buildCase(item.ref, lang)) || item.c;
   // Capítulo de campaña adaptado a tu rango (en la sala se ajusta a la media del equipo).
   const lvl = myLevel ?? c.difficulty;
   const seasonClosed = !!item.campaign && !campaignOpen(item.campaign, today());
-  const fromTitle = item.from ? buildCase(item.from, lang)?.title : undefined;
+  const fromTitle = item.from ? cardCase(item.from, lang)?.title : undefined;
 
-  const solo = () => {
+  const solo = async () => {
     const n = name.trim();
     if (n) local.setProfile({ name: n });
+    try {
+      await ensureCase(item.ref, lang);
+    } catch {
+      return toast(s.errors.network, 'bad');
+    }
     const code = createLocalRoom(item.ref, n || s.offline.defaultName, { ...levelOpts(), ...myDiplomas(), ...myAvatar() });
     navigate(`/room/${code}`);
   };
@@ -849,9 +868,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
         {c.onlyLang && c.onlyLang !== lang && <p className="muted small">🇪🇸 {s.cases.onlyEs}</p>}
         {fromTitle && <p className="muted small">↳ {f(s.cases.fromCase, { title: fromTitle })}</p>}
         <div className="paper intro">
-          {c.intro.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
+          {ready ? c.intro.map((p, i) => <p key={i}>{p}</p>) : <Loading />}
         </div>
         {seasonClosed ? (
           <p className="notice" data-season-closed>
@@ -918,7 +935,7 @@ function AchievementsTab() {
       ) : (
         <div className="badges">
           {badges.map((b) => {
-            const c = buildCase(b.caseRef, lang);
+            const c = cardCase(b.caseRef, lang);
             return (
               <button key={`${b.room}-${b.caseRef.id}`} className="badge-btn" onClick={() => setOpen(b)}>
                 <Chapa level={b.difficulty} emoji={c?.emoji ?? '⭐'} title={c?.title ?? '?'} stars={b.stars} serial={b.room} size={124} />
@@ -936,7 +953,7 @@ function AchievementsTab() {
 function BadgeSheet({ badge, onClose }: { badge: BadgeEntry | null; onClose: () => void }) {
   const { s, f, lang } = useT();
   if (!badge) return null;
-  const c = buildCase(badge.caseRef, lang);
+  const c = cardCase(badge.caseRef, lang);
   const date = new Intl.DateTimeFormat(lang, { dateStyle: 'long' }).format(badge.solvedAt);
   return (
     <Sheet open onClose={onClose} title={c?.title}>

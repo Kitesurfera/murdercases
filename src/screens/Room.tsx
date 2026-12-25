@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { buildCase } from '../game/catalog';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { buildCase } from '../game/caseBook';
+import { cardCase } from '../lib/caseFiles';
 import { recordFrom } from '../game/dossier';
 import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState, type ScoreBreakdown } from '../game/types';
 import { campaignText, formatDuration, useT } from '../i18n';
@@ -13,7 +14,8 @@ import { Loading, Overlays, Sheet, feedback, toast } from '../ui/Kit';
 import { TvHelp } from '../ui/TvHelp';
 import { isTablet } from '../lib/tvDevice';
 import { setScreenUse, useDeviceName } from '../ui/ScreenChoice';
-import { Play } from './Play';
+import { loadPlay } from '.';
+import { Splash } from '../ui/Splash';
 import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
 import { musicHere, musicIntensity, useMusic } from '../lib/music';
@@ -74,6 +76,9 @@ export function Room({ code }: { code: string }) {
     if (c && me && profile.sound && prefs.ambient) prefetchScene(caseSounds(c, era(c.id)));
   }, [c, !!me, profile.sound, prefs.ambient]);
 
+  // Las herramientas de la partida, mientras se espera: al empezar ya están.
+  useEffect(() => void loadPlay().catch(() => {}), []);
+
   // Recordar la sala para poder volver desde el inicio (y olvidarla cuando termina).
   useEffect(() => {
     if (me && state && state.phase !== 'ended') local.setLastRoom(code);
@@ -130,7 +135,9 @@ export function Room({ code }: { code: string }) {
         <Lobby state={state} c={c} act={room.act} />
       ) : state.phase === 'playing' ? (
         <DraftScope.Provider value={code}>
-          <Play state={state} c={c} act={room.act} now={room.now} />
+          <Suspense fallback={<Splash />}>
+            <Play state={state} c={c} act={room.act} now={room.now} />
+          </Suspense>
         </DraftScope.Provider>
       ) : (
         <Result state={state} c={c} />
@@ -153,6 +160,9 @@ export function Shell({ children, wide }: { children: React.ReactNode; wide?: bo
     </div>
   );
 }
+
+// La partida (con todas las herramientas) baja mientras el equipo está en la sala de espera.
+const Play = lazy(() => loadPlay().then((m) => ({ default: m.Play })));
 
 type Act = ReturnType<typeof useRoom>['act'];
 
@@ -569,7 +579,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
   const label = (list: { id: string; label: string }[], id?: string) => list.find((x) => x.id === id)?.label ?? '—';
   const campaign = c.campaign;
   const nextChId = campaign ? nextChapter(c.id) : null;
-  const nextCh = nextChId ? buildCase({ id: nextChId }, lang) : undefined;
+  const nextCh = nextChId ? cardCase({ id: nextChId }, lang) : undefined;
 
   const body = (
       <div className={`result ${r.solved ? 'win' : 'lose'}`}>

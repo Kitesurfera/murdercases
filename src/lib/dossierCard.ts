@@ -4,7 +4,7 @@
 import type { Dossier } from '../game/dossier';
 import { lookPerson } from '../game/dossier';
 import type { Look } from '../game/account';
-import { fmt, type Strings } from '../i18n/strings';
+import { fmt, type Strings } from '../i18n/base';
 import { formatDuration } from '../i18n';
 import { HEAD, MONO, TYPE, fitLines, loadImage, portraitSvg, rng, spaced } from './poster';
 

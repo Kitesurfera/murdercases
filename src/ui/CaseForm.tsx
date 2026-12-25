@@ -10,7 +10,7 @@ import type { useRoom } from '../lib/api';
 import { PLAYER_COLORS, RoleIcon } from './Art';
 import { Sheet, feedback, toast } from './Kit';
 import { Mugshot } from './Portrait';
-import { reducedMotion } from './TwistCard';
+import { reducedMotion } from '../lib/motion';
 
 type Act = ReturnType<typeof useRoom>['act'];
 

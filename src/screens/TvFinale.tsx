@@ -4,7 +4,7 @@
 // premios) solo sale si se pide desde ahí. Mientras se cuenta la historia, detrás, la reconstrucción en 3D (fase
 // 46): los maniquíes en la habitación de la maqueta.
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { buildCase } from '../game/catalog';
+import { cardCase } from '../lib/caseFiles';
 import { nextChapter } from '../game/campaign';
 import type { AwardId, Case, RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
@@ -292,7 +292,7 @@ function Scores({ c, state, onReplay, onReport, skipLabel }: { c: Case; state: R
   const medals = [...(r.score?.awards ?? []).reduce((m, a) => m.set(a.id, (m.get(a.id) ?? 0) + 1), new Map<AwardId, number>())];
   const tasksBy = (id: string) => Object.values(state.solved).filter((x) => x.by === id).length;
   const nextChId = c.campaign && r.solved ? nextChapter(c.id) : null;
-  const nextCh = nextChId ? buildCase({ id: nextChId }, lang) : undefined;
+  const nextCh = nextChId ? cardCase({ id: nextChId }, lang) : undefined;
 
   // El cartel, también en la tele (en pequeño): se guarda desde el móvil.
   const [poster, setPoster] = useState<string | null>(null);

@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { Case, RoomState } from '../game/types';
-import { fmt, type Strings } from '../i18n/strings';
+import { fmt, type Strings } from '../i18n/base';
 import { formatDuration } from '../i18n';
 import { Portrait } from '../ui/Portrait';
 import { faceOf, type FacePerson } from '../ui/face';

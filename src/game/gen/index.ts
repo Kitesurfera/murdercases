@@ -6,13 +6,12 @@ import { buildSkeleton } from './skeleton.js';
 import { renderCase } from './render.js';
 import type { GenText } from './text/types.js';
 import { es } from './text/es.js';
-import { en } from './text/en.js';
-import { fr } from './text/fr.js';
-import { pt } from './text/pt.js';
-import { it } from './text/it.js';
-import { de } from './text/de.js';
 
-const PACKS: Record<Lang, GenText> = { es, en, fr, pt, it, de };
+/** Los textos del generador: el español, siempre; los demás, al elegir el idioma (o todos, en `catalog.ts`). */
+const PACKS: Partial<Record<Lang, GenText>> = { es };
+export function registerGenText(lang: Lang, text: GenText) {
+  PACKS[lang] = text;
+}
 
 /** Hora (minutos desde medianoche) con el formato de cada idioma: 21:50, 21 h 50, 21h50. */
 export function formatClock(min: number, lang: Lang): string {

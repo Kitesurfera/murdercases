@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
-import { buildCase } from '../game/catalog';
+import { buildCase } from '../game/caseBook';
+import { caseReady, ensureCase, useCaseFiles } from '../lib/caseFiles';
 import { DECOY_CARDS, caseCards } from '../game/cards';
 import type { CaseRef } from '../game/types';
 import { useT } from '../i18n';
 import { navigate } from '../lib/router';
 import { useLocal } from '../lib/storage';
 import { Qr } from '../ui/Art';
+import { Loading } from '../ui/Kit';
 
 /** Dirección de la hoja de tarjetas de un caso (no depende de la sala: sirve para jugarlo otra vez). */
 export function cardsUrl(ref: CaseRef): string {
@@ -43,7 +45,12 @@ export function CardSheet() {
   const { s, f } = useT();
   const { profile } = useLocal();
   const ref = useMemo(() => readRef(location.search), []);
-  const c = ref ? buildCase(ref, profile.lang) : undefined;
+  useCaseFiles();
+  const ready = !ref || caseReady(ref, profile.lang);
+  useEffect(() => {
+    if (ref) ensureCase(ref, profile.lang).catch(() => {});
+  }, [ref, profile.lang]);
+  const c = ref && ready ? buildCase(ref, profile.lang) : undefined;
   const cards = useMemo(() => (c && ref ? caseCards(c, ref) : []), [c, ref]);
   const here = location.href;
 
@@ -52,6 +59,7 @@ export function CardSheet() {
     return () => document.body.classList.remove('printing-cards');
   }, []);
 
+  if (!ready) return <Loading />;
   if (!c || !ref)
     return (
       <div className="cards-page">

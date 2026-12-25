@@ -1,7 +1,7 @@
 // Lo que dice el narrador, sin nada del navegador: lo usan la narración (lib/narration), las frases a grabar
 // (lib/voiceLines) y el servidor de voces de los casos generados (server/tts, Fase 40).
 import type { Case } from '../game/types.js';
-import { fmt, type Strings } from '../i18n/strings.js';
+import { fmt, type Strings } from '../i18n/base.js';
 
 /** La voz del narrador. */
 export const NARRATOR = { narrator: true, seed: 'narrador' } as const;

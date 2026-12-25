@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useLocal } from '../lib/storage';
-import { STRINGS, fmt, type Strings } from './strings';
+import { LOADED, fmt, type Strings } from './base';
 import type { Lang } from '../game/types';
 
 export function useLang(): Lang {
@@ -8,11 +8,11 @@ export function useLang(): Lang {
 }
 
 /** El idioma de unos textos (para lo que tiene los suyos aparte). */
-export const langOf = (s: Strings): Lang => (Object.keys(STRINGS) as Lang[]).find((k) => STRINGS[k] === s) ?? 'es';
+export const langOf = (s: Strings): Lang => (Object.keys(LOADED) as Lang[]).find((k) => LOADED[k] === s) ?? 'es';
 
 export function useT(): { s: Strings; f: typeof fmt; lang: Lang } {
   const lang = useLang();
-  return useMemo(() => ({ s: STRINGS[lang] ?? STRINGS.es, f: fmt, lang }), [lang]);
+  return useMemo(() => ({ s: LOADED[lang] ?? LOADED.es!, f: fmt, lang }), [lang]);
 }
 
 export function formatDuration(ms: number): string {

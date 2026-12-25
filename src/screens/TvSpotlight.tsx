@@ -18,7 +18,7 @@ import { playScene } from '../lib/tvScenes';
 import { speechMs } from '../lib/voice';
 import { TWIST_AT, twistMs } from '../lib/twistTime';
 import { TwistScene } from '../ui/TwistScene';
-import { reducedMotion } from '../ui/TwistCard';
+import { reducedMotion } from '../lib/motion';
 
 interface ClueEv {
   id: string;

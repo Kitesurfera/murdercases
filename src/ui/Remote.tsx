@@ -5,7 +5,7 @@
 //   «Mirad esto» y el enlace a la videollamada.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { buildCase } from '../game/catalog';
+import { buildCase } from '../game/caseBook';
 import { findTask } from '../game/engine';
 import {
   answerCandidates,

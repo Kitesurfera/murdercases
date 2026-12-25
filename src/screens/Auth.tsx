@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { LANGS } from '../game/types';
 import { useT } from '../i18n';
-import { LANG_NAMES } from '../i18n/strings';
+import { LANG_NAMES } from '../i18n/base';
 import { login, playAsGuest, register, useServerHealth } from '../lib/account';
 import { local } from '../lib/storage';
 import { Siren, Tape } from '../ui/Art';

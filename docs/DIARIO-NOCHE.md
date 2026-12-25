@@ -290,4 +290,13 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Vale para todos los casos menos el tutorial, también los que se generen, en los seis idiomas.
 - La idea sale de *Golden Idol* y *Obra Dinn*: hay que razonar el caso entero, y no vale probar suerte.
 - Captura: `docs/noche/24-informe.jpg`.
-- Commit: el que se llama «Informe con huecos antes de acusar».
+- Commit: `15249c0`.
+
+### 26. La app abre mucho más rápido
+- **Antes:** la app bajaba entera al abrirla (los 39 casos, los seis idiomas y todas las herramientas) y hasta entonces la pantalla estaba en negro: 8 segundos con mala cobertura.
+- **Ahora** baja solo lo que hace falta: la pantalla que abres, tu idioma y el caso que juegas. Lo demás llega después, sin que se note.
+- **En vez del negro**, desde el primer instante se ve una portada: una huella que se dibuja sola, el título y las luces de la policía.
+- Con mala cobertura se puede tocar a los 3,4 segundos (antes 7,9), y con 4G normal a 1,1 (antes 2,5).
+- Si se publica una versión nueva mientras jugáis, la app se recarga sola y seguís donde estabais.
+- Captura: `docs/noche/25-abrir.jpg`.
+- Commit: el que se llama «Abrir rápido».

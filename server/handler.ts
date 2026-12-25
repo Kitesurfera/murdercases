@@ -2,6 +2,7 @@
 // GET  /api/game?code=ABCD&rev=12  → sondeo del estado
 // POST /api/game  { code?, playerId, action } → aplica una acción
 import { VOICE_MAX_B64, type ActionRequest, type ActionResponse, type PollResponse, type RoomState } from '../src/game/types.js';
+import '../src/game/catalog.js';
 import { GameError, applyAction, newRoom } from './game.js';
 import { redactVote } from '../src/game/vote.js';
 import { getStore } from './store.js';

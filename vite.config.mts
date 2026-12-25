@@ -51,6 +51,38 @@ function serviceWorkerPlugin(): Plugin {
   };
 }
 
+// La primera visita: la hoja de estilos va detrás de la portada de carga (así la portada se ve al momento) y la pantalla que
+// pide la dirección (portada, sala o tele) empieza a bajar a la vez que la app, sin esperar a que arranque.
+function firstPaintPlugin(): Plugin {
+  return {
+    name: 'murdercase-first-paint',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const css: string[] = [];
+        html = html.replace(/\n?\s*<link rel="stylesheet"[^>]*>/g, (l) => (css.push(l.trim()), ''));
+        const chunks = Object.values(ctx.bundle ?? {}).filter((c) => c.type === 'chunk');
+        const entry = chunks.find((c) => c.isEntry);
+        const files = (screen: string) => {
+          const seen = new Set<string>();
+          const add = (f?: string) => {
+            const c = chunks.find((x) => x.fileName === f);
+            if (!c || seen.has(c.fileName) || c === entry || entry?.imports.includes(c.fileName)) return;
+            seen.add(c.fileName);
+            c.imports.forEach(add);
+          };
+          add(chunks.find((c) => c.facadeModuleId?.endsWith(`/src/screens/${screen}.tsx`))?.fileName);
+          return [...seen].map((f) => `/${f}`);
+        };
+        const map = JSON.stringify([['^/(room|join)/', files('Room')], ['^/tv', files('Tv')], ['^/$', files('Home')]]);
+        const early = `<script>${map}.some(function(r){return new RegExp(r[0]).test(location.pathname)&&(r[1].forEach(function(f){var l=document.createElement('link');l.rel='modulepreload';l.href=f;l.crossOrigin='';document.head.appendChild(l)}),1)})</script>`;
+        return html.replace('</head>', `  ${early}\n  </head>`).replace('<div id="root">', `${css.join('\n    ')}\n    <div id="root">`);
+      },
+    },
+  };
+}
+
 function swSource(version: string, list: string[], music: string[], voice: string[], scene: string[]) {
   return `// Generado al compilar (vite.config.mts). Versión ${version}.
 const CACHE = 'mc-${version}';
@@ -229,12 +261,13 @@ function apiDevPlugin(): Plugin {
 
 export default defineConfig({
   // HTTPS=1 (npm run dev:https): certificado de prueba para que la cámara y el giroscopio funcionen en el iPhone por la red local.
-  plugins: [react(), apiDevPlugin(), serviceWorkerPlugin(), ...(process.env.HTTPS ? [basicSsl()] : [])],
+  plugins: [react(), apiDevPlugin(), serviceWorkerPlugin(), firstPaintPlugin(), ...(process.env.HTTPS ? [basicSsl()] : [])],
   server: { port: 5173 },
   // Bundle principal ~190 kB gzip; la maqueta 3D (three.js + model-viewer) va en un fragmento diferido de ~295 kB gzip.
   build: { chunkSizeWarningLimit: 1100 },
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    setupFiles: ['tests/setup/catalog.ts'],
   },
 } as any);

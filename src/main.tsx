@@ -7,6 +7,7 @@ import '@fontsource/courier-prime/latin.css';
 import '@fontsource/permanent-marker/latin.css';
 import './styles.css';
 import { App } from './App';
+import { reloadOnStaleChunks } from './screens';
 import { startAccountSync } from './lib/account';
 import { purgeDrafts } from './lib/draft';
 import { purgeNotes } from './lib/notes';
@@ -16,6 +17,7 @@ import { installSpeechUnlock } from './lib/voice';
 import { ensureCaseLang } from './lib/caseDicts';
 import { local } from './lib/storage';
 
+reloadOnStaleChunks();
 installAudioUnlock();
 installSpeechUnlock();
 startAccountSync();

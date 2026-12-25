@@ -2,16 +2,14 @@ import { lazy, Suspense, useEffect } from 'react';
 import { match, navigate, usePath } from './lib/router';
 import { useSession } from './lib/account';
 import { useLocal } from './lib/storage';
-import { STRINGS } from './i18n/strings';
-import { Auth } from './screens/Auth';
-import { Home } from './screens/Home';
-import { Room, Shell } from './screens/Room';
+import { useT } from './i18n';
+import { Splash, SplashOff } from './ui/Splash';
+import { screens } from './screens';
 import { ScreenGate } from './ui/ScreenChoice';
-import { Tv, TvEnter } from './screens/Tv';
 import { isTvDevice } from './lib/tvDevice';
-import { CardSheet } from './screens/CardSheet';
-import { NotesFab } from './ui/Notes';
 import { useCaseDicts } from './lib/caseDicts';
+
+const { Auth, CardSheet, Home, NotesFab, Room, Shell, Tv, TvEnter } = screens;
 
 const Night = import.meta.env.DEV ? lazy(() => import('./dev/Night')) : null;
 const Gallery = import.meta.env.DEV ? lazy(() => import('./dev/Gallery')) : null;
@@ -20,7 +18,12 @@ export function App() {
   const { profile } = useLocal();
   // Al llegar traducciones de casos (cambio de idioma), se vuelve a montar todo con los textos nuevos.
   const dicts = useCaseDicts(profile.lang);
-  return <Routes key={dicts} />;
+  return (
+    <Suspense fallback={<Splash />}>
+      <Routes key={dicts} />
+      <SplashOff />
+    </Suspense>
+  );
 }
 
 /** Cambia de dirección sin dejar la anterior en el historial. */
@@ -32,11 +35,12 @@ function Go({ to }: { to: string }) {
 function Routes() {
   const path = usePath();
   const { profile } = useLocal();
+  const { s } = useT();
   const session = useSession();
 
   useEffect(() => {
     document.documentElement.lang = profile.lang;
-    document.title = STRINGS[profile.lang].brand;
+    document.title = s.brand;
   }, [profile.lang]);
 
   if (Night && path.split('?')[0] === '/dev/night')
