@@ -3983,10 +3983,6 @@ summary.mission-head::-webkit-details-marker {
   white-space: nowrap;
 }
 
-/* ---------- Pulido: táctil, zonas seguras, accesibilidad ---------- */
-button,
-a,
-input,
 /* ---------- Fase 53: autopsia en 3D ---------- */
 .autopsy {
   max-width: 520px;
@@ -4214,6 +4210,10 @@ input,
     transition: none;
   }
 }
+/* ---------- Pulido: táctil, zonas seguras, accesibilidad ---------- */
+button,
+a,
+input,
 select,
 label {
   touch-action: manipulation;
