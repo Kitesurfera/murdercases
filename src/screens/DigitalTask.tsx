@@ -1,5 +1,5 @@
-// Informática forense (fase 20): el patrón de desbloqueo (con la lámpara de lado se ven las manchas de grasa del dedo y
-// se dibuja) y la foto de las «fotos del grupo». Los mensajes borrados y las fotos están en PhoneTask.tsx (fase 66).
+// Informática forense (fase 20): el patrón de desbloqueo (se mueve la linterna alrededor del móvil hasta que brilla la
+// grasa del dedo y se dibuja, fase 75) y la foto de las «fotos del grupo». Los mensajes borrados y las fotos están en PhoneTask.tsx (fase 66).
 import { useEffect, useId, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import {
   BEST_LIGHT,
@@ -18,6 +18,8 @@ import { feedback, toast } from '../ui/Kit';
 import { svgPoint } from '../lib/svgPoint';
 import { useSubmit } from './BallisticsTask';
 
+/** Arco por el que se mueve la linterna alrededor del móvil. */
+const LAMP = { x: SCREEN.w / 2, y: 330, rx: 182, ry: 330 };
 const MAX_TRIES = 5;
 const LOCK_S = 30;
 
@@ -27,7 +29,7 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
   const { s, f } = useT();
   const T = s.dig;
   const sm = task.smudge;
-  const [light, setLight] = useDraft<number>('light', solved ? BEST_LIGHT.plain : 15, !solved);
+  const [light, setLight] = useDraft<number>('light', solved ? BEST_LIGHT.plain : 35, !solved);
   const [drawn, setDrawn] = useState<number[]>(solved ? sm.path : []);
   // Lo dibujado también en una referencia: al levantar el dedo se comprueba sin esperar a que React pinte.
   const drawnRef = useRef<number[]>(drawn);
@@ -59,12 +61,26 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
     }
     return null;
   };
+  /** La linterna se mueve en arco alrededor del móvil: de frente (arriba, 0°) a rasante (a la derecha, 90°). */
+  const lamp = useRef(false);
+  const aim = (x: number, y: number) => {
+    const a = (Math.atan2(Math.abs(x - LAMP.x) / LAMP.rx, (LAMP.y - y) / LAMP.ry) * 180) / Math.PI;
+    const v = Math.round(Math.max(0, Math.min(90, a)));
+    if (v !== light) setLight(v);
+  };
   const touch = (e: RPointerEvent<SVGSVGElement>, start: boolean) => {
-    if (solved || lockedFor || !ref.current) return;
+    if (solved || !ref.current) return;
     const p = svgPoint(ref.current, e);
+    if (lamp.current) return aim(p.x, p.y);
     const d = nearDot(p.x, p.y);
+    if (start && d === null) {
+      e.preventDefault();
+      lamp.current = true;
+      ref.current.setPointerCapture?.(e.pointerId);
+      return aim(p.x, p.y);
+    }
+    if (lockedFor) return;
     if (start) {
-      if (d === null) return;
       dragging.current = true;
       gesture.current = 0;
       (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -75,6 +91,7 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
     put(addDot(drawnRef.current, d));
   };
   const release = () => {
+    if (lamp.current) return void (lamp.current = false);
     const was = dragging.current;
     dragging.current = false;
     if (!was || gesture.current < 2 || solved || lockedFor) return;
@@ -111,17 +128,23 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
   const segs = patternSegments(sm.path);
   const bend = (a: number, b: number) => ((a * 7 + b * 13) % 5) - 2;
   const line = drawn.map((d) => `${dotAt(d).x},${dotAt(d).y}`).join(' ');
+  const rad = (light * Math.PI) / 180;
+  const lx = LAMP.x + LAMP.rx * Math.sin(rad);
+  const ly = LAMP.y - LAMP.ry * Math.cos(rad);
+  /** Hacia dónde apunta: al centro de la pantalla. */
+  const turn = (Math.atan2(LAMP.y - ly, LAMP.x - lx) * 180) / Math.PI;
   const start = dotAt(sm.path[0]);
   const end = dotAt(sm.path[sm.path.length - 1]);
 
   return (
     <div className={`bpa dig ${shake ? 'shake' : ''}`}>
       <p className="lock-prompt">{task.prompt}</p>
+      {!solved && <p className="fbx-do">{vis < 0.45 && !drawn.length ? T.lightHelp : T.drawHelp}</p>}
       <div className="dig-pattern">
         <svg
           ref={ref}
           className="dig-screen"
-          viewBox={`0 0 ${SCREEN.w} ${SCREEN.h}`}
+          viewBox={`-30 -22 ${SCREEN.w + 92} ${SCREEN.h + 36}`}
           role="group"
           aria-label={T.drawHelp}
           data-light={light}
@@ -129,13 +152,28 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
           onPointerDown={(e) => touch(e, true)}
           onPointerMove={(e) => touch(e, false)}
           onPointerUp={release}
-          onPointerCancel={() => (dragging.current = false)}
+          onPointerCancel={() => ((dragging.current = false), (lamp.current = false))}
         >
           <defs>
-            <linearGradient id="dig-glare" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={SCREEN.w} y2={SCREEN.h}>
-              <stop offset={Math.max(0, light / 100 - 0.25)} stopColor="#fff" stopOpacity="0" />
-              <stop offset={light / 100} stopColor="#fff" stopOpacity={0.05 + (light / 90) * 0.12} />
-              <stop offset={Math.min(1, light / 100 + 0.25)} stopColor="#fff" stopOpacity="0" />
+            <radialGradient id="dig-glare" gradientUnits="userSpaceOnUse" cx={lx} cy={ly} r={420}>
+              <stop offset="0" stopColor="#fff6dd" stopOpacity={0.62 - light * 0.0042} />
+              <stop offset=".35" stopColor="#ffeec4" stopOpacity={0.3 - light * 0.0022} />
+              <stop offset="1" stopColor="#ffeec4" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="dig-beam" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="#fff3cf" stopOpacity=".6" />
+              <stop offset="1" stopColor="#fff3cf" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="dig-frame" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stopColor="#9aa3ad" />
+              <stop offset=".3" stopColor="#3a4047" />
+              <stop offset=".7" stopColor="#22262b" />
+              <stop offset="1" stopColor="#79828c" />
+            </linearGradient>
+            <linearGradient id="dig-torch" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#6e7780" />
+              <stop offset=".4" stopColor="#2a2f34" />
+              <stop offset="1" stopColor="#0e1012" />
             </linearGradient>
             {/* Grasa del dedo: difusa y a vetas, no un trazo liso. */}
             <filter id="dig-blur" x="-20%" y="-20%" width="140%" height="140%">
@@ -144,11 +182,17 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
               <feComposite in="SourceGraphic" in2="streak" operator="in" />
               <feGaussianBlur stdDeviation="2.6" />
             </filter>
+            <clipPath id="dig-in">
+              <rect x={4} y={4} width={SCREEN.w - 8} height={SCREEN.h - 8} rx={32} />
+            </clipPath>
             <radialGradient id="dig-wall" cx="50%" cy="18%" r="85%">
               <stop offset="0" stopColor="#1b2230" />
               <stop offset="1" stopColor="#07090d" />
             </radialGradient>
           </defs>
+          {/* El canto metálico con sus botones y el cristal */}
+          <path d={`M${SCREEN.w + 4} 130 v56 M${SCREEN.w + 4} 206 v34 M-4 150 v70`} stroke="#59626b" strokeWidth={6} strokeLinecap="round" />
+          <rect x={-5} y={-5} width={SCREEN.w + 10} height={SCREEN.h + 10} rx={41} fill="url(#dig-frame)" />
           <rect x={2} y={2} width={SCREEN.w - 4} height={SCREEN.h - 4} rx={34} className="dig-glass" />
           <rect x={6} y={6} width={SCREEN.w - 12} height={SCREEN.h - 12} rx={30} fill="url(#dig-wall)" opacity={0.8} />
           {/* Barra de estado y cámara frontal */}
@@ -182,6 +226,7 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
             🔒 {task.lock.owner}
           </text>
           {/* Manchas de grasa: solo con luz rasante */}
+          <g clipPath="url(#dig-in)">
           <g className="dig-smudges" opacity={vis} filter="url(#dig-blur)" data-vis={vis.toFixed(2)}>
             {segs.map(([a, b]) => {
               const p = dotAt(a);
@@ -197,7 +242,37 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
             {sm.decoys.includes('shade') && <path d={`M${SCREEN.w / 2 - 40},8 L${SCREEN.w / 2 - 34},170`} className="dig-smear wide" data-decoy="shade" />}
             {sm.decoys.includes('tap-sos') && <ellipse cx={62} cy={SCREEN.h - 42} rx={14} ry={12} className="dig-blob" data-decoy="tap-sos" />}
           </g>
+          </g>
           <rect x={2} y={2} width={SCREEN.w - 4} height={SCREEN.h - 4} rx={34} fill="url(#dig-glare)" pointerEvents="none" />
+          {!solved && (
+            <g
+              transform={`translate(${lx} ${ly}) rotate(${turn})`}
+              className="dig-torch"
+              role="slider"
+              tabIndex={0}
+              aria-label={T.light}
+              aria-valuemin={0}
+              aria-valuemax={90}
+              aria-valuenow={light}
+              data-act="light"
+              onKeyDown={(e) => {
+                const n = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 3 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -3 : 0;
+                if (!n) return;
+                e.preventDefault();
+                setLight(Math.max(0, Math.min(90, light + n)));
+              }}
+            >
+              <g pointerEvents="none" fill="url(#dig-beam)">
+                <path d="M8 -13 L300 -150 L300 150 L8 13 Z" opacity=".4" />
+                <path d="M8 -12 L320 -96 L320 96 L8 12 Z" opacity=".5" />
+                <path d="M8 -10 L330 -46 L330 46 L8 10 Z" opacity=".5" />
+              </g>
+              <circle r={34} fill="transparent" />
+              <path d="M-52 -9 H-14 L6 -15 V15 L-14 9 H-52 Z" fill="url(#dig-torch)" stroke="#000" strokeWidth={1.4} />
+              <path d="M-44 -9 V9 M-38 -9 V9 M-32 -9 V9" stroke="#0007" strokeWidth={2} />
+              <ellipse cx={6} cy={0} rx={4.5} ry={15} fill="#fffbe8" stroke="#c9b26a" />
+            </g>
+          )}
           {drawn.length > 1 && <polyline points={line} className="dig-line" />}
           {Array.from({ length: 9 }, (_, d) => {
             const p = dotAt(d);
@@ -222,26 +297,19 @@ export function PatternExam({ task, solved, onSubmit }: { task: PatternTask; sol
           </text>
         </svg>
         {!solved && (
-          <div className="dig-side">
-            <label className="dig-lamp">
-              <span>
-                💡 {T.light}: <b>{f(T.lightAngle, { a: light })}</b>
-              </span>
-              <input type="range" min={0} max={90} step={1} value={light} data-act="light" aria-label={T.light} onChange={(e) => setLight(Number(e.target.value))} />
-            </label>
-            <p className="muted small">{T.lightHelp}</p>
-            <p className="muted small">{T.tip}</p>
-            <p className="muted small">{T.drawHelp}</p>
+          <div className="dig-foot">
             {lockedFor > 0 ? (
-              <p className="bad small" data-locked={lockedFor}>
+              <p className="bad" data-locked={lockedFor}>
                 ⏳ {f(T.lockedOut, { s: lockedFor })}
               </p>
             ) : (
-              <p className="small" data-attempts={MAX_TRIES - fails}>
-                {f(T.attempts, { n: MAX_TRIES - fails })}
+              <p className="dig-tries" data-attempts={MAX_TRIES - fails} role="img" aria-label={f(T.attempts, { n: MAX_TRIES - fails })}>
+                {Array.from({ length: MAX_TRIES }, (_, k) => (
+                  <i key={k} className={k < MAX_TRIES - fails ? '' : 'gone'} />
+                ))}
               </p>
             )}
-            <div className="row gap">
+            <div className="row gap" style={{ visibility: drawn.length ? 'visible' : 'hidden' }}>
               <button type="button" className="btn btn-ghost" data-act="clear" disabled={!drawn.length} onClick={() => put([])}>
                 ↺ {T.clear}
               </button>

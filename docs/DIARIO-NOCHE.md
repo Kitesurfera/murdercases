@@ -220,4 +220,11 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - En los difíciles también sale el ADN de la víctima (las bandas más brillantes) y varios sospechosos fallan por un solo marco.
 - Las respuestas de los casos son las mismas. En los seis idiomas. La Academia y el giro de la tele usan los dibujos nuevos, y las lecciones ya hablan de bandas y marcos.
 - Captura: `docs/noche/18-adn.jpg`.
-- Commit: el que se llama «ADN: la piel de las uñas y las láminas de luz».
+- Commit: `1b22660`.
+
+### 20. El patrón del móvil: la linterna alrededor
+- **Antes:** una barra deslizante con grados y cuatro párrafos de instrucciones debajo del móvil.
+- **Ahora:** mueves una **linterna de verdad alrededor del móvil**. De frente solo deslumbra; de lado brilla la grasa que dejó el dedo de la víctima y repites el dibujo. Los intentos son cinco luces.
+- Las respuestas de los casos son las mismas. En los seis idiomas.
+- Captura: `docs/noche/19-patron.jpg`.
+- Commit: el que se llama «El patrón del móvil: la linterna alrededor».

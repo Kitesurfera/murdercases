@@ -53,9 +53,9 @@ export const DIGITAL_TEXT: Record<Lang, DigitalText> = {
   es: {
     lang: 'es',
     patTitle: 'Móvil de la víctima',
-    patPrompt: 'El móvil está bloqueado con un patrón. Ilumina la pantalla con luz rasante, lee las manchas de grasa y dibuja el patrón. Con cinco fallos se bloquea un rato.',
+    patPrompt: 'El móvil de la víctima está bloqueado con un patrón. El dedo dejó su grasa en el cristal: encuéntrala y repite el dibujo.',
     patHints: [
-      'Pon la lámpara casi de lado (entre 70 y 80 grados): la grasa solo brilla con luz rasante.',
+      'La grasa solo brilla con la luz de lado. Lleva la linterna hasta el borde derecho del móvil.',
       'Empieza en el borrón más grande y sigue las rayas sin repetir puntos. Las rayas que llegan al borde de la pantalla son de deslizar para despertarlo o de bajar los avisos, no del patrón.',
     ],
     recTitle: 'Mensajes borrados',
@@ -98,9 +98,9 @@ export const DIGITAL_TEXT: Record<Lang, DigitalText> = {
   en: {
     lang: 'en',
     patTitle: "Victim's phone",
-    patPrompt: 'The phone is locked with a pattern. Light the screen from the side, read the grease smudges and draw the pattern. Five wrong tries lock it for a while.',
+    patPrompt: 'The victim’s phone is locked with a pattern. Their finger left grease on the glass: find it and repeat the drawing.',
     patHints: [
-      'Put the lamp almost sideways (70 to 80 degrees): grease only shines under raking light.',
+      'Grease only shines when the light comes from the side. Take the torch to the right edge of the phone.',
       'Start at the biggest smudge and follow the streaks without repeating dots. Streaks that reach the edge of the screen come from swiping to wake it or pulling down notifications, not from the pattern.',
     ],
     recTitle: 'Deleted messages',
@@ -143,9 +143,9 @@ export const DIGITAL_TEXT: Record<Lang, DigitalText> = {
   fr: {
     lang: 'fr',
     patTitle: 'Téléphone de la victime',
-    patPrompt: 'Le téléphone est verrouillé par un schéma. Éclairez l’écran en lumière rasante, lisez les traces de gras et dessinez le schéma. Cinq erreurs et il se bloque un moment.',
+    patPrompt: 'Le téléphone de la victime est verrouillé par un schéma. Son doigt a laissé du gras sur la vitre : trouvez-le et refaites le dessin.',
     patHints: [
-      'Placez la lampe presque de côté (entre 70 et 80 degrés) : le gras ne brille qu’en lumière rasante.',
+      'Le gras ne brille que si la lumière vient de côté. Amenez la lampe jusqu’au bord droit du téléphone.',
       'Partez de la plus grosse trace et suivez les traînées sans repasser par un point. Les traînées qui touchent le bord de l’écran viennent du glissement pour le réveiller ou pour baisser les notifications, pas du schéma.',
     ],
     recTitle: 'Messages effacés',
@@ -188,9 +188,9 @@ export const DIGITAL_TEXT: Record<Lang, DigitalText> = {
   pt: {
     lang: 'pt',
     patTitle: 'Telemóvel da vítima',
-    patPrompt: 'O telemóvel está bloqueado com um padrão. Ilumine o ecrã com luz rasante, leia as manchas de gordura e desenhe o padrão. Com cinco erros bloqueia durante um bocado.',
+    patPrompt: 'O telemóvel da vítima está bloqueado com um padrão. O dedo deixou gordura no vidro: encontra-a e repete o desenho.',
     patHints: [
-      'Ponha o candeeiro quase de lado (entre 70 e 80 graus): a gordura só brilha com luz rasante.',
+      'A gordura só brilha com a luz de lado. Leva a lanterna até à borda direita do telemóvel.',
       'Comece na mancha maior e siga os riscos sem repetir pontos. Os riscos que chegam à borda do ecrã são de deslizar para o acordar ou de puxar as notificações, não do padrão.',
     ],
     recTitle: 'Mensagens apagadas',
@@ -233,9 +233,9 @@ export const DIGITAL_TEXT: Record<Lang, DigitalText> = {
   it: {
     lang: 'it',
     patTitle: 'Telefono della vittima',
-    patPrompt: 'Il telefono è bloccato con una sequenza. Illumina lo schermo con luce radente, leggi le macchie di grasso e disegna la sequenza. Con cinque errori si blocca per un po’.',
+    patPrompt: 'Il telefono della vittima è bloccato con una sequenza. Il dito ha lasciato del grasso sul vetro: trovalo e ripeti il disegno.',
     patHints: [
-      'Metti la lampada quasi di lato (tra 70 e 80 gradi): il grasso brilla solo con la luce radente.',
+      'Il grasso brilla solo con la luce di lato. Porta la torcia fino al bordo destro del telefono.',
       'Parti dalla macchia più grande e segui le strisce senza ripetere punti. Le strisce che arrivano al bordo dello schermo vengono dallo scorrere per svegliarlo o per abbassare le notifiche, non dalla sequenza.',
     ],
     recTitle: 'Messaggi cancellati',
@@ -278,9 +278,9 @@ export const DIGITAL_TEXT: Record<Lang, DigitalText> = {
   de: {
     lang: 'de',
     patTitle: 'Handy des Opfers',
-    patPrompt: 'Das Handy ist mit einem Muster gesperrt. Leuchte den Bildschirm im Streiflicht an, lies die Fettspuren und zeichne das Muster. Nach fünf Fehlversuchen sperrt es eine Weile.',
+    patPrompt: 'Das Handy des Opfers ist mit einem Muster gesperrt. Der Finger hat Fett auf dem Glas hinterlassen: Finde es und zeichne das Muster nach.',
     patHints: [
-      'Stelle die Lampe fast seitlich (70 bis 80 Grad): Fett glänzt nur im Streiflicht.',
+      'Fett glänzt nur, wenn das Licht von der Seite kommt. Führ die Taschenlampe zum rechten Rand des Handys.',
       'Beginne am größten Fleck und folge den Spuren, ohne Punkte zu wiederholen. Spuren, die bis zum Bildschirmrand reichen, stammen vom Wischen zum Aufwecken oder vom Herunterziehen der Mitteilungen, nicht vom Muster.',
     ],
     recTitle: 'Gelöschte Nachrichten',

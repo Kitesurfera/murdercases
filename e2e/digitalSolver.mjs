@@ -23,11 +23,31 @@ export async function solvePattern(page, task, DIG, { shot = async () => {}, lab
   await screen.waitFor();
   await screen.scrollIntoViewIfNeeded();
   // Con la luz de frente no se ve nada.
-  await page.locator('[data-act="light"]').fill('0');
+  await page.waitForTimeout(450); // la hoja termina de subir
+  /** Lleva la linterna a `deg` grados: agarrándola, por el arco, y el último ajuste con las flechas. */
+  const torch = async (deg) => {
+    const t = page.locator('[data-act="light"]');
+    await screen.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const b = await screen.boundingBox();
+    const k = Math.min(b.width / 392, b.height / 596);
+    b.x += (b.width - 392 * k) / 2; // el dibujo va centrado en su caja
+    b.y += (b.height - 596 * k) / 2;
+    const at = (a) => [b.x + (30 + 150 + 182 * Math.sin((a * Math.PI) / 180)) * k, b.y + (22 + 330 - 330 * Math.cos((a * Math.PI) / 180)) * k];
+    const now = Math.max(35, Number(await t.getAttribute('aria-valuenow'))); // se puede agarrar desde cualquier sitio
+    await page.mouse.move(...at(now));
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(...at(now + ((deg - now) * i) / 8));
+    await page.mouse.up();
+    const got = Number(await t.getAttribute('aria-valuenow'));
+    assert(Math.abs(got - deg) <= 3, `la linterna llega a ${deg}°: ${got}`);
+  };
+  // De frente, con las flechas
+  await page.locator('[data-act="light"]').focus();
+  for (let i = 0; i < 40 && (await page.locator('[data-act="light"]').getAttribute('aria-valuenow')) !== '0'; i++) await page.keyboard.press('ArrowLeft');
   assert(Number(await page.locator('.dig-smudges').getAttribute('data-vis')) === 0, 'con la luz de frente no se ven las manchas');
   await shot(page, `${label}-1-sinluz`);
   const best = task.smudge.faint ? DIG.BEST_LIGHT.faint : DIG.BEST_LIGHT.plain;
-  await page.locator('[data-act="light"]').fill(String(best));
+  await torch(best);
   const vis = Number(await page.locator('.dig-smudges').getAttribute('data-vis'));
   assert(vis >= 0.6, `con luz rasante (${best}°) se ven las manchas: ${vis}`);
   await shot(page, `${label}-2-rasante`);
