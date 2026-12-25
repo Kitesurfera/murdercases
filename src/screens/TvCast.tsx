@@ -1,18 +1,19 @@
 // Tele 2: lo que un móvil envía a la tele. Documentos y pruebas en grande, la cámara (el móvil hace de
 // mando), el careo como una grabación con la voz del sospechoso y el interrogatorio en directo, con los
 // nervios, lo que se va diciendo y las preguntas que sugiere el equipo.
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { findTask, simulateInterview } from '../game/engine';
 import type { Case, Cast, ConfrontTask, InterviewTask, RoomState, Task } from '../game/types';
 import { useT } from '../i18n';
-import { fitText, onFontsReady } from '../lib/tvDevice';
+import { hasGpu } from '../lib/gpu';
+import { fitText, onFontsReady, useTvLite } from '../lib/tvDevice';
 import { speak, VOICE_STYLE } from '../lib/voice';
 import { RoleIcon } from '../ui/Art';
 import { confrontFace } from '../ui/faceMotion';
 import { DocView } from '../ui/Doc';
 import { Fingerprint } from '../ui/Fingerprint';
 import { Morgue } from '../ui/Morgue';
-import { CctvFrame } from './Minigames';
+import { CctvFrame, CctvShot } from './Minigames';
 import { IvRoom } from '../ui/IvRoom';
 import { IvCard, IvHud } from '../ui/IvHud';
 
@@ -64,6 +65,8 @@ export function TvCast({ c, state, cast, voice }: { c: Case; state: RoomState; c
 }
 
 function CastBody({ c, state, task, cast, voice, solved }: { c: Case; state: RoomState; task: Task; cast: Cast; voice: boolean; solved: boolean }) {
+  const [lite] = useTvLite();
+  const [film3d, setFilm3d] = useState(() => !lite && hasGpu());
   const { s, f } = useT();
   switch (task.kind) {
     case 'interview':
@@ -75,7 +78,7 @@ function CastBody({ c, state, task, cast, voice, solved }: { c: Case; state: Roo
       return (
         <div className="tv-cast-split">
           <div className={`cctv tv-cctv ${task.film ? 'film' : ''}`} data-frame={i}>
-            <CctvFrame task={task} i={i} />
+            {film3d ? <CctvShot task={task} c={c} i={i} onFail={() => setFilm3d(false)} /> : <CctvFrame task={task} i={i} />}
           </div>
           <div className="tv-cast-side">
             <p className="tv-frame-n">{f(s.play.frameN, { n: i + 1, m: task.frames.length })}</p>

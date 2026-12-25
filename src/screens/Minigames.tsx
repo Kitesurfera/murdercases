@@ -1,19 +1,22 @@
 // Minijuegos de la fase 3: autopsia, huellas, cifrado, cámara fotograma a fotograma e interrogatorio.
-import { useEffect, useId, useRef, useState } from 'react';
-import { caesar, simulateInterview } from '../game/engine';
-import type { BodyTask, BodyZone, Case, CipherTask, FramesTask, InterviewTask, Person, PrintsTask } from '../game/types';
+import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
+import { simulateInterview } from '../game/engine';
+import type { BodyTask, BodyZone, Case, FramesTask, InterviewTask, Person } from '../game/types';
 import { useT } from '../i18n';
 import { useDraft } from '../lib/draft';
+import { hasGpu } from '../lib/gpu';
 import { Mugshot } from '../ui/Art';
-import { Fingerprint } from '../ui/Fingerprint';
 import { feedback } from '../ui/Kit';
 import { ListenButton } from '../ui/Listen';
 import { Morgue } from '../ui/Morgue';
 import { speak, stopSpeaking, VOICE_STYLE } from '../lib/voice';
 import { useCast } from '../ui/Cast';
 import { DESK } from '../i18n/desk';
+import { LAB } from '../i18n/lab';
 import { IvRoom } from '../ui/IvRoom';
 import { IvHud } from '../ui/IvHud';
+
+const CctvView = lazy(() => import('../ui/CctvView'));
 
 type Submit<T> = (a: T) => Promise<boolean>;
 
@@ -89,117 +92,6 @@ export function BodyExam({ task, victim, solved, onSubmit }: { task: BodyTask; v
       {!solved && (
         <button className="btn btn-primary btn-block" data-act="check" disabled={busy || marked.length === 0} onClick={submit}>
           ✍️ {f(s.play.bodySubmit, { n: marked.length })}
-        </button>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- Huellas
-
-export function PrintsCompare({ task, solved, onSubmit }: { task: PrintsTask; solved: boolean; onSubmit: Submit<string> }) {
-  const { s } = useT();
-  const [pick, setPick] = useDraft<string | null>('pick', solved ? task.answer : null, !solved);
-  const [wrong, setWrong] = useDraft<string[]>('wrong', [], !solved);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="prints-task">
-      <p className="lock-prompt">{task.prompt}</p>
-      <div className="latent-box">
-        <Fingerprint spec={task.latent} size={150} label={s.play.printsLatent} />
-      </div>
-      <p className="question">{s.play.printsPick}</p>
-      <div className="print-options">
-        {task.options.map((o) => (
-          <button
-            key={o.id}
-            data-opt={o.id}
-            className={`print-opt ${pick === o.id ? 'picked' : ''} ${wrong.includes(o.id) ? 'wrong' : ''} ${solved && o.id === task.answer ? 'right' : ''}`}
-            disabled={solved || wrong.includes(o.id)}
-            onClick={() => setPick(o.id)}
-          >
-            <Fingerprint spec={o.spec} size={84} label={o.label} />
-          </button>
-        ))}
-      </div>
-      {!solved && (
-        <button
-          className="btn btn-primary btn-block"
-          data-act="check"
-          disabled={!pick || busy}
-          onClick={async () => {
-            if (!pick) return;
-            setBusy(true);
-            const ok = await onSubmit(pick);
-            setBusy(false);
-            if (!ok) {
-              setWrong((w) => [...w, pick]);
-              setPick(null);
-            }
-          }}
-        >
-          🔍 {s.play.printsCompare}
-        </button>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- Cifrado
-
-const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-export function CipherWheel({ task, solved, onSubmit }: { task: CipherTask; solved: boolean; onSubmit: Submit<string> }) {
-  const { s } = useT();
-  const [k, setK] = useDraft('shift', solved ? Number(task.answer) : 0, !solved);
-  const [busy, setBusy] = useState(false);
-  const preview = caesar(task.cipher, -k);
-  const set = (n: number) => !solved && setK(((n % 26) + 26) % 26);
-  return (
-    <div className="cipher">
-      <p className="lock-prompt">{task.prompt}</p>
-      <div className="cipher-text">{task.cipher}</div>
-      <div className="cipher-dial">
-        <button className="dial-btn" onClick={() => set(k - 1)} disabled={solved} aria-label="−">
-          −
-        </button>
-        <div className="dial-value">
-          <span className="muted small">{s.play.cipherShift}</span>
-          <b>{k > 0 ? `+${k}` : k}</b>
-        </div>
-        <button className="dial-btn" onClick={() => set(k + 1)} disabled={solved} aria-label="+">
-          +
-        </button>
-      </div>
-      <input
-        type="range"
-        min={0}
-        max={25}
-        value={k}
-        disabled={solved}
-        data-act="shift"
-        onChange={(e) => set(Number(e.target.value))}
-        className="dial-range"
-        aria-label={s.play.cipherShift}
-      />
-      <div className="alphabet" aria-hidden>
-        <div>{ABC.split('').map((ch) => <span key={ch}>{ch}</span>)}</div>
-        <div className="plain">{ABC.split('').map((ch) => <span key={ch}>{caesar(ch, -k)}</span>)}</div>
-      </div>
-      <p className="muted small">{s.play.cipherPreview}</p>
-      <div className={`cipher-text preview ${solved ? 'done' : ''}`}>{preview}</div>
-      {!solved && (
-        <button
-          className="btn btn-primary btn-block"
-          data-act="check"
-          disabled={busy || k === 0}
-          onClick={async () => {
-            setBusy(true);
-            await onSubmit(String(k));
-            setBusy(false);
-          }}
-        >
-          🔓 {s.play.cipherSubmit}
         </button>
       )}
     </div>
@@ -371,12 +263,60 @@ export function CctvFrame({ task, i }: { task: FramesTask; i: number }) {
   );
 }
 
-export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; solved: boolean; onSubmit: Submit<string> }) {
-  const { s, f } = useT();
+/** Segundos de un «hh:mm:ss» y vuelta: la hora de la imagen corre también entre fotogramas. */
+const secs = (t: string) => t.split(':').reduce((a, x) => a * 60 + Number(x), 0);
+const clockAt = (task: FramesTask, i: number) => {
+  const a = Math.floor(i);
+  const b = Math.min(task.frames.length - 1, a + 1);
+  const [x, y] = [secs(task.frames[a].t), secs(task.frames[b].t)];
+  return Number.isFinite(x + y) ? tc((Math.round(x + (y < x ? y + 86400 - x : y - x) * (i - a)) + 86400) % 86400) : task.frames[Math.round(i)].t;
+};
+
+/** La grabación en 3D, con sus rótulos. `rod`: la altura del travesaño de la vara (cm); se arrastra sobre la imagen. */
+export function CctvShot({ task, c, i, rod, onRod, onFail, playing }: { task: FramesTask; c: Case; i: number; rod?: number | null; onRod?: (cm: number) => void; onFail: () => void; playing?: boolean }) {
+  return (
+    <div className={`cctv3d ${task.film ? 'film' : ''}`} data-cctv3d>
+      <Suspense fallback={null}>
+        <CctvView task={task} c={c} i={i} rod={rod ?? null} onRod={onRod} onFail={onFail} />
+      </Suspense>
+      <span className="osd cam">
+        {task.cam}
+        <b>{clockAt(task, i)}</b>
+      </span>
+      {!task.film && <span className="osd rec">{playing ? 'PLAY ▶' : '● REC'}</span>}
+    </div>
+  );
+}
+
+export function FramesViewer({ task, c, solved, onSubmit }: { task: FramesTask; c: Case; solved: boolean; onSubmit: Submit<string> }) {
+  const { s, f, lang } = useT();
+  const L = LAB[lang];
   const [i, setI] = useDraft('frame', 0, !solved);
   const [wrong, setWrong] = useDraft<string[]>('wrong', [], !solved);
   const [busy, setBusy] = useState(false);
   const n = task.frames.length;
+  const at = Math.round(i);
+  // En 3D donde hay tarjeta gráfica: se rebobina sin saltos y se mide sobre la imagen. Si no, los fotogramas dibujados.
+  const [film3d, setFilm3d] = useState(hasGpu);
+  const [play, setPlay] = useState(false);
+  const [rod, setRod] = useDraft('rod', 140, !solved);
+  useEffect(() => {
+    if (!play) return;
+    let raf = 0;
+    let last = performance.now();
+    const go = (now: number) => {
+      const d = Math.min(0.1, (now - last) / 1000) / 1.15;
+      last = now;
+      setI((x) => {
+        if (x + d >= n - 1) setTimeout(() => setPlay(false));
+        return Math.min(n - 1, x + d);
+      });
+      raf = requestAnimationFrame(go);
+    };
+    raf = requestAnimationFrame(go);
+    return () => cancelAnimationFrame(raf);
+  }, [play]);
+  const jump = (d: number) => (setPlay(false), setI((x) => Math.max(0, Math.min(n - 1, Math.round(x + d)))));
   // Con tele, la grabación solo se ve allí y este móvil hace de mando (se puede ver aquí también).
   const cast = useCast();
   const [here, setHere] = useState(false);
@@ -384,18 +324,30 @@ export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; sol
   useEffect(() => {
     if (cast.tv && !solved && !auto.current) {
       auto.current = true;
-      cast.push({ frame: i }, true);
+      cast.push({ frame: at }, true);
     }
   }, [cast.tv]);
   useEffect(() => {
     if (!cast.live) return;
-    const t = setTimeout(() => cast.push({ frame: i }), 200);
+    const t = setTimeout(() => cast.push({ frame: at }), 200);
     return () => clearTimeout(t);
-  }, [i, cast.live]);
+  }, [at, cast.live]);
+  const send = async (id: string) => {
+    if (busy || solved || wrong.includes(id)) return;
+    setBusy(true);
+    const ok = await onSubmit(id);
+    setBusy(false);
+    if (!ok) setWrong((w) => [...w, id]);
+  };
+  const remote = cast.live && !here;
+  const measuring = task.marks && film3d && !remote && !solved;
+  const span = (label: string) => (label.match(/\d+[.,]\d+/g) ?? []).map((x) => Math.round(Number(x.replace(',', '.')) * 100));
+  const inRange = measuring ? task.options.find((o) => ((r) => r.length === 2 && rod >= r[0] && rod < r[1])(span(o.label))) : undefined;
+  const seen = !!task.frames[at].fig;
   return (
     <div className="frames">
       <p className="lock-prompt">{task.prompt}</p>
-      {cast.live && !here ? (
+      {remote ? (
         <div className="cctv-remote" data-remote>
           <span aria-hidden>📺</span>
           <p>{s.cast.remote}</p>
@@ -404,38 +356,60 @@ export function FramesViewer({ task, solved, onSubmit }: { task: FramesTask; sol
           </button>
         </div>
       ) : (
-      <div className={`cctv ${task.film ? 'film' : ''}`}>
-        <CctvFrame task={task} i={i} />
-      </div>
+        <div className={`cctv ${task.film ? 'film' : ''}`}>
+          {film3d ? (
+            <CctvShot task={task} c={c} i={i} playing={play} rod={measuring && seen ? rod : null} onRod={measuring && seen ? (cm) => (setPlay(false), setRod(cm)) : undefined} onFail={() => (setFilm3d(false), setI(at))} />
+          ) : (
+            <CctvFrame task={task} i={at} />
+          )}
+        </div>
       )}
       <div className="scrub">
-        <button className="dial-btn" onClick={() => setI((x) => Math.max(0, x - 1))} aria-label="◀">
+        <button className="dial-btn" onClick={() => jump(-1)} aria-label="◀">
           ◀
         </button>
-        <input type="range" min={0} max={n - 1} value={i} data-act="scrub" onChange={(e) => setI(Number(e.target.value))} aria-label={s.play.framesHint} />
-        <button className="dial-btn" onClick={() => setI((x) => Math.min(n - 1, x + 1))} aria-label="▶">
+        {film3d && (
+          <button className="dial-btn play" data-act="play" onClick={() => (i >= n - 1 && setI(0), setPlay((x) => !x))} aria-label={play ? L.pause : L.play}>
+            {play ? '⏸' : '⏵'}
+          </button>
+        )}
+        <input type="range" min={0} max={n - 1} step={film3d && !remote ? 0.02 : 1} value={film3d && !remote ? i : at} data-act="scrub" onChange={(e) => (setPlay(false), setI(Number(e.target.value)))} aria-label={s.play.framesHint} />
+        <button className="dial-btn" onClick={() => jump(1)} aria-label="▶">
           ▶
         </button>
       </div>
       <p className="muted small center">
-        {f(s.play.frameN, { n: i + 1, m: n })} · {s.play.framesHint}
+        {f(s.play.frameN, { n: at + 1, m: n })}
+        {!film3d && ` · ${s.play.framesHint}`}
       </p>
       <p className="question">{task.question}</p>
-      <div className="options">
+      {measuring && (
+        <div className={`rod-panel ${seen ? '' : 'off'}`}>
+          <p className="small">{seen ? L.rodHint : L.rodNone}</p>
+          {seen && (
+            <div className="rod-read">
+              <button className="dial-btn" onClick={() => setRod((x) => Math.max(100, x - 1))} aria-label="−">
+                −
+              </button>
+              <output data-rod>{rod} cm</output>
+              <button className="dial-btn" onClick={() => setRod((x) => Math.min(215, x + 1))} aria-label="+">
+                +
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      <div className={`options ${measuring ? 'cols' : ''}`}>
         {task.options.map((o) => (
           <button
             key={o.id}
             data-opt={o.id}
-            className={`option ${solved && o.id === task.answer ? 'right' : ''} ${wrong.includes(o.id) ? 'wrong' : ''}`}
+            className={`option ${solved && o.id === task.answer ? 'right' : ''} ${wrong.includes(o.id) ? 'wrong' : ''} ${seen && inRange?.id === o.id ? 'aimed' : ''}`}
             disabled={solved || busy || wrong.includes(o.id)}
-            onClick={async () => {
-              setBusy(true);
-              const ok = await onSubmit(o.id);
-              setBusy(false);
-              if (!ok) setWrong((w) => [...w, o.id]);
-            }}
+            onClick={() => send(o.id)}
           >
             {o.label}
+            {seen && inRange?.id === o.id && <em>📏 {rod} cm</em>}
           </button>
         ))}
       </div>

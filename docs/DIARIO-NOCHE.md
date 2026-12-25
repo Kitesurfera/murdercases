@@ -71,3 +71,15 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Hay diez fachadas y cada caso elige la suya, con su hora, su lluvia, nieve o sol, y su época (en Barcelona 1929, coches antiguos). También en los casos que se generen en el futuro.
 - En las teles que llevan el modo ligero puesto de serie (la mayoría) no se mueve: sale una **foto fija** de esa misma calle y de esa misma detención. La película completa se ve quitando el modo ligero en los ajustes de la tele, o en un ordenador.
 - Captura: `docs/noche/06-llegada.jpg`.
+- Commit: `802909d`.
+
+### 8. Cámara de seguridad, huellas, cifrado y cerraduras
+- **Antes:** la grabación era un muñeco dibujado que saltaba de fotograma en fotograma; las huellas, elegir entre miniaturas; el cifrado, una barra; y todos los códigos, el mismo teclado gris.
+- **Ahora:**
+  - **Grabación:** un pasillo, un tren, una calle, un jardín o la nieve en 3D, con una persona encapuchada que anda de verdad. Se rebobina con el dedo, y para saber cuánto mide **arrastras un travesaño amarillo** hasta lo alto de la capucha. En 1929 es una película de noticiario.
+  - **Huellas:** pasas la **brocha con polvo** hasta que sale la huella, y pones su **calco rojo encima de cada ficha**, girándolo, para ver si casa. Al acertar se marcan los 12 puntos.
+  - **Cifrado:** una **rueda de latón** que giras con el dedo; el papel se va descifrando debajo.
+  - **Códigos:** cada uno en su aparato: el móvil bloqueado, la caja fuerte (se gira la manivela y se abre la puerta), el maletín, el ordenador; en 1929, una caja de disco con teclas de esmalte.
+- Vale para todos los casos, también los generados, y en los seis idiomas.
+- **Sin probar en un aparato de verdad:** la brocha, el calco y la rueda conviene probarlos con el dedo en tu móvil.
+- Captura: `docs/noche/07-laboratorio.jpg`.

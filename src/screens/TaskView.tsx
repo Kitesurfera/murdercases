@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'rea
 import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
 import { ASSIST_COST, hintPrice } from '../game/score';
 import { canAssist } from '../game/adapt';
-import type { Case, CodeTask, ConfrontTask, DioramaTask, RoomState, SearchTask, Task } from '../game/types';
+import type { Case, ConfrontTask, DioramaTask, RoomState, SearchTask, Task } from '../game/types';
 import { DraftScope, useDraft } from '../lib/draft';
 import { SceneCase, sceneInfo } from '../ar/era';
 import { WALK } from '../i18n/walk';
@@ -16,7 +16,11 @@ import { Affects } from '../ui/Affects';
 import { IvRoom } from '../ui/IvRoom';
 import { IvCard, IvHud } from '../ui/IvHud';
 import { DESK } from '../i18n/desk';
-import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
+import { era } from '../ar/era';
+import { CipherWheel } from '../ui/lab/Cipher';
+import { CodeLock } from '../ui/lab/Lock';
+import { PrintsLab } from '../ui/lab/Prints';
+import { BodyExam, FramesViewer, Interview } from './Minigames';
 import { BloodExam } from './BloodTask';
 import { GunshotExam, TrajectoryExam } from './BallisticsTask';
 import { DeathTimeExam } from './DeathTimeTask';
@@ -115,7 +119,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         {coached && !solved && <HowTo c={c} state={state} task={task} />}
         <LockHelp c={c} state={state} act={act} task={task} solved={solved} />
         {task.kind === 'read' && <ReadDoc task={task} c={c} solved={solved} onSubmit={() => solve()} />}
-        {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'code' && <CodeLock task={task} old={era(c.id) !== 'modern'} solved={solved} onSubmit={solve} />}
         {task.kind === 'diorama' && <DioramaTaskView task={task} solved={solved} onSubmit={solve} next={inside && (() => onOpen!(inside.id))} />}
         {task.kind === 'choice' && <Choice task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'search' && (
@@ -125,9 +129,9 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         {task.kind === 'order' && <Order task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'match' && <Match task={task} c={c} solved={solved} onSubmit={solve} />}
         {task.kind === 'body' && <BodyExam task={task} victim={c.victim} solved={solved} onSubmit={solve} />}
-        {task.kind === 'prints' && <PrintsCompare task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'prints' && <PrintsLab task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'cipher' && <CipherWheel task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'frames' && <FramesViewer task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'frames' && <FramesViewer task={task} c={c} solved={solved} onSubmit={solve} />}
         {task.kind === 'interview' && <Interview task={task} c={c} solved={solved} onSubmit={solve} />}
         {task.kind === 'blood' && <BloodExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'trajectory' && <TrajectoryExam task={task} solved={solved} onSubmit={solve} />}
@@ -215,57 +219,6 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
     </Sheet>
     </SceneCase.Provider>
     </DraftScope.Provider>
-  );
-}
-
-function CodeLock({ task, solved, onSubmit }: { task: Pick<CodeTask, 'lock' | 'prompt' | 'answer'>; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
-  const { s } = useT();
-  const len = task.answer.length;
-  const [value, setValue] = useDraft('code', solved ? task.answer : '', !solved);
-  const [shake, setShake] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const press = (d: string) => !solved && setValue((v) => (v.length < len ? v + d : v));
-  const submit = async () => {
-    if (value.length !== len || busy) return;
-    setBusy(true);
-    const ok = await onSubmit(value);
-    setBusy(false);
-    if (!ok) {
-      setShake(true);
-      setTimeout(() => setShake(false), 500);
-      setValue('');
-    }
-  };
-  return (
-    <div className={`lock ${solved ? 'open' : ''}`}>
-      {task.prompt && <p className="lock-prompt">{task.prompt}</p>}
-      <div className="lock-device">
-        <div className="lock-label">{task.lock}</div>
-        <div className={`lock-screen ${shake ? 'shake' : ''}`}>
-          {Array.from({ length: len }, (_, i) => (
-            <span key={i}>{value[i] ?? '·'}</span>
-          ))}
-          <i className="led" />
-        </div>
-        {!solved && (
-          <div className="keypad">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-              <button key={d} onClick={() => press(d)}>
-                {d}
-              </button>
-            ))}
-            <button className="k-clear" onClick={() => setValue('')} aria-label={s.play.clear}>
-              ⌫
-            </button>
-            <button onClick={() => press('0')}>0</button>
-            <button className="k-ok" disabled={value.length !== len || busy} onClick={submit} aria-label={s.play.check}>
-              ✔
-            </button>
-          </div>
-        )}
-        {solved && <div className="lock-open">🔓</div>}
-      </div>
-    </div>
   );
 }
 

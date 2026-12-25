@@ -73,6 +73,36 @@ export function printTurn(spec: PrintSpec): number {
   return spec.latent ? r.range(-28, 28) : r.range(-5, 5);
 }
 
+/** El calco de una latente: solo las crestas y en un color, para ponerlo encima de una ficha (el comparador). */
+export function PrintTrace({ spec, color }: { spec: PrintSpec; color: string }) {
+  const id = useId().replace(/[^a-zA-Z0-9-]/g, '');
+  const paths = useMemo(() => ridges(spec), [spec]);
+  const r = rng(spec.seed ^ 0x51);
+  const rot = r.range(-28, 28);
+  const blobs = Array.from({ length: 5 }, () => ({ x: r.range(20, 80), y: r.range(25, 105), rx: r.range(16, 30), ry: r.range(18, 34) }));
+  return (
+    <svg viewBox="0 0 100 130" className="print-trace" aria-hidden>
+      <defs>
+        <clipPath id={`${id}-t`}>
+          <ellipse cx={CX} cy={CY} rx="42" ry="58" />
+        </clipPath>
+        <mask id={`${id}-m`}>
+          {blobs.map((b, i) => (
+            <ellipse key={i} cx={b.x} cy={b.y} rx={b.rx} ry={b.ry} fill="white" />
+          ))}
+        </mask>
+      </defs>
+      <g clipPath={`url(#${id}-t)`} mask={`url(#${id}-m)`}>
+        <g transform={`rotate(${rot} ${CX} ${CY})`}>
+          {paths.map((d, i) => (
+            <path key={i} d={d} fill="none" stroke={color} strokeWidth="1.7" strokeLinecap="round" strokeDasharray={`${6 + (i % 5) * 3} ${1 + (i % 3)}`} />
+          ))}
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 export function Fingerprint({ spec, size = 120, label }: { spec: PrintSpec; size?: number; label?: string }) {
   const id = useId().replace(/[^a-zA-Z0-9-]/g, '');
   const paths = useMemo(() => ridges(spec), [spec]);
