@@ -176,4 +176,15 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
   - A veces un mueble tapaba el maniquí y no se podía coger. Ahora lleva un círculo amarillo por encima de todo.
   - En las manchas casi redondas, el anillo costaba mucho de encajar.
 - Captura: `docs/noche/14-balistica.jpg`.
-- Commit: el que se llama «Balística: láseres, cristal y galería de tiro».
+- Commit: `643ca4d`.
+
+### 16. Pelos y fibras: cinta, microscopio y mechones
+- **Antes:** había que frotar una cinta gris hasta el 75 %, tocar números en un cristal y leer una chuleta de cinco líneas para distinguir los restos.
+- **Ahora:**
+  - **La cinta:** la pasas por la manga y ves cómo los pelos se le quedan pegados.
+  - **El microscopio:** arrastras cada pelo bajo la lente hasta verle la raíz. El de animal tiene una escalera por dentro, el hilo no tiene raíz y el arrancado trae piel pegada. Va cada uno a su bandeja.
+  - **Los mechones:** media foto es el pelo y la otra media la muestra. Cuando parecen uno solo, ese es el color de quien atacó.
+- En los niveles altos los repartes tú, y si te equivocas te explica por qué. En Leyenda sigue habiendo un pelo de otra persona para despistar.
+- Las respuestas de los casos son las mismas. En los seis idiomas.
+- Captura: `docs/noche/15-pelos.jpg`.
+- Commit: el que se llama «Pelos y fibras: cinta, microscopio y mechones».

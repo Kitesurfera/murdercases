@@ -913,13 +913,13 @@ npm run e2e:dna
 
 ### Pelos y fibras (criminalista)
 
-También con forcejeo, y cuando el color de pelo es prueba en el caso, el criminalista pasa **cinta adhesiva** por la manga de la víctima y mira al **microscopio** lo que se ha quedado pegado (`src/screens/FibresTask.tsx`):
+También con forcejeo, y cuando el color de pelo es prueba en el caso, el criminalista busca el pelo de quien atacó en la manga de la víctima (`src/screens/FibresTask.tsx`). En la fase 71 se rehízo sin chuletas ni listas:
 
-1. **La cinta.** Hay que frotarla con el dedo de lado a lado hasta apretarla bien contra la tela y levantarla.
-2. **El microscopio.** Cada resto se toca para verlo a 100 aumentos. Un **pelo humano** tiene la médula fina o partida; uno de **animal**, ancha como una escalera; una **fibra** de la ropa, grosor igual y sin raíz.
-3. **La raíz.** El pelo **arrancado** en el forcejeo trae la raíz estirada, con tejido: es el de quien atacó. Los que se caen solos tienen el bulbo seco y redondo. La pregunta es su color.
+1. **La cinta.** Se arrastra por la manga y los pelos se le quedan pegados.
+2. **El microscopio.** Cada resto se arrastra bajo la lente, de la caña a la raíz. Los de **animal** tienen una escalera por dentro, los **hilos** de la ropa no tienen raíz, los que se cayeron solos la tienen redonda y el **arrancado** trae piel pegada. Se reparten en cuatro bandejas: de la víctima, de un animal, de su ropa y de otra persona.
+3. **Los mechones.** El pelo arrancado se ve en media foto y cada muestra en la otra media: cuando parecen un solo pelo, ese es el color.
 
-En **Novato** y **Detective** la app etiqueta cada resto (4 restos). En **Inspector** y **Leyenda** hay que distinguirlos con la chuleta y las muestras de referencia de la víctima (su pelo y la tela de su ropa), entre 6 restos; en Leyenda, además, hay un pelo humano ajeno caído de otra persona, de trampa. Al usar esta tarea, la escena deja de traer el pelo suelto: la pista del color sale de aquí. El modelo es puro (`src/game/fibres.ts`) y los textos están en los seis idiomas (`src/game/fibresText.ts`).
+En **Novato** y **Detective** (4 restos) la app dice qué es cada uno al verle la raíz y lo pone en su bandeja. En **Inspector** y **Leyenda** (6 restos) se reparten a mano, y si uno no va ahí se explica por qué; en Leyenda, además, hay un pelo humano de otra persona que se cayó solo, de trampa, y hay que decir cuál arrancaron. Al usar esta tarea, la escena deja de traer el pelo suelto: la pista del color sale de aquí. El modelo es puro (`src/game/fibres.ts`) y los textos están en los seis idiomas (`src/game/fibresText.ts` y `src/i18n/fibx.ts`).
 
 ```bash
 npm run e2e:fibres
@@ -1148,7 +1148,7 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:dna` prueba la tarea de ADN en cuatro casos generados v10 con arañazo: Novato y Detective (la app resta a la víctima y marca los marcadores), Leyenda (mezcla, a mano) e Inspector en inglés a lo ancho. Desliza el carrusel de referencias de verdad, comprueba que la superpuesta cambia, que la víctima no se puede acusar y que una que casi encaja resta (véase [ADN](#adn-forense)).
 
-`npm run e2e:fibres` prueba la tarea de pelos y fibras en cuatro casos generados v10: frota la cinta con el ratón hasta apretarla, mira cada resto al microscopio (tipo y raíz), y en Leyenda falla con el color de la trampa antes de acertar (véase [Pelos y fibras](#pelos-y-fibras-criminalista)).
+`npm run e2e:fibres` prueba la tarea de pelos y fibras en cuatro casos generados v10: pasa la cinta con el ratón hasta llevarse todos los restos, arrastra cada uno hasta verle la raíz, lo pone en su bandeja (y prueba una equivocada), descarta la trampa de Leyenda y compara los mechones, con un color equivocado antes de acertar (véase [Pelos y fibras](#pelos-y-fibras-criminalista)).
 
 `npm run e2e:microscope` prueba el microscopio en cuatro casos generados v11 con disparo: pone cada arma en la platina, arrastra el campo para rodar la bala y la afina con las flechas hasta que se alinea; en Detective y Leyenda entrega antes un arma de la misma clase, que resta (véase [Microscopio de comparación](#microscopio-de-comparación-criminalista)).
 
@@ -1305,7 +1305,7 @@ src/game/dnaText.ts       Textos de la tarea de ADN en seis idiomas y la funció
 src/screens/DnaTask.tsx   ADN: electroferograma por marcadores y carrusel de referencias que se superpone
 src/game/fibres.ts        Pelos y fibras: restos de la cinta (humano, animal, fibra; raíz arrancada o caída), trampa y errores
 src/game/fibresText.ts    Textos de la tarea de pelos y fibras en seis idiomas y la función que la monta
-src/screens/FibresTask.tsx Pelos y fibras: cinta que se frota y se levanta, portaobjetos, microscopio y chuleta
+src/screens/FibresTask.tsx Pelos y fibras: cinta que recoge los restos, microscopio, bandejas y mechones
 src/game/microscope.ts    Microscopio de comparación: cinco pistolas (clase), estrías con grosor, concordancia por giro y errores
 src/game/microscopeText.ts Textos del microscopio de comparación en seis idiomas y la función que la monta
 src/screens/MicroscopeTask.tsx Microscopio: ocular partido que se rueda arrastrando, bases de las balas y fichas de las armas

@@ -26,12 +26,11 @@ export const FIBRE_TEXT: Record<Lang, FibreText> = {
   es: {
     lang: 'es',
     title: 'Pelos y fibras',
-    prompt:
-      'En el forcejeo, quien atacó dejó restos en la ropa de la víctima. Pasa la cinta adhesiva por la manga y mira al microscopio lo que se ha quedado pegado: busca el pelo arrancado de raíz.',
+    prompt: "En el forcejeo, quien atacó dejó un pelo en la ropa de la víctima. Recoge lo que haya en la manga y búscalo: lo arrancaron de raíz.",
     question: '¿De qué color es el pelo arrancado en el forcejeo?',
     hints: [
-      'Humano: médula fina, partida o ninguna. Animal: médula ancha, como una escalera. Fibra: grosor uniforme y sin raíz. Los pelos de la víctima no cuentan: compáralos con su muestra.',
-      'Un pelo arrancado trae la raíz estirada, con un manguito de tejido; uno caído solo tiene el bulbo seco y redondo.',
+      "Los de animal tienen por dentro una escalera. Los hilos no tienen raíz. Los de la víctima son de su color y se cayeron solos, con la raíz redonda.",
+      "El pelo arrancado trae un trozo de piel pegado a la raíz. Compáralo con los mechones hasta que las dos mitades sean iguales.",
     ],
     colours: { brown: 'castaño', blond: 'rubio', red: 'pelirrojo', black: 'negro', grey: 'canoso' },
     option: (c) => cap(FIBRE_TEXT.es.colours[c]),
@@ -46,12 +45,11 @@ export const FIBRE_TEXT: Record<Lang, FibreText> = {
   en: {
     lang: 'en',
     title: 'Hair and fibres',
-    prompt:
-      "In the struggle, the attacker left traces on the victim's clothes. Run the sticky tape along the sleeve and look at what it picked up under the microscope: find the hair pulled out by the root.",
+    prompt: "In the struggle, the attacker left a hair on the victim's clothes. Pick up whatever is on the sleeve and find it: it was pulled out by the root.",
     question: 'What colour is the hair pulled out in the struggle?',
     hints: [
-      "Human: thin, broken or no medulla. Animal: wide medulla, like a ladder. Fibre: even thickness and no root. The victim's own hairs don't count: compare them with the reference sample.",
-      'A pulled-out hair has a stretched root with a sleeve of tissue; a shed one only has a dry, round bulb.',
+      "Animal hairs have a ladder inside. Threads have no root. The victim's are the victim's colour and fell out by themselves, with a round root.",
+      "The pulled-out hair has a bit of skin stuck to its root. Compare it with the locks until both halves look the same.",
     ],
     colours: { brown: 'brown', blond: 'blond', red: 'red', black: 'black', grey: 'grey' },
     option: (c) => cap(FIBRE_TEXT.en.colours[c]),
@@ -66,12 +64,11 @@ export const FIBRE_TEXT: Record<Lang, FibreText> = {
   fr: {
     lang: 'fr',
     title: 'Cheveux et fibres',
-    prompt:
-      'Pendant la lutte, l’agresseur a laissé des traces sur les vêtements de la victime. Passez le ruban adhésif sur la manche et regardez au microscope ce qui y est resté collé : trouvez le cheveu arraché avec sa racine.',
+    prompt: "Pendant la lutte, l’agresseur a laissé un cheveu sur les vêtements de la victime. Ramassez ce qu’il y a sur la manche et trouvez-le : il a été arraché avec sa racine.",
     question: 'De quelle couleur est le cheveu arraché pendant la lutte ?',
     hints: [
-      'Humain : moelle fine, fragmentée ou absente. Animal : moelle large, en échelle. Fibre : épaisseur régulière et pas de racine. Les cheveux de la victime ne comptent pas : comparez-les avec son échantillon.',
-      'Un cheveu arraché a la racine étirée, avec un manchon de tissu ; un cheveu tombé n’a qu’un bulbe sec et rond.',
+      "Les poils d’animal ont une échelle à l’intérieur. Les fils n’ont pas de racine. Ceux de la victime ont sa couleur et sont tombés tout seuls, avec une racine ronde.",
+      "Le cheveu arraché a un morceau de peau collé à la racine. Comparez-le avec les mèches jusqu’à ce que les deux moitiés soient identiques.",
     ],
     colours: { brown: 'châtain', blond: 'blond', red: 'roux', black: 'noir', grey: 'gris' },
     option: (c) => cap(FIBRE_TEXT.fr.colours[c]),
@@ -86,12 +83,11 @@ export const FIBRE_TEXT: Record<Lang, FibreText> = {
   pt: {
     lang: 'pt',
     title: 'Cabelos e fibras',
-    prompt:
-      'Na luta, quem atacou deixou vestígios na roupa da vítima. Passa a fita adesiva pela manga e vê ao microscópio o que ficou colado: procura o cabelo arrancado pela raiz.',
+    prompt: "Na luta, quem atacou deixou um cabelo na roupa da vítima. Recolhe o que houver na manga e procura-o: foi arrancado pela raiz.",
     question: 'De que cor é o cabelo arrancado na luta?',
     hints: [
-      'Humano: medula fina, partida ou nenhuma. Animal: medula larga, como uma escada. Fibra: espessura uniforme e sem raiz. Os cabelos da vítima não contam: compara-os com a amostra dela.',
-      'Um cabelo arrancado traz a raiz esticada, com uma manga de tecido; um caído só tem o bolbo seco e redondo.',
+      "Os de animal têm por dentro uma escada. Os fios não têm raiz. Os da vítima são da cor dela e caíram sozinhos, com a raiz redonda.",
+      "O cabelo arrancado traz um pedaço de pele agarrado à raiz. Compara-o com as madeixas até as duas metades serem iguais.",
     ],
     colours: { brown: 'castanho', blond: 'loiro', red: 'ruivo', black: 'preto', grey: 'grisalho' },
     option: (c) => cap(FIBRE_TEXT.pt.colours[c]),
@@ -106,12 +102,11 @@ export const FIBRE_TEXT: Record<Lang, FibreText> = {
   it: {
     lang: 'it',
     title: 'Capelli e fibre',
-    prompt:
-      'Nella colluttazione, chi ha aggredito ha lasciato tracce sui vestiti della vittima. Passa il nastro adesivo sulla manica e guarda al microscopio cosa ci è rimasto attaccato: trova il capello strappato con la radice.',
+    prompt: "Nella colluttazione, chi ha aggredito ha lasciato un capello sui vestiti della vittima. Raccogli quello che c’è sulla manica e trovalo: è stato strappato con la radice.",
     question: 'Di che colore è il capello strappato nella colluttazione?',
     hints: [
-      'Umano: midollo sottile, interrotto o assente. Animale: midollo largo, a scala. Fibra: spessore uniforme e niente radice. I capelli della vittima non contano: confrontali con il suo campione.',
-      'Un capello strappato ha la radice stirata, con un manicotto di tessuto; uno caduto ha solo il bulbo secco e tondo.',
+      "I peli di animale hanno dentro una scala. I fili non hanno radice. Quelli della vittima sono del suo colore e sono caduti da soli, con la radice tonda.",
+      "Il capello strappato ha un pezzetto di pelle attaccato alla radice. Confrontalo con le ciocche finché le due metà sono uguali.",
     ],
     colours: { brown: 'castano', blond: 'biondo', red: 'rosso', black: 'nero', grey: 'grigio' },
     option: (c) => cap(FIBRE_TEXT.it.colours[c]),
@@ -126,12 +121,11 @@ export const FIBRE_TEXT: Record<Lang, FibreText> = {
   de: {
     lang: 'de',
     title: 'Haare und Fasern',
-    prompt:
-      'Beim Kampf hat der Angreifer Spuren an der Kleidung des Opfers hinterlassen. Zieh das Klebeband über den Ärmel und sieh dir unter dem Mikroskop an, was hängen geblieben ist: Finde das mit der Wurzel ausgerissene Haar.',
+    prompt: "Beim Kampf hat der Angreifer ein Haar an der Kleidung des Opfers hinterlassen. Sammle ein, was am Ärmel hängt, und finde es: Es wurde mit der Wurzel ausgerissen.",
     question: 'Welche Farbe hat das beim Kampf ausgerissene Haar?',
     hints: [
-      'Mensch: dünnes, unterbrochenes oder kein Mark. Tier: breites Mark, wie eine Leiter. Faser: gleichmäßig dick und ohne Wurzel. Die Haare des Opfers zählen nicht: Vergleiche sie mit seiner Probe.',
-      'Ein ausgerissenes Haar hat eine gestreckte Wurzel mit einer Gewebehülle; ein ausgefallenes nur eine trockene, runde Kolbenwurzel.',
+      "Tierhaare haben innen eine Leiter. Fäden haben keine Wurzel. Die Haare des Opfers haben seine Farbe und sind von selbst ausgefallen, mit runder Wurzel.",
+      "Am ausgerissenen Haar klebt ein Stück Haut an der Wurzel. Vergleiche es mit den Strähnen, bis beide Hälften gleich aussehen.",
     ],
     colours: { brown: 'braunes', blond: 'blondes', red: 'rotes', black: 'schwarzes', grey: 'graues' },
     option: (c) => ({ brown: 'Braun', blond: 'Blond', red: 'Rot', black: 'Schwarz', grey: 'Grau' })[c],
