@@ -338,3 +338,12 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - La app añade sola el caso, la tarea, el minuto y el tipo de aparato. Tacha los nombres del equipo y el código de la sala.
 - Sin conexión, el aviso espera y sale solo al volver.
 - **Si algo se rompe:** antes la pantalla se quedaba en negro. Ahora la partida sigue, el aviso sale solo y la tarea se puede volver a abrir. En la tele, la pantalla se recupera sola a los ocho segundos.
+
+### 31. Nuevo: caso exprés de diez minutos
+- **Commit:** el que se llama «Caso exprés»
+- **Capturas:** `docs/noche/30-expres.jpg`
+- **Dónde está:** en Casos, la carpeta roja debajo del generador. Un toque y sale uno nuevo, siempre distinto.
+- Una escena, tres sospechosos y entre nueve y doce tareas cortas. De los seis roles, ninguno se queda sin nada que hacer.
+- **El giro:** alguien llama y le da una coartada a quien lo hizo; más tarde, otra llamada la tira y la tele lo cuenta. Antes solo pasaba en los casos difíciles.
+- Para ir rápido no lleva aparatos cerrados de dos, ni informe, ni recreación.
+- Al terminar, el botón «Otro exprés» trae el siguiente.

@@ -17,7 +17,7 @@ export const STORY_GEN = 13;
 
 /** El caso con sus dos llamadas, si le tocan: Inspector y Leyenda, los escritos con ese nivel y los generados nuevos. */
 export function withStory(c: Case, lang: Lang, gen?: GenParams): Case {
-  if (c.difficulty < 3 || c.tutorial || (gen && (gen.v ?? 1) < STORY_GEN)) return c;
+  if ((c.difficulty < 3 && !c.express) || c.tutorial || (gen && (gen.v ?? 1) < STORY_GEN)) return c;
   const who = c.suspects.find((x) => x.id === c.solution.suspectId);
   if (!who) return c;
   const text = gen ? genericStory(lang, rng(gen.seed ^ 0x57031).int(3), who.name) : storyOf(c.id, c.onlyLang ?? lang);

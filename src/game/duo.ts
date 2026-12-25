@@ -24,7 +24,7 @@ export interface DuoState {
   forced?: true;
 }
 
-type C = Pick<Case, 'id' | 'tasks' | 'difficulty' | 'tutorial'>;
+type C = Pick<Case, 'id' | 'tasks' | 'difficulty' | 'tutorial' | 'express'>;
 
 const rand = (s: string) => rng(hashString(s));
 
@@ -59,7 +59,7 @@ export function duosOf(c: C): Map<string, DuoKind> {
   const hit = memo.get(c.tasks);
   if (hit) return hit;
   const out = new Map<string, DuoKind>();
-  if (!c.tutorial) {
+  if (!c.tutorial && !c.express) {
     const all = rand(`duo:${c.id}`).shuffle(c.tasks.filter((t) => FOR[t.kind]));
     const first = all[0];
     if (first) out.set(first.id, FOR[first.kind]!);

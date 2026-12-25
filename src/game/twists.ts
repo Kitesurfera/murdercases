@@ -175,6 +175,8 @@ const PLANS = new WeakMap<Case, Twist[]>();
 
 function planTwists(c: Case): Twist[] {
   const max = c.tutorial ? 0 : TWISTS_BY_LEVEL[c.difficulty] ?? 0;
+  // El exprés solo tiene un giro: la llamada.
+  if (c.express && c.story) return [t('call', c.story.fall, c.story.suspect)];
   if (!max) return [];
   const list = (WRITTEN[c.id] ?? autoTwists(c)).filter((x) => c.clues[x.clue] && taskOfClue(c, x.clue));
   const out = list.slice(0, max);

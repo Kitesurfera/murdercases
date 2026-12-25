@@ -67,7 +67,7 @@ const STORY_GAP = 3;
 export function storyMoments(c: Case, tasks: readonly Task[]): { cover?: number; fall?: number } {
   const st = c.story;
   // Un capítulo difícil rebajado al nivel de un equipo novato se queda sin giros, también sin este.
-  if (!st || c.difficulty < 3) return {};
+  if (!st || (c.difficulty < 3 && !c.express)) return {};
   const n = c.tasks.length;
   const clash = (t: Task) => t.reveals.some((id) => st.avoid.includes(id));
   let cover: number | undefined;

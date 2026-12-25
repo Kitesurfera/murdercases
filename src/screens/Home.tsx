@@ -1,9 +1,9 @@
 import { Suspense, lazy, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CATALOG_REFS, UPCOMING, buildCase } from '../game/caseBook';
 import { cardCase, caseReady, ensureAllCases, ensureCase, useCaseFiles } from '../lib/caseFiles';
-import { lengthOptions, pickParams, settingOf } from '../game/gen';
+import { lengthOptions, EXPRESS_MIN, pickExpress, pickParams, settingOf } from '../game/gen';
 import { CAMPAIGNS, CHAPTER_IDS, campaignOpen, chapterStatuses, seasonInfo, type CampaignDef, type ChapterStatus } from '../game/campaign';
-import { LANGS, type Case, type CaseRef, type Difficulty, type Lang, type PollResponse } from '../game/types';
+import { LANGS, type Case, type CaseRef, type Difficulty, type GenParams, type Lang, type PollResponse } from '../game/types';
 import { useT, formatDuration, campaignText, formatDay } from '../i18n';
 import { lastReport } from '../lib/reports';
 import { ReconCard } from '../ui/ReconCard';
@@ -20,6 +20,7 @@ import { health, sendAction, useOnline } from '../lib/api';
 import { onFaultSent, sentFaults } from '../lib/faults';
 import { FaultButton } from '../ui/Fault';
 import { FAULT } from '../i18n/fault';
+import { EXPRESS } from '../i18n/express';
 import { navigate, query, usePath } from '../lib/router';
 import { local, useLocal, type BadgeEntry } from '../lib/storage';
 import { DossierSummary } from '../ui/Dossier';
@@ -208,7 +209,7 @@ interface ListItem {
 }
 
 function CasesTab() {
-  const { s, lang } = useT();
+  const { s, f, lang } = useT();
   const { badges, assigned } = useLocal();
   const [filter, setFilter] = useState<Difficulty | 0>(0);
   const [open, setOpen] = useState<ListItem | null>(null);
@@ -244,9 +245,13 @@ function CasesTab() {
     [assigned, lang],
   );
 
-  // ?open=<id> abre la ficha de un caso; los capítulos de campaña se abren en su pestaña. ?gen=<nivel> abre el generador.
+  // ?express=1: un exprés nuevo (el botón del final de otro). ?open=<id> abre la ficha de un caso; los capítulos de campaña se abren en su pestaña. ?gen=<nivel> abre el generador.
   const path = usePath();
   useEffect(() => {
+    if (query(path).get('express')) {
+      if (location.search.includes('express')) addGenerated(pickExpress(busySettings()), lang);
+      return;
+    }
     const g = Number(query(path).get('gen'));
     if (g >= 1 && g <= 4) {
       setGen(g as Difficulty);
@@ -299,6 +304,20 @@ function CasesTab() {
             </div>
           </div>
         </button>
+        {filter < 2 && (
+          <button className="folder gen-card express-card" data-act="express" onClick={() => addGenerated(pickExpress(busySettings()), lang)}>
+            <div className="folder-tab">⚡ {f(s.cases.minutes, { n: EXPRESS_MIN })}</div>
+            <div className="folder-body">
+              <div className="folder-emoji" aria-hidden>
+                ⚡
+              </div>
+              <div className="folder-main">
+                <div className="folder-title">{EXPRESS[lang].title}</div>
+                <div className="folder-sub">{EXPRESS[lang].sub}</div>
+              </div>
+            </div>
+          </button>
+        )}
         {shown.map((it) => (
           <div key={it.ref.id} className="folder-slot">
           <button className="folder" data-case={it.ref.id} onClick={() => setOpen(it)}>
@@ -318,6 +337,7 @@ function CasesTab() {
               </div>
             </div>
             <div className="folder-tags">
+              {it.ref.gen?.express && <span className="tag tag-express">⚡ {EXPRESS[lang].tag}</span>}
               {it.c.tutorial && <span className="tag tag-tutorial">{s.cases.tutorial}</span>}
               {it.c.onlyLang && it.c.onlyLang !== lang && <span className="tag tag-lang">🇪🇸 {s.cases.onlyEs}</span>}
               {it.isNew && <span className="tag tag-new">{s.cases.new}</span>}
@@ -358,25 +378,32 @@ function CasesTab() {
   );
 }
 
+/** Los escenarios de los casos generados que siguen pendientes: el nuevo, en otro sitio. */
+function busySettings(): Set<string> {
+  const { assigned, badges } = local.get();
+  const solved = new Set(badges.map((b) => b.caseRef.id));
+  return new Set(assigned.filter((a) => a.ref.gen && !isHidden(a) && !solved.has(a.ref.id)).map((a) => settingOf(a.ref.gen!)));
+}
+
+/** Guarda en la lista un caso recién generado y abre su ficha. */
+function addGenerated(p: GenParams, lang: Lang) {
+  const ref = { id: `gen-${p.seed.toString(36)}`, gen: p };
+  local.addAssigned({ ref, from: { id: 'generator' }, createdAt: Date.now() });
+  feedback('unlock');
+  navigate(`/?open=${ref.id}`, true);
+  return cardCase(ref, lang);
+}
+
 /** El generador: se elige el nivel y la duración, y sale un caso nuevo (de un escenario que no esté ya en la lista). */
 function GenSheet({ start, onClose }: { start: Difficulty; onClose: () => void }) {
   const { s, f, lang } = useT();
-  const { assigned, badges } = useLocal();
   const [level, setLevel] = useState<Difficulty>(start);
   const [len, setLen] = useState(1);
   const opts = lengthOptions(level);
   const make = () => {
-    // Los escenarios de los casos generados que siguen pendientes: el nuevo, en otro sitio.
-    const solved = new Set(badges.map((b) => b.caseRef.id));
-    const busy = new Set(assigned.filter((a) => a.ref.gen && !isHidden(a) && !solved.has(a.ref.id)).map((a) => settingOf(a.ref.gen!)));
-    const p = pickParams(level, opts[len], busy);
-    const ref = { id: `gen-${p.seed.toString(36)}`, gen: p };
-    local.addAssigned({ ref, from: { id: 'generator' }, createdAt: Date.now() });
-    const c = cardCase(ref, lang);
-    feedback('unlock');
-    toast(f(s.gen.made, { title: c?.title ?? '' }), 'good');
     onClose();
-    navigate(`/?open=${ref.id}`, true);
+    const c = addGenerated(pickParams(level, opts[len], busySettings()), lang);
+    toast(f(s.gen.made, { title: c?.title ?? '' }), 'good');
   };
   return (
     <Sheet open onClose={onClose} title={<>🎲 {s.gen.title}</>}>
@@ -860,6 +887,7 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
           </p>
         )}
         <p className="place">📍 {c.place}</p>
+        {item.ref.gen?.express && <p className="express-line">⚡ {EXPRESS[lang].about}</p>}
         {best && (
           <p className="case-best" data-case-best>
             🏆 {s.dossier.yourBest}: {best.bestTimeMs !== undefined && `⏱ ${formatDuration(best.bestTimeMs)}`}

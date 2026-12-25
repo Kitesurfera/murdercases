@@ -20715,3 +20715,9 @@ button.cf-field:not(.set) { background: repeating-linear-gradient(135deg, #e6c35
 .fault-broken p { max-width: 34ch; margin: 0; }
 .fault-broken.in-task { min-height: 0; padding: 28px 12px; border: 1px dashed var(--line); border-radius: 10px; }
 .fault-layer .sheet { max-width: 520px; }
+
+
+/* Fase 85: caso exprés. */
+.express-card .folder-tab, .express-card .folder-emoji { background: var(--red); color: #fff; }
+.tag-express { background: var(--red); color: #fff; }
+.express-line { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--red); background: #0003; font-size: 0.95rem; }

@@ -36,7 +36,7 @@ export interface FormState {
   last?: { at: number; by: string; few: boolean };
 }
 
-type C = Pick<Case, 'id' | 'tasks' | 'clues' | 'suspects' | 'methods' | 'motives' | 'solution' | 'difficulty' | 'tutorial' | 'report'>;
+type C = Pick<Case, 'id' | 'tasks' | 'clues' | 'suspects' | 'methods' | 'motives' | 'solution' | 'difficulty' | 'tutorial' | 'express' | 'report'>;
 
 const memo = new WeakMap<object, CaseForm | null>();
 /** El informe de un caso, siempre igual; null si no da para uno (y en el tutorial). */
@@ -48,7 +48,7 @@ export function formOf(c: C): CaseForm | null {
   return f;
 }
 function make(c: C): CaseForm | null {
-  if (c.tutorial) return null;
+  if (c.tutorial || c.express) return null;
   const data = reportData(c as Case);
   const r = rng(hashString(`form:${c.id}`));
   const told = new Set(c.tasks.flatMap((t) => t.reveals ?? []));

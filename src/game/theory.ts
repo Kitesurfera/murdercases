@@ -94,8 +94,8 @@ const seedOf = (id: string) => [...id].reduce((h, ch) => Math.imul(h ^ ch.charCo
 const revealer = (c: Pick<Case, 'tasks'>, clue: string): Task | undefined => c.tasks.find((t) => (t.reveals ?? []).includes(clue));
 
 /** Las piezas de un caso, siempre en el mismo orden y con las mismas opciones. Menos de dos no dan para recrear nada. */
-export function piecesOf(c: Pick<Case, 'id' | 'tasks' | 'clues' | 'solution' | 'tutorial'>): Piece[] {
-  if (c.tutorial || !c.tasks.some((t) => t.kind === 'diorama')) return [];
+export function piecesOf(c: Pick<Case, 'id' | 'tasks' | 'clues' | 'solution' | 'tutorial' | 'express'>): Piece[] {
+  if (c.tutorial || c.express || !c.tasks.some((t) => t.kind === 'diorama')) return [];
   const out: Piece[] = [];
   const r = rng(seedOf(c.id));
   const { kind, back } = attackOf(c);

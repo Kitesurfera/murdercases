@@ -223,7 +223,8 @@ export function techFits(t: V10Tech | V11Tech, st: TechStory): boolean {
  */
 export function techSet(p: GenParams, story?: TechStory): Set<Tech> {
   const v = p.v ?? 1;
-  if (v < 8) return new Set();
+  // Un caso exprés no tiene tiempo para ninguna: lo que prueban lo dice la escena.
+  if (v < 8 || p.express) return new Set();
   // Versión 9: Leyenda admite hasta tres técnicas (antes dos); el resto de niveles no cambia.
   const n = v >= 9 && p.difficulty === 4 ? 3 : TECH_CAP[p.difficulty] ?? 2;
   if (v < 10) return new Set(rng(p.seed ^ 0x7ec8).shuffle([...NEW_TECHS]).slice(0, n));

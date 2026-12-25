@@ -1577,3 +1577,12 @@ Botón para avisar de un fallo desde cualquier tarea, el bloc de notas, la hoja 
 - `src/lib/faults.ts` tacha los nombres del equipo y el código de la sala antes de mandarlo, y guarda en cola los avisos sin conexión.
 - `Catch` (`src/ui/Fault.tsx`) recoge los errores de una pantalla o de una tarea: el resto sigue en pie y el aviso sale solo.
 - Prueba: `npm run e2e:fault`.
+
+## Caso exprés (fase 85)
+
+Un caso generado de Novato recortado a diez minutos: `GenParams.express` (`src/game/gen/express.ts`). Se pide con `pickExpress()` desde la carpeta roja de Casos o con «Otro exprés» al terminar uno.
+
+- Se queda con la puerta, la escena, el cuerpo, las cámaras, las fichas, la caja fuerte, las notas, una entrevista y el careo. El esqueleto no reparte técnicas nuevas, así que quién lo hizo lo dicen siempre la escena y las cámaras.
+- Los motivos que contaba el móvil pasan a la caja fuerte; causa y hora de la muerte, al cuerpo si el forense ya tiene otra prueba.
+- Lleva las dos llamadas de la historia (`story.ts`) aunque sea de Novato. Sin pruebas cerradas (`duo.ts`), informe (`form.ts`) ni recreación (`theory.ts`).
+- Pruebas: `tests/express.test.ts` y `npm run e2e:express`.

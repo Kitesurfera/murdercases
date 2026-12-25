@@ -64,6 +64,7 @@
     "e2e:duo": "node e2e/duo.mjs",
     "e2e:board": "node e2e/board.mjs",
     "e2e:fault": "node e2e/fault.mjs",
+    "e2e:express": "node e2e/express.mjs",
     "e2e:form": "node e2e/form.mjs",
     "e2e:scene": "node e2e/scene-sound.mjs",
     "e2e:photo": "node e2e/photo.mjs",

@@ -75,7 +75,7 @@ export function validCaseRef(ref: unknown): CaseRef {
       g.minutes < 300 &&
       Number.isInteger(g.v);
     if (!ok) fail('unknown-case');
-    const clean: CaseRef = { id: r.id, gen: { seed: g.seed >>> 0, difficulty: g.difficulty, minutes: g.minutes, v: g.v } };
+    const clean: CaseRef = { id: r.id, gen: { seed: g.seed >>> 0, difficulty: g.difficulty, minutes: g.minutes, v: g.v, ...(g.express === true && g.difficulty === 1 ? { express: true as const } : {}) } };
     if (!buildCase(clean, 'es')) fail('unknown-case');
     return clean;
   }

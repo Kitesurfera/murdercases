@@ -1130,6 +1130,8 @@ export interface GenParams {
   difficulty: Difficulty;
   minutes: number;
   v: number;
+  /** Caso exprés de diez minutos (fase 85): ver gen/express.ts. */
+  express?: true;
 }
 
 export interface CaseRef {
@@ -1149,6 +1151,8 @@ export interface Case {
   minutes: number;
   tutorial?: boolean;
   generated?: boolean;
+  /** Caso exprés (fase 85): diez minutos, sin aparatos cerrados, teoría ni informe, y con la llamada como giro. */
+  express?: boolean;
   /** El escenario de un caso generado (hotel, tren…): decide su lugar en 3D (fase 52). */
   setting?: string;
   /** Caso escrito en un solo idioma (aún sin traducir): en los demás se juega en ese. */

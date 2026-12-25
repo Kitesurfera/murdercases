@@ -6,6 +6,7 @@ import { MIN_PLAYERS, ROLE_IDS, type Case, type RoomState, type ScoreBreakdown }
 import { campaignText, formatDuration, useT } from '../i18n';
 import { health, useRoom } from '../lib/api';
 import { DraftScope } from '../lib/draft';
+import { EXPRESS } from '../i18n/express';
 import { navigate } from '../lib/router';
 import { local, useLocal } from '../lib/storage';
 import { Chapa, DiffPips, Mugshot, PLAYER_COLORS, Qr, RoleIcon, Siren, Stamp, Tape } from '../ui/Art';
@@ -694,8 +695,8 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
               </button>
             )}
             {r.solved && (
-              <button className={`btn ${nextChId ? 'btn-ghost' : 'btn-primary'} btn-block`} data-act="gen-another" onClick={() => navigate(`/?gen=${c.difficulty}`)}>
-                🎲 {s.result.genAnother}
+              <button className={`btn ${nextChId ? 'btn-ghost' : 'btn-primary'} btn-block`} data-act="gen-another" onClick={() => navigate(c.express ? '/?express=1' : `/?gen=${c.difficulty}`)}>
+                {c.express ? `⚡ ${EXPRESS[lang].again}` : `🎲 ${s.result.genAnother}`}
               </button>
             )}
             <PosterButton c={c} state={state} />

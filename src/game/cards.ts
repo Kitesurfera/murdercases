@@ -22,7 +22,7 @@ const PREFIX = 'MURDERCASE';
 /** Identificador estable del caso (los generados, por su semilla). */
 export function caseKey(ref: CaseRef): string {
   const g = ref.gen;
-  return g ? `${ref.id}:${g.seed}.${g.difficulty}.${g.minutes}.${g.v}` : ref.id;
+  return g ? `${ref.id}:${g.seed}.${g.difficulty}.${g.minutes}.${g.v}${g.express ? 'x' : ''}` : ref.id;
 }
 
 /** Etiqueta corta del caso que va dentro de cada QR, para rechazar tarjetas de otro caso. */
