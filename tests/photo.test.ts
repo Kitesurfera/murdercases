@@ -213,7 +213,7 @@ describe('la tarea en el servidor', () => {
     for (const r of ['inspector', 'forensic', 'interrogator', 'analyst', 'archivist'] as const) go(A, { type: 'role', role: r, take: true });
     go(B, { type: 'role', role: 'csi', take: true });
     go(A, { type: 'start' }, 2000);
-    go(B, { type: 'solve', taskId: 'vl-c0', answer: '6142' }, 2100);
+    go(A, { type: 'solve', taskId: 'vl-i1', answer: '6142' }, 2100);
     go(B, { type: 'solve', taskId: 'vl-c1', answer: ['epoxy', 'spatula', 'rope'] }, 2200);
     return s;
   };

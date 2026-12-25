@@ -66,7 +66,6 @@ describe('clueNeeds: qué tarea necesita cada pista 🔒', () => {
   it('lee las fechas: el 14 de marzo abre el móvil con 1403', () => {
     const c = buildCase({ id: 'ascensor-7' }, 'es')!;
     expect(clueNeeds(c)['c-birth']).toContain('t-a1');
-    expect(clueNeeds(c)['c-seal']).toContain('t-c1');
     // «Viento de levante»: la pista dice dónde está el PIN, no el PIN.
     expect(clueNeeds(buildCase({ id: 'viento-levante' }, 'es')!)['c-pin']).toContain('vl-a2');
   });
@@ -80,17 +79,17 @@ describe('clueNeeds: qué tarea necesita cada pista 🔒', () => {
 
 describe('pasar pistas 🔒 y pedir datos', () => {
   const c = buildCase({ id: 'ascensor-7' }, 'es')!;
-  const sealTask = c.tasks.find((t) => t.reveals.includes('c-seal'))!;
+  const birthTask = c.tasks.find((t) => t.reveals.includes('c-birth'))!;
 
   it('solo en una partida a distancia', () => {
     let s = room('ascensor-7', false);
-    s = solveTask(s, c, sealTask.id);
-    expect(() => applyAction(s, A, { type: 'pass', clueId: 'c-seal', to: B }, 4000)).toThrow('bad-request');
+    s = solveTask(s, c, birthTask.id);
+    expect(() => applyAction(s, A, { type: 'pass', clueId: 'c-birth', to: B }, 4000)).toThrow('bad-request');
   });
 
-  it('el inspector pasa el precinto al criminalista y la petición queda contestada', () => {
+  it('el archivista pasa la fecha de nacimiento al analista y la petición queda contestada', () => {
     let s = room();
-    const box = c.tasks.find((t) => t.id === 't-c1')!;
+    const box = c.tasks.find((t) => t.id === 't-a1')!;
     // B pide el código a todo el equipo antes de que nadie lo tenga.
     s = applyAction(s, B, { type: 'ask', taskId: box.id, to: '*' }, 2500).state;
     expect(asksFor(s, A)).toHaveLength(1);
@@ -98,27 +97,27 @@ describe('pasar pistas 🔒 y pedir datos', () => {
     // Pedirlo otra vez no duplica.
     expect(applyAction(s, B, { type: 'ask', taskId: box.id, to: '*' }, 2600).dirty).toBe(false);
     // A aún no lo tiene: no puede pasarlo.
-    expect(() => applyAction(s, A, { type: 'pass', clueId: 'c-seal', to: B }, 2700)).toThrow('bad-request');
-    s = solveTask(s, c, sealTask.id);
-    expect(answerCandidates(c, clueNeeds(c), s, A, asksFor(s, A)[0]).map((h) => h.clue.id)).toEqual(['c-seal']);
-    expect(whoNeeds(c, clueNeeds(c), s, 'c-seal').map((w) => w.player.id)).toEqual([B]);
-    s = applyAction(s, A, { type: 'pass', clueId: 'c-seal', to: B }, 4000).state;
+    expect(() => applyAction(s, A, { type: 'pass', clueId: 'c-birth', to: B }, 2700)).toThrow('bad-request');
+    s = solveTask(s, c, birthTask.id);
+    expect(answerCandidates(c, clueNeeds(c), s, A, asksFor(s, A)[0]).map((h) => h.clue.id)).toEqual(['c-birth']);
+    expect(whoNeeds(c, clueNeeds(c), s, 'c-birth').map((w) => w.player.id)).toEqual([B]);
+    s = applyAction(s, A, { type: 'pass', clueId: 'c-birth', to: B }, 4000).state;
     expect(s.mail!.find((m) => m.kind === 'ask')!.done).toBe(4000);
-    expect(holds(c, s, B, 'c-seal')).toBe(true);
-    expect(heldClues(c, s, B).find((h) => h.clue.id === 'c-seal')).toMatchObject({ own: false, from: A });
+    expect(holds(c, s, B, 'c-birth')).toBe(true);
+    expect(heldClues(c, s, B).find((h) => h.clue.id === 'c-birth')).toMatchObject({ own: false, from: A });
     // Pasarla otra vez a quien ya la tiene no hace nada.
-    expect(applyAction(s, A, { type: 'pass', clueId: 'c-seal', to: B }, 4100).dirty).toBe(false);
+    expect(applyAction(s, A, { type: 'pass', clueId: 'c-birth', to: B }, 4100).dirty).toBe(false);
     // B puede reenviarla a C (la tiene porque se la pasaron).
-    s = applyAction(s, B, { type: 'pass', clueId: 'c-seal', to: C }, 4200).state;
-    expect(holds(c, s, C, 'c-seal')).toBe(true);
+    s = applyAction(s, B, { type: 'pass', clueId: 'c-birth', to: C }, 4200).state;
+    expect(holds(c, s, C, 'c-birth')).toBe(true);
   });
 
   it('a todo el equipo, y no se puede pasar a uno mismo ni a quien no está', () => {
-    let s = solveTask(room(), c, sealTask.id);
-    expect(() => applyAction(s, A, { type: 'pass', clueId: 'c-seal', to: A }, 4000)).toThrow('bad-request');
-    expect(() => applyAction(s, A, { type: 'pass', clueId: 'c-seal', to: 'player-zzzz' }, 4000)).toThrow('bad-request');
-    s = applyAction(s, A, { type: 'pass', clueId: 'c-seal', to: '*' }, 4000).state;
-    expect(holds(c, s, B, 'c-seal') && holds(c, s, C, 'c-seal')).toBe(true);
+    let s = solveTask(room(), c, birthTask.id);
+    expect(() => applyAction(s, A, { type: 'pass', clueId: 'c-birth', to: A }, 4000)).toThrow('bad-request');
+    expect(() => applyAction(s, A, { type: 'pass', clueId: 'c-birth', to: 'player-zzzz' }, 4000)).toThrow('bad-request');
+    s = applyAction(s, A, { type: 'pass', clueId: 'c-birth', to: '*' }, 4000).state;
+    expect(holds(c, s, B, 'c-birth') && holds(c, s, C, 'c-birth')).toBe(true);
   });
 
   it('una pista del tablón no se pasa (ya la ven todos), y no se pide para una tarea ajena o resuelta', () => {
@@ -128,16 +127,16 @@ describe('pasar pistas 🔒 y pedir datos', () => {
     const pub = publicTask.reveals.find((r) => !c.clues[r].private)!;
     const finder = s.players.find((p) => p.roles.includes(publicTask.role))!.id;
     expect(() => applyAction(s, finder, { type: 'pass', clueId: pub, to: '*' }, 4000)).toThrow('bad-request');
-    expect(() => applyAction(s, A, { type: 'ask', taskId: 't-c1', to: '*' }, 4000)).toThrow('not-your-task');
+    expect(() => applyAction(s, A, { type: 'ask', taskId: 't-a1', to: '*' }, 4000)).toThrow('not-your-task');
     expect(() => applyAction(s, finder, { type: 'ask', taskId: publicTask.id, to: '*' }, 4000)).toThrow('wrong-phase');
   });
 
   it('el correo no crece sin límite', () => {
-    const s = solveTask(room(), c, sealTask.id);
+    const s = solveTask(room(), c, birthTask.id);
     s.mail = Array.from({ length: 130 }, (_, i) => ({ id: `m${i}`, at: i, from: C, to: A, kind: 'ask' as const, task: 'x', done: 1 }));
-    const next = applyAction(s, B, { type: 'ask', taskId: 't-c1', to: '*' }, 5000).state;
+    const next = applyAction(s, B, { type: 'ask', taskId: 't-a1', to: '*' }, 5000).state;
     expect(next.mail!.length).toBe(120);
-    expect(next.mail!.at(-1)).toMatchObject({ from: B, task: 't-c1' });
+    expect(next.mail!.at(-1)).toMatchObject({ from: B, task: 't-a1' });
   });
 });
 

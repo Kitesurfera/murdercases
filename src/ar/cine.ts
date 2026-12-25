@@ -54,14 +54,17 @@ void main(){vec3 c=vec3(0);for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){float w=
 const OUT = `
 #include <common>
 #include <tonemapping_pars_fragment>
-uniform sampler2D t;uniform sampler2D tAo;uniform sampler2D tBloom;uniform float ao;uniform float bloom;uniform float vig;uniform float grain;uniform float seed;uniform float lift;varying vec2 vUv;
+uniform sampler2D t;uniform sampler2D tAo;uniform sampler2D tBloom;uniform float ao;uniform float bloom;uniform float vig;uniform float grain;uniform float seed;uniform float lift;uniform float bulge;uniform float aspect;varying vec2 vUv;
+// Gran angular de la cámara de pecho: las esquinas se curvan (sin dejar bordes negros)
+vec2 lens(vec2 p,float s){vec2 c=(p-.5)*2.;c.x*=aspect;float m=1.+aspect*aspect;c*=(1.+s*dot(c,c))/(1.+s*m);c.x/=aspect;return c*.5+.5;}
 void main(){
   vec4 c=texture2D(t,vUv);
+  if(bulge>0.){c.r=texture2D(t,lens(vUv,bulge*1.06)).r;c.g=texture2D(t,lens(vUv,bulge)).g;c.b=texture2D(t,lens(vUv,bulge*.94)).b;}
   float l=dot(c.rgb,vec3(.2126,.7152,.0722));
-  float a=mix(1.,texture2D(tAo,vUv).r,ao*(1.-smoothstep(.7,2.4,l)));
+  float a=mix(1.,texture2D(tAo,lens(vUv,bulge)).r,ao*(1.-smoothstep(.7,2.4,l)));
   // Lo tapado no se vuelve negro: conserva algo de su color
   c.rgb*=mix(vec3(a),vec3(pow(a,.8),a,pow(a,1.1)),.6);
-  vec3 b=texture2D(tBloom,vUv).rgb*bloom;
+  vec3 b=texture2D(tBloom,lens(vUv,bulge)).rgb*bloom;
   vec3 x=ACESFilmicToneMapping(c.rgb+b);
   // Revelado: sombras hacia el azul, luces hacia el ámbar, y un poco de contraste
   float y=dot(x,vec3(.2126,.7152,.0722));
@@ -102,6 +105,8 @@ export class Cine {
   /** Cuánto se abren las sombras (0–1). */
   lift = 0.75;
   grain = 0.012;
+  /** Gran angular (0: ninguno). */
+  bulge = 0;
 
   constructor(
     private readonly r: THREE.WebGLRenderer,
@@ -135,7 +140,7 @@ export class Cine {
       blur: mk(BLUR, { tAo: null, tDepth: null, px: v(), nf: v() }),
       down: mk(DOWN, { t: null, px: v(), first: 0 }),
       up: mk(UP, { t: null, t2: null, px: v(), k: 1 }),
-      out: mk(OUT, { t: null, tAo: null, tBloom: null, ao: 0, bloom: 0.5, vig: 0.25, grain: 0.01, seed: 0, lift: 0, toneMappingExposure: 1 }),
+      out: mk(OUT, { t: null, tAo: null, tBloom: null, ao: 0, bloom: 0.5, vig: 0.25, grain: 0.01, seed: 0, lift: 0, bulge: 0, aspect: 1.6, toneMappingExposure: 1 }),
     };
     const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
     white.needsUpdate = true;
@@ -227,6 +232,8 @@ export class Cine {
     o.ao.value = this.ao ? this.aoOn : 0;
     o.bloom.value = this.bloom;
     o.vig.value = this.vignette;
+    o.bulge.value = this.bulge;
+    o.aspect.value = this.w / Math.max(1, this.h);
     o.lift.value = this.lift;
     o.grain.value = this.grain;
     o.seed.value = (o.seed.value + 17.13) % 97;

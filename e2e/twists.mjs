@@ -139,7 +139,8 @@ async function calls() {
   await fresh();
   assert(await r.solve(first), `${first.id} se resuelve`);
   const spot = tv.locator(`.tv-spot[data-spot="${c.story.cover}"]`);
-  await spot.waitFor({ timeout: 25_000 });
+  // Llega con la búsqueda en la escena: antes salen, una a una, sus tres pruebas.
+  await spot.waitFor({ timeout: 60_000 });
   assert((await spot.innerText()).includes(c.story.callers[0]), 'la primera llamada sale en la tele con quién llama');
   await tv.waitForTimeout(1200);
   await shot(tv, 'tele-llamada-1');

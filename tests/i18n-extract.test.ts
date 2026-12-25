@@ -3,14 +3,14 @@
 //   EXTRACT=ultimo-tren,jaque-mate OUT=/ruta npx vitest run tests/i18n-extract.test.ts
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
-import { buildCase } from '../src/game/catalog';
+import { rawCase } from '../src/game/catalog';
 import { caseTexts } from '../src/game/i18n';
 
 const ids = (process.env.EXTRACT ?? '').split(',').filter(Boolean);
 
 it.skipIf(!ids.length)('extrae los textos de los casos', () => {
   for (const id of ids) {
-    const c = buildCase({ id }, 'es')!;
+    const c = rawCase({ id }, 'es')!;
     const lines = caseTexts(c).map((t) => `${t.hash}\t${t.kind === 'cipher' ? '[CIFRADO] ' : ''}${t.text}`);
     writeFileSync(`${process.env.OUT ?? '.'}/${id}.tsv`, lines.join('\n') + '\n');
   }

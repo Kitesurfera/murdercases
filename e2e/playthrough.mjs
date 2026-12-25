@@ -242,6 +242,12 @@ async function solveTask(page, task, label) {
       await sheet.locator('.k-ok').click();
       break;
     case 'diorama': {
+      // Lo primero es la puerta precintada (fase 59); la maqueta y el tamaño real, en sus pestañas.
+      if (!dioramaChecked) {
+        await sheet.locator('.door3d[data-ready="1"]').waitFor({ timeout: 30000 });
+        await shot(page, `${label}-puerta`);
+      }
+      await sheet.locator('[data-act="scale-table"]').click();
       // La maqueta se genera en el móvil y model-viewer la carga (en el iPhone, AR Quick Look).
       await page.waitForFunction(() => document.querySelector('model-viewer')?.loaded === true, null, { timeout: 30000 }).catch(async (e) => {
         console.log('model-viewer:', await page.evaluate(() => {
@@ -267,9 +273,20 @@ async function solveTask(page, task, label) {
         // reales (la maqueta está a escala); la linterna apaga la habitación.
         if (await sheet.locator('canvas[data-viewer="mesa"]').count()) {
           // El primero que se vea: desde la vista inicial, un mueble puede tapar alguno (en «Carnaval», la estantería).
-          const tent = sheet.locator('.dv-tent:visible').first();
-          await tent.waitFor({ state: 'visible', timeout: 10000 });
-          const n = await tent.getAttribute('data-tent');
+          // Tampoco vale uno al que otro marcador le quede justo delante.
+          await sheet.locator('.dv-tent:visible').first().waitFor({ state: 'visible', timeout: 10000 });
+          await sheet.locator('canvas[data-viewer="mesa"]').scrollIntoViewIfNeeded();
+          const n = await sheet.locator('.dv-tent:visible').evaluateAll(
+            (els) =>
+              els
+                .find((e) => {
+                  const r = e.getBoundingClientRect();
+                  return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.dv-tent') === e;
+                })
+                ?.getAttribute('data-tent') ?? null,
+          );
+          assert(n, 'hay algún marcador a la vista que se pueda tocar');
+          const tent = sheet.locator(`.dv-tent[data-tent="${n}"]`);
           await tent.click();
           await sheet.locator(`.dv-card[data-tent="${n}"]`).waitFor({ timeout: 5000 });
           await page.waitForTimeout(900);
@@ -278,8 +295,12 @@ async function solveTask(page, task, label) {
           await page.waitForTimeout(900); // la cámara vuelve a la vista de toda la maqueta
           await sheet.locator('[data-act="tape"]').click();
           const box = await sheet.locator('canvas[data-viewer="mesa"]').boundingBox();
-          await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.62);
-          await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.55);
+          // Dos puntos de la maqueta: si en uno hay un marcador o el vacío (un acantilado), se prueba con otro.
+          for (const [fx, fy] of [[0.4, 0.62], [0.62, 0.55], [0.5, 0.7], [0.45, 0.5], [0.56, 0.62]]) {
+            await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+            await page.waitForTimeout(250);
+            if (await sheet.locator('[data-tape-m]').count()) break;
+          }
           const m = Number(await sheet.locator('[data-tape-m]').getAttribute('data-tape-m'));
           assert(m > 0.05 && m < 6, `cinta métrica: ${m.toFixed(2)} m reales`);
           await sheet.locator('[data-act="tape"]').click();
@@ -328,6 +349,8 @@ async function solveTask(page, task, label) {
       }
       // Primero lo que se ve con la linterna; luego, con luz ultravioleta, los rastros de luminol.
       const uvItems = task.scene.items.filter((it) => it.uv);
+      // Andar por la escena se prueba en e2e/walk.mjs; aquí, el dibujo de siempre.
+      if (await sheet.locator('[data-act="flat"]').count()) await sheet.locator('[data-act="flat"]').click();
       for (const it of task.scene.items.filter((x) => !x.uv)) {
         const el = sheet.locator(`.evidence[data-item="${it.id}"]`);
         if (!(await el.evaluate((e) => e.classList.contains('found')))) await el.click({ force: true });

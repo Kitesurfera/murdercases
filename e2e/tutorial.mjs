@@ -91,8 +91,8 @@ try {
 
   // 1. Cada uno empieza por lo que más ayuda al equipo; la tarea va señalada en la lista.
   await guideIs(a, 'task', 't-i0');
-  assert((await guide(a).textContent()).includes(S.tut.kinds.diorama), 'la tarjeta explica cómo se juega la maqueta');
-  assert(await a.locator('.task-card.guide-target[data-task="t-i0"]').isVisible(), 'la maqueta está resaltada en la lista');
+  assert((await guide(a).textContent()).includes(S.tut.kinds.diorama), 'la tarjeta explica cómo se abre la puerta precintada');
+  assert(await a.locator('.task-card.guide-target[data-task="t-i0"]').isVisible(), 'la puerta está resaltada en la lista');
   assert((await a.locator('.task-card.guide-target').count()) === 1, 'solo una tarea resaltada');
   assert((await guide(a).textContent()).includes('Tus tareas: 0 de 10'), 'progreso de Ana: 0 de 10');
   await shot(a, 'tutorial-guia-tarea');
@@ -127,12 +127,13 @@ try {
   });
   assert(await tipFits(), 'el consejo de la tele cabe en la cinta');
 
-  // 2. Ana resuelve la maqueta: encuentra el número del precinto (🔒) y la guía le dice que se lo diga a Bea.
+  // 2. Ana abre la puerta y lee el expediente: encuentra la fecha de nacimiento (🔒) y la guía le dice que se la diga a Bea.
   await solve(A, 't-i0');
+  await solve(A, 't-r1');
   await guideIs(a, 'share');
   assert(await inView(a), 'al cambiar el paso, la tarjeta vuelve a la vista aunque se hubiera bajado por la lista');
   const shareText = await guide(a).textContent();
-  assert(shareText.includes('Bea') && shareText.includes(c.clues['c-seal'].text), 'pide decirle a Bea la pista 🔒, que se ve en la tarjeta');
+  assert(shareText.includes('Bea') && shareText.includes(c.clues['c-birth'].text), 'pide decirle a Bea la pista 🔒, que se ve en la tarjeta');
   await tv.locator('.tv-ticker.tip[data-tvtip="private"]').waitFor();
   await shot(a, 'tutorial-guia-decir');
   if (SHOTS) await tv.screenshot({ path: `${SHOTS}tutorial-tele-consejo.png` });
@@ -143,9 +144,9 @@ try {
   await guideIs(a, 'task');
   assert((await a.locator('[data-tip="locked"]').count()) === 0, 'el consejo cerrado no vuelve al recargar');
 
-  // 3. Bea hace lo suyo y, para el maletín, la guía le dice a quién pedir el código.
-  for (const id of ['t-a3', 't-n1', 't-n2', 't-n3']) await solve(B, id);
-  await guideIs(b, 'ask', 't-c1');
+  // 3. Bea hace lo suyo y, para el móvil de la víctima, la guía le dice a quién pedir el código.
+  for (const id of ['t-c2', 't-a3', 't-n1', 't-n2', 't-n3']) await solve(B, id);
+  await guideIs(b, 'ask', 't-a1');
   assert((await guide(b).textContent()).includes('Ana'), 'el código se lo pide a Ana');
   await shot(b, 'tutorial-guia-pedir');
   await b.locator('[data-act="guide-open"]').click();
@@ -156,20 +157,16 @@ try {
   await b.locator('.tabbar button', { hasText: S.play.board }).click();
   await b.locator('[data-tip="board"]').waitFor();
   await b.locator('[data-tip="board"] [data-act="tip-ok"]').click();
-  await solve(B, 't-c1');
+  await solve(B, 't-a1');
   await tv.locator('.tv-ticker.tip[data-tvtip="pins"]').waitFor();
 
   // 5. Cuando a Ana solo le queda lo bloqueado, la guía dice qué falta y quién lo tiene.
-  for (const id of ['t-i1', 't-f0', 't-f1', 't-f2', 't-f3', 't-f4', 't-r1', 't-r2']) await solve(A, id);
-  // Antes, decirle a Bea la fecha de nacimiento (🔒) que abre el móvil de la víctima.
-  await guideIs(a, 'share');
-  assert((await guide(a).textContent()).includes(c.clues['c-birth'].text), 'ahora toca decir la fecha de nacimiento');
-  await a.locator('[data-act="guide-shared"]').click();
+  for (const id of ['t-i1', 't-f0', 't-f1', 't-f2', 't-f3', 't-f4', 't-r2']) await solve(A, id);
   await guideIs(a, 'wait', 't-i2');
   assert((await guide(a).textContent()).includes('Bea'), 'la espera dice quién tiene lo que falta');
 
   // 6. Al acabar: Bea, al tablón; Ana (inspectora), en cuanto está la cronología, a acusar.
-  for (const id of ['t-a1', 't-a2', 't-c2']) await solve(B, id);
+  for (const id of ['t-a2']) await solve(B, id);
   await solve(A, 't-i2');
   await b.locator('.tabbar button', { hasText: S.play.tasks }).click();
   await guideIs(b, 'board');

@@ -23,3 +23,14 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Se ajusta sola al aparato: si el móvil o la tele van justos, baja la calidad en vez de ir a tirones.
 - **Sin probar en un aparato de verdad:** solo lo he visto en este ordenador. Mira cómo va en tu móvil y en la tele.
 - Captura (izquierda, antes; derecha, ahora): `docs/noche/02-escenas.jpg`.
+- Commit: `254a8e7`.
+
+### 3. La puerta precintada y el paseo por la escena
+- **Antes:** tres pasos sueltos: rodear la maqueta para leer el número, decírselo a la científica y que lo tecleara en su maletín. La búsqueda era un dibujo con linterna.
+- **Ahora:** un solo momento. La inspección alumbra la puerta del lugar (tren, ascensor, barco, carpa…), lee el número del precinto y lo teclea; se corta la cinta, se abre la puerta y se ve la escena. La científica entra andando en primera persona, coge cada prueba, la gira en la mano y la marca.
+- En la tele, la **cámara de pecho** de quien anda. El resto avisa desde su móvil: «¡A la izquierda!», «¡Mira abajo!».
+- Vale para todos los casos, también los generados. La maqueta, el tamaño real, la lente RA y el dibujo de antes siguen ahí, en segundo plano.
+- La tarea del maletín desaparece: cada caso tiene una tarea menos.
+- He regrabado las frases del narrador que hablaban del maletín.
+- **Sin probar en un aparato de verdad:** la palanca y el giro conviene probarlos en tu móvil.
+- Capturas: `docs/noche/03-puerta.jpg` y `docs/noche/03-paseo.jpg`.

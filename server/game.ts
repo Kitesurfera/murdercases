@@ -42,6 +42,7 @@ import { allVoted } from '../src/game/vote.js';
 import { answers, cleanCallUrl, clueNeeds, holds } from '../src/game/remote.js';
 import { cleanPhoto, judgePhoto, photoChecklist } from '../src/game/photo.js';
 import { REAL_SIZE } from '../src/game/roomLayout.js';
+import { SHOUTS, type Shout, cleanWalk } from '../src/game/walk.js';
 
 /** Fotos buenas que se guardan por tarea, como mucho (luego solo las que aportan algo). */
 const PHOTOS_MAX = 24;
@@ -391,6 +392,10 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
         if (task.kind !== 'confront') fail('bad-request');
         cast.play = (cast.play ?? 0) + 1;
       }
+      if (action.walk !== undefined) {
+        if (task.kind !== 'search') return fail('bad-request');
+        cast.walk = cleanWalk(action.walk, task.scene.items.map((i) => i.id)) ?? fail('bad-request');
+      }
       if (same && JSON.stringify(cast) === JSON.stringify(s.cast)) return { state: prev, dirty: false };
       if (!same) pushLog(s, { at: now, kind: 'cast', by: playerId, task: task.id });
       s.cast = cast;
@@ -401,6 +406,13 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       const live = s.cast;
       if (s.phase !== 'playing' || !live) return fail('wrong-phase');
       const task = findTask(caseData(), live.taskId);
+      if (task?.kind === 'search' && live.walk) {
+        // Paseo por la escena: «¡a la izquierda!». Se queda el último.
+        const k = action.questionId as Shout;
+        if (!SHOUTS.includes(k) || playerId === live.by) fail('bad-request');
+        s.cast = { ...live, say: { by: playerId, k, at: now } };
+        break;
+      }
       if (!task || task.kind !== 'interview') return fail('bad-request');
       const open = openQuestions(task as InterviewTask, live.asked ?? []);
       if (!open.some((q) => q.id === action.questionId)) fail('bad-request');

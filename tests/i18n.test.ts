@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_REFS, buildCase, caseHasLang } from '../src/game/catalog';
+import { BUILTIN_REFS, buildCase, caseHasLang, rawCase } from '../src/game/catalog';
 import { validateCase } from '../src/game/engine';
 import { caseTexts, dictFor, localizeCase, ownDictFor, registerDicts, type CaseText, type Dict } from '../src/game/i18n';
 import { LANGS, type Lang } from '../src/game/types';
@@ -13,9 +13,8 @@ describe('traducciones de los casos escritos a mano', () => {
     for (const lang of LANGS) {
       const dict = dictFor(lang, ref.id);
       it.skipIf(!dict)(`${ref.id} · ${lang}: sin huecos ni sobrantes`, () => {
-        // Las llamadas de la historia no pasan por los diccionarios: van con sus seis idiomas (storyText.ts).
-        const { story, ...es } = buildCase(ref, 'es')!;
-        if (story) es.clues = Object.fromEntries(Object.entries(es.clues).filter(([id]) => id !== story.cover && id !== story.fall));
+        // El caso como está escrito: ni la puerta precintada ni las llamadas de la historia pasan por los diccionarios.
+        const es = rawCase(ref, 'es')!;
         const misses: CaseText[] = [];
         const tr = localizeCase(es, dict!, misses);
         // Ningún texto sin traducir

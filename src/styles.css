@@ -18278,3 +18278,405 @@ p.exam-verdict.bad {
     transition: none;
   }
 }
+
+/* ——— Fase 59: la puerta precintada y el paseo por la escena ——— */
+.door3d {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 58vh;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #030405;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+.door3d canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.door3d .loading {
+  position: absolute;
+  inset: 0;
+}
+.door3d-tip {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #06080acc;
+  color: #f1ead8;
+  font-size: 0.86rem;
+  text-align: center;
+  pointer-events: none;
+}
+.door3d-tip.ok {
+  color: #9be7a4;
+}
+.walk-hero {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  width: 100%;
+  padding: 26px 18px;
+  margin: 4px 0 10px;
+  border: 1px solid #f2c23066;
+  border-radius: 16px;
+  color: #f8f1dd;
+  font: inherit;
+  cursor: pointer;
+  background: radial-gradient(ellipse 60% 75% at 50% 38%, #f6dfa655, #4a3a1630 45%, #0000 72%), linear-gradient(#0b0d10, #050607);
+  text-align: center;
+}
+.walk-hero span {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+.walk-hero b {
+  font-family: var(--display, 'Bebas Neue', sans-serif);
+  font-size: 1.6rem;
+  letter-spacing: 0.04em;
+  color: var(--tape);
+}
+.walk-hero small {
+  font-size: 0.92rem;
+  color: #d9d2c0;
+  max-width: 32ch;
+}
+.walk {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #000;
+  color: #f3f1ea;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.walk-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.walk-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.walk-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 1px solid #ffffff38;
+  background: #0a0d10d0;
+  color: #fff;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+.walk-btn.on {
+  border-color: var(--tape);
+  background: #3a2f0ce0;
+}
+.walk-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #a56bff;
+  box-shadow: 0 0 8px #a56bff;
+}
+.walk-top {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  right: calc(10px + env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.walk-top button {
+  pointer-events: auto;
+}
+.walk-live,
+.walk-count {
+  background: #0a0d10d0;
+  border-radius: 20px;
+  padding: 8px 13px;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+.walk-count {
+  margin-left: auto;
+}
+.walk-lights {
+  position: absolute;
+  right: calc(10px + env(safe-area-inset-right));
+  top: calc(74px + env(safe-area-inset-top));
+  display: grid;
+  gap: 10px;
+}
+.walk-aim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid #ffffff90;
+  pointer-events: none;
+  transition: width 0.18s, height 0.18s, border-color 0.18s;
+}
+.walk-aim[data-near='1'] {
+  width: 62px;
+  height: 62px;
+  border-color: var(--tape);
+  box-shadow: 0 0 18px #f2c23066;
+}
+.walk-act {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(210px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 24px;
+  background: var(--tape);
+  color: #14110a;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #a88315;
+  cursor: pointer;
+}
+.walk-tip {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(196px + env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 6px 13px;
+  border-radius: 10px;
+  background: #06080aa8;
+  font-size: 0.86rem;
+  text-align: center;
+  width: max-content;
+  max-width: 80vw;
+  pointer-events: none;
+}
+.walk-stick {
+  position: absolute;
+  left: calc(24px + env(safe-area-inset-left));
+  bottom: calc(34px + env(safe-area-inset-bottom));
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  border: 2px solid #ffffff50;
+  background: #0a0d1078;
+  touch-action: none;
+}
+.walk-stick i {
+  position: absolute;
+  left: 39px;
+  top: 39px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #ffffffd0;
+  box-shadow: 0 3px 10px #000a;
+  pointer-events: none;
+}
+.walk-card {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  width: min(430px, calc(100vw - 24px));
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #0b0e11ee;
+  box-shadow: 0 0 0 1px #ffffff20;
+  animation: walk-up 0.35s 0.35s both;
+}
+.walk-card b {
+  font-size: 1.12rem;
+}
+.walk-card .ev-tent {
+  position: static;
+  transform: none;
+}
+.walk-turn {
+  font-size: 0.84rem;
+  color: #c9c6bb;
+}
+@keyframes walk-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.walk-say {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: calc(76px + env(safe-area-inset-top));
+  margin: 0;
+  max-width: calc(100vw - 150px);
+  padding: 9px 15px;
+  border-radius: 12px;
+  background: var(--tape);
+  color: #14110a;
+  font-weight: 700;
+  animation: walk-up 0.25s both;
+}
+.walk-banner {
+  flex-wrap: wrap;
+}
+.walk-shouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  .door3d {
+    aspect-ratio: 16 / 10;
+    max-height: 74vh;
+  }
+  .walk-act {
+    bottom: calc(26px + env(safe-area-inset-bottom));
+  }
+  .walk-tip {
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    max-width: 46vw;
+  }
+  .walk-card {
+    left: auto;
+    right: calc(14px + env(safe-area-inset-right));
+    translate: 0 0;
+    width: min(320px, 40vw);
+  }
+}
+@media (min-width: 700px) and (min-height: 621px) {
+  .door3d {
+    aspect-ratio: 4 / 3;
+  }
+  .walk-act {
+    bottom: 90px;
+  }
+  .walk-tip {
+    bottom: 34px;
+  }
+}
+/* En la tele: la cámara de pecho */
+.tv-cast.kind-search {
+  border-radius: 0;
+  box-shadow: none;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: #000;
+  max-width: none;
+}
+.walk-tv {
+  position: absolute;
+  inset: 0;
+  color: #f4f6f4;
+  font-family: 'Courier Prime', monospace;
+  font-weight: 700;
+  text-shadow: 0 2px 7px #000, 0 0 3px #000;
+}
+.walk-tv canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.walk-tv-id {
+  position: absolute;
+  left: 48px;
+  top: 38px;
+  display: grid;
+  gap: 4px;
+  font-size: 36px;
+}
+.walk-tv-id b {
+  font-size: 46px;
+}
+.walk-tv-clock {
+  position: absolute;
+  right: 48px;
+  top: 38px;
+  font-size: 46px;
+}
+.walk-tv-count {
+  position: absolute;
+  right: 48px;
+  bottom: 40px;
+  font-size: 46px;
+}
+.walk-tv-item {
+  position: absolute;
+  left: 50%;
+  bottom: 70px;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 1300px;
+  padding: 20px 44px;
+  background: #07090be0;
+  border-bottom: 8px solid var(--tape);
+  text-align: center;
+  animation: walk-up 0.4s 0.5s both;
+}
+.walk-tv-item span {
+  font-size: 40px;
+  color: var(--tape);
+}
+.walk-tv-item b {
+  font-size: 58px;
+  line-height: 1.12;
+}
+.walk-tv-say {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 16px 36px;
+  border-radius: 14px;
+  background: var(--tape);
+  color: #14110a;
+  text-shadow: none;
+  font-size: 52px;
+  white-space: nowrap;
+  animation: walk-up 0.25s both;
+}

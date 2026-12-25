@@ -160,7 +160,9 @@ try {
   await shot(tv, 'tele-pistas-clave');
   assert(!(await fits(tv, '.tv-keys')).length, `las pistas clave caben en la tele: ${await fits(tv, '.tv-keys')}`);
   assert(!(await keys.locator('li p').evaluateAll((ps) => ps.some((p) => p.scrollHeight > p.clientHeight + 2))), 'las pistas clave se leen enteras');
-  await tv.locator('.tv-recon[data-recon="story"]').waitFor({ timeout: 8000 });
+  const tStory = Date.now();
+  await tv.locator('.tv-recon[data-recon="story"]').waitFor({ timeout: 30000 });
+  console.log(`de las pistas clave a la reconstrucción: ${((Date.now() - tStory) / 1000).toFixed(1)} s`);
   await tv.locator('[data-act="skip-finale"]').click();
   await tv.locator('.tv-scores').waitFor({ timeout: 4000 });
   assert((await tv.locator('.tv-report').count()) === 0, 'el informe no sale solo');

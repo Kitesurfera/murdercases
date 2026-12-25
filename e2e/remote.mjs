@@ -126,26 +126,39 @@ try {
   assert(await ana.locator('.play-head [data-act="call"].call-btn.on').count(), 'botón de llamada con enlace');
   assert(await ana.locator('.play-head [data-act="walkie"]').count(), 'walkie en la cabecera');
 
-  // ---------- Pasar una pista 🔒 (desde el tutorial) ----------
-  await post({ code, playerId: A, action: { type: 'solve', taskId: 't-i0', answer: answer(task('t-i0')) } });
+  // ---------- Pasar una pista 🔒 (desde el tutorial), en otra sala: el tutorial solo tiene un dato que decir ----------
+  {
+  const code = (await post({ playerId: A, action: { type: 'create', caseRef: { id: 'ascensor-7' }, name: 'Ana' } })).state.code;
+  await post({ code, playerId: B, action: { type: 'join', name: 'Bea' } });
+  await post({ code, playerId: A, action: { type: 'options', remote: true } });
+  for (const r of ['inspector', 'archivist', 'forensic', 'interrogator']) await post({ code, playerId: A, action: { type: 'role', role: r, take: true } });
+  for (const r of ['csi', 'analyst']) await post({ code, playerId: B, action: { type: 'role', role: r, take: true } });
+  await post({ code, playerId: A, action: { type: 'start' } });
+  await enter(ana, code);
+  await enter(bea, code);
+  await post({ code, playerId: A, action: { type: 'solve', taskId: 't-r1', answer: answer(task('t-r1')) } });
   await ana.locator('[data-guide="share"] [data-act="guide-pass"]').waitFor();
   assert((await ana.locator('[data-guide="share"]').innerText()).includes('Bea'), 'la guía dice a quién pasársela');
   await shot(ana, '04-guia-pasar');
   await ana.locator('[data-act="guide-pass"]').click();
-  await until(async () => (await get(code)).mail?.some((m) => m.kind === 'clue' && m.clue === 'c-seal' && m.to === B), 'la pista llega a Bea');
+  await until(async () => (await get(code)).mail?.some((m) => m.kind === 'clue' && m.clue === 'c-birth' && m.to === B), 'la pista llega a Bea');
   // En la lista de Ana, la pista sale como pasada.
-  await ana.locator('[data-private="c-seal"] .passed').waitFor();
+  await ana.locator('.role-chips .chip', { hasText: S.roles.archivist }).click();
+  await ana.locator('[data-private="c-birth"] .passed').waitFor();
   // A Bea le llega a la bandeja y desde allí abre el candado.
   await bea.locator('[data-inbox="clue"]').waitFor();
-  assert((await bea.locator('[data-inbox="clue"]').innerText()).includes(c.clues['c-seal'].text.slice(0, 20)), 'la bandeja enseña la pista');
+  assert((await bea.locator('[data-inbox="clue"]').innerText()).includes(c.clues['c-birth'].text.slice(0, 20)), 'la bandeja enseña la pista');
   await shot(bea, '05-bandeja-pista');
   await bea.locator('[data-act="inbox-open"]').click();
-  await bea.locator('.task[data-task="t-c1"]').waitFor();
-  await bea.locator('[data-ask-panel="t-c1"] .got').waitFor();
-  assert(!(await bea.locator('[data-ask-panel="t-c1"] [data-act="ask"]').count()), 'con la pista dentro ya no hace falta pedirla');
+  await bea.locator('.task[data-task="t-a1"]').waitFor();
+  await bea.locator('[data-ask-panel="t-a1"] .got').waitFor();
+  assert(!(await bea.locator('[data-ask-panel="t-a1"] [data-act="ask"]').count()), 'con la pista dentro ya no hace falta pedirla');
   await shot(bea, '06-candado-con-pista');
   await bea.locator('.sheet [aria-label]').last().click().catch(() => {});
   await bea.keyboard.press('Escape');
+  }
+  await enter(ana, code);
+  await enter(bea, code);
 
   // ---------- Pedir un dato ----------
   // Bea abre el candado del móvil (analista): aún no tiene la fecha y la pide a Ana.
@@ -255,7 +268,7 @@ try {
 
   // ---------- «Mirad esto» ----------
   await tab(ana, 1);
-  const note = ana.locator('.note[data-clue="c-seal"], .note').first();
+  const note = ana.locator('.note[data-clue="c-birth"], .note').first();
   const clueId = await note.getAttribute('data-clue');
   await note.locator('[data-act="look"]').click();
   await until(async () => (await get(code)).look?.clue === clueId, 'se señala la pista');

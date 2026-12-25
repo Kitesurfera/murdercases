@@ -1,3 +1,4 @@
+import { sealDoor } from './seal.js';
 import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
 import { withHeadlines } from './cases/headlines/index.js';
 import { CHAPTER_IDS } from './campaign.js';
@@ -146,22 +147,24 @@ export function caseHasLang(id: string, lang: Lang): boolean {
   return (NATIVE[id] ?? NATIVE_DEFAULT).includes(lang) || !!dictFor(lang, id);
 }
 
+/** El caso tal como está escrito, traducido o generado, antes de montarlo para jugar (las pruebas de las traducciones). */
+export function rawCase(ref: CaseRef, lang: Lang): Case | undefined {
+  if (ref.gen) return generateCase(ref.gen, lang);
+  if (!BUILTIN[ref.id]) return undefined;
+  const c = builtin(ref.id, lang);
+  // Capítulo adaptado al nivel del equipo (campañas adaptativas).
+  return ref.lvl ? adaptCase(c, ref.lvl) : c;
+}
+
 export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
   const key = `${ref.id}|${ref.gen ? JSON.stringify(ref.gen) : ''}|${lang}|${ref.lvl ?? ''}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  let c: Case | undefined;
-  if (ref.gen) c = generateCase(ref.gen, lang);
-  else if (BUILTIN[ref.id]) {
-    c = builtin(ref.id, lang);
-    // Capítulo adaptado al nivel del equipo (campañas adaptativas).
-    if (ref.lvl) c = adaptCase(c, ref.lvl);
-  }
-  if (c) {
-    c = withStory(c, lang, ref.gen);
-    if (cache.size > 64) cache.clear();
-    cache.set(key, c);
-  }
+  const raw = rawCase(ref, lang);
+  if (!raw) return undefined;
+  const c = withStory(sealDoor(raw, lang), lang, ref.gen);
+  if (cache.size > 64) cache.clear();
+  cache.set(key, c);
   return c;
 }
 

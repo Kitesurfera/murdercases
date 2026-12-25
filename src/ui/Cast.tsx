@@ -10,9 +10,11 @@ import { speak, VOICE_STYLE } from '../lib/voice';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
+import { WALK } from '../i18n/walk';
+import { SHOUTS, type Shout, type WalkCast } from '../game/walk';
 
 type Act = ReturnType<typeof useRoom>['act'];
-export type CastPatch = { asked?: string[]; frame?: number; play?: boolean };
+export type CastPatch = { asked?: string[]; frame?: number; play?: boolean; walk?: WalkCast };
 
 export interface CastApi {
   /** Hay una tele abierta en la sala (o, a distancia, el equipo puede seguir el interrogatorio) y esta tarea se puede enseñar. */
@@ -25,6 +27,8 @@ export interface CastApi {
   push: (patch: CastPatch, start?: boolean) => void;
   /** Interrogatorio en directo: pregunta sugerida → quién la sugiere. */
   tips: Record<string, string>;
+  /** Paseo por la escena: el último aviso de los demás. */
+  say?: { name: string; k: Shout; at: number };
 }
 
 const CastCtx = createContext<CastApi>({ tv: false, screen: false, live: false, push: () => {}, tips: {} });
@@ -60,6 +64,7 @@ export function CastScope({ task, state, act, now, children }: { task: Task; sta
     screen,
     live,
     tips,
+    ...(live && state.cast?.say ? { say: { name: state.players.find((p) => p.id === state.cast!.say!.by)?.name ?? '?', k: state.cast.say.k, at: state.cast.say.at } } : {}),
     push: (patch, start) => {
       if (!(liveRef.current || (start && tv))) return;
       liveRef.current = true;
@@ -98,22 +103,47 @@ export function CastScope({ task, state, act, now, children }: { task: Task; sta
   );
 }
 
+export const SHOUT_ICON: Record<Shout, string> = { left: '⬅️', right: '➡️', down: '⬇️', stop: '✋' };
+
 /**
  * En los demás móviles, mientras alguien interroga en directo en la tele: un aviso con el botón para
  * sugerirle preguntas (le salen marcadas en su móvil y en la tele).
  */
 export function LiveBanner({ c, state, act, now }: { c: Case; state: RoomState; act: Act; now: () => number }) {
-  const { s, f } = useT();
+  const { s, f, lang } = useT();
   const { profile } = useLocal();
   const [open, setOpen] = useState(false);
   const [watch, setWatch] = useState(false);
   const cast = liveCast(state, now());
   const task = cast ? findTask(c, cast.taskId) : undefined;
+  const walking = !!cast?.walk && task?.kind === 'search' && cast.by !== profile.playerId && !state.solved[task.id];
   const hidden = !cast || !task || task.kind !== 'interview' || cast.by === profile.playerId || state.solved[task.id];
   // Si se acaba el interrogatorio con la hoja abierta, se cierra.
   useEffect(() => {
     if (hidden) setWatch(false);
   }, [hidden]);
+  if (walking) {
+    const W = WALK[lang];
+    const shout = async (k: Shout) => {
+      const r = await act({ type: 'tip', questionId: k });
+      if (r.ok) feedback('tap', 20);
+      else toast(s.errors[r.error ?? 'generic'] ?? s.errors.generic, 'bad');
+    };
+    return (
+      <div className="live-banner walk-banner" data-live={task.id} role="status">
+        <span>
+          <span className="rec-dot" aria-hidden /> 🔦 {f(W.banner, { name: state.players.find((p) => p.id === cast!.by)?.name ?? '?' })}
+        </span>
+        <div className="walk-shouts" role="group" aria-label={W.shout}>
+          {SHOUTS.map((k) => (
+            <button key={k} className="btn btn-ghost btn-sm" data-shout={k} onClick={() => shout(k)}>
+              {SHOUT_ICON[k]} {W.shouts[k]}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
   if (hidden) return null;
   const name = state.players.find((p) => p.id === cast.by)?.name ?? '?';
   const suspect = c.suspects.find((x) => x.id === task.suspectId)!;

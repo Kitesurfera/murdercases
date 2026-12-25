@@ -143,7 +143,7 @@ describe('enviar a la tele (sin servidor)', () => {
 
   it('qué se puede ver en grande', () => {
     const kinds = Object.fromEntries(c.tasks.map((t) => [t.kind, castable(t)]));
-    expect(kinds).toMatchObject({ interview: true, frames: true, confront: true, body: true, read: true, diorama: false, code: false, search: false, blood: false });
+    expect(kinds).toMatchObject({ interview: true, frames: true, confront: true, body: true, read: true, diorama: false, code: false, search: true, blood: false });
   });
 
   it('la tele cuenta como abierta un minuto desde su última señal', () => {

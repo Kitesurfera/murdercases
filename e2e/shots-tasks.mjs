@@ -84,6 +84,7 @@ const PREP = {
   // LIT=1: encuentra todo para ver la escena iluminada.
   search: async () => {
     if (!process.env.LIT) return;
+    await page.locator('[data-act="flat"]').click().catch(() => {});
     await page.locator('[data-act="uv"]').click().catch(() => {});
     for (const b of await page.locator('.scene .evidence').all()) await b.click({ force: true }).catch(() => {});
     await page.locator('[data-act="uv"]').click().catch(() => {});

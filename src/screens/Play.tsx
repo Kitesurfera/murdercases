@@ -332,7 +332,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
         ))}
       </nav>
 
-      <TaskSheet task={task} c={c} state={state} act={act} now={now} onClose={() => setOpenTask(null)} />
+      <TaskSheet task={task} c={c} state={state} act={act} now={now} onClose={() => setOpenTask(null)} onOpen={setOpenTask} />
       {briefing && <Briefing c={c} roles={myRoles} onClose={closeBriefing} />}
       {touring && tab === 'tasks' && <CoachTour name={profile.name} roles={myRoles} onClose={() => setTour(false)} />}
       <TeamSheet open={team} onClose={() => setTeam(false)} state={state} act={act} now={now} />

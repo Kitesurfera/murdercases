@@ -85,6 +85,8 @@ export class SceneViewer {
   private fallT = 0;
   private readonly lamp: THREE.SpotLight;
   private readonly torch: THREE.SpotLight;
+  /** Fuerza de la linterna de quien anda (la puerta, de frente y clara, pide menos). */
+  torchGain = 1;
   private readonly glows: Glow[] = [];
   private readonly box: THREE.Box3;
   private light: LightMode = 'day';
@@ -98,7 +100,7 @@ export class SceneViewer {
   private hidden = new Set<number>();
   private still = 0;
   private checked = true;
-  private readonly start: { pos: THREE.Vector3; target: THREE.Vector3 };
+  private start: { pos: THREE.Vector3; target: THREE.Vector3 };
   /** Lo que la habitación dejó para el sonido 3D (fase 43): el plan y los puntos de donde sale cada cosa. */
   readonly sound: RoomSound | null;
   private readonly room: THREE.Object3D;
@@ -147,6 +149,8 @@ export class SceneViewer {
   private slow = { last: 0, n: 0, sum: 0, step: 0, seen: 0 };
   /** Lente RA (fase 45C): la cámara la llevan el móvil y el plano de la habitación, no el dedo. */
   private posed = false;
+  /** Paseo en primera persona (fase 59): la linterna de mano, con el rebote de su luz en lo que toca. */
+  private hand: { bounce: THREE.PointLight; d: number; at: number; env: number } | null = null;
   /** En la lente, lo que hay detrás del lienzo (la cámara del móvil): se pinta debajo al disparar. */
   backdrop: ((g: CanvasRenderingContext2D, rect: { x: number; y: number; w: number; h: number }, w: number, h: number) => void) | null = null;
   /** Se ve en pantalla: solo entonces se mueven las agujas y titila el fuego (cada cambio es un fotograma). */
@@ -373,11 +377,13 @@ export class SceneViewer {
     this.camera = new THREE.PerspectiveCamera(view.fov, 1, 0.05 * k, 60 * k);
     // Un lugar propio trae su punto de vista (salvo que la tarea mire a un sitio concreto).
     const pv = view.target ? null : this.place?.view;
+    const spec0 = view;
     if (pv) {
       const r = pv.r * k * (Math.tan(20 * DEG) / Math.tan((view.fov / 2) * DEG));
       view = { ...view, theta: pv.theta, phi: pv.phi, r, maxR: r * 2.2 };
       this.fit = pv.fit * k;
     }
+    if (pv) this.alonePose = { theta: spec0.theta, phi: spec0.phi, r: spec0.r, target: center.clone() };
     const target = view.target ? new THREE.Vector3(...view.target) : pv ? room.localToWorld(new THREE.Vector3(...pv.target)) : center;
     this.controls = new OrbitControls(this.camera, canvas);
     const c = this.controls;
@@ -512,6 +518,29 @@ export class SceneViewer {
     this.invalidate();
   }
 
+  /** Cómo se mira la habitación sola, sin lo que la rodea. */
+  private alonePose: { theta: number; phi: number; r: number; target: THREE.Vector3 } | null = null;
+
+  /** Al quitar lo que rodea la escena, la vista de partida (que encuadraba el lugar entero) pasa a la habitación sola. */
+  private centerAlone() {
+    const a = this.alonePose;
+    if (!a || this.posed || this.lens) return;
+    this.fit = 0;
+    const moved = this.camera.position.distanceToSquared(this.start.pos) > 1e-8 || !!this.fly;
+    const p = this.camera.position.clone();
+    const t = this.controls.target.clone();
+    this.controls.target.copy(a.target);
+    this.orbit(a.theta, a.phi, a.r);
+    this.start = { pos: this.camera.position.clone(), target: a.target.clone() };
+    // Si alguien ya la ha movido, se queda donde la dejó
+    if (moved) {
+      this.camera.position.copy(p);
+      this.controls.target.copy(t);
+      this.controls.update();
+    }
+    this.invalidate();
+  }
+
   /** Para las pruebas: si se ve lo que rodea la escena. */
   get wholePlace() {
     return this.whole;
@@ -561,7 +590,10 @@ export class SceneViewer {
     }
     if (s.step === 1) {
       s.step = 2;
-      if (this.whole) return this.setWhole(false);
+      if (this.whole) {
+        this.setWhole(false);
+        return this.centerAlone();
+      }
     }
     s.step = 3;
     for (const p of this.placeLights) p.light.castShadow = false;
@@ -599,6 +631,8 @@ export class SceneViewer {
     if (this.place && day) this.envBase = this.place.env + daylight * 0.5;
     // De cine: menos claridad que lo aplana todo; el resto lo hacen las lámparas
     if (this.cine) this.envBase *= day ? 0.85 : 1;
+    // Andando por dentro hace falta algo más de claridad para no chocar con todo
+    if (this.hand && !day) this.envBase = mode === 'uv' ? this.hand.env * 0.75 : this.hand.env;
     this.lamp.intensity = day ? (this.place?.lamp.power ?? 22) * this.k * this.k : 0;
     this.lamp.visible = day;
     if (day) this.lamp.shadow.needsUpdate = true;
@@ -610,6 +644,7 @@ export class SceneViewer {
     if (this.place) this.lightPlace();
     this.applyFlash(this.storm?.f ?? 0);
     this.torch.visible = !day;
+    if (this.hand) this.hand.bounce.visible = !day;
     this.torch.color.set(mode === 'uv' ? '#7646ff' : '#fff1d6');
     if (mode !== 'uv') for (const g of this.glows) g.mesh.material.opacity = 0;
     this.invalidate();
@@ -719,6 +754,7 @@ export class SceneViewer {
     const beam = this.v.copy(this.torch.target.position).sub(this.torch.position).normalize();
     const to = p.clone().sub(this.torch.position).normalize();
     const ang = Math.acos(THREE.MathUtils.clamp(beam.dot(to), -1, 1)) / DEG;
+    if (this.hand) return THREE.MathUtils.clamp((27 - ang) / 12, 0, 1);
     return THREE.MathUtils.clamp((BEAM + 2 - ang) / 6, 0, 1);
   }
 
@@ -907,6 +943,7 @@ export class SceneViewer {
 
   private aimTorch() {
     const cam = this.camera;
+    if (this.hand) return this.aimHand(this.hand);
     const R = cam.position.distanceTo(this.controls.target);
     this.ray.setFromCamera(this.aim, cam);
     const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
@@ -918,6 +955,70 @@ export class SceneViewer {
     const uv = this.light === 'uv';
     this.torch.intensity = (uv ? 2.2 : 4.5) * R * R;
     for (const g of this.glows) g.mesh.material.opacity = uv ? 0.95 * this.lit(g.mesh.position) : 0;
+  }
+
+  /** La linterna de quien anda: haz ancho con el centro fuerte; de cerca se tapa un poco para no quemar lo que mira. */
+  private aimHand(h: NonNullable<SceneViewer['hand']>) {
+    const cam = this.camera;
+    const k = this.k;
+    this.ray.setFromCamera(this.aim, cam);
+    const dir = this.ray.ray.direction.clone();
+    const now = performance.now();
+    if (now - h.at > 110) {
+      h.at = now;
+      this.ray.far = 7 * k;
+      const hit = this.ray.intersectObject(this.model, true).find((x) => inTheWay(x.object));
+      this.ray.far = Infinity;
+      const d = (hit?.distance ?? 6 * k) / k;
+      h.d += (Math.min(6, d) - h.d) * (h.d ? 0.45 : 1);
+    }
+    const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
+    this.torch.position.copy(cam.position).addScaledVector(right, 0.16 * k);
+    this.torch.position.y -= 0.2 * k;
+    this.torch.target.position.copy(cam.position).addScaledVector(dir, Math.max(1.2, h.d) * k);
+    this.torch.target.updateMatrixWorld();
+    const uv = this.light === 'uv';
+    const near = Math.min(1, (h.d / 1.1) ** 2);
+    this.torch.intensity = (13 + 9 * Math.max(1.1, h.d)) * near * (uv ? 0.7 : 1) * this.torchGain * k * k;
+    h.bounce.color.set(uv ? '#6a4cff' : '#ffe9c8');
+    h.bounce.position.copy(cam.position).addScaledVector(dir, Math.max(0.2, h.d * 0.55) * k);
+    h.bounce.intensity = 0.2 * Math.min(2.2, h.d) * k * k;
+    for (const g of this.glows) g.mesh.material.opacity = uv ? 0.95 * this.lit(g.mesh.position) : 0;
+  }
+
+  /** Andar por la escena (fase 59): la cámara la llevan los pies de quien juega, con setPose. */
+  enterWalk(fov: number, env = 0.16) {
+    this.posed = true;
+    this.controls.enabled = false;
+    this.fly = null;
+    this.baseFov = fov;
+    this.torch.angle = 0.5;
+    this.torch.penumbra = 0.85;
+    const bounce = new THREE.PointLight('#ffe9c8', 0, 0, 2);
+    this.scene.add(bounce);
+    this.hand = { bounce, d: 0, at: 0, env };
+    this.applyLens();
+    this.setLight(this.light);
+  }
+
+  /** La imagen de una cámara de pecho: gran angular, grano y viñeta. */
+  bodyCam() {
+    if (!this.cine) return;
+    this.cine.bulge = 0.2;
+    this.cine.grain = 0.045;
+    this.cine.vignette = 0.5;
+  }
+
+  /** El campo de visión vertical (al girar el móvil). */
+  setFov(fov: number) {
+    if (fov === this.baseFov) return;
+    this.baseFov = fov;
+    this.applyLens();
+  }
+
+  /** De metros de la habitación al visor. */
+  fromRoom(p: V3): THREE.Vector3 {
+    return this.room.localToWorld(new THREE.Vector3(...p));
   }
 
   private occlusion() {

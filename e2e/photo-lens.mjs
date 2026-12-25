@@ -34,7 +34,7 @@ const code = (await post({ playerId: A, action: { type: 'create', caseRef: ref, 
 await post({ code, playerId: `${A}-b`, action: { type: 'join', name: 'Bea' } });
 for (const r of ['inspector', 'forensic', 'csi', 'interrogator', 'analyst', 'archivist']) await post({ code, playerId: A, action: { type: 'role', role: r, take: true } });
 await post({ code, playerId: A, action: { type: 'start' } });
-const answers = { 'vl-c0': '6142', 'vl-c1': ['epoxy', 'spatula', 'rope'] };
+const answers = { [c.tasks.find((t) => t.kind === 'diorama').id]: '6142', 'vl-c1': ['epoxy', 'spatula', 'rope'] };
 for (const req of task.requires ?? []) {
   for (const pre of c.tasks.find((x) => x.id === req).requires ?? []) await post({ code, playerId: A, action: { type: 'solve', taskId: pre, answer: answers[pre] } });
   await post({ code, playerId: A, action: { type: 'solve', taskId: req, answer: answers[req] } });

@@ -5,8 +5,10 @@ import { canAssist } from '../game/adapt';
 import type { Case, ChoiceTask, CodeTask, ConfrontTask, DioramaTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
 import { DraftScope, useDraft } from '../lib/draft';
 import { SceneCase, sceneInfo } from '../ar/era';
+import { WALK } from '../i18n/walk';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
+import { useLocal } from '../lib/storage';
 import { Mugshot } from '../ui/Art';
 import { confrontFace } from '../ui/faceMotion';
 import { DocView } from '../ui/Doc';
@@ -38,14 +40,17 @@ import { HowTo, useCoached } from '../ui/Coach';
 import { LockHelp } from '../ui/Remote';
 const DioramaView = lazy(() => import('../ar/DioramaView'));
 const CardScanner = lazy(() => import('../ar/CardScanner'));
+const DoorView = lazy(() => import('../ar/DoorView'));
+const WalkView = lazy(() => import('../ar/WalkView'));
 import { cardTag, caseCards, cardsOfTask, type CaseCard } from '../game/cards';
 import { arLensCapable, requestMotionPermission } from '../ar/orientation';
 
 type Act = ReturnType<typeof useRoom>['act'];
 
-export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { task: Task | null; c: Case; state: RoomState; act: Act; now?: () => number; onClose: () => void }) {
+export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen }: { task: Task | null; c: Case; state: RoomState; act: Act; now?: () => number; onClose: () => void; onOpen?: (taskId: string) => void }) {
   const { s, f } = useT();
   const coached = useCoached(c);
+  const { profile } = useLocal();
   if (!task) return null;
   const status = taskStatus(c, state, task);
   const solved = status === 'solved';
@@ -55,6 +60,10 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
   const showSolution = level > written.length;
   // Sin hook: este componente tiene un return anticipado más arriba. caseCards guarda el resultado por caso.
   const cards = state.cards ? caseCards(c, state.caseRef) : null;
+
+  // Tras la puerta precintada, la escena: si quien la abre también busca las pruebas, entra directamente.
+  const mine = state.players.find((p) => p.id === profile.playerId)?.roles ?? [];
+  const inside = task.kind === 'diorama' && onOpen ? c.tasks.find((t) => t.kind === 'search' && mine.includes(t.role) && taskStatus(c, state, t) !== 'locked') : undefined;
 
   const solve = async (answer?: string | string[] | Record<string, string>) => {
     const r = await act({ type: 'solve', taskId: task.id, answer });
@@ -104,10 +113,10 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose }: { ta
         <LockHelp c={c} state={state} act={act} task={task} solved={solved} />
         {task.kind === 'read' && <DocView doc={task.doc} />}
         {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'diorama' && <DioramaTaskView task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'diorama' && <DioramaTaskView task={task} solved={solved} onSubmit={solve} next={inside && (() => onOpen!(inside.id))} />}
         {task.kind === 'choice' && <Choice task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'search' && (
-          <SearchScene task={task} solved={solved} reveal={showSolution} cards={cards} tag={cards ? cardTag(state.caseRef) : ''} onComplete={(ids) => solve(ids)} />
+          <SearchScene task={task} solved={solved} reveal={showSolution} cards={cards} tag={cards ? cardTag(state.caseRef) : ''} c={c} onComplete={(ids) => solve(ids)} />
         )}
         {task.kind === 'confront' && <Confront task={task} c={c} state={state} solved={solved} onSubmit={solve} />}
         {task.kind === 'order' && <Order task={task} solved={solved} onSubmit={solve} />}
@@ -391,26 +400,56 @@ function Confront({ task, c, state, solved, onSubmit }: { task: ConfrontTask; c:
 }
 
 /** Escena a oscuras: el dedo mueve una linterna; hay que tocar cada prueba iluminada. */
-/** Maqueta 3D: en la mesa, o la escena a tamaño real para entrar caminando. */
-function DioramaTaskView({ task, solved, onSubmit }: { task: DioramaTask; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
-  const { s, f } = useT();
-  const [real, setReal] = useDraft<boolean>('real', false);
+/** La puerta precintada; y, para verla con calma o en RA, la maqueta en la mesa o la escena a tamaño real. */
+function DioramaTaskView({ task, solved, onSubmit, next }: { task: DioramaTask; solved: boolean; onSubmit: (a: string) => Promise<boolean>; next?: () => void }) {
+  const { s, f, lang } = useT();
+  const W = WALK[lang];
+  const [view, setView] = useDraft<'door' | 'table' | 'real'>('view', 'door');
+  const [noDoor, setNoDoor] = useState(false);
+  const real = view === 'real';
+  // Las pestañas quedan debajo del teclado: al cambiar, se sube para que se vea lo elegido.
+  const top = useRef<HTMLParagraphElement>(null);
   return (
     <>
-      <p className="lock-prompt">{task.prompt}</p>
+      <p className="lock-prompt" ref={top}>
+        {task.prompt}
+      </p>
+      {view === 'door' && !noDoor ? (
+        <Suspense fallback={<Loading />}>
+          <DoorView spec={task.scene} open={solved} alt={task.title} onFail={() => (setNoDoor(true), setView('table'))} />
+        </Suspense>
+      ) : (
+        <>
+          <Suspense fallback={<Loading />}>
+            <DioramaView spec={task.scene} real={real} arLabel={real ? s.play.arRealBtn : s.play.arDioramaBtn} alt={task.title} />
+          </Suspense>
+          <p className="muted small center">{real ? f(s.play.realHint, { m: task.scene.kind === 'elevator' ? 3 : 4 }) : s.play.dioramaHint}</p>
+        </>
+      )}
+      {solved &&
+        (next ? (
+          <button className="btn btn-primary btn-block" data-act="go-in" onClick={next}>
+            🚶 {W.door.enter}
+          </button>
+        ) : (
+          <p className="notice ok">🚪 {W.door.wait}</p>
+        ))}
+      {!solved && <CodeLock task={{ lock: task.lock, prompt: '', answer: task.answer }} solved={solved} onSubmit={onSubmit} />}
       <div className="seg seg-scale" role="group">
-        <button type="button" className={!real ? 'active' : ''} aria-pressed={!real} data-act="scale-table" onClick={() => setReal(false)}>
-          🧩 {s.play.scaleTable}
-        </button>
-        <button type="button" className={real ? 'active' : ''} aria-pressed={real} data-act="scale-real" onClick={() => setReal(true)}>
-          🚶 {s.play.scaleReal}
-        </button>
+        {(
+          [
+            ['door', '🚪', task.title, 'scale-door'],
+            ['table', '🧩', s.play.scaleTable, 'scale-table'],
+            ['real', '📐', s.play.scaleReal, 'scale-real'],
+          ] as const
+        )
+          .filter(([k]) => k !== 'door' || !noDoor)
+          .map(([k, icon, label, act]) => (
+            <button key={k} type="button" className={view === k ? 'active' : ''} aria-pressed={view === k} data-act={act} onClick={() => (setView(k), top.current?.scrollIntoView({ block: 'start' }))}>
+              {icon} {label}
+            </button>
+          ))}
       </div>
-      <Suspense fallback={<Loading />}>
-        <DioramaView spec={task.scene} real={real} arLabel={real ? s.play.arRealBtn : s.play.arDioramaBtn} alt={task.title} />
-      </Suspense>
-      <p className="muted small center">{real ? f(s.play.realHint, { m: task.scene.kind === 'elevator' ? 3 : 4 }) : s.play.dioramaHint}</p>
-      <CodeLock task={{ lock: task.lock, prompt: '', answer: task.answer }} solved={solved} onSubmit={onSubmit} />
     </>
   );
 }
@@ -421,16 +460,22 @@ function SearchScene({
   reveal,
   cards,
   tag,
+  c,
   onComplete,
 }: {
   task: SearchTask;
+  c: Case;
   solved: boolean;
   reveal: boolean;
   cards: CaseCard[] | null;
   tag: string;
   onComplete: (ids: string[]) => void;
 }) {
-  const { s, f } = useT();
+  const { s, f, lang } = useT();
+  const W = WALK[lang];
+  // En la escena en 3D (fase 59) o en el dibujo de siempre. Un móvil sin 3D va directo al dibujo.
+  const [flat, setFlat] = useDraft<boolean>('flat', false, !solved);
+  const [inside, setInside] = useState(false);
   const all = useMemo(() => task.scene.items.map((i) => i.id), [task]);
   const [found, setFound] = useDraft<string[]>('found', solved ? all : [], !solved);
   // Partida con tarjetas impresas (se puede jugar la escena sin ellas si no hay cámara o tarjetas).
@@ -532,22 +577,55 @@ function SearchScene({
     );
   }
 
+  const three = !flat && !lit;
+  const mood = /^(.+?[.!?…])\s+\S/.exec(task.prompt)?.[1];
+  const walk = inside ? (
+    <Suspense fallback={<div className="walk"><Loading label={W.loading} /></div>}>
+      <WalkView
+        c={c}
+        task={task}
+        found={found}
+        reveal={reveal}
+        onFind={find}
+        onClose={() => setInside(false)}
+        onFail={() => {
+          setInside(false);
+          setFlat(true);
+          toast(W.failed, 'bad');
+        }}
+      />
+    </Suspense>
+  ) : null;
   return (
     <div className="search">
       {scanner}
-      <p className="lock-prompt">{task.prompt}</p>
+      {walk}
+      {/* Andando por ella no hace falta que expliquen la linterna del dibujo: se queda la frase de ambiente. */}
+      {(!three || mood) && <p className="lock-prompt">{three ? mood : task.prompt}</p>}
       {cards && !lit && (
         <button className="btn btn-link" data-act="use-cards" onClick={() => setNoCards(false)}>
           🃏 {s.cards.useCards}
         </button>
       )}
+      {three && (
+        <button className="walk-hero" data-act="walk" onClick={() => setInside(true)}>
+          <span aria-hidden>🔦</span>
+          <b>{W.go}</b>
+          <small>{W.goHint}</small>
+        </button>
+      )}
       {canAr && !lit && (
         <>
-          <button className="btn btn-primary btn-block ar-btn" data-act="ar" onClick={openAr}>
+          <button className={`btn ${three ? 'btn-ghost' : 'btn-primary'} btn-block ar-btn`} data-act="ar" onClick={openAr}>
             📱 {s.play.arLensBtn}
           </button>
-          <p className="muted small center">{s.play.arOr}</p>
+          {!three && <p className="muted small center">{s.play.arOr}</p>}
         </>
+      )}
+      {!lit && (
+        <button className="btn btn-link" data-act={flat ? 'use-3d' : 'flat'} onClick={() => setFlat(!flat)}>
+          {flat ? `🚶 ${W.back3d}` : `🔦 ${W.flat}`}
+        </button>
       )}
       {ar && (
         <ArLens
@@ -564,6 +642,8 @@ function SearchScene({
           }}
         />
       )}
+      {!three && (
+        <>
       <div
         ref={ref}
         className={`scene ${lit ? 'lit' : ''} ${uvOn && !lit ? 'uv' : ''}`}
@@ -600,8 +680,10 @@ function SearchScene({
       </div>
       {uvButton}
       {hasUv && uvLeft && !lit && <p className="muted small uv-hint">🟣 {s.uv.hint}</p>}
+        </>
+      )}
       <div className="search-status">
-        {lit ? <b className="good">📸 {s.play.allFound}</b> : <span>🔦 {s.play.flashlight}</span>}
+        {lit ? <b className="good">📸 {s.play.allFound}</b> : <span>{three ? '' : `🔦 ${s.play.flashlight}`}</span>}
         <span className="count">{f(s.play.found, { n: found.length, m: all.length })}</span>
       </div>
       {found.length > 0 && (
@@ -615,6 +697,11 @@ function SearchScene({
             );
           })}
         </ol>
+      )}
+      {lit && (
+        <button className="btn btn-ghost btn-block" data-act="walk" onClick={() => setInside(true)}>
+          🚶 {W.go}
+        </button>
       )}
     </div>
   );

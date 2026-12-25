@@ -4,6 +4,7 @@ import type { ScenePhoto } from './photo.js';
 import type { MicData, TypeDefect } from './documents.js';
 import type { CourseId } from './diplomas.js';
 import type { Face } from '../ui/face.js';
+import type { Shout, WalkCast } from './walk.js';
 
 export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -1424,6 +1425,10 @@ export interface Cast {
   play?: number;
   /** Interrogatorio en directo: preguntas que sugieren los demás desde sus móviles. */
   tips?: { by: string; q: string }[];
+  /** Paseo por la escena: por dónde va quien anda (la tele lo ve por su cámara de pecho). */
+  walk?: WalkCast;
+  /** Paseo por la escena: el último aviso que le dan los demás. */
+  say?: { by: string; k: Shout; at: number };
 }
 
 export interface TeamNote {
@@ -1460,8 +1465,8 @@ export type Action =
   /** La tele avisa de que está abierta (no hace falta ser jugador). */
   | { type: 'tv' }
   /** Enseñar una tarea en la tele (null = quitarla), o avanzar lo que se ve: preguntas, fotograma, reproducir. */
-  | { type: 'cast'; taskId: string | null; asked?: string[]; frame?: number; play?: boolean }
-  /** Sugerir una pregunta en un interrogatorio en directo. */
+  | { type: 'cast'; taskId: string | null; asked?: string[]; frame?: number; play?: boolean; walk?: WalkCast }
+  /** Sugerir una pregunta en un interrogatorio en directo, o avisar a quien pasea por la escena. */
   | { type: 'tip'; questionId: string }
   /** Votación secreta: abrirla, votar (o cambiar el voto), revelarla ya o cerrarla. */
   | { type: 'vote'; op: 'open'; mode?: 'team' }

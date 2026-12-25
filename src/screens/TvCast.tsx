@@ -1,7 +1,7 @@
 // Tele 2: lo que un móvil envía a la tele. Documentos y pruebas en grande, la cámara (el móvil hace de
 // mando), el careo como una grabación con la voz del sospechoso y el interrogatorio en directo, con los
 // nervios, lo que se va diciendo y las preguntas que sugiere el equipo.
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { findTask, simulateInterview } from '../game/engine';
 import type { Case, Cast, ConfrontTask, InterviewTask, RoomState, Task } from '../game/types';
 import { useT } from '../i18n';
@@ -13,6 +13,9 @@ import { DocView } from '../ui/Doc';
 import { Fingerprint } from '../ui/Fingerprint';
 import { Morgue } from '../ui/Morgue';
 import { CctvFrame, RoomCam } from './Minigames';
+
+// La escena en 3D por la cámara de pecho de quien anda por ella (fase 59)
+const WalkTv = lazy(() => import('../ar/WalkTv'));
 
 export function TvCast({ c, state, cast, voice }: { c: Case; state: RoomState; cast: Cast; voice: boolean }) {
   const { s, f } = useT();
@@ -26,6 +29,14 @@ export function TvCast({ c, state, cast, voice }: { c: Case; state: RoomState; c
   if (!task) return null;
   const by = state.players.find((p) => p.id === cast.by)?.name ?? '?';
   const solved = !!state.solved[task.id];
+  if (task.kind === 'search')
+    return (
+      <section className="tv-cast kind-search" data-cast={task.id} aria-label={task.title}>
+        <Suspense>
+          <WalkTv c={c} state={state} task={task} cast={cast} />
+        </Suspense>
+      </section>
+    );
   const live = task.kind === 'interview';
   return (
     <section className={`tv-cast kind-${task.kind}`} data-cast={task.id} ref={root} aria-label={task.title}>

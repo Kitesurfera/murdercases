@@ -174,6 +174,8 @@ async function openDiorama(page, c, task, A) {
   const card = page.locator(`.task-card.open[data-task="${task.id}"]`);
   for (let i = 0; i < (await chips.count()) && !(await card.count()); i++) await chips.nth(i).click();
   await card.click();
+  // Lo primero es la puerta precintada (fase 59): la maqueta, en su pestaña
+  await page.locator('[data-act="scale-table"]').click();
   await page.locator('canvas[data-viewer="mesa"]').waitFor({ timeout: 30000 });
 }
 

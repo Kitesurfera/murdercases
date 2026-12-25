@@ -37,13 +37,13 @@ try {
   await page.locator('[data-act="briefing-ok"]').click({ timeout: 4000 }).catch(() => {});
   await page.locator('.role-chips .chip', { hasText: 'Criminalista' }).click();
 
-  // Abrir el maletín con el código que indique la propia tarea (el e2e lo lee del caso con Vite).
+  // Abrir la puerta precintada con el número que indique la propia tarea (el e2e lo lee del caso con Vite).
   const { createServer } = await import('vite');
   const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'silent' });
   const { buildCase } = await vite.ssrLoadModule('/src/game/catalog.ts');
   const c = buildCase({ id: 'ascensor-7' }, 'es');
   await vite.close();
-  const locker = c.tasks.find((t) => t.role === 'csi' && t.kind === 'code');
+  const locker = c.tasks.find((t) => t.kind === 'diorama');
   for (const req of locker.requires ?? []) {
     const t = c.tasks.find((x) => x.id === req);
     await post({ code, playerId: A, action: { type: 'solve', taskId: t.id, answer: t.answer } });

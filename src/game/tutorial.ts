@@ -4,11 +4,11 @@ import { findTask, privateCluesFor, roleOwner, taskStatus, timelineUnlocked } fr
 import type { Case, Player, RoleId, RoomState, Task } from './types.js';
 
 /**
- * Pistas 🔒 que alguien tiene que decir en voz alta y la tarea de otro rol que las necesita: el número del
- * precinto abre el maletín del criminalista; la fecha de nacimiento, el móvil de la víctima.
+ * Pistas 🔒 que alguien tiene que decir en voz alta y la tarea de otro rol que las necesita: la fecha de
+ * nacimiento abre el móvil de la víctima.
  */
 const SHARES: Record<string, Record<string, string[]>> = {
-  'ascensor-7': { 'c-seal': ['t-c1'], 'c-birth': ['t-a1'] },
+  'ascensor-7': { 'c-birth': ['t-a1'] },
 };
 
 export type GuideStep =
@@ -63,7 +63,9 @@ export function guideStep(
   };
   const givesShare = (t: Task) => t.reveals.some((r) => shares[r]);
   const opensOthers = (t: Task) => c.tasks.some((x) => !roles.includes(x.role) && (x.requires ?? []).includes(t.id));
-  const rank = (t: Task) => (waitsCode(t) ? 20 : 0) + (focus.length && !focus.includes(t.role) ? 10 : 0) + (givesShare(t) ? 0 : opensOthers(t) ? 1 : 2);
+  // La puerta precintada va antes que nada: hasta que se abre, nadie entra en la escena.
+  const gives = (t: Task) => (t.kind === 'diorama' ? -1 : givesShare(t) ? 0 : opensOthers(t) ? 1 : 2);
+  const rank = (t: Task) => (waitsCode(t) ? 20 : 0) + (focus.length && !focus.includes(t.role) ? 10 : 0) + gives(t);
   const open = mine.filter((t) => taskStatus(c, state, t) === 'open').sort((a, b) => rank(a) - rank(b) || mine.indexOf(a) - mine.indexOf(b));
   if (open.length) {
     const t = open[0];

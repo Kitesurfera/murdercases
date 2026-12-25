@@ -1,0 +1,51 @@
+// De la escena 3D al paseo (fase 59): por dónde se puede andar en ella y dónde está cada prueba de la búsqueda.
+import * as THREE from 'three';
+import { roomLayout } from '../../game/roomLayout';
+import type { DioramaSpec, SearchItem } from '../../game/types';
+import { type Ground, type Rect, type Spot, WALKER, ground, walkable } from '../../game/walk';
+
+export interface WalkSpot extends Spot {
+  /** El número de su marcador en la escena. */
+  tent: number;
+  uv: boolean;
+  /** El objeto (los rastros y lo fijo de la habitación no tienen). */
+  object: THREE.Object3D | null;
+  /** El marcador numerado, escondido hasta que se encuentra. */
+  marker: THREE.Object3D | null;
+  /** Lo que mide el objeto (m), para saber cuánto acercarse. */
+  size: number;
+}
+
+export function walkSetup(room: THREE.Object3D, spec: DioramaSpec, items: readonly SearchItem[]): { g: Ground; spots: WalkSpot[] } {
+  const rects: Rect[] = [];
+  const objects = new Map<number, THREE.Object3D>();
+  const markers = new Map<number, THREE.Object3D>();
+  room.updateMatrixWorld(true);
+  room.traverse((o) => {
+    // Lo colgado del techo no estorba el paso
+    if (o.userData.block && o.userData.block.h > 0.12) rects.push(o.userData.block.rect);
+    if (o.userData.tent === undefined) return;
+    (o.name === 'marcador' ? markers : objects).set(o.userData.tent, o);
+  });
+  const traces = (room.userData.traces ?? []) as { x: number; z: number; n: number }[];
+  const inv = room.matrixWorld.clone().invert();
+  const spots = items.map((it, i): WalkSpot => {
+    const n = i + 1;
+    const object = objects.get(n) ?? null;
+    const marker = markers.get(n) ?? null;
+    const box = object ? new THREE.Box3().setFromObject(object).applyMatrix4(inv) : null;
+    const c = box?.getCenter(new THREE.Vector3());
+    const tr = traces.find((t) => t.n === n);
+    const at = c ?? (tr ? { x: tr.x, y: 0.02, z: tr.z } : { x: marker?.position.x ?? 0, y: 0.05, z: marker?.position.z ?? 0 });
+    const s = box?.getSize(new THREE.Vector3());
+    return { id: it.id, x: at.x, y: Math.max(0.02, at.y), z: at.z, tent: n, uv: !!it.uv, object, marker, size: s ? Math.max(s.x, s.z, s.y) : 0.4 };
+  });
+  const g = ground(roomLayout(spec), rects);
+  // Alguna puede quedar rodeada por la víctima y los muebles: se examina asomándose desde algo más lejos.
+  const { cells } = walkable(g);
+  for (const s of spots) {
+    const near = Math.min(...cells.map((c) => Math.hypot(c.x - s.x, c.z - s.z)));
+    if (near > WALKER.reach - 0.4) s.reach = near + 0.45;
+  }
+  return { g, spots };
+}
