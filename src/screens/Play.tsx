@@ -5,6 +5,7 @@ import { tvPresent } from '../game/cast';
 import { foundTwists, type FoundTwist } from '../game/twists';
 import { TWIST_TEXT, callLine } from '../game/twistText';
 import { TwistCard } from '../ui/TwistCard';
+import { Freed } from '../ui/Freed';
 import { ROLE_IDS, type Case, type LogEntry, type RoleId, type RoomState } from '../game/types';
 import { formatDuration, langOf, useT } from '../i18n';
 import { THEORY } from '../i18n/theory';
@@ -820,7 +821,7 @@ function AccuseView({ c, state, act, isInspector, onTask }: { c: Case; state: Ro
   return (
     <div className="accuse">
       <h2 className="section">⚖️ {s.accuse.title}</h2>
-      {failed.length > 0 && <p className="notice bad">{s.accuse.rejected}</p>}
+      {failed.length > 0 && <Freed c={c} state={state} suspect={failed[failed.length - 1].suspectId} />}
       {!isInspector && <p className="notice">{s.accuse.onlyInspector}</p>}
       <TheoryCard c={c} state={state} act={act} onTask={onTask} />
       <VotePanel c={c} state={state} act={act} isInspector={isInspector} onUse={setWho} />

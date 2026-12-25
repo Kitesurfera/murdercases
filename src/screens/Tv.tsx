@@ -27,6 +27,7 @@ import { TvPhotoSpot } from './TvPhotos';
 import { TvCast } from './TvCast';
 import { TvVote } from './TvVote';
 import { TvTheory } from './TvTheory';
+import { TvWrong } from './TvWrong';
 import { TvOpening } from './TvOpening';
 import { TvFinale } from './TvFinale';
 import {
@@ -358,6 +359,7 @@ export function Tv({ code }: { code: string }) {
       {playing && <TvPhotoSpot c={c} state={state} lite={lite} />}
       {playing && <TvSpotlight c={c} state={state} lite={lite} stage={stage} voice={voice} />}
       {playing && !c.tutorial && <TvTheory c={c} state={state} lite={lite} />}
+      {playing && <TvWrong c={c} state={state} voice={voice} />}
       {playing && opening && <TvOpening c={c} state={state} lite={lite} voice={voice} onDone={() => setOpening(false)} />}
       {help && (
         <div className="tv-overlay" role="dialog" aria-modal="true" aria-label={s.tvHelp.title}>

@@ -227,4 +227,15 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - **Ahora:** mueves una **linterna de verdad alrededor del móvil**. De frente solo deslumbra; de lado brilla la grasa que dejó el dedo de la víctima y repites el dibujo. Los intentos son cinco luces.
 - Las respuestas de los casos son las mismas. En los seis idiomas.
 - Captura: `docs/noche/19-patron.jpg`.
-- Commit: el que se llama «El patrón del móvil: la linterna alrededor».
+- Commit: `cc624bc`.
+
+### 21. Nuevo: acusar a quien no fue es una escena
+- **Antes:** un aviso de una línea en el móvil. En la tele no pasaba nada.
+- **Ahora, en la tele, tres planos:**
+  - La sala de interrogatorios, «Dos horas después»: lo niega todo y esta vez dice la verdad.
+  - La prueba que le exculpa: si ya la teníais en el tablón, sale en grande; si la guarda alguien, dice quién; si falta, qué rol la tiene pendiente.
+  - El periódico de la mañana, girando hasta la pantalla: «La policía se equivoca», su foto con el sello «En libertad» y «Os queda una acusación».
+- **En el móvil:** su ficha con el sello queda en la pestaña Acusar, con la prueba completa.
+- La idea sale de estudiar *L.A. Noire* y *Golden Idol*: fallar tiene consecuencias y enseña algo, en vez de decir solo «mal».
+- Captura: `docs/noche/20-error.jpg`.
+- Commit: el que se llama «Acusar a quien no fue: la sala, la prueba y el periódico».

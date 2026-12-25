@@ -5,7 +5,7 @@ import { CASE_REPORTS } from '../src/game/cases/report';
 import { taskStatus } from '../src/game/engine';
 import { generateCase } from '../src/game/gen';
 import { GEN_VERSION } from '../src/game/gen/data';
-import { buildReport, reportData } from '../src/game/report';
+import { alibiOf, buildReport, reportData } from '../src/game/report';
 import type { CaseRef, Difficulty, RoomState } from '../src/game/types';
 
 const A = 'player-aaaa';
@@ -56,6 +56,26 @@ function play(caseRef: CaseRef, opts: { wrongFirst?: boolean; third?: boolean } 
 }
 
 const written = BUILTIN_REFS.filter((r) => !r.gen).map((r) => r.id);
+
+describe('la prueba que exculpa a quien se acusó sin serlo', () => {
+  it('pasa de pendiente a encontrada, y nunca sale para quien fue', () => {
+    for (const id of written) {
+      const c = buildCase({ id }, 'es')!;
+      expect(alibiOf(c, { solved: {} }, c.solution.suspectId), id).toBeNull();
+      const all = Object.fromEntries(c.tasks.map((t, i) => [t.id, { by: 'a', at: i + 1 }]));
+      for (const x of c.suspects) {
+        const ids = reportData(c).clears[x.id] ?? [];
+        if (!ids.length) continue;
+        const none = alibiOf(c, { solved: {} }, x.id)!;
+        expect(none.k, `${id} ${x.id}`).toBe('missing');
+        const done = alibiOf(c, { solved: all }, x.id)!;
+        expect(done.k, `${id} ${x.id}`).not.toBe('missing');
+        if (done.k === 'board') expect(c.clues[done.clue].private, `${id} ${x.id}`).toBeFalsy();
+        if (done.k === 'kept') expect(done.by).toBe('a');
+      }
+    }
+  });
+});
 
 describe('informe final: datos de pistas de los casos escritos', () => {
   it('todos los casos escritos tienen informe', () => {

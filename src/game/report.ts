@@ -254,3 +254,16 @@ export function playerAwards(c: Case, room: ReportInput, beats: Beat[], keyFound
   // En el orden de la sala.
   return players.map((p) => out.find((a) => a.player === p.id)!).filter(Boolean);
 }
+
+/** Lo que exculpa a quien se acusó sin serlo, según lo que lleva el equipo: a la vista, en el cuaderno de alguien o sin encontrar. */
+export type Alibi = { k: 'board'; clue: string } | { k: 'kept'; by: string } | { k: 'missing'; role?: RoleId };
+export function alibiOf(c: Case, room: Pick<RoomState, 'solved'>, suspect: string): Alibi | null {
+  const ids = reportData(c).clears[suspect] ?? [];
+  if (!ids.length) return null;
+  const got = discoveredClues(c, room).filter((d) => ids.includes(d.clue.id));
+  const seen = got.find((d) => !d.clue.private);
+  if (seen) return { k: 'board', clue: seen.clue.id };
+  if (got.length) return { k: 'kept', by: got[0].by };
+  const task = c.tasks.find((t) => t.reveals.some((id) => ids.includes(id)));
+  return { k: 'missing', ...(task ? { role: task.role } : {}) };
+}

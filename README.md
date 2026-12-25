@@ -1121,6 +1121,11 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:recreate` prueba la recreación con dos móviles y una tele en «La hora del Relojero» (`CASE=` y `D=` para otro caso, también una semilla generada; `L=` idioma): piezas cerradas, cada una de su rol, una mal a propósito que la tele y el móvil dicen con qué prueba choca, y al corregirla el sello y el «cómo» demostrado.
 
+### La acusación equivocada
+Cuando se acusa a quien no fue, la tele lo cuenta como una escena (`src/screens/TvWrong.tsx`): la **sala de interrogatorios** («lo niega todo; y esta vez, dice la verdad»), la **prueba que le exculpa** y el **periódico de la mañana** con el error en portada y la acusación que queda. La prueba depende de lo que lleve el equipo (`alibiOf` en `src/game/report.ts`): si ya estaba en el tablón, sale; si es privada, dice quién la guarda; si falta, qué rol la tiene pendiente. En el móvil, en Acusar, queda su ficha con el sello «En libertad» y la misma prueba (`src/ui/Freed.tsx`). Los textos, en `src/i18n/wrongx.ts`.
+
+`npm run e2e:wrong` lo prueba con una tele y un móvil (`CASES=caso:end|start|mid`, `TV=1920x1080`, `L=` idioma).
+
 `npm run e2e:tv3` prueba la Tele 3 con una tele y dos móviles: la apertura (título, parte, víctima, sospechosos y equipo; se salta y no se repite al recargar), la votación secreta (el voto de cada uno no se ve en los demás móviles hasta abrir los sobres, se puede cambiar y los sobres se abren solos con todos los votos), la votación en equipo elegida en Ajustes (los votos se ven en directo y se termina antes con «Dar el resultado ya»), la reconstrucción con el sello sobre el culpable, las puntuaciones sin desbordes en la tele y el cartel de 1080×1620 en la tele y en el móvil. Con `SHOTS=1` guarda capturas (y el cartel) en `e2e/shots/tv3/`.
 
 `npm run e2e:music` prueba la música en una tele: que descargue y toque una pieza tranquila con su volumen (en un capítulo de campaña, su tema; `CASE=relojero-2` cambia el caso), que al acabar venga un silencio y otra distinta (ya descargada), que con medio caso resuelto la siguiente sea movida, que la votación entre al momento con «Veredicto» y al cerrarla vuelva el silencio, y que se quite y se ponga desde la tele. En un móvil, que los efectos grabados se descarguen con el primer toque y suenen con la pista de otro jugador, la acusación equivocada y el caso resuelto.
