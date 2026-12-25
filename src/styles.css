@@ -6482,220 +6482,6 @@ body.with-notes-fab::after {
   line-height: 1;
 }
 
-/* ---------- Insectos del cadáver (fase 23) ---------- */
-.ins h4 {
-  margin: 6px 0 2px;
-  font-family: var(--font-head);
-  letter-spacing: 0.04em;
-  font-size: 1.05rem;
-}
-.ins-fly {
-  display: block;
-  width: 100%;
-  max-width: 260px;
-  margin: 0 auto;
-  background: radial-gradient(circle at 50% 45%, #efe6cf, #d9caa4);
-  border-radius: 12px;
-}
-.ins-fly .ins-legs polyline {
-  fill: none;
-  stroke: #1d1a14;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.ins-fly .ins-wing {
-  fill: #ffffff55;
-  stroke: #6d6656;
-  stroke-width: 1;
-}
-.ins-fly .ins-vein path {
-  stroke: #6d665780;
-  stroke-width: 0.5;
-}
-.ins-fly .ins-sheen ellipse {
-  fill: #ffffff;
-  opacity: 0.22;
-}
-.ins-fly .ins-sheen .ins-eye-spec {
-  fill: #ffffff;
-  opacity: 0.6;
-}
-.ins-fly .ins-body {
-  stroke: #1d1a1499;
-  stroke-width: 1;
-}
-.ins-fly .ins-band {
-  fill: none;
-  stroke: #0b1f12;
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-.ins-fly .ins-checker rect {
-  fill: #2b2b2e;
-}
-.ins-fly .ins-stripe {
-  stroke: #1b1b1d;
-  stroke-width: 3;
-}
-.ins-fly .ins-head {
-  fill: #3b352b;
-}
-.ins-fly .ins-eye {
-  fill: #9b2a1e;
-  stroke: #4d150f;
-}
-.ins-fly .ins-tip {
-  fill: #b0402e;
-}
-.ins-key {
-  margin: 0;
-  padding-left: 1.3em;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ins-key li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-.ins-key li.done {
-  color: var(--green);
-}
-/* La clave de insectos usa la misma familia de botón grande (frente C, 3A). */
-.ins-key .chip {
-  min-height: 48px;
-  min-width: 80px;
-  border-radius: 10px;
-  padding: 8px 16px;
-  justify-content: center;
-  position: relative;
-}
-.ins-key .chip.active {
-  background: color-mix(in srgb, var(--tape) 14%, transparent);
-  color: var(--tape);
-  border-color: var(--tape);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tape) 55%, transparent) inset;
-  font-weight: 700;
-}
-.ins-key .chip.active::after {
-  content: '✓';
-  position: absolute;
-  top: 2px;
-  right: 6px;
-  font-size: 0.66rem;
-  line-height: 1;
-}
-.ins-sample {
-  display: block;
-  width: 100%;
-  max-width: 380px;
-  background: var(--paper);
-  border-radius: 8px;
-}
-.ins-sample .ins-larva path {
-  fill: #f3ead2;
-  stroke: #8e7c55;
-  stroke-width: 1.2;
-}
-.ins-sample .ins-larva.post path {
-  fill: #e8d7a6;
-}
-.ins-sample .ins-larva line {
-  stroke: #b8a679;
-  stroke-width: 0.8;
-}
-.ins-sample .ins-crop {
-  fill: #3a2a1a;
-  opacity: 0.75;
-}
-.ins-sample .ins-pupa rect {
-  fill: #6b3d1f;
-  stroke: #3b1f0d;
-}
-.ins-sample .ins-pupa line {
-  stroke: #3b1f0d88;
-}
-.ins-sample .ins-eggs ellipse {
-  fill: #fbf8ef;
-  stroke: #a3977a;
-}
-.ins-sample .ins-ruler line {
-  stroke: var(--paper-ink);
-  stroke-width: 1;
-}
-.ins-sample .ins-ruler text {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  fill: var(--paper-ink);
-}
-.ins-lens {
-  display: block;
-  width: 130px;
-}
-.ins-lens .lens-glass {
-  fill: #f6efd9;
-  stroke: #8c7a4c;
-  stroke-width: 3;
-}
-.ins-lens .lens-plate {
-  fill: #a07a3a;
-  stroke: #5a3d12;
-}
-.ins-lens .lens-slit {
-  fill: #2a1a08;
-}
-.ins-lens .lens-pupa {
-  fill: #6b3d1f;
-}
-.ins-lens .lens-egg {
-  fill: #fff;
-  stroke: #a3977a;
-}
-.ins .bpa-table tr.mark th,
-.ins .bpa-table tr.mark td {
-  background: #f2c2301f;
-}
-.ins .bpa-table tr.mark th {
-  color: var(--ink);
-}
-.ins-temps-wrap:focus-visible {
-  outline: 2px solid var(--tape);
-  outline-offset: 2px;
-}
-.ins-l3 {
-  max-width: 260px;
-}
-.ins-setup {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ins-temps-wrap {
-  max-height: 55vh;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.ins-temps {
-  font-size: 0.82rem;
-}
-.ins-temps th:first-child {
-  white-space: nowrap;
-  text-align: left;
-  color: var(--ink);
-}
-.ins-temps thead th {
-  position: sticky;
-  top: 0;
-  background: var(--panel);
-  z-index: 1;
-}
-.ins-temps .bpa-in input {
-  width: 64px;
-}
-
 /* ---------- Toxicología (fase 24) ---------- */
 .tox h4 {
   margin: 6px 0 2px;
@@ -20943,4 +20729,112 @@ p.exam-verdict.bad {
 @media (prefers-reduced-motion: reduce) {
   .dl-carriage, .dl-signs li { animation: none; }
   .dl-printer.on .pr-page { transition: none; }
+}
+
+/* Fase 68: insectos. La mosca partida, los platos bajo la lupa, la línea de la vida y el tiempo hacia atrás. */
+.ins-fly { display: block; width: 100%; max-width: 260px; margin: 0 auto; background: radial-gradient(circle at 50% 45%, #f3ead2, #d9caa4); border-radius: 12px; }
+.bug-say { margin: 12px 0 10px; font-size: 1rem; line-height: 1.35; }
+.bug-say.strong { font-weight: 700; color: var(--tape); }
+.bug-say.wide { grid-column: 1 / -1; margin: 0; }
+.bug-no { margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; border-left: 4px solid #e0535a; background: var(--panel-2); line-height: 1.35; }
+.bug-pair { position: relative; width: min(100%, 420px, 60vh * 220 / 190); margin: 0 auto; border-radius: 16px; border: 6px solid #23272e; overflow: hidden; background: radial-gradient(circle at 50% 46%, #fdf6e2, #e2d3ac 78%, #b8a578); box-shadow: 0 10px 26px #0009; transition: border-color 0.3s; }
+.bug-pair svg { display: block; width: 100%; height: auto; }
+.bug-pair > span { position: absolute; left: 10px; bottom: 8px; padding: 3px 10px; border-radius: 99px; background: #23272ee6; color: #fff; font-size: 0.82rem; }
+.bug-pair.ok { border-color: #12b886; width: min(56%, 230px); }
+.bug-seam { stroke: #23272e; stroke-width: 1.4; stroke-dasharray: 5 4; opacity: 0.5; }
+.bug-pair.no .bug-seam { stroke: #d3343c; stroke-width: 3; stroke-dasharray: none; opacity: 0.9; }
+.bug-pair.ok .bug-seam { opacity: 0; }
+.bug-other { animation: bug-in 0.35s ease-out; }
+@keyframes bug-in { from { transform: translateX(46px); opacity: 0; } }
+.bug-q { font: 700 76px var(--font-mono); fill: #8c7a52; opacity: 0.55; text-anchor: middle; }
+.bug-box { list-style: none; margin: 14px 0 0; padding: 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; border-radius: 8px; border: 7px solid #5b3d22; background: linear-gradient(#efe6cd, #e0d2ab); box-shadow: inset 0 0 14px #0005, 0 8px 20px #0008; }
+.bug-box button { width: 100%; height: 100%; padding: 2px 2px 6px; display: grid; align-content: space-between; gap: 2px; border: 2px solid transparent; border-radius: 8px; background: none; color: #2b2416; font: inherit; font-size: 0.8rem; line-height: 1.15; cursor: pointer; }
+.bug-box button.on { border-color: #b7791f; background: #fff8; }
+.bug-box .ins-fly { background: none; filter: drop-shadow(1px 3px 2px #0005); }
+.bug-part { margin-top: 18px; }
+.bug-dishes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 10px; }
+.bug-dishes li { display: grid; justify-items: center; }
+.bug-dish { width: 100%; max-width: 150px; padding: 4px 4px 6px; border: 2px solid transparent; border-radius: 14px; background: var(--panel-2); color: inherit; font: inherit; font-size: 0.88rem; cursor: pointer; }
+.bug-dish svg { display: block; width: 100%; height: auto; }
+.bug-dish.on { border-color: var(--tape); }
+.bug-dish.old { border-color: var(--tape); box-shadow: 0 0 18px #f3c13a66; }
+.bug-glass { fill: #dfe9ec; stroke: #9fb1b8; stroke-width: 2; }
+.bug-gel { fill: #a9694f; stroke: #7d4430; stroke-width: 1.4; }
+.bug-shine { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; opacity: 0.7; }
+.bug-eggs ellipse { fill: #fffdf0; stroke: #b7a878; stroke-width: 0.6; }
+.bug-larva.alive { animation: bug-wriggle 1.3s ease-in-out infinite; }
+@keyframes bug-wriggle { 0%, 100% { transform: rotate(-5deg) scaleX(1); } 50% { transform: rotate(5deg) scaleX(0.93); } }
+.bug-scope { margin: 12px 0 0; padding: 12px; display: grid; grid-template-columns: 112px 1fr; gap: 10px 14px; align-items: center; border-radius: 14px; background: #0e1216; border: 1px solid var(--line); }
+.bug-scope > p { margin: 0; display: grid; gap: 4px; line-height: 1.3; }
+.bug-scope > p b { font-size: 1.15rem; }
+.bug-lens { display: block; width: 112px; border-radius: 50%; box-shadow: 0 0 0 5px #2b2f36, 0 6px 18px #000a; }
+.bug-lens.lesson { margin: 0 auto; }
+.bug-field { fill: #e9d9ae; }
+.bug-plate { fill: #8a5a2a; stroke: #4a2a10; stroke-width: 2.4; }
+.bug-slit { fill: #ffe9b8; stroke: #4a2a10; stroke-width: 0.8; }
+.bug-rim { fill: none; stroke: #0008; stroke-width: 5; }
+.bug-ruler { grid-column: 1 / -1; display: block; width: 100%; max-width: 620px; margin: 0 auto; border-radius: 8px; background: radial-gradient(ellipse at 40% 30%, #5b6b63, #26302c); }
+.bug-ruler.live { touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.bug-rule { fill: #e8d9a6; }
+.bug-ruler text { font: 700 13px var(--font-mono); fill: #2b2416; }
+.bug-mark line { stroke: #ff4b4b; stroke-width: 2.4; }
+.bug-mark circle { fill: #ff4b4b; stroke: #fff; stroke-width: 2; }
+.bug-line { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.bug-line li { position: relative; }
+.bug-line li + li::before { content: ''; position: absolute; left: -4px; top: 21px; width: 5px; height: 3px; background: var(--tape); }
+.bug-line button { width: 100%; height: 100%; min-height: 96px; padding: 4px 1px; display: grid; grid-template-rows: auto 1fr 22px; justify-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: inherit; font: inherit; font-size: 0.76rem; line-height: 1.1; text-align: center; overflow-wrap: anywhere; hyphens: auto; cursor: pointer; opacity: 1; }
+.bug-line button:not(:disabled) { border-color: var(--tape); }
+.bug-line button:disabled { cursor: default; }
+.bug-line svg { width: 100%; max-width: 64px; height: 34px; border-radius: 7px; background: #a9694f; }
+.bug-line b { display: flex; gap: 3px; }
+.bug-line i { font-style: normal; font-size: 0.82rem; width: 21px; height: 21px; display: grid; place-items: center; border-radius: 50%; background: var(--tape); color: #16130a; animation: bug-drop 0.4s ease-out; }
+@keyframes bug-drop { from { transform: translateY(-26px); opacity: 0; } }
+.bug-line li.old button { border-color: var(--tape); box-shadow: 0 0 16px #f3c13a55; }
+.bug-note { margin: 0 0 10px; padding: 12px 14px; color: var(--paper-ink); background: var(--paper-tex), var(--paper); border-radius: 4px; line-height: 1.35; font-size: 0.95rem; }
+.bug-note b { display: block; }
+.bug-temps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bug-temps button { padding: 8px 4px; display: grid; justify-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); color: inherit; font: inherit; font-weight: 700; line-height: 1.15; cursor: pointer; }
+.bug-temps svg { height: 78px; }
+.bug-tube { fill: #0a0d12cc; stroke: #c9d3dc; stroke-width: 1.6; }
+.bug-rewind > svg { display: block; width: min(100%, 640px, 74vh * 360 / 286); margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+.bug-rewind > svg:focus-visible { outline: 3px solid var(--tape); border-radius: 12px; }
+.bug-day { font: 400 17px var(--font-head); letter-spacing: 0.04em; fill: #fff; paint-order: stroke; stroke: #0009; stroke-width: 3px; text-transform: uppercase; }
+.bug-clock { font: 700 16px var(--font-mono); fill: #fff; paint-order: stroke; stroke: #0009; stroke-width: 3px; }
+.bug-orb { transition: transform 0.25s ease-out; }
+.bug-fill { transition: y 0.2s ease-out; }
+.bug-goal { stroke: #fff; stroke-width: 2.4; }
+.bug-goal.on { stroke: #ffd75e; stroke-width: 4; }
+.bug-small { font: 700 11.5px var(--font-mono); fill: #fff; paint-order: stroke; stroke: #000b; stroke-width: 3px; }
+.bug-chart { fill: #1a2028; }
+.bug-night { fill: #0a0f1d; }
+.bug-cold { fill: #35404d; }
+.bug-base { stroke: #7fd0ff; stroke-width: 1.4; stroke-dasharray: 4 3; }
+.bug-small.base { fill: #a9e0ff; }
+.bug-handle line { stroke: #fff; stroke-width: 2.4; }
+.bug-handle rect { fill: var(--tape); stroke: #fff; stroke-width: 1.6; }
+.bug-handle path { fill: none; stroke: #16130a; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.bug-none { font: 700 26px var(--font-mono); fill: #fff8; }
+.bug-flash { fill: #ffe27a; opacity: 0.35; animation: bug-flash 1s ease-out infinite alternate; }
+@keyframes bug-flash { from { opacity: 0.12; } }
+.bug-steps { margin: 10px auto 12px; max-width: 640px; display: grid; grid-template-columns: 56px 1fr 56px; gap: 10px; align-items: center; }
+.bug-steps .btn { min-height: 48px; padding: 0; }
+.bug-steps p { margin: 0; min-height: 2.7em; display: grid; place-items: center; text-align: center; line-height: 1.3; }
+.bug-rewind.born .bug-steps p { color: var(--tape); font-weight: 700; font-size: 1.1rem; }
+.bug-rewind.before .bug-steps p { color: #ff9d9d; }
+@media (max-width: 480px) {
+  .bug-box { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bug-box .ins-fly { max-width: 92px; }
+}
+@media (max-width: 359px) {
+  .bug-line { gap: 3px; margin-inline: -8px; }
+  .bug-line button { font-size: 0.7rem; letter-spacing: -0.05em; }
+}
+@media (min-width: 700px) {
+  .bug-line button { font-size: 0.92rem; }
+  .bug-scope { grid-template-columns: 150px 1fr; }
+  .bug-lens { width: 150px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bug-larva.alive, .bug-other, .bug-line i, .bug-flash { animation: none; }
+  .bug-orb, .bug-fill { transition: none; }
 }

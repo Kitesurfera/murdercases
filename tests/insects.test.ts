@@ -126,7 +126,7 @@ describe('insectos: el modelo', () => {
     expect(checkAnswer(c, t, t.options.find((o) => o.id !== t.answer)!.id, { solved: {} })).toBe(false);
     expect(blockLabel(d.date, -360)).toBe('13/07 · 18:00–24:00');
     expect(blockLabel(d.date, 360)).toBe('14/07 · 06:00–12:00');
-    expect(t.scene).toMatch(/2 °C por encima/);
+    expect(t.scene).toMatch(/2 °C más que en la calle/);
     expect(insectWhen('es', d)).toMatch(/^el (lunes|martes|miércoles|jueves|viernes|sábado|domingo) \d+, entre las \d\d:00 y las \d\d:00$/);
     expect(insectWhen('de', d)).toMatch(/^am \w+, dem \d+\., zwischen/);
   });

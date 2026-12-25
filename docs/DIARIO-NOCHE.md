@@ -136,4 +136,16 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Vale para todos los casos, también los generados, y en los seis idiomas.
 - **Sin probar en un aparato de verdad:** conviene probar con el dedo la lámpara, la lupa y el tóner.
 - Captura: `docs/noche/11-documentos.jpg`.
-- Commit: el que se llama «Documentos: mesa de luz, lámpara, tóner, plantilla y máquinas».
+- Commit: `e5e9db4`.
+
+### 13. Insectos: rebobinar el tiempo hasta los huevos
+- **Antes:** una clave de preguntas, una lista de muestras, dos tablas de números y una suma de «grados-hora» bloque a bloque.
+- **Ahora:**
+  - **La mosca:** ves media mosca atrapada y tocas las de la caja del laboratorio hasta que las dos mitades casan.
+  - **Las larvas:** pones cada plato bajo la lupa y la colocas en su edad, de huevo a cápsula. Las grandes se miden con una regla que arrastras.
+  - **Rebobinar:** arrastras el tiempo hacia atrás. Cambia el cielo (día, noche), baja el calor y **la larva encoge hasta que solo quedan huevos**: ahí llegaron las moscas.
+- Moscas y larvas dibujadas de nuevo, con más detalle.
+- Las respuestas de los casos son las mismas. En los seis idiomas y también en la Academia.
+- **Por si no te gusta:** si ver larvas da asco, se pueden hacer menos realistas sin tocar el juego.
+- Captura: `docs/noche/12-insectos.jpg`.
+- Commit: el que se llama «Insectos: media mosca, línea de la vida y tiempo hacia atrás».
