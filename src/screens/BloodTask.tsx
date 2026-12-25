@@ -1,60 +1,67 @@
-// Tarea del forense: análisis de manchas de sangre, paso a paso como en un laboratorio.
-//  1. Medir con el calibre digital sobre la foto con escala (ancho y largo, sin la cola).
-//  2. Ángulo de impacto: arcsen(ancho ÷ largo). La app lo calcula o el jugador, con la calculadora.
-//  3. Planta: tender los hilos hacia atrás y fijar la zona de convergencia.
-//  4. Alzado: método de las tangentes (altura = distancia × tan α) → zona de origen → postura.
-//  5. Pared: rastros proyectados por el arma → golpes mínimos.
-import { Suspense, lazy, useId, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactElement } from 'react';
-import { bloodLayout, convergence, impactAngle, TOL, type BloodLayout, type Stain } from '../game/blood';
+// Manchas de sangre (fases 15 y 69), sin cuentas ni tablas: la sangre cuenta cómo pasó.
+//  1. El anillo: se estira hasta que abraza cada mancha (sin la cola). Cuanto más alargada, más de lado llegó la gota, y
+//     su hilo sale hacia atrás en la sala con esa inclinación.
+//  2. El maniquí: se pone donde se cruzan los hilos y se prueba de pie, sentado o tumbado, hasta que los hilos le llegan
+//     a la herida. En automático se coloca solo y la app cuenta los hilos que llegan.
+//  3. La pared: se repasa con el dedo cada línea de gotas que lanzó el arma al echarla atrás. El primer golpe no deja línea.
+import { Suspense, lazy, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
+import { REACH, bloodLayout, convergence, impactAngle, stringGap, type BloodLayout, type Stain } from '../game/blood';
+import { WALL_T } from '../game/roomLayout';
 import type { BloodTask, Posture } from '../game/types';
 import { useT } from '../i18n';
+import { BLOODX } from '../i18n/bloodx';
 import { useDraft } from '../lib/draft';
+import { svgPoint } from '../lib/svgPoint';
 import { Loading, feedback, toast } from '../ui/Kit';
+import { Room3, mannequin, woundHeight, type Cam, type Pose } from '../ui/Room3';
 const DioramaView = lazy(() => import('../ar/DioramaView'));
 
 const DEG = Math.PI / 180;
-const r1 = (v: number) => Math.round(v * 10) / 10;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const parseNum = (v: string) => parseFloat(v.replace(',', '.').replace(/[^\d.-]/g, ''));
+const bad = (msg: string) => (feedback('error', [60, 30, 60]), toast(msg, 'bad'));
 
-type Meas = Record<number, { w?: number; l?: number }>;
+/** Hasta dónde se acepta el maniquí respecto al cruce de los hilos (m). */
+const NEAR = 0.32;
 
 export function BloodExam({ task, solved, onSubmit }: { task: BloodTask; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
   const { s, f, lang } = useT();
-  const B = s.bpa;
-  const nf = (v: number, d: number) => v.toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
+  const X = BLOODX[lang];
   const lay = useMemo(() => bloodLayout(task.room, task.blood), [task]);
   const conv = useMemo(() => convergence(lay.stains), [lay]);
-  const manual = task.blood.calc === 'manual';
+  const manual = task.blood.calc === 'manual' && !solved;
   const cast = task.blood.castoff > 0;
+  const wound = task.blood.wound;
   const nums = lay.stains.map((st) => st.n);
   const [ansPosture, ansBlows] = task.answer.split('-');
+  // El maniquí espera a un lado del cruce, hacia el centro de la sala, y la cámara se acerca si los hilos son cortos.
+  const start = useMemo(() => {
+    const d = Math.hypot(conv.x, conv.z) || 1;
+    const lim = lay.room.half - 0.4;
+    const k = d > 0.25 ? 1 : -1;
+    return { x: clamp(conv.x - (conv.x / d) * 1.15 * k, -lim, lim), z: clamp(conv.z - (conv.z / d) * 1.15 * k, -lim, lim) };
+  }, [lay, conv]);
+  const focus = useMemo(() => ({ ...conv, zoom: clamp(0.45 + Math.max(...lay.stains.map((st) => Math.hypot(st.x - conv.x, st.z - conv.z))) * 0.42, 0.7, 1) }), [lay, conv]);
 
-  const [step, setStep] = useDraft<number>('step', 0, !solved);
-  const [meas, setMeas] = useDraft<Meas>('meas', solved ? Object.fromEntries(lay.stains.map((st) => [st.n, { w: st.w, l: st.l }])) : {}, !solved);
-  const [angles, setAngles] = useDraft<Record<number, number>>('angles', {}, !solved);
-  const [strung, setStrung] = useDraft<number[]>('strung', solved ? nums : [], !solved);
-  const [convOk, setConvOk] = useDraft<boolean>('convok', solved, !solved);
-  const [heights, setHeights] = useDraft<Record<number, number>>('heights', {}, !solved);
-  const [posture, setPosture] = useDraft<Posture | null>('posture', solved ? (ansPosture as Posture) : null, !solved);
-  const [blows, setBlows] = useDraft<number | null>('blows', solved && ansBlows ? Number(ansBlows) : null, !solved);
+  const [done, setDone] = useDraft<number[]>('rings', solved ? nums : [], !solved);
+  const [live, setLive] = useState<number | null>(null);
+  const [man, setMan] = useDraft<{ x: number; z: number }>('man', manual ? start : conv, !solved);
+  const [posture, setPosture] = useDraft<Posture | null>('pose', solved ? (ansPosture as Posture) : null, !solved);
+  const [placed, setPlaced] = useDraft<boolean>('placed', solved, !solved);
+  const [lines, setLines] = useDraft<number[]>('lines', solved ? lay.castoff.trails.map((_, i) => i) : [], !solved);
+  const [blows, setBlows] = useDraft<number | null>('hits', solved && ansBlows ? Number(ansBlows) : null, !solved);
   const [show3d, setShow3d] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
 
-  const measured = (n: number) => meas[n]?.w !== undefined && meas[n]?.l !== undefined;
-  const alphaOf = (n: number) => (measured(n) ? impactAngle(meas[n].w!, meas[n].l!) : 0);
-  const allMeasured = nums.every(measured);
-  const angleDone = (n: number) => measured(n) && (!manual || solved || angles[n] !== undefined);
-  const anglesDone = allMeasured && nums.every(angleDone);
-  const dist = (st: Stain) => Math.hypot(st.x - conv.x, st.z - conv.z);
-  const calcH = (st: Stain) => dist(st) * Math.tan(alphaOf(st.n) * DEG);
-  const hOf = (st: Stain) => (manual && !solved ? heights[st.n] : calcH(st));
-  const heightsDone = convOk && lay.stains.every((st) => hOf(st) !== undefined);
-  const originH = heightsDone ? lay.stains.reduce((a, st) => a + hOf(st)!, 0) / lay.stains.length : 0;
-
-  const labels = cast ? B.steps : B.steps.slice(0, 4);
-  const unlocked = [true, allMeasured, anglesDone, anglesDone && convOk, heightsDone];
-  const go = (i: number) => unlocked[i] && setStep(i);
+  const cur = lay.stains.find((st) => !done.includes(st.n));
+  const strung = !cur;
+  const alphaOf = (st: Stain) => impactAngle(st.w, st.l);
+  const h = posture ? woundHeight(posture as Pose, wound) : 0;
+  // Un hilo «llega» si pasa cerca de la herida del maniquí.
+  const reaches = (st: Stain) => !!posture && stringGap(st, { x: man.x, y: h, z: man.z }) < REACH;
+  const hits = lay.stains.filter(reaches).length;
+  const near = Math.hypot(man.x - conv.x, man.z - conv.z) <= NEAR;
 
   const submit = async () => {
     if (!posture || (cast && !blows)) return;
@@ -66,230 +73,229 @@ export function BloodExam({ task, solved, onSubmit }: { task: BloodTask; solved:
       setTimeout(() => setShake(false), 500);
     }
   };
+  const confirmPose = () => {
+    if (!near) return bad(X.notCross);
+    if (!cast) return submit();
+    feedback('success', 20);
+    setPlaced(true);
+  };
+
+  /** El hilo de una mancha, con la inclinación que dice su forma (en la que se está midiendo, la del anillo). */
+  const string = (cam: Cam, st: Stain, alpha: number, on: boolean) => {
+    const d = Math.hypot(st.x - conv.x, st.z - conv.z);
+    const len = Math.min(d + 0.3, 2.35 / Math.tan(alpha * DEG));
+    const q = cam.p(st.x - Math.cos(st.dir) * len, len * Math.tan(alpha * DEG), st.z - Math.sin(st.dir) * len);
+    const p = cam.p(st.x, 0.01, st.z);
+    const good = on && !manual && reaches(st);
+    return <line key={`s${st.n}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} className={`r3-string ${on ? '' : 'live'} ${good ? 'good' : ''}`} data-string={on ? st.n : undefined} />;
+  };
+
+  const headDir = Math.atan2(lay.room.head.z - lay.room.feet.z, lay.room.head.x - lay.room.feet.x);
+  const inner = lay.room.half - WALL_T;
 
   return (
-    <div className={`bpa ${shake ? 'shake' : ''}`}>
+    <div className={`bpa gore ${shake ? 'shake' : ''}`} data-strung={done.length} data-near={near ? 1 : 0}>
       <p className="lock-prompt">{task.prompt}</p>
-      <ol className="bpa-steps" role="tablist">
-        {labels.map((l, i) => (
-          <li key={i} role="presentation">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={step === i}
-              className={`${step === i ? 'active' : ''} ${unlocked[i] ? '' : 'locked'}`}
-              disabled={!unlocked[i]}
-              data-step={i}
-              onClick={() => go(i)}
-            >
-              <span className="bpa-num">{i + 1}</span> <span className="bpa-label">{l}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
 
-      {step === 0 && (
-        <MeasureStep
-          lay={lay}
-          meas={meas}
-          setMeas={setMeas}
-          solved={solved}
-          floor={task.room.palette[0]}
-          onDone={() => {
-            feedback('success', 20);
-            setStep(1);
-          }}
-        />
-      )}
-
-      {step === 1 && (
-        <div className="bpa-pane">
-          <p className="muted small">{manual && !solved ? B.anglesManual : B.anglesAuto}</p>
-          <table className="bpa-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>{B.width}</th>
-                <th>{B.length}</th>
-                {(!manual || solved) && <th>{B.ratio}</th>}
-                <th>α</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lay.stains.map((st) => (
-                <tr key={st.n}>
-                  <td>{st.n}</td>
-                  <td>{nf(meas[st.n]?.w ?? 0, 1)}</td>
-                  <td>{nf(meas[st.n]?.l ?? 0, 1)}</td>
-                  {(!manual || solved) && <td>{nf((meas[st.n]?.w ?? 0) / (meas[st.n]?.l ?? 1), 3)}</td>}
-                  <td>
-                    {manual && !solved ? (
-                      <NumInput
-                        id={`a${st.n}`}
-                        label={`${B.angle} ${st.n}`}
-                        unit="°"
-                        value={angles[st.n]}
-                        check={(v) => Math.abs(v - alphaOf(st.n)) <= TOL.calcAngle}
-                        bad={f(B.angleBad, { n: st.n })}
-                        okLabel={B.check}
-                        format={(v) => nf(v, 1)}
-                        onOk={(v) => setAngles((a) => ({ ...a, [st.n]: v }))}
-                      />
-                    ) : (
-                      `${nf(alphaOf(st.n), 1)}°`
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {manual && !solved && <Calculator title={B.calc} />}
-          {anglesDone && (
-            <button className="btn btn-primary btn-block" data-act="bpa-next" onClick={() => setStep(2)}>
-              {B.next} →
-            </button>
-          )}
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="bpa-pane">
-          <p className="muted small">{B.stringsHelp}</p>
-          <PlanView
-            lay={lay}
-            conv={conv}
-            strung={strung}
-            convOk={convOk}
-            solved={solved}
-            fmt={(d) => `${nf(d, 2)} m`}
-            onString={(n) => {
-              if (!strung.includes(n)) {
-                feedback('tap', 10);
-                setStrung((xs) => [...xs, n]);
-              }
+      {cur && (
+        <>
+          <p className="bug-say">
+            {X.ring} <b className="nowrap">{f(X.count, { n: done.length + 1, m: nums.length })}</b>
+          </p>
+          <Ring
+            key={cur.n}
+            st={cur}
+            floor={task.room.palette[0]}
+            tol={manual ? 3.5 : 5}
+            onAngle={setLive}
+            onDone={() => {
+              feedback('success', 20);
+              setLive(null);
+              setDone([...done, cur.n]);
             }}
-            onFix={(p) => {
-              if (Math.hypot(p.x - conv.x, p.z - conv.z) <= 0.2) {
-                feedback('success', 25);
-                setConvOk(true);
-                toast(B.convOk);
-              } else {
-                feedback('error', [80, 40, 80]);
-                toast(B.convBad, 'bad');
-              }
-            }}
-            labels={{ fix: B.fixConv, left: f(B.stringsLeft, { n: nums.length - strung.length }), plan: B.plan }}
           />
-          {convOk && (
-            <button className="btn btn-primary btn-block" data-act="bpa-next" onClick={() => setStep(3)}>
-              {B.next} →
+        </>
+      )}
+      {strung && !placed && <p className="bug-say">{manual ? X.place : X.try}</p>}
+
+      <Room3
+        spec={task.room}
+        layout={lay.room}
+        focus={focus}
+        label={X.room}
+        data-pose={posture ?? ''}
+        data-man={`${man.x.toFixed(3)},${man.z.toFixed(3)}`}
+        grab={strung && manual && !placed ? { y: h, at: man, onMove: setMan, onEnd: () => feedback('tap', 8) } : undefined}
+        under={(cam) => (
+          <>
+            <g className="r3-spatter">
+              {lay.spatter.map((p, i) => {
+                const q = cam.p(p.x, 0, p.z);
+                return <ellipse key={i} cx={q.x} cy={q.y} rx={(p.r * q.s) / 260} ry={(p.r * q.s) / 460} />;
+              })}
+            </g>
+            {/* Las líneas de gotas de la pared, si se ve por dentro */}
+            {lay.castoff.trails.flatMap((t, k) =>
+              t.map((d, i) => {
+                const w = lay.castoff.wall;
+                const at: [number, number, number] = w === 'back' ? [d.u, d.v, -inner] : w === 'left' ? [-inner, d.v, -d.u] : [inner, d.v, d.u];
+                const q = cam.p(...at);
+                const mid = cam.p(0, d.v, 0);
+                return q.z > mid.z - 0.2 ? <circle key={`${k}-${i}`} cx={q.x} cy={q.y} r={Math.max(0.9, d.w * 0.45)} className="r3-drop" /> : null;
+              }),
+            )}
+            {lay.stains.map((st) => {
+              // La mancha, dibujada grande sobre el suelo, con la cola hacia donde iba la gota.
+              const L = 0.075;
+              const W = L * (st.w / st.l);
+              const c = Math.cos(st.dir);
+              const n = Math.sin(st.dir);
+              const at = (u: number, v: number) => cam.p(st.x + u * c - v * n, 0, st.z + u * n + v * c);
+              const ring = Array.from({ length: 16 }, (_, i) => at(Math.cos((i / 8) * Math.PI) * L, Math.sin((i / 8) * Math.PI) * W));
+              const tip = at(L * 2.1, 0);
+              const a = at(L * 0.7, W * 0.6);
+              const b = at(L * 0.7, -W * 0.6);
+              return (
+                <g key={st.n} className="r3-stain">
+                  <polygon points={`${a.x},${a.y} ${tip.x},${tip.y} ${b.x},${b.y}`} />
+                  <polygon points={ring.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')} />
+                </g>
+              );
+            })}
+          </>
+        )}
+        solids={(cam) =>
+          strung && posture
+            ? mannequin(cam, { pose: posture as Pose, wound, x: man.x, z: man.z, dir: headDir }).map((x, i) => (manual && !placed ? { ...x, el: <g key={`g${i}`} data-grab="">{x.el}</g> } : x))
+            : []
+        }
+        over={(cam) => (
+          <>
+            {lay.stains.filter((st) => done.includes(st.n)).map((st) => string(cam, st, alphaOf(st), true))}
+            {cur && live !== null && string(cam, cur, live, false)}
+            {lay.stains.map((st) => {
+              // La chapa, por fuera de la mancha, para no tapar el cruce
+              const p = cam.p(st.x + Math.cos(st.dir) * 0.24, 0, st.z + Math.sin(st.dir) * 0.24);
+              const on = done.includes(st.n);
+              return (
+                <g key={st.n} className={`r3-tag ${on ? 'on' : ''} ${cur?.n === st.n ? 'cur' : ''}`} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
+                  <circle r="8" />
+                  <text y="4">{st.n}</text>
+                </g>
+              );
+            })}
+            {strung && !posture && manual && (
+              <g data-grab="" className="r3-spot" transform={`translate(${cam.p(man.x, 0, man.z).x} ${cam.p(man.x, 0, man.z).y})`}>
+                <ellipse rx="22" ry="12" />
+                <path d="M-9,0 h18 M0,-5 v10" />
+              </g>
+            )}
+          </>
+        )}
+      />
+
+      {strung && (
+        <>
+          <fieldset className="gore-poses" data-q="posture" disabled={solved || placed}>
+            <legend>{s.bpa.postureQ}</legend>
+            {task.options.map((o) => (
+              <button key={o.id} type="button" data-opt={o.id} className={posture === o.id ? 'on' : ''} aria-pressed={posture === o.id} onClick={() => (feedback('tap', 8), setPosture(o.id as Posture))}>
+                <PoseIcon pose={o.id as Posture} />
+                <span>{o.label}</span>
+              </button>
+            ))}
+          </fieldset>
+          {posture && !manual && (
+            <p className={`gore-hits ${hits === nums.length ? 'all' : ''}`} role="status" data-hits={hits}>
+              🧵 {f(X.hits, { n: hits, m: nums.length })}
+            </p>
+          )}
+          {!placed && !solved && (
+            <button className="btn btn-primary btn-block" data-act="pose-ok" disabled={!posture || busy} onClick={confirmPose}>
+              {cast ? X.poseOk : `✍️ ${s.bpa.submit}`}
             </button>
           )}
-        </div>
+        </>
       )}
 
-      {step === 3 && (
-        <div className="bpa-pane">
-          <p className="muted small">{manual && !solved ? B.originManual : B.originAuto}</p>
-          <table className="bpa-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>{B.distance}</th>
-                <th>α</th>
-                <th>{B.height}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lay.stains.map((st) => (
-                <tr key={st.n}>
-                  <td>{st.n}</td>
-                  <td>{nf(dist(st), 2)} m</td>
-                  <td>{nf(alphaOf(st.n), 1)}°</td>
-                  <td>
-                    {manual && !solved ? (
-                      <NumInput
-                        id={`h${st.n}`}
-                        label={`${B.height} ${st.n}`}
-                        unit="m"
-                        value={heights[st.n]}
-                        check={(v) => Math.abs(v - calcH(st)) <= Math.max(0.04, calcH(st) * 0.05)}
-                        bad={f(B.heightBad, { n: st.n })}
-                        okLabel={B.check}
-                        format={(v) => nf(v, 2)}
-                        onOk={(v) => setHeights((h) => ({ ...h, [st.n]: v }))}
-                      />
-                    ) : (
-                      `${nf(calcH(st), 2)} m`
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {manual && !solved && <Calculator title={B.calc} />}
-          <SideView lay={lay} dist={dist} alpha={alphaOf} h={hOf} labels={{ side: B.side, height: B.height }} fmt={(v) => nf(v, 1)} />
-          {heightsDone && (
+      {placed && cast && (
+        <section className="bug-part">
+          <p className="bug-say">{X.trace}</p>
+          <CastoffWall lay={lay} color={task.room.palette[1]} label={s.bpa.wall} found={lines} onFound={solved ? undefined : (i) => (feedback('stamp', 16), setLines((l) => (l.includes(i) ? l : [...l, i])))} />
+          <p className="gore-hits all" role="status">
+            🩸 {f(X.found, { n: lines.length })}
+          </p>
+          {/* En automático la app avisa cuando están todas; en manual hay que decidirlo. */}
+          {(lines.length >= lay.castoff.trails.length || (manual && lines.length > 0)) && (
             <>
-              <p className="bpa-origin" data-origin={originH.toFixed(2)}>
-                🎯 <b>{f(B.origin, { h: nf(originH, 2) })}</b>
-              </p>
-              <p className="muted small">{B.overestimate}</p>
-              <button className="btn btn-ghost btn-block" data-act="bpa-3d" onClick={() => setShow3d((v) => !v)}>
-                🧵 {B.view3d}
-              </button>
-              {show3d && (
-                <Suspense fallback={<Loading />}>
-                  <DioramaView spec={task.room} blood={task.blood} real arLabel={s.play.arRealBtn} alt={task.title} />
-                  <p className="muted small center">{f(s.play.realHint, { m: 4 })}</p>
-                </Suspense>
-              )}
-              <Question
-                q={B.postureQ}
-                options={task.options.map((o) => ({ id: o.id, label: o.label }))}
-                value={posture}
-                disabled={solved}
-                name="posture"
-                onPick={(v) => setPosture(v as Posture)}
-              />
-              {cast ? (
-                <button className="btn btn-primary btn-block" data-act="bpa-next" disabled={!posture} onClick={() => setStep(4)}>
-                  {B.next} →
-                </button>
-              ) : (
-                !solved && (
-                  <button className="btn btn-primary btn-block" data-act="check" disabled={busy || !posture} onClick={submit}>
-                    ✍️ {B.submit}
+              <p className="bug-say">{manual ? X.dirty : X.first}</p>
+              <fieldset className="gore-blows" data-q="blows" disabled={solved}>
+                <legend>{s.bpa.blowsQ}</legend>
+                {[1, 2, 3, 4, 5, 6].map((n) => (
+                  <button key={n} type="button" data-opt={n} className={blows === n ? 'on' : ''} aria-pressed={blows === n} onClick={() => (feedback('tap', 8), setBlows(n))}>
+                    {n}
                   </button>
-                )
+                ))}
+              </fieldset>
+              {!solved && (
+                <button className="btn btn-primary btn-block" data-act="check" disabled={busy || !blows} onClick={submit}>
+                  ✍️ {s.bpa.submit}
+                </button>
+              )}
+              {!solved && (
+                <button type="button" className="btn btn-ghost btn-block" data-act="pose-back" onClick={() => setPlaced(false)}>
+                  ↩ {X.back}
+                </button>
               )}
             </>
           )}
-        </div>
+        </section>
       )}
 
-      {step === 4 && cast && (
-        <div className="bpa-pane">
-          <p className="muted small">{B.castHelp}</p>
-          <CastoffWall lay={lay} color={task.room.palette[1]} label={B.wall} />
-          <Question
-            q={B.blowsQ}
-            options={[1, 2, 3, 4, 5, 6].map((n) => ({ id: String(n), label: String(n) }))}
-            value={blows === null ? null : String(blows)}
-            disabled={solved}
-            name="blows"
-            onPick={(v) => setBlows(Number(v))}
-          />
-          {!solved && (
-            <button className="btn btn-primary btn-block" data-act="check" disabled={busy || !posture || !blows} onClick={submit}>
-              ✍️ {B.submit}
-            </button>
+      {strung && (
+        <>
+          <button className="btn btn-ghost btn-block" data-act="bpa-3d" onClick={() => setShow3d((v) => !v)}>
+            🧵 {s.bpa.view3d}
+          </button>
+          {show3d && (
+            <Suspense fallback={<Loading />}>
+              <DioramaView spec={task.room} blood={task.blood} real arLabel={s.play.arRealBtn} alt={task.title} />
+              <p className="muted small center">{f(s.play.realHint, { m: 4 })}</p>
+            </Suspense>
           )}
-        </div>
+        </>
       )}
     </div>
   );
 }
+
+function PoseIcon({ pose }: { pose: Posture }) {
+  return (
+    <svg viewBox="0 0 60 56" aria-hidden="true">
+      <line x1="4" y1="53" x2="56" y2="53" className="ground" />
+      {pose === 'standing' && (
+        <>
+          <circle cx="30" cy="9" r="6" />
+          <path d="M30,17 V34 M30,34 L25,51 M30,34 L35,51 M30,20 L23,33 M30,20 L37,33" />
+        </>
+      )}
+      {pose === 'low' && (
+        <>
+          <circle cx="26" cy="20" r="6" />
+          <path d="M26,28 V42 M26,42 L41,43 L31,50 H20 M26,31 L36,39" />
+        </>
+      )}
+      {pose === 'floor' && (
+        <>
+          <circle cx="11" cy="46" r="6" />
+          <path d="M19,47 H36 L54,49 M22,47 L31,40" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------- Piezas compartidas
 
 export function Question({
   q,
@@ -480,8 +486,6 @@ export function Calculator({ title }: { title: string }) {
   );
 }
 
-// ---------------------------------------------------------------- Paso 1: medir con el calibre
-
 /** Contorno de la mancha (mm): elipse con el borde algo festoneado, cola hacia +x y gotitas satélite. */
 export function stainShape(st: Stain, cx: number, cy: number) {
   const rx = st.l / 2;
@@ -510,262 +514,154 @@ export function stainShape(st: Stain, cx: number, cy: number) {
   return { body: `M${pts.join(' L')} Z`, tail, sats };
 }
 
-/** Encuadre de la foto (mm): la mancha a la derecha de la regla vertical y por encima de la horizontal. */
+// ---------------------------------------------------------------- 1. El anillo sobre la mancha
+
+/** Encuadre de la foto (mm): sitio de sobra por detrás de la mancha para estirar el anillo, y por delante para la cola. */
 function photoGeom(st: Stain) {
-  const W = Math.max(18, st.l + st.tail * 1.6 + 7);
-  const H = Math.max(st.w * 3.2 + 3.4, W * 0.62);
-  return { W, H, cx: Math.max(W * 0.42, st.l / 2 + 4.2), cy: (H - 2.8) / 2 + 0.2 };
+  const pad = 3.4 + st.l * 0.4;
+  const W = Math.max(20, pad + st.l + st.tail * 1.6 + 2);
+  const H = Math.max(st.w * 2 + 5, W * 0.6);
+  return { W, H, cx: Math.max(W * 0.42, pad + st.l / 2), cy: H / 2 };
 }
 
-function MeasureStep({
-  lay,
-  meas,
-  setMeas,
-  solved,
-  floor,
-  onDone,
-}: {
-  lay: BloodLayout;
-  meas: Meas;
-  setMeas: (fn: (m: Meas) => Meas) => void;
-  solved: boolean;
-  floor: string;
-  onDone: () => void;
-}) {
+/**
+ * Foto de la mancha con un anillo que solo cambia de forma (su área va con el alto de la mancha): al estirarlo se
+ * alarga. Cuando la forma casa dentro de la tolerancia, se cierra solo.
+ */
+function Ring({ st, floor, tol, onAngle, onDone }: { st: Stain; floor: string; tol: number; onAngle: (a: number) => void; onDone: () => void }) {
   const { s, f, lang } = useT();
-  const B = s.bpa;
-  const nf = (v: number, d: number) => v.toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d });
-  const firstOpen = lay.stains.find((st) => !(meas[st.n]?.w && meas[st.n]?.l))?.n ?? 1;
-  const [cur, setCur] = useState(firstOpen);
-  const [mode, setMode] = useState<'l' | 'w'>(meas[firstOpen]?.l ? 'w' : 'l');
-  const st = lay.stains.find((x) => x.n === cur)!;
+  const X = BLOODX[lang];
   const { W, H, cx, cy } = photoGeom(st);
   const shape = useMemo(() => stainShape(st, cx, cy), [st, cx, cy]);
-  const fid = `bp${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
-  const init = (m: 'l' | 'w') => (m === 'l' ? [r1(cx - st.l / 2 - 1.6), r1(cx + st.l / 2 + st.tail * 0.7 + 1)] : [r1(cy - st.w / 2 - 1.3), r1(cy + st.w / 2 + 1.3)]);
-  const [jaws, setJaws] = useState<number[]>(() => init(mode));
-  const [sel, setSel] = useState(0);
-  const svgRef = useRef<SVGSVGElement>(null);
-  const drag = useRef<number | null>(null);
-  const reading = r1(Math.abs(jaws[1] - jaws[0]));
+  const goal = impactAngle(st.w, st.l);
+  // En las muy alargadas, un grado cambia mucho el largo: se afina en proporción.
+  const near = Math.min(tol, goal * 0.12);
+  const [angle, setAngle] = useState(goal > 60 ? 28 : 80);
+  const [ok, setOk] = useState(false);
+  const svg = useRef<SVGSVGElement>(null);
+  const live = useRef(angle);
+  const fid = `rg${useId().replace(/[^a-zA-Z0-9-]/g, '')}`;
+  const right = cx + st.l / 2;
+  const left = right - st.w / Math.sin(angle * DEG);
+  const L = right - left;
 
-  const pick = (n: number, m: 'l' | 'w' = 'l') => {
-    setCur(n);
-    setMode(m);
-    const s2 = lay.stains.find((x) => x.n === n)!;
-    const { cx: c2x, cy: c2y } = photoGeom(s2);
-    setJaws(m === 'l' ? [r1(c2x - s2.l / 2 - 1.6), r1(c2x + s2.l / 2 + s2.tail * 0.7 + 1)] : [r1(c2y - s2.w / 2 - 1.3), r1(c2y + s2.w / 2 + 1.3)]);
-    setSel(0);
+  const put = (a: number) => {
+    if (ok) return;
+    // Que el tirador no se salga de la foto
+    const v = clamp(a, Math.asin(st.w / (right - W * 0.075)) / DEG, 88);
+    live.current = v;
+    setAngle(v);
+    onAngle(v);
   };
-  const switchMode = (m: 'l' | 'w') => {
-    setMode(m);
-    setJaws(init(m));
-    setSel(0);
-  };
-  const toSvg = (e: RPointerEvent) => {
-    const svg = svgRef.current!;
-    const pt = svg.createSVGPoint();
-    pt.x = e.clientX;
-    pt.y = e.clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
-    return mode === 'l' ? p.x : p.y;
-  };
-  const down = (e: RPointerEvent<SVGSVGElement>) => {
-    if (solved) return;
-    const v = toSvg(e);
-    const i = Math.abs(v - jaws[0]) <= Math.abs(v - jaws[1]) ? 0 : 1;
-    drag.current = i;
-    setSel(i);
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setJaws((j) => j.map((x, k) => (k === i ? r1(v) : x)));
-  };
-  const move = (e: RPointerEvent<SVGSVGElement>) => {
-    if (drag.current === null) return;
-    const v = toSvg(e);
-    const i = drag.current;
-    setJaws((j) => j.map((x, k) => (k === i ? r1(v) : x)));
-  };
-  const up = () => (drag.current = null);
-  const nudge = (d: number) => setJaws((j) => j.map((x, k) => (k === sel ? r1(x + d) : x)));
-
-  const record = () => {
-    const v = reading;
-    const truth = mode === 'l' ? st.l : st.w;
-    if (Math.abs(v - truth) > TOL.mm + 1e-9) {
-      feedback('error', [80, 40, 80]);
-      toast(mode === 'l' && v >= st.l + st.tail * 0.45 ? B.tailWarn : B.offWarn, 'bad');
-      return;
-    }
-    const next = { ...(meas[cur] ?? {}), [mode]: v };
-    if (next.w !== undefined && next.l !== undefined && Math.abs(impactAngle(next.w, next.l) - impactAngle(st.w, st.l)) > TOL.angle) {
-      feedback('error', [80, 40, 80]);
-      toast(f(B.angleWarn, { n: cur }), 'bad');
-      setMeas((m) => ({ ...m, [cur]: {} }));
-      switchMode('l');
-      return;
-    }
-    feedback('success', 15);
-    const all = { ...meas, [cur]: next };
-    setMeas(() => all);
-    const done = (n: number) => all[n]?.w !== undefined && all[n]?.l !== undefined;
-    if (next.w === undefined) switchMode('w');
-    else if (next.l === undefined) switchMode('l');
-    else {
-      const open = lay.stains.find((x) => !done(x.n));
-      if (open) pick(open.n, 'l');
-      else onDone();
+  const check = () => {
+    if (ok) return;
+    if (Math.abs(live.current - goal) <= near) {
+      setOk(true);
+      live.current = goal;
+      setAngle(goal);
+      onAngle(goal);
+      feedback('stamp', 16);
+      setTimeout(onDone, 700);
     }
   };
-
-  // Regla en L (mm): marcas cada milímetro, más largas cada 5 y con número cada 5.
-  const X0 = 1.8;
-  const ticks: ReactElement[] = [];
-  for (let x = 0; X0 + x <= W - 0.9; x += 1) {
-    const big = x % 5 === 0;
-    ticks.push(<line key={`t${x}`} x1={X0 + x} x2={X0 + x} y1={H - 2.8} y2={H - 2.8 + (big ? 1.1 : 0.6)} />);
-    if (big && x > 0 && X0 + x < W - 3.4)
-      ticks.push(
-        <text key={`n${x}`} x={X0 + x} y={H - 0.75} className="ruler-num">
-          {x}
-        </text>,
-      );
-  }
-  const jawLines =
-    mode === 'l'
-      ? jaws.map((x, i) => <line key={i} className={`jaw ${sel === i ? 'sel' : ''}`} x1={x} x2={x} y1={cy - st.w * 1.1 - 1.2} y2={cy + st.w * 1.1 + 1.2} />)
-      : jaws.map((y, i) => <line key={i} className={`jaw ${sel === i ? 'sel' : ''}`} x1={cx - st.l / 2 - 1.6} x2={cx + st.l / 2 + 1.6} y1={y} y2={y} />);
-
+  // El anillo se queda pegado a la punta de la mancha y crece hacia atrás: se arrastra su borde izquierdo.
+  const at = (e: RPointerEvent) => {
+    const { x } = svgPoint(svg.current!, e);
+    put(Math.asin(clamp(st.w / Math.max(st.w, right - x), 0, 1)) / DEG);
+  };
+  const drag = useRef(false);
+  const key = (e: KeyboardEvent) => {
+    const d = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    put(live.current + d * 2);
+  };
+  const diff = angle - goal;
   return (
-    <div className="bpa-pane">
-      <p className="muted small">{B.measureHelp}</p>
-      <div className="bpa-chips" role="group">
-        {lay.stains.map((x) => {
-          const done = meas[x.n]?.w !== undefined && meas[x.n]?.l !== undefined;
-          return (
-            <button key={x.n} type="button" className={`chip ${cur === x.n ? 'active' : ''} ${done ? 'done' : ''}`} data-stain={x.n} onClick={() => pick(x.n, meas[x.n]?.l ? 'w' : 'l')}>
-              {done ? '✓' : '🩸'} {f(B.stain, { n: x.n })}
-            </button>
-          );
-        })}
-      </div>
-      <div className="seg" role="group">
-        <button type="button" className={mode === 'l' ? 'active' : ''} aria-pressed={mode === 'l'} data-act="mode-l" onClick={() => switchMode('l')}>
-          ⟷ {B.length} {meas[cur]?.l !== undefined ? `✓ ${nf(meas[cur].l!, 1)}` : ''}
-        </button>
-        <button type="button" className={mode === 'w' ? 'active' : ''} aria-pressed={mode === 'w'} data-act="mode-w" onClick={() => switchMode('w')}>
-          ↕ {B.width} {meas[cur]?.w !== undefined ? `✓ ${nf(meas[cur].w!, 1)}` : ''}
-        </button>
-      </div>
-      <div className="caliper-display" aria-live="polite" data-reading={reading.toFixed(1)}>
-        <span className="lcd">{nf(reading, 1)}</span> mm
-      </div>
+    <div className={`gore-ring ${ok ? 'ok' : ''}`} data-ring={st.n} data-ok={ok ? 1 : 0} data-goal={goal.toFixed(2)} data-geom={`${W},${right},${st.w}`}>
       <svg
-        ref={svgRef}
-        className="stain-photo"
+        ref={svg}
         viewBox={`0 0 ${W.toFixed(2)} ${H.toFixed(2)}`}
-        data-stain-photo={cur}
-        data-cx={cx.toFixed(3)}
-        data-cy={cy.toFixed(3)}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={up}
-        role="img"
-        aria-label={f(B.stain, { n: cur })}
+        role="slider"
+        tabIndex={0}
+        aria-label={f(s.bpa.stain, { n: st.n })}
+        aria-valuemin={12}
+        aria-valuemax={88}
+        aria-valuenow={Math.round(angle)}
+        aria-valuetext={X.lean[angle > 62 ? 0 : angle > 34 ? 1 : 2]}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          drag.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          at(e);
+        }}
+        onPointerMove={(e) => drag.current && at(e)}
+        onPointerUp={() => ((drag.current = false), check())}
+        onPointerCancel={() => (drag.current = false)}
+        onKeyDown={key}
+        onKeyUp={check}
       >
         <defs>
-          {/* Sangre seca: centro algo más claro y brillante, y un anillo de secado oscuro en el borde. */}
           <radialGradient id={`${fid}-sg`} cx="42%" cy="46%" r="62%">
             <stop offset="0%" stopColor="#8c1621" />
             <stop offset="55%" stopColor="#690c15" />
             <stop offset="86%" stopColor="#4a070d" />
             <stop offset="100%" stopColor="#2c0307" />
           </radialGradient>
-          <radialGradient id={`${fid}-gloss`}>
-            <stop offset="0%" stopColor="#fff" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-          </radialGradient>
-          <clipPath id={`${fid}-clip`}>
-            <path d={shape.body} />
-            <path d={shape.tail} />
-          </clipPath>
-          {/* Superficie: grano fino y poros (unidades en mm) */}
           <filter id={`${fid}-surf`} x="0" y="0" width="100%" height="100%">
             <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="3" seed={st.seed % 97} result="n" />
             <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0 0.14  0.42 0 0 0 -0.14" />
           </filter>
-          {/* Luz rasante del flash de mano: más clara arriba a la izquierda, viñeta en las esquinas */}
           <radialGradient id={`${fid}-lit`} cx="28%" cy="22%" r="95%">
             <stop offset="0%" stopColor="#fff" stopOpacity="0.22" />
             <stop offset="45%" stopColor="#fff" stopOpacity="0" />
-            <stop offset="100%" stopColor="#3a2a18" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#3a2a18" stopOpacity="0.4" />
           </radialGradient>
         </defs>
         <rect width={W} height={H} fill="#e3dccd" />
         <rect width={W} height={H} fill={floor} opacity={0.08} />
-        <rect width={W} height={H} filter={`url(#${fid}-surf)`} pointerEvents="none" />
-        <g className="stain" fill={`url(#${fid}-sg)`} stroke="#2c0307" strokeWidth={0.08}>
+        <rect width={W} height={H} filter={`url(#${fid}-surf)`} />
+        <g fill={`url(#${fid}-sg)`} stroke="#2c0307" strokeWidth={0.08}>
           <path d={shape.tail} />
           <path d={shape.body} />
           {shape.sats.map((p, i) => (
             <circle key={i} cx={p.x} cy={p.y} r={p.r} />
           ))}
         </g>
-        <g clipPath={`url(#${fid}-clip)`} pointerEvents="none">
-          <path d={shape.body} fill="none" stroke="#1e0204" strokeWidth={0.55} opacity={0.55} />
-          <ellipse cx={cx - st.l * 0.1} cy={cy - st.w * 0.14} rx={st.l * 0.26} ry={st.w * 0.16} fill={`url(#${fid}-gloss)`} />
-        </g>
-        <rect width={W} height={H} fill={`url(#${fid}-lit)`} pointerEvents="none" />
-        <text x={W - 0.8} y={1.9} className="evid-tag">
-          #{cur}
-        </text>
-        <g className="ruler">
-          <rect x={0.6} y={H - 2.8} width={W - 1.2} height={2.4} rx={0.2} />
-          <rect x={0.6} y={0.6} width={X0 - 0.6} height={H - 3.4} rx={0.2} />
-          {/* Brazo vertical de la regla en L: bloques blancos y negros de 5 mm, como las escalas fotográficas */}
-          {Array.from({ length: Math.floor((H - 3.4) / 5) }, (_, i) => (i % 2 === 0 ? <rect key={`b${i}`} className="blk" x={0.75} y={H - 2.8 - (i + 1) * 5} width={X0 - 0.9} height={5} /> : null))}
-          <g className="ruler-ticks">{ticks}</g>
-          <text x={W - 1} y={H - 0.75} className="ruler-num unit">
-            mm
-          </text>
-        </g>
-        <g className="caliper">{jawLines}</g>
+        <ellipse cx={cx - st.l * 0.1} cy={cy - st.w * 0.16} rx={st.l * 0.24} ry={st.w * 0.12} fill="#fff" opacity="0.13" />
+        <rect width={W} height={H} fill={`url(#${fid}-lit)`} />
+        <ellipse className="hoop-back" cx={left + L / 2} cy={cy} rx={L / 2} ry={st.w / 2} />
+        <ellipse className="hoop" cx={left + L / 2} cy={cy} rx={L / 2} ry={st.w / 2} />
+        {!ok && (
+          <g className="hoop-grip" transform={`translate(${left} ${cy}) scale(${W / 100})`}>
+            <circle r="6.5" />
+            <path d="M-1.6,-2.6 L-4,0 L-1.6,2.6 M1.6,-2.6 L4,0 L1.6,2.6" />
+          </g>
+        )}
       </svg>
-      {!solved && (
-        <div className="caliper-ctrl">
-          <div className="seg" role="group">
-            {[0, 1].map((i) => (
-              <button key={i} type="button" className={sel === i ? 'active' : ''} aria-pressed={sel === i} data-jaw={i} onClick={() => setSel(i)}>
-                {f(B.jaw, { n: i + 1 })}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="btn btn-sm" data-act="nudge-" onClick={() => nudge(-0.1)}>
-            {B.minus}
-          </button>
-          <button type="button" className="btn btn-sm" data-act="nudge+" onClick={() => nudge(0.1)}>
-            {B.plus}
-          </button>
-        </div>
-      )}
-      {!solved && (
-        <button className="btn btn-primary btn-block" data-act="record" onClick={record}>
-          📏 {mode === 'l' ? B.recordLength : B.recordWidth} · {nf(reading, 1)} mm
-        </button>
-      )}
-      {lay.stains.every((x) => meas[x.n]?.w !== undefined && meas[x.n]?.l !== undefined) && (
-        <>
-          <p className="muted small center">✓ {B.allMeasured}</p>
-          <button className="btn btn-primary btn-block" data-act="bpa-next" onClick={onDone}>
-            {B.next} →
-          </button>
-        </>
-      )}
+      <div className="gore-lean">
+        <Lean angle={angle} />
+        <b role="status">{ok ? X.fits : Math.abs(diff) <= near ? X.letGo : diff > 0 ? X.longer : X.shorter}</b>
+      </div>
     </div>
   );
 }
 
-// ---------------------------------------------------------------- Paso 3: planta con los hilos
+/** Dibujito: cómo cayó la gota (de arriba, de lado o casi rasando), con su manchita debajo. */
+function Lean({ angle }: { angle: number }) {
+  const a = angle * DEG;
+  const p = { x: 62 - Math.cos(a) * 40, y: 44 - Math.sin(a) * 38 };
+  return (
+    <svg viewBox="0 0 92 54" aria-hidden="true">
+      <line x1="2" y1="46" x2="90" y2="46" className="ground" />
+      <line x1={p.x} y1={p.y} x2="62" y2="44" className="fall" />
+      <ellipse cx="62" cy="46" rx={3 / Math.sin(a) + 1} ry="2.4" className="blot" />
+      <path transform={`translate(${p.x} ${p.y}) rotate(${angle - 90})`} d="M0,-7 C4,-1 4.6,1 4.6,3 A4.6,4.6 0 0 1 -4.6,3 C-4.6,1 -4,-1 0,-7 Z" className="blot" />
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------- Planta con los hilos (figura de la Academia)
 
 export function PlanView({
   lay,
@@ -797,11 +693,7 @@ export function PlanView({
   const canRing = allStrung && !convOk && !solved;
   const at = convOk ? conv : ring;
   const toRoom = (e: RPointerEvent) => {
-    const svg = svgRef.current!;
-    const pt = svg.createSVGPoint();
-    pt.x = e.clientX;
-    pt.y = e.clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
+    const p = svgPoint(svgRef.current!, e);
     return { x: Math.max(-h, Math.min(h, p.x)), z: Math.max(-h, Math.min(h, p.y)) };
   };
   const head = L.head;
@@ -930,7 +822,7 @@ export function PlanView({
   );
 }
 
-// ---------------------------------------------------------------- Paso 4: alzado (método de las tangentes)
+// ---------------------------------------------------------------- Alzado (método de las tangentes)
 
 export function SideView({
   lay,
@@ -1003,9 +895,25 @@ export function SideView({
   );
 }
 
-// ---------------------------------------------------------------- Paso 5: rastros proyectados en la pared
+// ---------------------------------------------------------------- 3. La pared: repasar con el dedo cada línea de gotas
 
-export function CastoffWall({ lay, color, label }: { lay: BloodLayout; color: string; label: string }) {
+export function CastoffWall({
+  lay,
+  color,
+  label,
+  found = [],
+  onFound,
+}: {
+  lay: BloodLayout;
+  color: string;
+  label: string;
+  /** Líneas ya repasadas. */
+  found?: number[];
+  onFound?: (i: number) => void;
+}) {
+  // El trazo del dedo: una línea cuenta cuando ha pasado por casi todas sus gotas sin levantarse.
+  const [stroke, setStroke] = useState<{ x: number; y: number }[]>([]);
+  const touched = useRef<Set<string> | null>(null);
   const drops = lay.castoff.trails.flat();
   const us = drops.map((d) => d.u);
   const u0 = Math.min(...us) - 0.35;
@@ -1026,8 +934,41 @@ export function CastoffWall({ lay, color, label }: { lay: BloodLayout; color: st
   // Escala fotográfica de 50 cm en bloques de 10 (negro y blanco alternos), apoyada abajo a la derecha.
   const sx = u1 - 0.62;
   const sy = -v0 - 0.12;
+  const at = (e: RPointerEvent<SVGSVGElement>) => svgPoint(e.currentTarget, e);
+  const pass = (p: { x: number; y: number }) => {
+    setStroke((l) => [...l, p]);
+    lay.castoff.trails.forEach((t, k) => t.forEach((d, i) => Math.hypot(d.u - p.x, -d.v - p.y) < 0.075 && touched.current!.add(`${k}-${i}`)));
+  };
+  const end = () => {
+    const hit = touched.current;
+    touched.current = null;
+    setStroke([]);
+    if (!hit) return;
+    // Solo la línea más repasada, y solo si el dedo la ha seguido casi entera.
+    const best = lay.castoff.trails.map((t, k) => ({ k, share: t.filter((_, i) => hit.has(`${k}-${i}`)).length / t.length })).sort((a, b) => b.share - a.share)[0];
+    if (best && best.share >= 0.7) onFound?.(best.k);
+  };
   return (
-    <svg className="bpa-wall" viewBox={`${u0} ${-v1} ${u1 - u0} ${v1 - v0}`} role="img" aria-label={label} data-trails={lay.castoff.trails.length}>
+    <svg
+      className={`bpa-wall ${onFound ? 'live' : ''}`}
+      viewBox={`${u0} ${-v1} ${u1 - u0} ${v1 - v0}`}
+      role={onFound ? 'group' : 'img'}
+      aria-label={label}
+      data-trails={lay.castoff.trails.length}
+      data-found={found.length}
+      onPointerDown={
+        onFound &&
+        ((e) => {
+          e.preventDefault();
+          e.currentTarget.setPointerCapture(e.pointerId);
+          touched.current = new Set();
+          pass(at(e));
+        })
+      }
+      onPointerMove={(e) => touched.current && pass(at(e))}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
       <defs>
         {/* Yeso pintado: moteado y grano finos (unidades en metros) */}
         <filter id={`${fid}-plaster`} x="0" y="0" width="100%" height="100%">
@@ -1057,6 +998,32 @@ export function CastoffWall({ lay, color, label }: { lay: BloodLayout; color: st
         ))}
       </g>
       <rect x={u0} y={-v1} width={u1 - u0} height={v1 - v0} fill={`url(#${fid}-lit)`} pointerEvents="none" />
+      {lay.castoff.trails.map((t, k) => {
+        const on = found.includes(k);
+        const a = t[0];
+        const b = t[t.length - 1];
+        if (!on && !onFound) return null;
+        return (
+          <g
+            key={`t${k}`}
+            className={`cast-line ${on ? 'on' : ''}`}
+            data-trail={k}
+            tabIndex={onFound && !on ? 0 : undefined}
+            role={onFound && !on ? 'button' : undefined}
+            aria-label={onFound && !on ? label : undefined}
+            onKeyDown={(e) => e.key === 'Enter' && onFound?.(k)}
+          >
+            <polyline points={t.map((d) => `${d.u},${-d.v}`).join(' ')} />
+            {on && (
+              <g transform={`translate(${b.u + (b.u - a.u) * 0.12} ${-b.v - (b.v - a.v) * 0.12})`}>
+                <circle r="0.055" />
+                <text y="0.026">{found.indexOf(k) + 1}</text>
+              </g>
+            )}
+          </g>
+        );
+      })}
+      {stroke.length > 1 && <polyline className="cast-stroke" points={stroke.map((p) => `${p.x},${p.y}`).join(' ')} />}
       <g className="wall-scale">
         <rect className="frame" x={sx - 0.012} y={sy - 0.012} width={0.524} height={0.059} />
         {[0, 1, 2, 3, 4].map((i) => (

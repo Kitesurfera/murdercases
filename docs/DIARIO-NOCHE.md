@@ -148,4 +148,16 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Las respuestas de los casos son las mismas. En los seis idiomas y también en la Academia.
 - **Por si no te gusta:** si ver larvas da asco, se pueden hacer menos realistas sin tocar el juego.
 - Captura: `docs/noche/12-insectos.jpg`.
-- Commit: el que se llama «Insectos: media mosca, línea de la vida y tiempo hacia atrás».
+- Commit: `036afa8`.
+
+### 14. Manchas de sangre: anillo, maniquí y sala que se gira
+- **Antes:** cinco pestañas. Había que medir cada mancha con un calibre (a lo largo y a lo ancho), calcular ángulos con una calculadora de senos y tangentes, y rellenar tablas.
+- **Ahora:**
+  - **El anillo:** lo estiras hasta que abraza la mancha. Un dibujo enseña cómo cayó esa gota y su **hilo rojo sale solo** en la sala.
+  - **El maniquí:** la habitación del crimen se ve en perspectiva y **se gira con el dedo**. Pruebas el maniquí de pie, sentado o tumbado hasta que los hilos le llegan a la herida. En los casos difíciles tienes que llevarlo tú hasta donde se cruzan.
+  - **La pared:** repasas con el dedo cada línea de gotas que lanzó el arma, y cuentas los golpes.
+- **Herramienta nueva para el futuro:** esa sala que se gira (`Room3`) se dibuja sola a partir de cualquier caso, también los que se generen en la app. La voy a usar además para las trayectorias de bala.
+- Las respuestas de los casos son las mismas. En los seis idiomas y también en la Academia.
+- **Por si no te gusta:** ya no hay cuentas de senos y tangentes en esta tarea. Si alguien las echa de menos, se pueden recuperar solo para el nivel más alto.
+- Captura: `docs/noche/13-sangre.jpg`.
+- Commit: el que se llama «Manchas de sangre: anillo, maniquí y sala que se gira».

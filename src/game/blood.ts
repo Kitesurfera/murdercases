@@ -243,3 +243,15 @@ export function originHeight(stains: { d: number; alpha: number }[]): number {
 
 /** Tolerancias al medir con el calibre (mm) y al calcular (grados, cm). */
 export const TOL = { mm: 0.2, angle: 3, calcAngle: 1.5, height: 0.1 };
+
+/** A menos de esta distancia (m) de la herida, un hilo «llega». */
+export const REACH = 0.2;
+
+/** Lo cerca que pasa de la herida `w` (m) el hilo de una mancha, tendido hacia atrás con su ángulo de impacto. */
+export function stringGap(st: Pick<Stain, 'x' | 'z' | 'dir' | 'w' | 'l'>, w: { x: number; y: number; z: number }): number {
+  const a = impactAngle(st.w, st.l) * DEG;
+  const v = [-Math.cos(st.dir) * Math.cos(a), Math.sin(a), -Math.sin(st.dir) * Math.cos(a)];
+  const d = [w.x - st.x, w.y, w.z - st.z];
+  const t = d[0] * v[0] + d[1] * v[1] + d[2] * v[2];
+  return Math.hypot(d[0] - v[0] * t, d[1] - v[1] * t, d[2] - v[2] * t);
+}

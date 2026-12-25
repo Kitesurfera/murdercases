@@ -15,7 +15,8 @@ import type { ExifTask, PatternTask } from '../game/types';
 import { useT } from '../i18n';
 import { useDraft } from '../lib/draft';
 import { feedback, toast } from '../ui/Kit';
-import { svgPoint, useSubmit } from './BallisticsTask';
+import { svgPoint } from '../lib/svgPoint';
+import { useSubmit } from './BallisticsTask';
 
 const MAX_TRIES = 5;
 const LOCK_S = 30;

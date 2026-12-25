@@ -680,23 +680,23 @@ Esta prueba simula la lente en Chromium con una cámara falsa y eventos de giros
 
 ### Manchas de sangre (análisis de salpicaduras)
 
-Desde la fase 15, en los casos de **varios golpes** el forense tiene la tarea **🩸 Manchas de sangre**, un análisis de salpicaduras como el de la policía científica (`src/screens/BloodTask.tsx`). Se hace en cinco pasos:
+Desde la fase 15, en los casos de **varios golpes** el forense tiene la tarea **🩸 Manchas de sangre** (`src/screens/BloodTask.tsx`). Desde la fase 69 se hace sin cuentas ni tablas, en tres pasos:
 
-1. **Medir.** Cada mancha sale en una foto con escala en L. Con un calibre se mide el largo y el ancho de la elipse, sin contar la cola, y se afina de 0,1 en 0,1 mm. Si se mide la cola o una medida se aleja mucho de la real, la tarea pide repetirla.
-2. **Ángulos.** El ángulo de impacto es α = arcsen(ancho ÷ largo). En los casos fáciles la app hace la cuenta. En los difíciles (dificultad 3 o más) hay que hacerla a mano, con la calculadora pericial (sin⁻¹ y tan en grados).
-3. **Hilos.** En la planta de la habitación se tiende un hilo desde cada mancha, en la dirección de su cola hacia atrás, y se marca la **zona de convergencia**, donde se cruzan.
-4. **Origen.** La altura de cada hilo es h = d · tan α (método de las tangentes). La media da la **zona de origen**: de pie, sentada o de rodillas, o en el suelo. La tarea recuerda que el método da algo de más, porque las gotas vuelan en parábola.
-5. **Golpes.** Si en la pared hay rastros proyectados por el arma al echarla atrás, se cuentan. El primer golpe no deja rastro, porque el arma aún no tenía sangre, así que hubo al menos rastros + 1 golpes.
+1. **El anillo.** Cada mancha sale en una foto. Se arrastra el borde de un anillo hasta que abraza la mancha, sin la cola. Cuanto más alargado queda, más de lado llegó la gota: un dibujo la enseña cayendo, y su hilo sale solo en la sala con esa inclinación.
+2. **El maniquí.** La sala se ve en perspectiva, se gira con el dedo y se puede mirar desde arriba. La herida estaba donde se cruzan los hilos, así que se prueba un maniquí de pie, sentado o tendido hasta que los hilos le llegan a la herida. En los casos fáciles se coloca solo y la app cuenta los hilos que llegan; en los difíciles (dificultad 3 o más) hay que arrastrarlo hasta el cruce y juzgarlo a ojo.
+3. **La pared.** Si el arma lanzó líneas de gotas al echarla atrás, se repasa cada una con el dedo. El primer golpe no deja línea, porque el arma aún estaba limpia, así que hubo al menos líneas + 1 golpes.
+
+La sala es `src/ui/Room3.tsx`: dibuja en SVG, sin three.js, la misma habitación que la maqueta (`roomLayout`), con muebles, silueta de tiza, maniquí articulado y lo que cada tarea ponga encima. Sirve para cualquier caso, también los generados. Con el teclado se gira con las flechas y se mueve el maniquí con Mayúsculas y las flechas.
 
 El botón **Ver los hilos en la escena** abre la habitación a tamaño real con las manchas en el suelo, los hilos rojos tendidos hasta la zona de origen y los rastros en la pared (`addBloodstains` en `src/ar/diorama.ts`). En el iPhone se ve con AR Quick Look: te puedes agachar junto a los hilos.
 
-La geometría es pura y determinista (`src/game/blood.ts`). Las manchas caen en suelo libre, nunca bajo un mueble, y sus ángulos salen del origen real. `tests/blood.test.ts` comprueba en cientos de combinaciones que los hilos convergen cerca del origen y que la postura sale bien aunque todas las medidas tengan el error máximo que se acepta. Los casos generados la tienen desde la versión 2 del generador (solo en los golpes: el primer golpe casi no salpica, y las puñaladas no suelen dejar salpicadura de impacto). Entre los casos escritos la tienen *Billete de ida* (Europa Express 1) y *La hora del Relojero* (Relojero 5).
+La geometría es pura y determinista (`src/game/blood.ts`). Las manchas caen en suelo libre, nunca bajo un mueble, y sus ángulos salen del origen real. `tests/blood.test.ts` comprueba en cientos de combinaciones que los hilos convergen cerca del origen y que al maniquí solo le llegan todos los hilos en la postura correcta. Los casos generados la tienen desde la versión 2 del generador (solo en los golpes: el primer golpe casi no salpica, y las puñaladas no suelen dejar salpicadura de impacto). Entre los casos escritos la tienen *Billete de ida* (Europa Express 1) y *La hora del Relojero* (Relojero 5).
 
 ```bash
 npm run e2e:blood
 ```
 
-Esta prueba resuelve la tarea en la interfaz, como un jugador, en un caso fácil y en otro difícil con las cuentas a mano, y exporta a USDZ la escena con los hilos.
+Esta prueba resuelve la tarea en la interfaz, como un jugador, en un caso fácil y en otro difícil, y exporta a USDZ la escena con los hilos.
 
 ### Balística (trayectorias y distancia de disparo)
 

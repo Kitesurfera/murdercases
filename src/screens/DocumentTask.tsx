@@ -34,7 +34,8 @@ import { DOCU } from '../i18n/docu';
 import { useDraft } from '../lib/draft';
 import { Mugshot } from '../ui/Art';
 import { feedback, toast } from '../ui/Kit';
-import { svgPoint, useSubmit } from './BallisticsTask';
+import { svgPoint } from '../lib/svgPoint';
+import { useSubmit } from './BallisticsTask';
 
 const bad = (msg: string) => {
   feedback('error', [60, 30, 60]);

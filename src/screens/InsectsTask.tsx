@@ -12,7 +12,8 @@ import { useT } from '../i18n';
 import { INSX } from '../i18n/insx';
 import { useDraft } from '../lib/draft';
 import { feedback, toast } from '../ui/Kit';
-import { svgPoint, useSubmit } from './BallisticsTask';
+import { svgPoint } from '../lib/svgPoint';
+import { useSubmit } from './BallisticsTask';
 
 const good = () => feedback('success', 15);
 const bad = (msg: string) => (feedback('error', [60, 30, 60]), toast(msg, 'bad'));

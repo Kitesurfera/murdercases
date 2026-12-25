@@ -1,88 +1,95 @@
-// Resuelve en la interfaz la tarea de manchas de sangre (fase 15), como lo haría un jugador:
-// calibre sobre cada foto, ángulos (y cuentas a mano si toca), hilos en la planta, convergencia,
-// alturas por el método de las tangentes, postura y golpes. Lo usan e2e/blood.mjs y la partida completa.
+// Resuelve en la interfaz la tarea de manchas de sangre (fases 15 y 69), como lo haría un jugador: estira el anillo
+// sobre cada mancha, coloca el maniquí donde se cruzan los hilos, prueba posturas y repasa con el dedo las líneas de la
+// pared. Lo usan e2e/blood.mjs, la Academia y la partida completa.
 
-const DEG = Math.PI / 180;
+/** Dónde cae en la pantalla un punto del dibujo (cuenta con los márgenes del SVG). */
+const onScreen = (svg, x, y) => svg.evaluate((el, [px, py]) => { const q = new DOMPoint(px, py).matrixTransform(el.getScreenCTM()); return [q.x, q.y]; }, [x, y]);
 
-/** Mueve las mordazas a [a, b] (mm, en el eje del modo) y afina con ±0,1 mm hasta leer `target`. */
-async function setCaliper(page, sheet, a, b, target, mode) {
-  const svg = sheet.locator('svg.stain-photo');
+/** Arrastra el borde del anillo hasta que mida `len` mm de largo. */
+async function stretch(page, ring, len) {
+  const svg = ring.locator('svg').first();
   await svg.scrollIntoViewIfNeeded();
-  const box = await svg.boundingBox();
-  const [, , W, H] = (await svg.getAttribute('viewBox')).split(' ').map(Number);
-  const at = (v) => (mode === 'l' ? [box.x + (v / W) * box.width, box.y + box.height * 0.3] : [box.x + box.width * 0.2, box.y + (v / H) * box.height]);
-  for (const v of [a, b]) {
-    const [x, y] = at(v);
-    await page.mouse.click(x, y);
+  const [, right] = (await ring.getAttribute('data-geom')).split(',').map(Number);
+  const grip = await ring.locator('.hoop-grip').boundingBox();
+  const [x, y] = await onScreen(svg, right - len, (await svg.getAttribute('viewBox')).split(' ')[3] / 2);
+  await page.mouse.move(grip.x + grip.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 6 });
+}
+
+/** Arrastra el maniquí hasta `goal` (m) siguiendo la lectura de la sala, como quien lo lleva con la vista. */
+async function carry(page, room, goal) {
+  await room.locator('svg').first().scrollIntoViewIfNeeded();
+  const read = async () => (await room.getAttribute('data-man')).split(',').map(Number);
+  const b = await room.locator('[data-grab]').last().boundingBox();
+  let p = [b.x + b.width / 2, b.y + b.height / 2];
+  await page.mouse.move(...p);
+  await page.mouse.down();
+  for (let i = 0; i < 12; i++) {
+    const at = await read();
+    const d = [goal.x - at[0], goal.z - at[1]];
+    if (Math.hypot(...d) < 0.04) break;
+    // Cuánto se mueve por píxel, en horizontal y en vertical
+    const probe = async (dx, dy) => {
+      await page.mouse.move(p[0] + dx, p[1] + dy);
+      const q = await read();
+      return [(q[0] - at[0]) / 8, (q[1] - at[1]) / 8];
+    };
+    const s = i % 2 ? -8 : 8;
+    const u = (await probe(s, 0)).map((v) => v * Math.sign(s));
+    const v = (await probe(0, s)).map((w) => w * Math.sign(s));
+    const det = u[0] * v[1] - u[1] * v[0] || 1e-9;
+    const mx = (d[0] * v[1] - d[1] * v[0]) / det;
+    const my = (u[0] * d[1] - u[1] * d[0]) / det;
+    const k = Math.min(1, 70 / Math.hypot(mx, my));
+    p = [p[0] + mx * k, p[1] + my * k];
+    await page.mouse.move(...p);
   }
-  // La segunda mordaza queda seleccionada: se afina con los botones hasta la lectura buscada.
-  await sheet.locator('[data-jaw="1"]').click();
-  for (let i = 0; i < 40; i++) {
-    const r = Number(await sheet.locator('.caliper-display').getAttribute('data-reading'));
-    const diff = Math.round((target - r) * 10);
-    if (diff === 0) return;
-    // La mordaza 2 está a la derecha (o abajo) de la 1: abrir es +0,1.
-    const sign = (b > a ? 1 : -1) * Math.sign(diff);
-    await sheet.locator(sign > 0 ? '[data-act="nudge+"]' : '[data-act="nudge-"]').click();
-  }
-  throw new Error(`calibre: no llega a ${target}`);
+  await page.mouse.up();
 }
 
 export async function solveBlood(page, task, lay, conv, { shot, label, check3d = false, assert }) {
   const sheet = page.locator('.sheet');
   const manual = task.blood.calc === 'manual';
-  // 1. Medir
+  // 1. El anillo en cada mancha
   for (const st of lay.stains) {
-    await sheet.locator(`[data-stain="${st.n}"]`).click();
-    for (const mode of ['l', 'w']) {
-      await sheet.locator(`[data-act="mode-${mode}"]`).click();
-      const photo = sheet.locator('svg.stain-photo');
-      const cx = Number(await photo.getAttribute('data-cx'));
-      const cy = Number(await photo.getAttribute('data-cy'));
-      const size = mode === 'l' ? st.l : st.w;
-      const c = mode === 'l' ? cx : cy;
-      await setCaliper(page, sheet, c - size / 2, c + size / 2, size, mode);
-      if (st.n === 1 && mode === 'l') await shot(page, `${label}-sangre-calibre`);
-      await sheet.locator('[data-act="record"]').click();
+    const ring = sheet.locator(`.gore-ring[data-ring="${st.n}"]`);
+    await ring.waitFor({ timeout: 4000 });
+    if (st.n === 1) {
+      await stretch(page, ring, st.l + st.tail * 1.1 + 2);
+      await shot(page, `${label}-sangre-1-largo`);
+      await page.mouse.up();
+      assert((await ring.getAttribute('data-ok')) === '0', 'con la cola dentro no encaja');
     }
+    await stretch(page, ring, st.l);
+    if (st.n === 2) await shot(page, `${label}-sangre-2-anillo`);
+    await page.mouse.up();
+    await sheet.locator(`.gore-ring[data-ring="${st.n}"][data-ok="1"]`).waitFor({ timeout: 3000 });
+    await page.locator(`.gore[data-strung="${st.n}"]`).waitFor({ timeout: 4000 });
   }
-  await sheet.locator('.bpa-steps [data-step="1"][aria-selected="true"]').waitFor({ timeout: 4000 });
-  // 2. Ángulos
+  // 2. El maniquí
+  const [posture, blows] = task.answer.split('-');
+  const other = task.options.find((o) => o.id !== posture).id;
+  const room = sheet.locator('.r3');
+  await sheet.locator(`[data-q="posture"] [data-opt="${other}"]`).click();
+  await room.scrollIntoViewIfNeeded();
+  await shot(page, `${label}-sangre-3-postura-mal`);
   if (manual) {
-    for (const st of lay.stains) {
-      const a = Math.asin(st.w / st.l) / DEG;
-      await sheet.locator(`[data-input="a${st.n}"]`).fill(a.toFixed(1));
-      await sheet.locator(`[data-act="ok-a${st.n}"]`).click();
-    }
-    // La calculadora pericial: 4,2 ÷ 6,1 y sin⁻¹
-    for (const k of ['4', '.', '2', '÷', '6', '.', '1', 'sin⁻¹']) await sheet.locator(`.calc [data-key="${k}"]`).click();
-    const out = Number((await sheet.locator('[data-calc-display]').textContent()).replace(',', '.'));
-    assert(Math.abs(out - Math.asin(4.2 / 6.1) / DEG) < 0.01, `calculadora: sin⁻¹(4,2 ÷ 6,1) = ${out}`);
+    await sheet.locator('[data-act="pose-ok"]').click();
+    assert((await room.getAttribute('data-pose')) === other && (await sheet.locator('.gore').getAttribute('data-near')) === '0', 'lejos del cruce no se acepta');
+    await carry(page, room, conv);
+    assert((await sheet.locator('.gore').getAttribute('data-near')) === '1', `el maniquí llega al cruce (${await room.getAttribute('data-man')} de ${conv.x.toFixed(2)},${conv.z.toFixed(2)})`);
+  } else {
+    const n = Number(await sheet.locator('[data-hits]').getAttribute('data-hits'));
+    assert(n < lay.stains.length, `en otra postura no llegan todos los hilos (${n})`);
   }
-  await shot(page, `${label}-sangre-angulos`);
-  await sheet.locator('[data-act="bpa-next"]').click();
-  // 3. Hilos y convergencia
-  for (const st of lay.stains) await sheet.locator(`[data-plan-stain="${st.n}"]`).click();
-  const plan = sheet.locator('svg.bpa-plan');
-  await plan.scrollIntoViewIfNeeded();
-  const box = await plan.boundingBox();
-  const h = lay.room.half;
-  await page.mouse.click(box.x + ((conv.x + h) / (2 * h)) * box.width, box.y + ((conv.z + h) / (2 * h)) * box.height);
-  await sheet.locator('[data-act="fix-conv"]').click();
-  await sheet.locator('.plan-ring.ok').waitFor({ timeout: 4000 });
-  await shot(page, `${label}-sangre-hilos`);
-  await sheet.locator('[data-act="bpa-next"]').click();
-  // 4. Origen
-  if (manual) {
-    for (const st of lay.stains) {
-      const d = Math.hypot(st.x - conv.x, st.z - conv.z);
-      const hh = d * Math.tan(Math.asin(st.w / st.l));
-      await sheet.locator(`[data-input="h${st.n}"]`).fill(hh.toFixed(2));
-      await sheet.locator(`[data-act="ok-h${st.n}"]`).click();
-    }
-  }
-  const origin = Number(await sheet.locator('.bpa-origin').getAttribute('data-origin'));
-  assert(Math.abs(origin - lay.origin.h) < 0.2, `zona de origen ${origin} m (real ${lay.origin.h.toFixed(2)} m)`);
+  await sheet.locator(`[data-q="posture"] [data-opt="${posture}"]`).click();
+  if (!manual) assert(Number(await sheet.locator('[data-hits]').getAttribute('data-hits')) === lay.stains.length, 'en la postura buena llegan todos');
+  await room.scrollIntoViewIfNeeded();
+  await shot(page, `${label}-sangre-4-postura`);
+  await sheet.locator('[data-act="room-top"]').click();
+  await shot(page, `${label}-sangre-5-arriba`);
+  await sheet.locator('[data-act="room-top"]').click();
   if (check3d) {
     await sheet.locator('[data-act="bpa-3d"]').click();
     await page.waitForFunction(() => document.querySelector('model-viewer[data-blood="1"]')?.loaded === true, null, { timeout: 30000 });
@@ -94,17 +101,25 @@ export async function solveBlood(page, task, lay, conv, { shot, label, check3d =
       assert(usdz > 10000, `USDZ con los hilos (${usdz} bytes)`);
       console.log(`Manchas de sangre: escena con hilos para AR Quick Look (${Math.round(usdz / 1024)} KB)`);
     }
-    await sheet.locator('model-viewer[data-blood="1"]').scrollIntoViewIfNeeded();
-    await shot(page, `${label}-sangre-3d`);
+    await sheet.locator('[data-act="bpa-3d"]').click();
   }
-  const [posture, blows] = task.answer.split('-');
-  await sheet.locator(`[data-q="posture"] [data-opt="${posture}"]`).click();
-  await shot(page, `${label}-sangre-origen`);
+  await sheet.locator('[data-act="pose-ok"]').click();
+  // 3. Las líneas de la pared
   if (blows) {
-    await sheet.locator('[data-act="bpa-next"]').click();
+    const wall = sheet.locator('svg.bpa-wall');
+    await wall.scrollIntoViewIfNeeded();
+    for (const [k, t] of lay.castoff.trails.entries()) {
+      for (const [i, d] of t.entries()) {
+        await page.mouse.move(...(await onScreen(wall, d.u, -d.v)), { steps: 2 });
+        if (!i) await page.mouse.down();
+      }
+      if (!k) await shot(page, `${label}-sangre-6-pared`);
+      await page.mouse.up();
+      await sheet.locator(`svg.bpa-wall[data-found="${k + 1}"]`).waitFor({ timeout: 3000 });
+    }
     await sheet.locator(`[data-q="blows"] [data-opt="${blows}"]`).click();
-    await shot(page, `${label}-sangre-golpes`);
+    await shot(page, `${label}-sangre-7-golpes`);
+    await sheet.locator('[data-act="check"]').click();
   }
-  await sheet.locator('[data-act="check"]').click();
   await sheet.locator('.revealed').waitFor({ timeout: 5000 });
 }

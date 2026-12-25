@@ -28,6 +28,7 @@ import { WALL_T } from '../game/roomLayout';
 import type { GunshotTask, Posture, RangeSpec, TrajectoryTask } from '../game/types';
 import { useT } from '../i18n';
 import { useDraft } from '../lib/draft';
+import { svgPoint } from '../lib/svgPoint';
 import { Loading, feedback, toast } from '../ui/Kit';
 import { Calculator, NumInput, Question } from './BloodTask';
 const DioramaView = lazy(() => import('../ar/DioramaView'));
@@ -83,14 +84,6 @@ export function useSubmit(onSubmit: (a: string) => Promise<boolean>) {
     }
   };
   return { busy, shake, send };
-}
-
-/** Coordenada en el SVG de un toque (para arrastrar). */
-export function svgPoint(svg: SVGSVGElement, e: RPointerEvent) {
-  const pt = svg.createSVGPoint();
-  pt.x = e.clientX;
-  pt.y = e.clientY;
-  return pt.matrixTransform(svg.getScreenCTM()!.inverse());
 }
 
 // ================================================================ Trayectorias (criminalista)

@@ -2,7 +2,8 @@
 // manchas en suelo libre, la convergencia cerca del origen y la altura dentro de la postura correcta
 // aunque el jugador mida con el error máximo que se acepta.
 import { describe, expect, it } from 'vitest';
-import { bloodAnswer, bloodLayout, convergence, impactAngle, originHeight, postureFor, TOL } from '../src/game/blood';
+import { bloodAnswer, bloodLayout, convergence, impactAngle, originHeight, postureFor, REACH, stringGap, TOL } from '../src/game/blood';
+import { woundHeight } from '../src/ui/Room3';
 import { roomLayout } from '../src/game/roomLayout';
 import { SETTING_DIORAMA } from '../src/game/gen/data';
 import { POSTURES, type BloodSpec, type BloodTask, type DioramaSpec, type Lang } from '../src/game/types';
@@ -100,5 +101,17 @@ describe('manchas de sangre', () => {
   it('la respuesta incluye los golpes solo si hay rastros proyectados', () => {
     expect(bloodAnswer({ seed: 1, posture: 'low', wound: 'head', stains: 3, castoff: 2, calc: 'auto' })).toBe('low-3');
     expect(bloodAnswer({ seed: 1, posture: 'floor', wound: 'chest', stains: 3, castoff: 0, calc: 'manual' })).toBe('floor');
+  });
+
+  it('con el maniquí en el cruce, a la herida le llegan todos los hilos solo en la postura correcta', () => {
+    for (const [room, b] of specs()) {
+      const { stains } = bloodLayout(room, b);
+      const c = convergence(stains);
+      const reach = (p: (typeof POSTURES)[number]) => stains.filter((st) => stringGap(st, { ...c, y: woundHeight(p, b.wound) }) < REACH).length;
+      for (const p of POSTURES) {
+        if (p === b.posture) expect(reach(p), `${b.seed} ${p} ${b.wound}`).toBe(stains.length);
+        else expect(reach(p), `${b.seed} ${b.posture}→${p} ${b.wound}`).toBeLessThan(stains.length);
+      }
+    }
   });
 });
