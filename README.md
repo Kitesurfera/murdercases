@@ -604,6 +604,14 @@ Se usan las dos elegidas, porque se complementan:
 
 Las pistas no cambian: el cuerpo, los marcadores, el número señuelo y el precinto siguen en el mismo sitio, y las pruebas de `tests/realscale.test.ts` lo comprueban.
 
+**La imagen, de cine** (fase 58). Todas las escenas en 3D (las 14 de `places/`, las habitaciones genéricas y las de los casos generados, también los que se generen mañana) pasan por el mismo revelado:
+
+- `src/ar/cine.ts`: la escena se pinta con toda su gama de luz y después se revela. Sombras donde los objetos se tocan, resplandor de lámparas, hogueras y pantallas, curva de película con sombras frías y luces cálidas, viñeta y un grano muy leve. Al sol la cámara cierra el diafragma; con la linterna o la luz UV, el ojo se acostumbra a la oscuridad.
+- `src/ar/gloss.ts`: los suelos reflejan lo que tienen encima según su pulido. Un lugar con `wet` tiene además charcos.
+- `src/ar/fall.ts`: lluvia o nieve de verdad alrededor (`fall`), salvo bajo techo.
+- **Según el aparato**: completa en móviles y ordenadores, ligera en las teles inteligentes (sin reflejos ni sombras de contacto) y apagada si WebGL va por software. Si los fotogramas tardan más de 45 ms, baja sola un escalón. En la lente RA no se usa, porque el fondo es la cámara.
+- Para verlo: `/dev/gallery?place=<caso>&look=off|lite|full`.
+
 **Cada crimen, en su lugar** (fase 52, por tandas). La habitación deja de ser la misma para todos: la escena es el sitio de la historia y alrededor está lo que la rodea (`src/ar/places/`, texturas CC0 de Poly Haven en `src/ar/places/tex/`, unos 1,2 MB que se descargan solo las que usa cada lugar).
 
 | Lugar | Casos | Alrededor |

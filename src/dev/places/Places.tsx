@@ -40,6 +40,7 @@ export default function Places({ q }: { q: URLSearchParams }) {
       const { url, scene } = await dioramaUrl(spec, real, blood, gun, info);
       const glb = (await (await fetch(url)).blob()).size;
       SceneViewer.adapt = false;
+      SceneViewer.look = (q.get('look') as typeof SceneViewer.look) ?? 'full';
       const at = blood ? convergence(bloodLayout(spec, blood).stains) : gun ? trajectoryLayout(spec, gun).shooter : null;
       const v = new SceneViewer(
         canvas,

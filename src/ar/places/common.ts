@@ -79,6 +79,18 @@ export interface PlaceView {
   view: { theta: number; phi: number; r: number; target: V3; fit: number };
   /** Lo que ocupa todo: x0, x1, y0 (lo más bajo), z0, z1. */
   bounds: [number, number, number, number, number];
+  /** Al aire libre: al sol, la cámara cierra el diafragma. */
+  open?: boolean;
+  /** Suelo mojado: cuánto (0–1) y a qué altura (m; 0, el de la escena). Con `rain`, las gotas hacen ondas. */
+  wet?: { k: number; y?: number; rain?: boolean };
+  /** Lo que cae alrededor. */
+  fall?: FallSpec;
+}
+
+/** Lluvia o nieve en el volumen del lugar; `dry`: lo que queda bajo techo (x0, x1, z0, z1). */
+export interface FallSpec {
+  kind: 'rain' | 'snow';
+  dry: Rect;
 }
 
 export interface PlaceOut extends PlaceView {

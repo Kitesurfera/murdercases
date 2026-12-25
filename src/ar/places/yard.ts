@@ -384,6 +384,7 @@ export function yard(ctx: PlaceCtx, o: { plateY?: number; win?: Hole | null; bus
         lamp: spot('#dfe6ff', 105, [2.4, 6.4, 5.0], [1.1, 0, 0], 50, 0.85, { shadow: true }),
         lights,
         env: 0.34,
+        open: true,
         view: { theta: 33, phi: 61, r: 11, target: [1.5, 0.3, 0.4], fit: 4.5 },
         ...more,
       };

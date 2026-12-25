@@ -634,7 +634,7 @@ function sluice(ctx: PlaceCtx): PlaceOut {
     bulb('#ffb45a', 2.4, [0.2, -1.1, 3.55], 2.4, { around: true }),
     spot('#b9c9ff', 110, [2, 5, 9], [2, -1, 2.6], 40, 0.8, { around: true }),
   );
-  return h.done({ bounds: [X0, X2, -1.85, -1.86, Z2] });
+  return h.done({ bounds: [X0, X2, -1.85, -1.86, Z2], wet: { k: 0.7 } });
 }
 /** El valle al amanecer, con la niebla en el fondo. */
 const valley = () =>

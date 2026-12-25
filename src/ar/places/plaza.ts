@@ -387,7 +387,7 @@ function cloister(ctx: PlaceCtx): PlaceOut {
     bulb('#ffb870', 6, [3.7, 1.7, -2.02], 3, { around: true }),
     bulb(fire, 6, [5.2, 1.6, 1.3], 3, { around: true }),
   );
-  return h.done({ bounds: [X0 - 0.2, X1 + 0.05, -0.15, Zb - 0.24, Z1 + 0.05], tape: Zb - 0.04, view: { theta: 24, phi: 56, r: 11.2, target: [1.5, 0.4, 0.5], fit: 4.6 }, env: 0.36 });
+  return h.done({ bounds: [X0 - 0.2, X1 + 0.05, -0.15, Zb - 0.24, Z1 + 0.05], tape: Zb - 0.04, view: { theta: 24, phi: 56, r: 11.2, target: [1.5, 0.4, 0.5], fit: 4.6 }, env: 0.36, wet: { k: 0.8 } });
 }
 
 // ——— La carroza de Baltasar ———
@@ -674,7 +674,7 @@ function float(ctx: PlaceCtx): PlaceOut {
     bulb('#ffe0a0', 4, [2.95, 2.4, -1.0], 2.4, { around: true }),
     spot('#c8c0ff', 130, [1.0, 2.6, 7.4], [0.9, -0.9, 2.4], 36, 0.9, { around: true }),
   );
-  return h.done({ bounds: [X0 - 0.03, X2 + 0.03, Y0 - 0.06, -2.65, Z2 + 0.03], tape: -2.14, view: { theta: 24, phi: 59, r: 12.4, target: [1.95, 0.05, 0.2], fit: 5.0 }, env: 0.38 });
+  return h.done({ bounds: [X0 - 0.03, X2 + 0.03, Y0 - 0.06, -2.65, Z2 + 0.03], tape: -2.14, view: { theta: 24, phi: 59, r: 12.4, target: [1.95, 0.05, 0.2], fit: 5.0 }, env: 0.36, wet: { k: 0.9, y: Y0 } });
 }
 
 // ——— El cruceiro de Lousadela ———

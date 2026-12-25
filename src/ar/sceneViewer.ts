@@ -8,6 +8,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { Cine, type CineTier, nightEnv, softwareGL } from './cine';
+import { Fall } from './fall';
+import { Gloss } from './gloss';
+import { isSmartTv } from '../lib/tvDevice';
 import { luminol } from './luminol';
 import { Dust, Shaft } from './dust';
 import { type RainGlass, rainGlass } from './rainGlass';
@@ -73,7 +77,12 @@ export class SceneViewer {
   /** Hacia dónde apunta la linterna, en coordenadas normalizadas de la pantalla (el centro, al principio). */
   readonly aim = new THREE.Vector2();
   private readonly k: number;
-  private readonly env: THREE.Texture;
+  private env: THREE.Texture;
+  /** La imagen de cine (fase 58) y los suelos que reflejan; sin ellos, el dibujo directo de siempre. */
+  private cine: Cine | null = null;
+  private gloss: Gloss | null = null;
+  private fall: Fall | null = null;
+  private fallT = 0;
   private readonly lamp: THREE.SpotLight;
   private readonly torch: THREE.SpotLight;
   private readonly glows: Glow[] = [];
@@ -392,10 +401,66 @@ export class SceneViewer {
       const [x0, x1, , z0, z1] = this.place.bounds;
       this.wide = new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 2.5, z1)).applyMatrix4(room.matrixWorld);
       this.setWhole(true);
+      // Lluvia o nieve alrededor: va colgada de la habitación, en metros
+      if (this.place.fall) {
+        this.fall = new Fall(this.place.fall, this.place.bounds);
+        room.add(this.fall.object);
+      }
     }
+    const tier = SceneViewer.look === 'auto' ? (softwareGL(renderer) ? 'off' : isSmartTv() ? 'lite' : 'full') : SceneViewer.look;
+    this.setLook(tier);
     this.setLight('day');
   }
   private wide = new THREE.Box3();
+
+  /** Con qué imagen se pinta: según el aparato, o la que se diga (las capturas). */
+  static look: 'auto' | 'off' | CineTier = 'auto';
+
+  private setLook(tier: 'off' | CineTier) {
+    this.cine?.dispose();
+    this.cine = null;
+    this.gloss?.dispose();
+    this.gloss = null;
+    const r = this.renderer;
+    // Sin texturas de coma flotante no hay luz que revelar
+    if (tier !== 'off' && !r.extensions.has('EXT_color_buffer_float') && !r.extensions.has('EXT_color_buffer_half_float')) tier = 'off';
+    this.env.dispose();
+    if (tier === 'off') {
+      const pm = new THREE.PMREMGenerator(r);
+      this.env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+      pm.dispose();
+    } else {
+      this.env = nightEnv(r, !!this.sky?.day);
+      this.cine = new Cine(r, this.k, tier);
+      // Al sol, la cámara cierra el diafragma: la arena y el cielo no se queman
+      if (this.sky?.day && this.place?.open) {
+        this.cine.exposure = 0.74;
+        this.cine.bloom = 0.35;
+        this.cine.vignette = 0.18;
+      }
+      if (tier === 'full') {
+        const g = new Gloss(this.room, this.k, this.place?.wet);
+        if (g.any) this.gloss = g;
+        else g.dispose();
+      }
+    }
+    this.scene.environment = this.env;
+    this.setLight(this.light);
+  }
+
+  /** Para las pruebas y la medida de fotogramas. */
+  get look(): 'off' | CineTier {
+    return !this.cine ? 'off' : this.cine.tier;
+  }
+
+  /** Pinta la escena en el lienzo. */
+  private paint(cam: THREE.PerspectiveCamera, now: number) {
+    if (!this.cine) return this.renderer.render(this.scene, cam);
+    this.gloss?.render(this.renderer, this.scene, cam, now);
+    this.renderer.shadowMap.autoUpdate = !this.gloss;
+    this.cine.render(this.scene, cam);
+    this.renderer.shadowMap.autoUpdate = true;
+  }
 
   /** Las luces de un lugar propio: la principal hace de lámpara; las demás se suman a ella. */
   private buildLights(p: PlaceView) {
@@ -441,6 +506,7 @@ export class SceneViewer {
     this.whole = on;
     for (const o of this.around) o.visible = on;
     for (const o of this.alone) o.visible = !on;
+    if (this.fall) this.fall.object.visible = on;
     this.lamp.shadow.needsUpdate = true;
     this.lightPlace();
     this.invalidate();
@@ -458,7 +524,12 @@ export class SceneViewer {
       p.light.intensity = p.power * this.k * this.k;
       if (p.light.castShadow) p.light.shadow.needsUpdate = true;
     }
-    for (const g of this.glowing) g.mat.emissiveIntensity = day ? g.on : 0.02;
+    if (this.cine) {
+      // A oscuras el ojo se acostumbra: algo más de exposición con la linterna y bastante más con la lámpara UV
+      this.cine.lift = day ? 0.75 : 0.35;
+      this.cine.gain = this.light === 'uv' ? 1.9 : this.light === 'torch' ? 1.2 : 1;
+    }
+    for (const g of this.glowing) g.mat.emissiveIntensity = day ? g.on * (this.cine ? 2 : 1) : 0.02;
     for (const b of this.beams) b.visible = day;
   }
 
@@ -468,7 +539,7 @@ export class SceneViewer {
    */
   private watch(now: number, drawn: boolean) {
     const s = this.slow;
-    if (!this.place || !SceneViewer.adapt || s.step > 2) return;
+    if (!(this.place || this.cine) || !SceneViewer.adapt || s.step > 2) return;
     const dt = s.last ? now - s.last : 0;
     s.last = drawn ? now : 0;
     // Solo cuentan los fotogramas seguidos, y no los dos primeros: ahí se compilan los materiales
@@ -478,9 +549,12 @@ export class SceneViewer {
     if (s.n < 24 && s.sum < 1500) return;
     const mean = s.sum / s.n;
     s.n = s.sum = 0;
-    if (mean < 60) return;
+    if (mean < (this.cine ? 45 : 60)) return;
     // Cada paso puede volver a compilar: los dos fotogramas siguientes tampoco cuentan
     s.seen = 0;
+    // Lo primero que se quita son los reflejos y las sombras de contacto; después, el resto del revelado
+    if (this.cine) return this.setLook(this.cine.tier === 'full' ? 'lite' : 'off');
+    if (!this.place) return void (s.step = 3);
     if (s.step === 0) {
       s.step = 1;
       if (this.renderer.getPixelRatio() > 1.2) return this.sharp(1);
@@ -523,6 +597,8 @@ export class SceneViewer {
     this.envBase = day ? 0.72 + daylight : 0.05 + daylight * 0.6;
     // E ≈ 3 lux a 2,4 m del techo; con la escala de la maqueta, la distancia encoge y la intensidad con ella.
     if (this.place && day) this.envBase = this.place.env + daylight * 0.5;
+    // De cine: menos claridad que lo aplana todo; el resto lo hacen las lámparas
+    if (this.cine) this.envBase *= day ? 0.85 : 1;
     this.lamp.intensity = day ? (this.place?.lamp.power ?? 22) * this.k * this.k : 0;
     this.lamp.visible = day;
     if (day) this.lamp.shadow.needsUpdate = true;
@@ -722,6 +798,12 @@ export class SceneViewer {
       this.glass.fx.set(now / 1000, st?.f ?? 0);
       changed = true;
     }
+    // La lluvia y la nieve de fuera, y las ondas de los charcos
+    if ((this.fall?.object.visible || this.gloss?.rain) && now - this.fallT > 33) {
+      this.fallT = now;
+      this.fall?.set(now / 1000, 26 * this.renderer.getPixelRatio());
+      changed = true;
+    }
     // Las motas a la deriva: se mueven muy despacio, basta con unos 12 fotogramas por segundo
     if (this.dust?.visible && now - this.dustT > 80) {
       this.dustT = now;
@@ -775,7 +857,7 @@ export class SceneViewer {
     this.camera.updateMatrixWorld();
     if (this.light !== 'day') this.aimTorch();
     this.lightDust(now);
-    this.renderer.render(this.scene, this.camera);
+    this.paint(this.camera, now);
     this.watch(now, true);
     return true;
   }
@@ -1039,7 +1121,7 @@ export class SceneViewer {
     if (this.light !== 'day') this.aimTorch();
     this.fire(flash);
     this.lightDust(performance.now());
-    this.renderer.render(this.scene, this.camera);
+    this.paint(this.camera, performance.now());
     const { image, lum } = this.grab(rect, long, true);
     this.fire(false);
     this.invalidate();
@@ -1077,7 +1159,7 @@ export class SceneViewer {
     if (this.light !== 'day') this.aimTorch();
     this.fire(p.flash);
     this.lightDust(performance.now());
-    this.renderer.render(this.scene, cam);
+    this.paint(cam, performance.now());
     const { image } = this.grab({ x: 0, y: 0, w: W, h: H }, long);
     // Como estaba
     this.fire(false);
@@ -1106,6 +1188,7 @@ export class SceneViewer {
    * queda marcado en amarillo. Sin luz de fuera, polvo ni tormenta. La cámara va donde diga setPose().
    */
   enterLens() {
+    if (this.cine) this.setLook('off');
     this.posed = true;
     this.controls.enabled = false;
     this.fly = null;
@@ -1238,6 +1321,10 @@ export class SceneViewer {
 
   dispose() {
     this.controls.dispose();
+    this.cine?.dispose();
+    this.gloss?.dispose();
+    this.cine = null;
+    this.gloss = null;
     this.scene.remove(this.model);
     for (const o of this.inside) o.visible = false;
     for (const o of this.around) o.visible = false;
@@ -1267,6 +1354,10 @@ export class SceneViewer {
     });
     this.dust?.dispose();
     this.shaft?.dispose();
+    if (this.fall) {
+      this.room.remove(this.fall.object);
+      this.fall.dispose();
+    }
     const edge = this.room.getObjectByName('borde') as THREE.LineLoop | undefined;
     if (edge) {
       edge.geometry.dispose();

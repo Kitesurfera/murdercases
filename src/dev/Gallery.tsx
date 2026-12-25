@@ -217,7 +217,10 @@ const ReconView = lazy(() => import('../ar/ReconView'));
 function Recon({ q }: { q: URLSearchParams }) {
   const id = q.get('recon') ?? '';
   // Las capturas, con el lugar entero aunque WebGL vaya por software (?lento: como en un aparato lento)
-  if (!q.has('lento')) void import('../ar/sceneViewer').then((m) => (m.SceneViewer.adapt = false));
+  if (!q.has('lento')) void import('../ar/sceneViewer').then(({ SceneViewer }) => {
+    SceneViewer.adapt = false;
+    if (q.has('look')) SceneViewer.look = q.get('look') as typeof SceneViewer.look;
+  });
   const c = useMemo(
     () =>
       id === 'gen'

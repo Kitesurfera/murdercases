@@ -503,7 +503,7 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
       root.add(out.inside);
     }
     root.userData.door = out.door;
-    root.userData.place = { lamp: out.lamp, lights: out.lights, env: out.env, view: out.view, bounds: out.bounds } satisfies PlaceView;
+    root.userData.place = { lamp: out.lamp, lights: out.lights, env: out.env, view: out.view, bounds: out.bounds, open: out.open, wet: out.wet, fall: out.fall } satisfies PlaceView;
     spots.door = out.sounds.door ?? [0, 1.2, half + 0.7];
     spots.window = out.sounds.window ?? [0, 1.6, -half - 0.4];
     if (out.win) win = out.win;

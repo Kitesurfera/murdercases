@@ -96,7 +96,7 @@ function snowshoe(kit: Kit) {
 }
 
 /** Terreno nevado con ventisqueros contra la cabaña; llano (y sin subir) por detrás, donde se lee el precinto. */
-function terrain(kit: Kit, g: THREE.Group) {
+function terrain(kit: Kit, g: THREE.Group, day: boolean) {
   const w = S.x1 - S.x0;
   const d = S.z1 - S.z0;
   const cx = (S.x0 + S.x1) / 2;
@@ -123,7 +123,7 @@ function terrain(kit: Kit, g: THREE.Group) {
     p.setY(i, y);
   }
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, snowM(kit));
+  const m = new THREE.Mesh(geo, day ? snowM(kit) : kit.mat('lo:nieve-noche', () => new THREE.MeshStandardMaterial({ color: '#8195bd', roughness: 0.9 })));
   m.position.set(cx, 0, cz);
   m.name = 'nieve';
   g.add(m);
@@ -184,7 +184,7 @@ function make(ctx: PlaceCtx): PlaceOut {
   if (win && !ctx.glass) extra.push(casement(ctx, win, T, { cols: 2, rows: 2, drapes: undefined }));
 
   // ——— Alrededor ———
-  terrain(kit, g);
+  terrain(kit, g, ctx.sky.elev > 0);
   // Cabezas de tronco en las esquinas
   for (let i = 0; i < N; i++) {
     const y = D * (i + 0.5);
@@ -356,6 +356,7 @@ function make(ctx: PlaceCtx): PlaceOut {
     env: 0.36,
     view: { theta: 24, phi: 60, r: 10.2, target: [1.25, 0.35, 0.5], fit: 4.2 },
     bounds: [S.x0, S.x1, -0.75, S.z0, S.z1],
+    fall: { kind: 'snow', dry: [-2.2, X1 + 0.45, -2.2, 2.0] },
   };
 }
 

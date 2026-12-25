@@ -350,7 +350,9 @@ function lantern(ctx: PlaceCtx): PlaceOut {
     bounds: [X0 - 0.03, X2 + 0.03, Y0 - 0.02, -2.58, Z2 + 0.03],
     lamp: spot('#d2deee', 105, [2.4, 6.4, 5.0], [1.1, 0, 0], 50, 0.85, { shadow: true }),
     view: { theta: 23, phi: 59, r: 13.0, target: [1.6, -0.45, 0.5], fit: 5.3 },
-    env: 0.36,
+    env: 0.3,
+    wet: { k: 0.55, rain: false },
+    fall: { kind: 'rain', dry: [-1.85, X1 + 0.1, -1.85, 1.85] },
   });
 }
 
