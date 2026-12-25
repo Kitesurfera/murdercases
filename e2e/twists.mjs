@@ -6,10 +6,9 @@
 // una coartada y la segunda la tira, con su escena, y deja la primera nota tachada en el corcho.
 // Uso: arranca `npm run dev` y luego `npm run e2e:twists` (SHOTS=1 guarda capturas en e2e/shots/twists/).
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = process.env.SHOTS ? 'e2e/shots/twists/' : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });

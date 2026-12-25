@@ -2,10 +2,9 @@
 // con su experiencia, rango, récords, el caso pendiente con «Reintentar», el retrato elegido (que sobrevive a una
 // recarga) y la ficha para compartir.
 // Uso: arranca `npm run dev` y luego `npm run e2e:dossier`.
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const post = async (body) =>
   (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();

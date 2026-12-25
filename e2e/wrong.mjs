@@ -2,11 +2,10 @@
 // exculpa y el periódico); en el móvil queda su ficha «En libertad». La prueba se dice según lo que lleve el equipo:
 // en el tablón, en el cuaderno de alguien o por encontrar. Al volver a abrir la tele, no se repite.
 // Uso: arranca `npm run dev` y luego `node e2e/wrong.mjs` (SHOTS=carpeta/ guarda capturas; TV=1920x1080, L=es).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const L = process.env.L ?? 'es';
 const [TW, TH] = (process.env.TV ?? '1280x720').split('x').map(Number);

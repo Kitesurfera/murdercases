@@ -2,9 +2,8 @@
 // interruptor de silencio, vibración con el interruptor HTML, ambiente del caso y recuperación cuando iOS
 // deja el audio «interrupted» al volver de segundo plano.
 // Uso: arranca `npm run dev` y luego `npm run e2e:audio`.
-import { createRequire } from 'node:module';
+import { chromium, devices } from './browser.mjs';
 
-const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const post = async (body) =>
   (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();

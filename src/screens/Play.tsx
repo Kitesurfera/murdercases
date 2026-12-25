@@ -23,6 +23,8 @@ import { musicHere } from '../lib/music';
 import { TaskSheet } from './TaskView';
 import { LiveBanner } from '../ui/Cast';
 import { VoteBanner, VotePanel } from '../ui/Vote';
+import { DuoBanner } from '../ui/Duo';
+import { DUO } from '../i18n/duo';
 import { ListenButton } from '../ui/Listen';
 import { Letterhead, SignOff } from '../ui/Official';
 import { NARRATOR, briefingSpeech } from '../lib/narration';
@@ -285,6 +287,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
       )}
       <LiveBanner c={c} state={state} act={act} now={now} />
       <VoteBanner c={c} state={state} act={act} now={now} />
+      <DuoBanner c={c} state={state} />
       <main className="page play-page">
         {tab === 'tasks' && step && (
           <GuideCard
@@ -774,6 +777,11 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
       return e.team ? s.radio.revealTeam : s.radio.reveal;
     case 'theory':
       return `🎬 ${fmt(e.ok ? THEORY[langOf(s)].proven : THEORY[langOf(s)].failed, { name })}`;
+    case 'duo': {
+      const T = DUO[langOf(s)];
+      const other = state.players.find((p) => p.id === e.with)?.name;
+      return `📖 ${fmt(e.ok ? (other ? T.radioWith : T.radioAlone) : T.radioFail, { name, with: other ?? '', task: task?.title ?? '' })}`;
+    }
     case 'level':
       return `⇅ ${e.dir === 1 ? s.level.tightRadio : s.level.easeRadio}`;
     case 'assist':

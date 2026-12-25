@@ -1,12 +1,11 @@
 // Fase 77: conseguir el papel antes de leerlo. Recorre los documentos de archivo de varios casos: archivador, sobre,
 // trozos y polvo, con el dedo y con el teclado; y comprueba que al recargar no hay que repetirlo.
 // Uso: arranca `npm run dev` y luego `node e2e/unwrap.mjs` (SHOTS=carpeta/; L=es; VW, VH; CASES=id,semilla).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { getPaper, readDoc } from './deskSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const L = process.env.L ?? 'es';
 const viewport = { width: +(process.env.VW ?? 390), height: +(process.env.VH ?? 844) };

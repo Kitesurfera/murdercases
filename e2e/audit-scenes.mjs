@@ -6,11 +6,11 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
+import { chromium } from './browser.mjs';
 import { makeCheck, report } from './auditCheck.mjs';
 import { getPaper, readDoc } from './deskSolver.mjs';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const OUT = new URL('./shots/audit/', import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });

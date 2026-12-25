@@ -2,12 +2,11 @@
 // en Inspector y Leyenda, el cociente de áreas, la concentración, el nivel y las semividas a mano. Después, la pista con
 // cuánto antes de morir le dieron la sustancia (y, con la hora de la muerte, a qué hora).
 // Uso: `npm run dev` y luego `npm run e2e:tox` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveTox } from './toxSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

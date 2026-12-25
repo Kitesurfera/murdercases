@@ -3,11 +3,10 @@
 // una foto mala (agachado, el plano general no vale), el general desde una esquina y, por marcador, el plano medio y
 // el detalle asomado por encima de la prueba con la escala al lado. Las fotos van a la tarea, que se resuelve sola.
 // Uso: `npm run dev` y luego `npm run e2e:photo-lens` (SHOTS=1 para fotos).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

@@ -265,4 +265,17 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
   - Los avisos ya no se amontonan sobre la herramienta: como mucho, dos a la vez.
   - Los rótulos del mapa de antenas y de las huellas no se pisan en pantallas estrechas.
 - Captura: `docs/noche/22-repaso.jpg`.
-- Commit: el que se llama «Repaso de pantallas: horizontal, fichas y rueda de la tele».
+- Commit: `e98e769`.
+
+### 24. Nuevo: prueba y manual, para resolver hablando
+- **Qué es:** algunas pruebas llegan cerradas. Una persona ve el aparato y otra tiene el manual en su móvil. Nadie puede abrirla sin hablar.
+- **Tres aparatos:**
+  - **Maletín con signos:** describes cuatro signos raros y te dicen en qué orden pulsarlos.
+  - **Muestra sin revelar:** dices el color, el aspecto y la temperatura, y te dicen qué frasco echar. La muestra cambia con cada gota.
+  - **Caja con alarma:** cuentas los colores de los cables, el número de serie y la luz, y te dicen cuál cortar.
+- Una por caso en los fáciles y dos en los difíciles. En los difíciles hay signos que se parecen y frascos que suenan igual (B-7, D-7, P-7…).
+- Las reglas del manual son distintas en cada caso. Si falláis, son 25 puntos menos y el aparato cambia.
+- Si la otra persona no puede ayudar, se fuerza por 50 puntos.
+- Vale para todos los casos menos el tutorial, también los que se generen, en los seis idiomas. Las partidas ya empezadas siguen igual.
+- Captura: `docs/noche/23-manual.jpg`.
+- Commit: el que se llama «Prueba y manual: abrir pruebas hablando».

@@ -1,11 +1,10 @@
 // La puerta precintada y el paseo por la escena (fase 59): la inspectora lee el número con la linterna y abre; la
 // criminalista entra andando, coge cada prueba y la marca; la tele lo ve por su cámara de pecho y otro móvil avisa.
 // Uso: arranca `npm run dev` y luego `npm run e2e:walk` (SHOTS=carpeta guarda capturas; CASE=otro caso).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = process.env.SHOTS;
 const LOOK = process.env.LOOK;

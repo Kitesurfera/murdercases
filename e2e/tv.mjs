@@ -4,10 +4,9 @@
 // si es la pantalla del tablón o la de un jugador, el panel «Quién hace qué» y, en un iPad o un ordenador,
 // el tablón por páginas (pestañas, pasan solas, se deslizan con el dedo o el ratón, hilos por encima).
 // Uso: arranca `npm run dev` y luego `npm run e2e:tv`.
-import { createRequire } from 'node:module';
+import { chromium, devices } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const post = async (body) => {
   const r = await (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();

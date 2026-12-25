@@ -2,10 +2,9 @@
 // generado), con pocas pistas, a media partida y al final con la cronología, con la tele apaisada y de pie.
 // Uso: arranca `npm run dev` y luego `npm run e2e:names` (SHOTS=1 guarda capturas en e2e/shots/names/).
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = process.env.SHOTS ? 'e2e/shots/names/' : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });

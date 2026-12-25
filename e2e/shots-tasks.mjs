@@ -6,13 +6,11 @@
 // También guarda kind-fig.png con solo la figura principal (calibre, foto, documento…).
 // Variables: SET (kinds separados por coma), LABEL (subcarpeta, p.ej. before/after), DIFF (1..4, def 4),
 //   OUT (carpeta base), MINUTES (def 90), MAXSEED (def 40000).
-import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
+import { chromium } from './browser.mjs';
 import { shooter } from './shotFig.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const LABEL = process.env.LABEL ?? 'before';
 const OUT = `${process.env.OUT ?? '/tmp/shots'}/${LABEL}/`;

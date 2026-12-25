@@ -2,12 +2,11 @@
 // hace las cuentas; en Inspector y Leyenda, fase y longitud de las muestras, grados-hora, corrección del lugar, umbral y
 // los dos primeros bloques a mano. Después, la pista con el día y la hora a la que llegaron las primeras moscas.
 // Uso: `npm run dev` y luego `npm run e2e:insects` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveInsects } from './insectSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

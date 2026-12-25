@@ -6,6 +6,7 @@ import type { CourseId } from './diplomas.js';
 import type { Face } from '../ui/face.js';
 import type { Shout, WalkCast } from './walk.js';
 import type { PieceId, Theory } from './theory.js';
+import type { DuoState } from './duo.js';
 
 export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -1247,7 +1248,7 @@ export interface LiveState {
 
 export interface LogEntry {
   at: number;
-  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal' | 'level' | 'assist' | 'theory';
+  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal' | 'level' | 'assist' | 'theory' | 'duo';
   /** 'level': hacia dónde se ajustó el capítulo (−1 más fácil, +1 modo experto). */
   dir?: -1 | 1;
   by?: string;
@@ -1257,6 +1258,8 @@ export interface LogEntry {
   /** 'pin': pista y sospechoso del hilo (sin sospechoso, el hilo se quitó). */
   clue?: string;
   suspect?: string;
+  /** 'duo': quién leía el manual (sin nadie, se forzó o se jugaba solo). */
+  with?: string;
   /** 'vote' y 'reveal': votación en equipo (sin valor, secreta). */
   team?: boolean;
 }
@@ -1334,6 +1337,8 @@ export interface RoomState {
   vote?: Vote;
   /** La recreación del crimen que monta el equipo (fase 65). */
   theory?: Theory;
+  /** «Prueba y manual» (fase 79): los aparatos que cierran algunas pruebas. Sin este campo (salas viejas), ninguno. */
+  duo?: Record<string, DuoState>;
   /** Partida a distancia: cada jugador en su casa (se elige en la sala de espera). Las pistas 🔒 se pasan por la app. */
   remote?: true;
   /** A distancia: pistas 🔒 que se pasan los jugadores y peticiones de un dato. */
@@ -1478,6 +1483,9 @@ export type Action =
   /** La recreación: poner una pieza (quien lleva ese rol) o reproducirla entera (cualquiera). */
   | { type: 'theory'; op: 'pick'; piece: PieceId; value: string }
   | { type: 'theory'; op: 'run' }
+  /** Prueba y manual: tenerla delante, probar a abrirla o forzarla sin el manual. */
+  | { type: 'duo'; taskId: string; op: 'open' | 'force' }
+  | { type: 'duo'; taskId: string; op: 'try'; value: string }
   /** A distancia: pasar una pista 🔒 a un jugador o a todo el equipo ('*'). */
   | { type: 'pass'; clueId: string; to: string }
   /** A distancia: pedir el dato que le falta a una tarea mía, a un jugador o a todo el equipo ('*'). */

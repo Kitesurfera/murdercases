@@ -2,9 +2,8 @@
 // en la espalda, marcar, el escáner con sus tres capas y, sin WebGL, el dibujo de siempre.
 // Uso: arranca `npm run dev` y luego `npm run e2e:autopsy` (SHOTS=1 guarda capturas en e2e/shots).
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('shots/', import.meta.url).pathname;
 if (process.env.SHOTS) mkdirSync(SHOTS, { recursive: true });

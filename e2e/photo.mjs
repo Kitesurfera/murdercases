@@ -2,12 +2,11 @@
 // cámara del visor 3D (una foto mala que no cuenta, el general y, por marcador, el plano medio y el detalle con escala).
 // Las fotos buenas van al servidor, la tarea se resuelve sola, salen en el tablón del móvil y la tele las revela.
 // Uso: `npm run dev` y luego `npm run e2e:photo` (SHOTS=1 para fotos; también a lo ancho y en inglés).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solvePhoto } from './photoSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

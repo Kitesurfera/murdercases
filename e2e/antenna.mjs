@@ -1,12 +1,11 @@
 // Prueba de las antenas de telefonía (fase 26) en casos generados v8: el analista cruza el sector y la distancia (por el
 // avance de tiempo) de tres antenas para situar el móvil del culpable en la escena. A mano en Inspector y Leyenda.
 // Uso: `npm run dev` y luego `npm run e2e:antenna` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveAntenna } from './antennaSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

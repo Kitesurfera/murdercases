@@ -6,10 +6,9 @@
 // Con SHOTS, la partida (que el robot juega en segundos) se estira en lo que ven la tele y el móvil para que
 // parezca una de unos 38 minutos; las comprobaciones no dependen de eso.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = process.env.SHOTS ? 'e2e/shots/report/' : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });

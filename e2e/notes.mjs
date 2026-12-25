@@ -1,9 +1,8 @@
 // Herramienta «Notas»: botón flotante redondo (no al iniciar sesión ni en la sala de espera), bloc personal que sobrevive a recargar,
 // notas del equipo que ven todos (también en la tele) y botón que se puede arrastrar.
 // Uso: arranca `npm run dev` y luego `npm run e2e:notes`.
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const post = async (body) =>
   (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();

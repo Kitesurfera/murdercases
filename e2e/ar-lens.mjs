@@ -1,9 +1,8 @@
 // Prueba de la lente RA con cámara falsa de Chromium y giroscopio simulado.
 // Uso: arranca `npm run dev` y luego `npm run e2e:ar`.
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

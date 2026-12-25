@@ -1,12 +1,10 @@
 // Capturas del «antes» del frente C: las seis hojas de técnica nuevas (insectos, toxicología,
 // calzado, antenas, zumbido/ENF, retrato robot), tal cual las ve el jugador, a tamaño iPhone 15.
 // Uso: arranca `npm run dev` y luego `node e2e/shots-before.mjs`. Deja los PNG en e2e/shots/before/.
-import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
+import { chromium } from './browser.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const OUT = new URL('./shots/before/', import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });

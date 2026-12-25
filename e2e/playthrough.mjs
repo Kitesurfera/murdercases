@@ -3,6 +3,7 @@
 // El resolutor es genérico: lee los datos del caso con Vite (ssrLoadModule) y actúa en la interfaz.
 // Uso: arranca `npm run dev` y luego `npm run e2e` (BASE_URL para otra dirección).
 import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveBlood } from './bloodSolver.mjs';
@@ -24,7 +25,6 @@ import { solvePhoto } from './photoSolver.mjs';
 
 // Playwright viene preinstalado en el entorno; si no, instálalo con npm i -D playwright.
 import { readDoc } from './deskSolver.mjs';
-const { chromium } = createRequire(import.meta.url)('playwright');
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const BASE_IS_REMOTE = !!process.env.BASE_URL;

@@ -43,6 +43,7 @@ import { answers, cleanCallUrl, clueNeeds, holds } from '../src/game/remote.js';
 import { cleanPhoto, judgePhoto, photoChecklist } from '../src/game/photo.js';
 import { REAL_SIZE } from '../src/game/roomLayout.js';
 import { SHOUTS, type Shout, cleanWalk } from '../src/game/walk.js';
+import { DUO_FORCE, duoAnswer, duoPending, duoReader, duosOf } from '../src/game/duo.js';
 import { pieceOpen, piecesOf, theoryFull, theoryWrong } from '../src/game/theory.js';
 
 /** Fotos buenas que se guardan por tarea, como mucho (luego solo las que aportan algo). */
@@ -260,6 +261,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       freezeLevel(s);
       s.phase = 'playing';
       s.startedAt = now;
+      if (duosOf(caseData()).size) s.duo = {};
       pushLog(s, { at: now, kind: 'start', by: playerId });
       break;
     case 'ping':
@@ -481,6 +483,42 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       s.theory = { ...was, tries: was.tries + 1, run: { at: now, by: playerId, wrong }, ...(wrong.length ? {} : { ok: now }) };
       correct = !wrong.length;
       pushLog(s, { at: now, kind: 'theory', by: playerId, ok: correct });
+      break;
+    }
+    case 'duo': {
+      // Prueba y manual: el aparato lo abre quien lleva la tarea, con lo que le dicta quien tiene el manual.
+      if (s.phase !== 'playing') return fail('wrong-phase');
+      const c = caseData();
+      const task = findTask(c, action.taskId) ?? fail('bad-request');
+      if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
+      if (taskStatus(c, s, task) === 'locked') fail('locked');
+      const kind = duoPending(c, s, task);
+      // Ya abierto (dos toques seguidos, dos móviles): no es un error.
+      if (!kind) return { state: prev, correct: true, dirty: false };
+      const was = s.duo![task.id];
+      if (action.op === 'open') {
+        if (was) return { state: prev, dirty: false };
+        s.duo = { ...s.duo, [task.id]: { at: now, by: playerId, miss: 0 } };
+        break;
+      }
+      const st = was ?? { at: now, by: playerId, miss: 0 };
+      const slip = (n: number) => {
+        s.mistakes += n;
+        s.errs = { ...(s.errs ?? {}), [task.id]: (s.errs?.[task.id] ?? 0) + n };
+      };
+      if (action.op === 'force') {
+        slip(DUO_FORCE);
+        s.duo = { ...s.duo, [task.id]: { ...st, ok: now, forced: true } };
+        pushLog(s, { at: now, kind: 'duo', by: playerId, task: task.id, ok: true });
+        correct = true;
+        break;
+      }
+      if (action.op !== 'try' || typeof action.value !== 'string') return fail('bad-request');
+      correct = action.value === duoAnswer(c, task.id, st.miss);
+      if (!correct) slip(1);
+      s.duo = { ...s.duo, [task.id]: correct ? { ...st, ok: now } : { ...st, miss: st.miss + 1 } };
+      const reader = duoReader(s.players, task, kind)?.id;
+      pushLog(s, { at: now, kind: 'duo', by: playerId, task: task.id, ok: correct, ...(reader ? { with: reader } : {}) });
       break;
     }
     case 'pass': {

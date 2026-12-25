@@ -10,6 +10,7 @@ import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { confrontFace } from '../ui/faceMotion';
+import { DuoGate } from '../ui/Duo';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
 import { Match, Order, ReadDoc } from './DeskTasks';
 import { Affects } from '../ui/Affects';
@@ -118,6 +119,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
             🎓 {s.tut.kinds[task.kind]}
           </p>
         )}
+        <DuoGate c={c} state={state} act={act} task={task}>
         {coached && !solved && <HowTo c={c} state={state} task={task} />}
         <LockHelp c={c} state={state} act={act} task={task} solved={solved} />
         {task.kind === 'read' && <ReadDoc task={task} c={c} solved={solved} onSubmit={() => solve()} />}
@@ -199,6 +201,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
             </button>
           </div>
         )}
+        </DuoGate>
 
         {solved && task.reveals.length > 0 && (
           <div className="revealed">

@@ -2,12 +2,11 @@
 // (la del centro se superpone) y acusa a la que cabe entera. En Inspector y Leyenda la muestra es una mezcla con la
 // víctima. Después, la pista con el nombre.
 // Uso: `npm run dev` y luego `npm run e2e:dna` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveDna } from './dnaSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

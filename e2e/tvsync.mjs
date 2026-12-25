@@ -3,10 +3,9 @@
 // va hasta que la voz acaba, y en la reconstrucción 3D el golpe cae cuando el narrador lo cuenta.
 // Uso: arranca `npm run dev` y luego `npm run e2e:tvsync` (CASE para otro caso). Las dos mitades (apertura y pistas; desenlace) van
 // en dos salas a la vez, porque la voz va a su ritmo.
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const CASE = process.env.CASE ?? 'carnaval';
 const post = async (body) => {

@@ -6,7 +6,7 @@
 // Las previas se resuelven por la API; la técnica, en el navegador con los solucionadores de siempre.
 // Uso: arranca `npm run dev` y luego `npm run e2e:adapted` (SHOTS=carpeta guarda capturas).
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 import { solveDeathTime } from './deathSolver.mjs';
 import { solveBlood } from './bloodSolver.mjs';
@@ -19,7 +19,6 @@ import { solveFibres } from './fibresSolver.mjs';
 import { solveMicro } from './microSolver.mjs';
 import { solveTool } from './toolSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });

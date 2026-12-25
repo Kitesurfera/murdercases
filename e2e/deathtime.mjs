@@ -1,13 +1,12 @@
 // Prueba de la hora de la muerte (fase 19) en casos generados v4: Inspector (la app traza el nomograma) y Leyenda
 // (factor, escalas, regla, arco, lectura y filas de los signos a mano). Después, la ventana llega a la cronología.
 // Uso: `npm run dev` y luego `npm run e2e:deathtime` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { shooter } from './shotFig.mjs';
 import { solveDeathTime } from './deathSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

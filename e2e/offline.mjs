@@ -1,10 +1,9 @@
 // Modo sin conexión: con la app compilada (service worker), la primera visita la guarda en el móvil;
 // después abre sin red y se puede jugar un caso entero en ese móvil, que sobrevive a recargar.
 // Uso: `npm run build`, `npx vite preview --host 127.0.0.1 --port 4173` y luego `npm run e2e:offline`.
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { readDoc } from './deskSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:4173';
 function assert(c, m) {
   if (!c) throw new Error(`ASSERT: ${m}`);

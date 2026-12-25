@@ -3,10 +3,9 @@
 // «Veredicto» (fundido cruzado), al cerrarla vuelve el silencio, y se puede quitar desde la tele. En un móvil,
 // los efectos grabados: pista nueva, acusación equivocada y caso resuelto.
 // Uso: arranca `npm run dev` y luego `npm run e2e:music`.
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const CASE = process.env.CASE ?? 'europa-1';
 const post = async (body) => {

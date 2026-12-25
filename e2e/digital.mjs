@@ -3,12 +3,11 @@
 // Inspector: patrón corto y la app pone el huso; Leyenda: manchas tenues, más señuelos, el huso a mano y una foto con
 // la fecha cambiada (hay que mirar el satélite o el reloj de la pared).
 // Uso: `npm run dev` y luego `npm run e2e:digital` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

@@ -1,13 +1,12 @@
 // Prueba del retrato robot (fase 28) en casos generados v8: el interrogador arma la cara que describe el testigo; bien
 // armada, el montaje señala al único sospechoso que encaja. A mano en Inspector y Leyenda.
 // Uso: `npm run dev` y luego `npm run e2e:composite` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { shooter } from './shotFig.mjs';
 import { solveComposite } from './compositeSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

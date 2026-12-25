@@ -2,12 +2,11 @@
 // pinza, hace marcas de prueba en la placa de plomo con las herramientas de esa anchura y entrega la que casa. Después,
 // la pista con el dueño.
 // Uso: `npm run dev` y luego `npm run e2e:toolmark` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveTool } from './toolSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

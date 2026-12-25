@@ -2,12 +2,11 @@
 // desgaste, estima la estatura por el paso (a mano en Inspector y Leyenda) y saca la talla por la longitud. Después, la
 // pista con el modelo, la talla y la estatura aproximada.
 // Uso: `npm run dev` y luego `npm run e2e:shoe` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveShoe } from './shoeSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

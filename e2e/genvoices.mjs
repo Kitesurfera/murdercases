@@ -7,10 +7,9 @@
 // - Ajustes dice cuántos casos quedan este mes.
 // Uso: npm run e2e:genvoices   (no necesita `npm run dev`: usa los puertos 5174 y 5199)
 import { createServer as httpServer } from 'node:http';
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 5174;
 const AZURE_PORT = 5199;
 const BASE = `http://127.0.0.1:${PORT}`;

@@ -2,12 +2,11 @@
 // víctima, la levanta, mira cada resto al microscopio y dice el color del pelo arrancado en el forcejeo. Después, la
 // pista con el color.
 // Uso: `npm run dev` y luego `npm run e2e:fibres` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveFibres } from './fibresSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

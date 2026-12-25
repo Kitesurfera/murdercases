@@ -3,11 +3,10 @@
 // señala la tarea en la lista, cambia de rol si hace falta, y los consejos salen una vez y no vuelven.
 // La tele, en vez de la radio, da el consejo que toca. Los demás casos no llevan guía.
 // Uso: arranca `npm run dev` y luego `npm run e2e:tutorial` (SHOTS=1 guarda capturas en e2e/shots).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = process.env.SHOTS === '1' ? new URL('./shots/', import.meta.url).pathname : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });

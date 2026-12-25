@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
+import { chromium } from './browser.mjs';
 import { solveDeathTime } from './deathSolver.mjs';
 import { solveExif, solvePattern, solveRecover } from './digitalSolver.mjs';
 import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docSolver.mjs';
@@ -22,7 +23,6 @@ import { solveTool } from './toolSolver.mjs';
 import { makeCheck, report } from './auditCheck.mjs';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
 const AXE = require.resolve('axe-core/axe.min.js');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const OUT = new URL('./shots/audit/', import.meta.url).pathname;

@@ -1,12 +1,11 @@
 // Prueba del zumbido de la red (fase 27) en casos generados v8: el analista engancha la curva de frecuencia de la
 // grabación en el registro de la red para datar la hora de verdad. A mano en Inspector y Leyenda.
 // Uso: `npm run dev` y luego `npm run e2e:enf` (SHOTS=1 para fotos, también a lo ancho).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { solveEnf } from './enfSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

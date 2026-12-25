@@ -4,10 +4,9 @@
 // Sin tele, todo sigue en el móvil como siempre.
 // Uso: arranca `npm run dev` y luego `npm run e2e:cast` (SHOTS=1 guarda capturas en e2e/shots/tv2/).
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = process.env.SHOTS ? 'e2e/shots/tv2/' : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });

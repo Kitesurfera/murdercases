@@ -3,11 +3,10 @@
 // Comprueba qué suena en dos casos, que las agujas del reloj van con los tics, que al andar por la escena a tamaño
 // real se oyen los pasos propios y que al cerrar la hoja se calla. Uso: `npm run dev` y luego `npm run e2e:scene`
 // (SHOTS=1 para fotos; REC=1 graba además lo que suena, en estéreo, en e2e/shots/scene/).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const OUT = new URL('./shots/scene/', import.meta.url).pathname;
 const SHOTS = !!process.env.SHOTS;

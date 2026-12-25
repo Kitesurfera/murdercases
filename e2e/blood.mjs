@@ -1,13 +1,12 @@
 // Prueba de la tarea de manchas de sangre (fase 15) en dos casos generados: uno fácil (la app hace las
 // cuentas) y uno difícil (ángulos y alturas a mano, con la calculadora). Uso: `npm run dev` y luego
 // `npm run e2e:blood` (SHOTS=1 para fotos; SHOTS=fig, solo la figura de cada paso).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { shooter } from './shotFig.mjs';
 import { solveBlood } from './bloodSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });

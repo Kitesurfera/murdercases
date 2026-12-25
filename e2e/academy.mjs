@@ -2,7 +2,7 @@
 // verdad en cada curso con los mismos solucionadores que en las partidas. El diploma se guarda en el perfil y suma
 // experiencia al Expediente. Un examen con un fallo no da diploma.
 // Uso: `npm run e2e:academy` (arranca su propio servidor; BASE_URL para otra dirección; SHOTS=1 para fotos).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 import { shooter } from './shotFig.mjs';
@@ -16,7 +16,6 @@ import { solveMicro } from './microSolver.mjs';
 import { solveAntenna } from './antennaSolver.mjs';
 import { solveEnf } from './enfSolver.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
 const shot = shooter(SHOTS);

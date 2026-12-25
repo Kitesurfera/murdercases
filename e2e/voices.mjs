@@ -2,10 +2,9 @@
 // y no con la voz del aparato; sin «Voces realistas», vuelve la voz del aparato. Lo que no está grabado (casos
 // generados) lo dice el aparato.
 // Uso: arranca `npm run dev` y luego `npm run e2e:voices` (BASE_URL para probar otro servidor).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const post = async (body) => {
   const r = await (await fetch(`${BASE}/api/game`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();

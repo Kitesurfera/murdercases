@@ -2,11 +2,10 @@
 // pruebas, una mal a propósito; al reproducirla, la tele la enseña a pantalla completa y dice qué prueba la contradice;
 // al corregirla encaja, y el «cómo» queda demostrado en la acusación y en el informe.
 // Uso: arranca `npm run dev` y luego `npm run e2e:recreate` (CASE para otro caso; SHOTS=carpeta/ guarda capturas).
-import { createRequire } from 'node:module';
+import { chromium } from './browser.mjs';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
 const CASE = process.env.CASE ?? 'relojero-5';
 const L = process.env.L ?? 'es';
