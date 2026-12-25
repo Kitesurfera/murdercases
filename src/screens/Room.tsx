@@ -15,6 +15,7 @@ import { TvHelp } from '../ui/TvHelp';
 import { isTablet } from '../lib/tvDevice';
 import { setScreenUse, useDeviceName } from '../ui/ScreenChoice';
 import { loadPlay } from '.';
+import { CoverHero, CoverPrint } from '../ui/Cover';
 import { Splash } from '../ui/Splash';
 import { NotesFab } from '../ui/Notes';
 import { useAmbience } from '../lib/ambient';
@@ -185,13 +186,15 @@ function JoinGate({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
     <Shell>
       <div className="join-gate">
         <div className="paper">
-          <div className="join-case">
-            <span className="big-emoji">{c.emoji}</span>
-            <div>
-              <div className="folder-title">{c.title}</div>
-              <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
+          <CoverHero id={c.id} c={c}>
+            <div className="join-case">
+              <span className="big-emoji">{c.emoji}</span>
+              <div>
+                <div className="folder-title">{c.title}</div>
+                <DiffPips level={c.difficulty} label={s.diff[c.difficulty]} />
+              </div>
             </div>
-          </div>
+          </CoverHero>
           <div className="code-big">{state.code}</div>
         </div>
         {state.phase !== 'lobby' && <p className="notice">{s.join.started}</p>}
@@ -297,15 +300,17 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
       <div className="lobby">
         {/* En pantallas anchas: el caso y la invitación a la izquierda; equipo, roles y empezar a la derecha. */}
         <div className="lobby-side">
-        <div className="lobby-case">
-          <span className="big-emoji">{c.emoji}</span>
-          <div>
-            <div className="folder-title">{c.title}</div>
-            <div className="folder-meta" data-level={lvl}>
-              <DiffPips level={lvl} label={s.diff[lvl]} />
-              <span>⏱ {f(s.cases.minutes, { n: scaleMinutes(c.minutes, lvl - written) })}</span>
+        <div className="lobby-case shot">
+          <CoverHero id={c.id} c={c}>
+            <span className="big-emoji">{c.emoji}</span>
+            <div>
+              <div className="folder-title">{c.title}</div>
+              <div className="folder-meta" data-level={lvl}>
+                <DiffPips level={lvl} label={s.diff[lvl]} />
+                <span>⏱ {f(s.cases.minutes, { n: scaleMinutes(c.minutes, lvl - written) })}</span>
+              </div>
             </div>
-          </div>
+          </CoverHero>
         </div>
         <LevelLine state={state} c={c} />
         {/* Una sala sin conexión (un solo móvil) no se puede jugar a distancia. */}
@@ -668,7 +673,7 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
               <div className="folder new-case">
                 <div className="folder-tab">📕 {f(s.campaign.chapter, { n: c.campaign!.chapter + 1 })}</div>
                 <div className="folder-body">
-                  <div className="folder-emoji">{nextCh.emoji}</div>
+                  <CoverPrint id={nextChId!} c={nextCh} />
                   <div className="folder-main">
                     <div className="folder-title">{nextCh.title}</div>
                     <div className="folder-sub">{nextCh.tagline}</div>

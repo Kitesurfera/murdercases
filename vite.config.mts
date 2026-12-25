@@ -208,7 +208,7 @@ self.addEventListener('fetch', (e) => {
       (hit) =>
         hit ||
         fetch(req).then((res) => {
-          if (res.ok && url.pathname.startsWith('/assets/')) {
+          if (res.ok && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/covers/'))) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put(req, copy));
           }

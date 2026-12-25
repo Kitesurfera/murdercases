@@ -14,6 +14,7 @@ import { Mugshot } from '../ui/Portrait';
 import { AVATAR_TRAITS, decodeAvatar, encodeAvatar, randomAvatar, type Avatar, type AvatarTrait } from '../game/avatar';
 
 const Places = lazy(() => import('./places/Places'));
+const Cover = lazy(() => import('./places/Cover'));
 const Door = lazy(() => import('./Door'));
 const AutopsyView = lazy(() => import('../ar/AutopsyView'));
 
@@ -23,6 +24,7 @@ export default function Gallery() {
   const q = new URLSearchParams(location.search);
   const start = Number(q.get('from') ?? 0);
   if (q.get('place') !== null) return <Suspense><Places q={q} /></Suspense>;
+  if (q.get('cover') !== null) return <Suspense><Cover q={q} /></Suspense>;
   if (q.get('door') !== null) return <Suspense><Door q={q} /></Suspense>;
   if (q.get('corpse')) return <Corpses />;
   if (q.get('autopsy') !== null) return <Autopsies q={q} />;

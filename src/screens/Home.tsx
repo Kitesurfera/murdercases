@@ -10,6 +10,7 @@ import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
 import { today } from '../lib/today';
 import { prefetchRoom } from '.';
+import { CoverHero, CoverPrint } from '../ui/Cover';
 import { useCoachText } from '../ui/Coach';
 import { CATALOG, isHidden } from '../game/account';
 import { LANG_NAMES, fmt, type Strings } from '../i18n/base';
@@ -302,7 +303,7 @@ function CasesTab() {
               {s.cases.file} {it.ref.gen ? it.ref.id.slice(4, 9).toUpperCase() : fileNo(it.ref.id)}
             </div>
             <div className="folder-body">
-              <div className="folder-emoji">{it.c.emoji}</div>
+              <CoverPrint id={it.ref.id} c={it.c} />
               <div className="folder-main">
                 <div className="folder-title">{it.c.title}</div>
                 <div className="folder-sub">{it.c.tagline}</div>
@@ -702,9 +703,13 @@ function CampaignCard({ def, chapters, onOpen }: { def: CampaignDef; chapters: L
                   <li key={it.ref.id}>
                     <button className={`chapter ${it.status}`} data-chapter={it.chapter} data-case={it.ref.id} disabled={locked} onClick={() => onOpen(it)}>
                       <span className="chapter-n">{it.chapter}</span>
-                      <span className="chapter-emoji" aria-hidden>
-                        {locked ? '🔒' : it.c.emoji}
-                      </span>
+                      {locked ? (
+                        <span className="chapter-emoji" aria-hidden>
+                          🔒
+                        </span>
+                      ) : (
+                        <CoverPrint id={it.ref.id} c={it.c} clip={false} />
+                      )}
                       <span className="chapter-main">
                         <b>{it.c.title}</b>
                         <span className="small">
@@ -837,11 +842,13 @@ function CaseSheet({ item, onClose }: { item: ListItem | null; onClose: () => vo
   return (
     <Sheet open onClose={onClose} title={<>{c.emoji} {c.title}</>}>
       <div className="case-sheet">
-        <div className="folder-meta big" data-level={lvl}>
-          <DiffPips level={lvl} label={s.diff[lvl]} />
-          <span>⏱ {f(s.cases.minutes, { n: scaleMinutes(c.minutes, lvl - c.difficulty) })}</span>
-          <span>👥 {s.cases.players}</span>
-        </div>
+        <CoverHero id={item.ref.id} c={c}>
+          <div className="folder-meta big" data-level={lvl}>
+            <DiffPips level={lvl} label={s.diff[lvl]} />
+            <span>⏱ {f(s.cases.minutes, { n: scaleMinutes(c.minutes, lvl - c.difficulty) })}</span>
+            <span>👥 {s.cases.players}</span>
+          </div>
+        </CoverHero>
         {lvl !== c.difficulty && <p className="level-line moved">⇅ {f(s.level.forYou, { lvl: s.diff[c.difficulty] })}</p>}
         {item.campaign && (
           <p className="campaign-line">

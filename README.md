@@ -1200,6 +1200,13 @@ Cuando se acusa a quien no fue, la tele lo cuenta como una escena (`src/screens/
 
 `npm test` comprueba los casos y el servidor: que todo caso sea resoluble y tenga un único culpable posible, y una partida completa jugada por la API (con ayudas, errores y puntuación). `npm run e2e` juega con dos móviles y una tele emulados el tutorial, un caso pedido al generador (nivel y duración) y un caso Leyenda con todos los minijuegos; también descarta un caso generado. El resolutor es genérico: lee los datos del caso con Vite, así que vale para cualquier caso. Necesita `npm run dev` en marcha y Playwright.
 
+## Fotos de portada (fase 82)
+
+Cada caso enseña su lugar: una copia sujeta con un clip en la lista, y la foto grande en su ficha, en la sala de espera, al unirse y de fondo en la tele. Son capturas del mismo 3D del juego, sin víctima, sin pruebas y sin la placa del número (puede ser una clave).
+
+- `npm run covers [id…]` las saca (`tools/covers/shoot.mjs`, con `/dev/gallery?cover=…`): los 39 casos escritos y las variantes de los 8 escenarios del generador, así que los casos que se generen también tienen foto. Dos tamaños en `public/covers/`; en total, unos 3 MB que se bajan según se ven.
+- Al añadir un caso: apuntar su id en `AT` (desde dónde se mira) y lanzar la orden. Sin foto, se queda el icono (`tests/covers.test.ts` avisa).
+
 ## Abrir rápido (fase 81)
 
 La app baja por partes: el arranque, la pantalla que pide la dirección (portada, sala o tele), un idioma y el caso que se juega. El resto llega en segundo plano, con la portada ya en pantalla.
@@ -1274,6 +1281,7 @@ src/game/catalog.ts      Los 39 casos y los seis idiomas de golpe: servidor, pru
 src/game/cases/cards/    Ficha de portada de cada caso por idioma (se genera con npm run cards)
 src/lib/caseDicts.ts     Carga del idioma elegido (interfaz, titulares, textos del generador)
 src/lib/caseFiles.ts     Carga de cada caso cuando hace falta (ensureCase) y su ficha mientras tanto (cardCase)
+src/ui/Cover.tsx         Fotos de portada de los casos
 src/screens/index.ts     Las pantallas, cada una en su descarga, y la recarga si hay versión nueva
 src/game/gen/            Generador de casos con semilla
   skeleton.ts            Lógica neutra: culpable único, coartadas, pruebas por rol

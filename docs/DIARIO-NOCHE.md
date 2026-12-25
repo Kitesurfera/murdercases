@@ -299,4 +299,13 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Con mala cobertura se puede tocar a los 3,4 segundos (antes 7,9), y con 4G normal a 1,1 (antes 2,5).
 - Si se publica una versión nueva mientras jugáis, la app se recarga sola y seguís donde estabais.
 - Captura: `docs/noche/25-abrir.jpg`.
-- Commit: el que se llama «Abrir rápido».
+- Commit: `e7384eb`.
+
+### 27. Cada caso con la foto de su lugar
+- **Antes:** en la lista, cada caso era un icono sobre una carpeta.
+- **Ahora** lleva sujeta con un clip una foto del lugar: la bodega, el coche cama, el faro con tormenta…
+- La foto sale en grande en la ficha del caso, en la sala de espera, al unirse y de fondo en la tele.
+- Son del mismo 3D del juego, antes del crimen: no salen ni la víctima ni las pruebas ni el número de la puerta.
+- Los casos generados también la tienen, según su escenario.
+- Captura: `docs/noche/26-portadas.jpg`.
+- Commit: el que se llama «Fotos de portada».

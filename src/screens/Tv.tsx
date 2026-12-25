@@ -30,6 +30,7 @@ import { TvTheory } from './TvTheory';
 import { TvWrong } from './TvWrong';
 import { TvForm } from '../ui/CaseForm';
 import { TvOpening } from './TvOpening';
+import { CoverHero } from '../ui/Cover';
 import { TvFinale } from './TvFinale';
 import {
   fullscreenSupported,
@@ -245,6 +246,7 @@ export function Tv({ code }: { code: string }) {
   return (
     <TvFrame stage={stage} lite={lite} rootRef={root}>
       <div className={`tv tv-staged ${playing ? 'is-playing' : 'is-lobby'}`}>
+        {state.phase === 'lobby' && <CoverHero id={c.id} c={c} className="tv-back" />}
         <header className="tv-head">
           <Siren />
           {!playing && <span className="brand-sm">{s.brand}</span>}

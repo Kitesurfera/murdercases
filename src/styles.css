@@ -20624,3 +20624,38 @@ button.cf-field:not(.set) { background: repeating-linear-gradient(135deg, #e6c35
 .tv-form strong { display: block; color: #17368c; font: 400 54px/1.15 var(--font-hand); }
 .tv-form .cf-stamp { position: absolute; right: 60px; bottom: -142px; font-size: 118px; background: #f2ead7; box-shadow: 0 10px 26px #000a; }
 @media (prefers-reduced-motion: reduce) { .cf-stamp, .tv-form .cf-paper { animation: none; } }
+
+/* Fase 82: fotos de portada. El lugar de cada caso, como copia sujeta a la carpeta o en grande en su ficha. */
+.cov-print { position: relative; flex: none; width: 118px; padding: 5px 5px 14px; margin: -2px 0 -4px -4px; background: #f7f2e6; box-shadow: 0 1px 1px #0003, 0 5px 10px #0006; transform: rotate(-2.2deg); z-index: 1; }
+.folder-slot:nth-child(even) .cov-print { transform: rotate(1.8deg); }
+.cov-print img { display: block; width: 100%; height: 78px; object-fit: cover; background: #1a1612; }
+.cov-print .cov-emoji { position: absolute; right: 4px; bottom: 1px; font-size: 1.15rem; line-height: 1; filter: drop-shadow(0 1px 1px #0006); }
+.cov-print.clip::before { content: ''; position: absolute; left: 14px; top: -9px; width: 9px; height: 27px; border: 2px solid #8f959c; border-bottom-color: #6c7279; border-radius: 6px; box-shadow: 1px 1px 1px #0005; z-index: 1; }
+.cov-print.clip::after { content: ''; position: absolute; left: 17px; top: -5px; width: 5px; height: 18px; border: 2px solid #a9afb5; border-radius: 4px; z-index: 1; }
+.cov-hero { position: relative; overflow: hidden; border-radius: 10px; background: #14110e; isolation: isolate; }
+.cov-hero > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.cov-hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 110% at 50% 40%, #0000 55%, #000a), linear-gradient(#0000 40%, #0b0d10d9); }
+.cov-in { position: absolute; inset: auto 0 0; z-index: 1; padding: 12px 14px; }
+.case-sheet .cov-hero { margin: -16px -16px 14px; border-radius: 0; }
+.case-sheet .cov-hero > img { aspect-ratio: 21 / 10; max-height: 42vh; }
+.case-sheet .cov-hero .folder-meta { margin: 0; color: #fff; text-shadow: 0 1px 4px #000; }
+.lobby-case.shot { display: block; }
+.lobby-case.shot .cov-hero > img { aspect-ratio: 5 / 2; max-height: 30vh; }
+.lobby-case.shot .cov-in { display: flex; gap: 12px; align-items: center; color: #fff; text-shadow: 0 1px 5px #000; }
+.lobby-case.shot .folder-meta { color: #f3ead8; }
+.join-gate .cov-hero > img { aspect-ratio: 5 / 2; }
+.join-gate .cov-hero { margin: -4px 0 12px; border-radius: 4px; }
+.join-gate .cov-in { display: flex; gap: 12px; align-items: center; color: #fff; text-shadow: 0 1px 5px #000; }
+.chapter .cov-print { width: 74px; padding: 3px 3px 8px; margin: 0; }
+.chapter .cov-print img { height: 46px; }
+.chapter .cov-print .cov-emoji { font-size: 0.95rem; right: 1px; bottom: -2px; }
+.tv-staged .cov-hero.tv-back { position: absolute; inset: 0; z-index: -1; border-radius: 0; }
+.tv-staged .cov-hero.tv-back > img { width: 100%; height: 100%; aspect-ratio: auto; }
+.tv-staged .cov-hero.tv-back::after { background: radial-gradient(90% 90% at 60% 45%, #0b0d1066, #0b0d10d0), linear-gradient(#0b0d1099, #0b0d1066 30%, #0b0d10cc); }
+.tv-staged.is-lobby { isolation: isolate; }
+@media (max-width: 359px) { .cov-print { width: 88px; } .cov-print img { height: 58px; } }
+.folders > * { min-width: 0; }
+.folder-slot .folder-title, .folder-slot .folder-sub { overflow-wrap: anywhere; hyphens: auto; }
+.lobby-case.shot .cov-hero::after, .join-gate .cov-hero::after { background: linear-gradient(#0b0d1059, #0b0d10d0); }
+.tv-staged.is-lobby > .tv-head { overflow: visible; border-bottom-color: transparent; }
+.tv-staged.is-lobby > .tv-head .siren { inset: -40px -60px; height: 220px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 35%, #0000 90%); mask-image: linear-gradient(#000 35%, #0000 90%); z-index: -1; }

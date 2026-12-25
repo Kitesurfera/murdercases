@@ -59,6 +59,7 @@
     "e2e:recreate": "node e2e/recreate.mjs",
     "e2e:wrong": "node e2e/wrong.mjs",
     "e2e:unwrap": "node e2e/unwrap.mjs",
+    "covers": "node tools/covers/shoot.mjs",
     "cards": "node tools/cards/build.mjs",
     "e2e:duo": "node e2e/duo.mjs",
     "e2e:form": "node e2e/form.mjs",
