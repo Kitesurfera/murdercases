@@ -62,7 +62,7 @@ function cabinet(kit: Kit): THREE.Group {
     // El canto, con su listón de latón para las etiquetas
     P.add(bx(w - 0.02, 0.046, 0.008), kit.plain('#7b5c2c', 0.4, 0.7), 0, y - 0.013, d / 2 - 0.002);
     const up = rows[i + 1] ?? top;
-    for (let k = 0; k < 4; k++) P.add(bx(w / 4 - 0.12, 0.008, 0.012), strip, ((k + 0.5) / 4 - 0.5) * (w - t), up - 0.032, d / 2 - 0.03);
+    for (let k = 0; k < 4; k++) P.add(bx(w / 4 - 0.12, 0.008, 0.012), strip, ((k + 0.5) / 4 - 0.5) * (w - t), up - (i < rows.length - 1 ? 0.0265 : 0.032), d / 2 - 0.05);
   });
   return P.build('vitrina');
 }
@@ -424,9 +424,13 @@ function cork(kit: Kit, o: StationIn): THREE.Group {
   return g;
 }
 
-export function buildStation(o: StationIn): { root: THREE.Group; setup: () => WalkSet; tank: Tank | null } {
+const CINE_LAMPS = 3.4;
+
+export function buildStation(o: StationIn): { root: THREE.Group; setup: () => WalkSet; tank: Tank | null; light: (cine: boolean) => void } {
   const R = rng(88);
   const kit = new Kit('old', '#3d5a4c', o.tex, R.next);
+  // Roble teñido en vez de la caoba de los muebles antiguos, que de noche tira a morado
+  kit.textured('wood:mahogany', 'oak', '#a9713f', { roughness: 0.55, color: '#8a5a30' });
   const root = new THREE.Group();
   root.name = 'escena';
   const { x0, x1, z0, z1, h: H } = ROOM;
@@ -630,5 +634,14 @@ export function buildStation(o: StationIn): { root: THREE.Group; setup: () => Wa
   const plan = soundPlan({ ambience: 'night', era: 'old', kind: 'room', seed: 88 });
   const sound: RoomSound = { plan: { ...plan, stove: false, sources: plan.sources.filter((x) => x.id !== 'fire') }, spots: { window: [wx, 1.6, z0], door: [ROOM.door, 1.2, z1], clock: [0.55, 2.1, z1], room: [0, 1.4, 0] } };
   root.userData.sound = sound;
-  return { root, setup, tank };
+  // Con la imagen «de cine» (los móviles con buena gráfica) la claridad general baja: las lámparas alumbran más
+  const lamps: { l: THREE.PointLight; k: number }[] = [];
+  root.traverse((x) => {
+    const l = x as THREE.PointLight;
+    if (l.isPointLight && l.parent?.name !== 'neon') lamps.push({ l, k: l.intensity });
+  });
+  const light = (cine: boolean) => {
+    for (const { l, k } of lamps) l.intensity = k * (cine ? CINE_LAMPS : 1);
+  };
+  return { root, setup, tank, light };
 }

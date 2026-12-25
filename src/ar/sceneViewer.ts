@@ -21,6 +21,9 @@ import type { RoomSky, RoomSound } from './diorama';
 import type { LightSpec, PlaceView } from './places/common';
 import type { Vec3 } from './sceneSound';
 
+/** Lo que alumbra como mucho la linterna sobre lo que se mira de cerca (con la imagen de cine). */
+const NEAR_LUX = 8;
+
 export type LightMode = 'day' | 'torch' | 'uv';
 
 /** Cámara inicial, como el `camera-orbit` de model-viewer: ángulos en grados y distancias en metros. */
@@ -979,7 +982,10 @@ export class SceneViewer {
     this.torch.target.updateMatrixWorld();
     const uv = this.light === 'uv';
     const near = Math.min(1, (h.d / 1.1) ** 2);
-    this.torch.intensity = (13 + 9 * Math.max(1.1, h.d)) * near * (uv ? 0.7 : 1) * this.torchGain * k * k;
+    // Con la imagen de cine, de cerca se tapa más: si no, los papeles y los cajones salen en blanco
+    const full = (13 + 9 * Math.max(1.1, h.d)) * near;
+    const beam = this.cine && !uv ? Math.min(full, NEAR_LUX * Math.max(0.16, h.d * h.d)) : full;
+    this.torch.intensity = beam * (uv ? 0.7 : 1) * this.torchGain * k * k;
     h.bounce.color.set(uv ? '#6a4cff' : '#ffe9c8');
     h.bounce.position.copy(cam.position).addScaledVector(dir, Math.max(0.2, h.d * 0.55) * k);
     h.bounce.intensity = 0.2 * Math.min(2.2, h.d) * k * k;

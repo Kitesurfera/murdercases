@@ -65,10 +65,17 @@ export default function StationView({ seen, onClose, onFail }: { seen: number; o
       let was: string | null = null;
       let wasHeld: string | null = null;
       let swum = 0;
+      let look = '';
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const loop = (now: number) => {
         raf = requestAnimationFrame(loop);
         ctl.current.keys(w);
+        // Si el móvil no llega, el visor baja solo a una imagen más sencilla y más clara
+        if (v.look !== look) {
+          look = v.look;
+          st.light(look !== 'off');
+          v.invalidate();
+        }
         // Los peces solo se mueven si se está mirando hacia ellos, y a 30 imágenes por segundo
         if (st.tank && !calm && now - swum > 33 && Math.sin(w.pose.yaw) < 0.35) {
           swum = now;

@@ -379,3 +379,9 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Por la ventana se ve la hora que es de verdad.
 - Los casos ya resueltos cuentan desde el primer día. De esos no se sabía el avatar de los demás, así que en la foto salen con uno inventado hasta que volváis a jugar.
 - Al resolver un caso nuevo, el resultado dice qué objeto va a la vitrina.
+
+### 35. Luz del despacho y de la linterna de cerca
+- **Commit:** el que se llama «Luz del despacho y de la linterna»
+- **Capturas:** `docs/noche/33-comisaria.jpg` (arriba) y `docs/noche/34-registro-luz.jpg`
+- En los móviles con buena gráfica el despacho salía oscuro y morado, con una línea de puntos en la balda. Ahora las lámparas alumbran más y los muebles son de roble.
+- La linterna se atenúa de cerca: los papeles y los cajones ya no salen en blanco. Vale para el registro y para las escenas del crimen.
