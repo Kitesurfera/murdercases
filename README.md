@@ -182,7 +182,7 @@ Cada curso tiene tres partes:
    - los electroferogramas y cuántos marcadores encajan;
    - las varillas en la pared con su inclinómetro, los láseres cruzándose en la planta, la altura del cañón en el alzado y las dos caras del cristal;
    - la base de la bala con sus campos, el campo del microscopio sin alinear y alineado, y la gemela que no llega a casar;
-   - el mapa de antenas con el sector, el anillo del avance de tiempo y el cruce de las tres, y el registro de la operadora;
+   - la ciudad de noche en 3D donde cada antena ilumina las calles en las que pudo estar el móvil;
    - el espectro de la grabación con el zumbido y sus armónicos, el registro de la red y la curva deslizando hasta engancharse.
 
    Al final, **Ver un ejemplo resuelto** enseña la tarea entera con todos los pasos hechos.
@@ -825,11 +825,11 @@ Esta prueba resuelve la tarea en la interfaz en un caso Detective, uno Leyenda (
 
 Desde la fase 26, en algunos casos generados el móvil del asesino **dejó rastro en la red** la noche del crimen. El analista lo localiza cruzando las antenas (estaciones base) a las que se conectó, como en un análisis de llamadas (`src/screens/AntennaTask.tsx`):
 
-1. **Alcance.** La antena servidora (la más cercana) responde con un **avance de tiempo** (timing advance): la red ajusta el reloj según lo que tarda la señal en ir y volver, y cada unidad son unos 550 m, así que da la distancia a la antena (un anillo). Distancia ≈ avance de tiempo × 550 m.
-2. **Cruce.** Cada antena cubre además un **sector** (un gajo del mapa, una dirección). Con el sector y el anillo de las tres antenas, el móvil queda en una sola zona.
-3. **Lugar.** En el mapa hay varios sitios marcados (la escena y lugares que alegan los sospechosos); solo uno cae en el cruce.
+1. **Una ciudad de noche en 3D** (`src/ui/city/`): calles, río, puentes, parque y edificios con ventanas encendidas, tres torres (A, B y C) y los sitios donde pudo estar el móvil, numerados. Sin WebGL sale un plano sencillo.
+2. **Cada antena ilumina las calles donde pudo estar el móvil**: sabe hacia qué lado estaba y a qué distancia (un arco de luz). Se empieza por la más lejana, así que el cerco se va cerrando, y los sitios que quedan a oscuras se tachan.
+3. **Donde coinciden las tres luces, ahí estaba.** Solo queda un sitio.
 
-En **Novato** y **Detective** la app calcula las distancias y dibuja el cruce; en **Inspector** y **Leyenda** se sacan a mano (el alcance de la servidora y el anillo de la segunda antena). El sitio se elige tocando.
+En **Novato** y **Detective** basta con preguntar a cada antena; en **Inspector** y **Leyenda** se apunta a mano: el lado en una brújula y la distancia con un mando (cada paso de la señal, el avance de tiempo o *timing advance*, son 550 m), y nadie tacha por ti. Los sitios son de la ciudad (el estadio, la estación…), no habitaciones del mismo edificio.
 
 La pista 📡 dice que el móvil del culpable se conectó junto a la escena sobre la hora de la muerte. El modelo es puro (`src/game/antenna.ts`): sectores por la geometría, distancia por el avance de tiempo, bandas de cerca/media/lejos y un generador que reparte las antenas con sectores limpios y señuelos que coinciden con una o dos antenas pero nunca con las tres. Los textos están en los seis idiomas (`src/game/antennaText.ts`) y la tarea sirve también para los casos escritos; desde la fase 30 sale en «Código Medianoche» (el móvil del culpable situado junto a la sede a medianoche). `tests/antenna.test.ts` comprueba que el sector y la banda salen de la geometría, que solo la escena cae en el cruce de las tres antenas, que miles de casos salen válidos y que los casos con antenas se validan en los seis idiomas. Desde la fase 29 va en la **versión 8 del generador**, ya estrenada: `techSet` la reparte por los casos (como mucho dos técnicas nuevas por caso). Los casos de las versiones 1 a 7 salen igual que antes.
 

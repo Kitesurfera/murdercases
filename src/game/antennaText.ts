@@ -11,6 +11,8 @@ export interface AntennaText {
   prompt: string;
   question: string;
   hints: [string, string];
+  /** Sitios de la ciudad para los señuelos (una antena no distingue habitaciones de un mismo edificio). */
+  spots: string[];
   /** Pista: el móvil del culpable junto a la escena a tal hora. */
   clue: (culprit: string, spot: string, time: string, k?: number) => string;
 }
@@ -19,13 +21,13 @@ export const ANTENNA_TEXT: Record<Lang, AntennaText> = {
   es: {
     lang: 'es',
     title: 'Antenas de telefonía',
-    prompt:
-      'El móvil del sospechoso dejó rastro en la red. Cada antena cubre un sector y, por el avance de tiempo, dice a qué distancia estaba. Cruza las tres y di en qué sitio del mapa estaba el móvil.',
+    prompt: 'El móvil del sospechoso habló con tres antenas a la hora del crimen. Averigua en qué sitio de la ciudad estaba.',
     question: '¿En qué sitio estaba el móvil?',
     hints: [
-      'Cada antena da una dirección (el sector) y una distancia (el anillo). El móvil está donde se cruzan los tres: solo un sitio del mapa cae ahí.',
-      'Distancia ≈ avance de tiempo × 550 m. Cerca: menos de 1 km; media: entre 1 y 3 km; lejos: más de 3 km.',
+      'Cada antena ilumina las calles donde pudo estar el móvil: mira qué sitios se quedan a oscuras y descártalos.',
+      'Distancia = pasos de la señal × 550 m. El móvil estaba en el único sitio que queda dentro de las tres luces.',
     ],
+    spots: ['la estación de tren', 'el hospital', 'el estadio', 'el centro comercial', 'la universidad', 'el aeropuerto', 'el casco viejo', 'el polígono'],
     clue: (culprit, spot, time, k = 0) =>
       [
         `Antenas de telefonía: el móvil de ${culprit} se conectó junto a ${spot} sobre las ${time}, en la escena y a la hora de la muerte.`,
@@ -35,13 +37,13 @@ export const ANTENNA_TEXT: Record<Lang, AntennaText> = {
   en: {
     lang: 'en',
     title: 'Cell towers',
-    prompt:
-      "The suspect's phone left a trail on the network. Each tower covers a sector and, from the timing advance, gives the distance. Cross all three and say where on the map the phone was.",
+    prompt: 'The suspect’s phone talked to three cell towers at the time of the crime. Find out where in the city it was.',
     question: 'Where was the phone?',
     hints: [
-      'Each tower gives a direction (the sector) and a distance (the ring). The phone is where all three cross: only one place on the map falls there.',
-      'Distance ≈ timing advance × 550 m. Near: under 1 km; medium: 1 to 3 km; far: over 3 km.',
+      'Each tower lights up the streets where the phone could have been: see which places stay dark and rule them out.',
+      'Distance = signal steps × 550 m. The phone was at the only place inside all three lights.',
     ],
+    spots: ['the train station', 'the hospital', 'the stadium', 'the shopping centre', 'the university', 'the airport', 'the old town', 'the industrial estate'],
     clue: (culprit, spot, time, k = 0) =>
       [
         `Cell towers: ${culprit}'s phone connected next to ${spot} at around ${time}, at the scene and at the time of death.`,
@@ -51,13 +53,13 @@ export const ANTENNA_TEXT: Record<Lang, AntennaText> = {
   fr: {
     lang: 'fr',
     title: 'Antennes-relais',
-    prompt:
-      "Le téléphone du suspect a laissé une trace sur le réseau. Chaque antenne couvre un secteur et, par l’avance de temps, donne la distance. Croisez les trois et dites à quel endroit de la carte était le téléphone.",
+    prompt: 'Le téléphone du suspect a parlé à trois antennes à l’heure du crime. Trouve à quel endroit de la ville il était.',
     question: 'Où était le téléphone ?',
     hints: [
-      'Chaque antenne donne une direction (le secteur) et une distance (l’anneau). Le téléphone est là où les trois se croisent : un seul endroit de la carte y tombe.',
-      'Distance ≈ avance de temps × 550 m. Près : moins de 1 km ; moyenne : de 1 à 3 km ; loin : plus de 3 km.',
+      'Chaque antenne éclaire les rues où le téléphone a pu être : repère les lieux restés dans le noir et écarte-les.',
+      'Distance = pas du signal × 550 m. Le téléphone était au seul endroit situé dans les trois lumières.',
     ],
+    spots: ['la gare', 'l’hôpital', 'le stade', 'le centre commercial', 'l’université', 'l’aéroport', 'la vieille ville', 'la zone industrielle'],
     clue: (culprit, spot, time, k = 0) =>
       [
         `Antennes-relais : le téléphone de ${culprit} s’est connecté près de ${spot} vers ${time}, sur les lieux et à l’heure de la mort.`,
@@ -67,13 +69,13 @@ export const ANTENNA_TEXT: Record<Lang, AntennaText> = {
   pt: {
     lang: 'pt',
     title: 'Antenas de telefonia',
-    prompt:
-      'O telemóvel do suspeito deixou rasto na rede. Cada antena cobre um setor e, pelo avanço de tempo, dá a distância. Cruza as três e diz em que sítio do mapa estava o telemóvel.',
+    prompt: 'O telemóvel do suspeito falou com três antenas à hora do crime. Descobre em que sítio da cidade estava.',
     question: 'Em que sítio estava o telemóvel?',
     hints: [
-      'Cada antena dá uma direção (o setor) e uma distância (o anel). O telemóvel está onde as três se cruzam: só um sítio do mapa cai aí.',
-      'Distância ≈ avanço de tempo × 550 m. Perto: menos de 1 km; média: entre 1 e 3 km; longe: mais de 3 km.',
+      'Cada antena ilumina as ruas onde o telemóvel pôde estar: vê que sítios ficam às escuras e descarta-os.',
+      'Distância = passos do sinal × 550 m. O telemóvel estava no único sítio que fica dentro das três luzes.',
     ],
+    spots: ['a estação de comboios', 'o hospital', 'o estádio', 'o centro comercial', 'a universidade', 'o aeroporto', 'o centro histórico', 'a zona industrial'],
     clue: (culprit, spot, time, k = 0) =>
       [
         `Antenas de telefonia: o telemóvel de ${culprit} ligou-se junto a ${spot} por volta das ${time}, na cena e à hora da morte.`,
@@ -83,13 +85,13 @@ export const ANTENNA_TEXT: Record<Lang, AntennaText> = {
   it: {
     lang: 'it',
     title: 'Celle telefoniche',
-    prompt:
-      'Il telefono del sospettato ha lasciato traccia sulla rete. Ogni cella copre un settore e, dall’avanzamento di tempo, dà la distanza. Incrocia le tre e di’ in quale punto della mappa era il telefono.',
+    prompt: 'Il telefono del sospettato ha parlato con tre antenne all’ora del delitto. Scopri in che punto della città era.',
     question: 'In che punto era il telefono?',
     hints: [
-      'Ogni cella dà una direzione (il settore) e una distanza (l’anello). Il telefono è dove le tre si incrociano: un solo punto della mappa ci cade.',
-      'Distanza ≈ avanzamento di tempo × 550 m. Vicino: meno di 1 km; media: tra 1 e 3 km; lontano: più di 3 km.',
+      'Ogni antenna illumina le strade dove poteva essere il telefono: guarda quali luoghi restano al buio e scartali.',
+      'Distanza = passi del segnale × 550 m. Il telefono era nell’unico luogo dentro tutte e tre le luci.',
     ],
+    spots: ['la stazione', 'l’ospedale', 'lo stadio', 'il centro commerciale', 'l’università', 'l’aeroporto', 'il centro storico', 'la zona industriale'],
     clue: (culprit, spot, time, k = 0) =>
       [
         `Celle telefoniche: il telefono di ${culprit} si è connesso vicino a ${spot} verso le ${time}, sulla scena e all’ora della morte.`,
@@ -99,13 +101,13 @@ export const ANTENNA_TEXT: Record<Lang, AntennaText> = {
   de: {
     lang: 'de',
     title: 'Funkzellen',
-    prompt:
-      'Das Handy des Verdächtigen hinterließ eine Spur im Netz. Jeder Funkmast deckt einen Sektor ab und gibt über den Timing-Advance die Entfernung. Kreuze die drei und sag, an welchem Ort auf der Karte das Handy war.',
+    prompt: 'Das Handy des Verdächtigen hat zur Tatzeit mit drei Funkmasten gesprochen. Finde heraus, wo in der Stadt es war.',
     question: 'Wo war das Handy?',
     hints: [
-      'Jeder Mast gibt eine Richtung (den Sektor) und eine Entfernung (den Ring). Das Handy ist dort, wo sich die drei kreuzen: nur ein Ort auf der Karte liegt da.',
-      'Entfernung ≈ Timing-Advance × 550 m. Nah: unter 1 km; mittel: 1 bis 3 km; fern: über 3 km.',
+      'Jeder Mast beleuchtet die Straßen, in denen das Handy gewesen sein kann: Schau, welche Orte dunkel bleiben, und schließ sie aus.',
+      'Entfernung = Signalschritte × 550 m. Das Handy war am einzigen Ort, der in allen drei Lichtern liegt.',
     ],
+    spots: ['der Bahnhof', 'das Krankenhaus', 'das Stadion', 'das Einkaufszentrum', 'die Universität', 'der Flughafen', 'die Altstadt', 'das Industriegebiet'],
     clue: (culprit, spot, time, k = 0) =>
       [
         `Funkzellen: ${culprit}s Handy verband sich nahe ${spot} gegen ${time}, am Tatort und zur Todeszeit.`,
@@ -119,6 +121,13 @@ const T_OF = (lang: Lang | AntennaText) => (typeof lang === 'string' ? ANTENNA_T
 /** Pista: el móvil del culpable junto a la escena a tal hora. */
 export function antennaClue(lang: Lang | AntennaText, culprit: string, spot: string, time: string, k = 0): string {
   return T_OF(lang).clue(culprit, spot, time, k);
+}
+
+/** Los rótulos del mapa: el lugar del crimen y, de señuelos, sitios de la ciudad (sin repetir). */
+export function cityLabels(lang: Lang | AntennaText, d: AntennaSpec, scene: string): Record<string, string> {
+  const { spots } = T_OF(lang);
+  let i = 0;
+  return Object.fromEntries(d.places.map((p) => [p.id, p.id === d.answer ? scene : spots[(Math.abs(d.seed) + 3 * i++) % spots.length]]));
 }
 
 export function antennaTask(

@@ -11,7 +11,6 @@ import { TOX_TEXT } from '../game/toxText';
 import { dnaFitCount, dnaFitsAt, dnaPeaks, dnaSample } from '../game/dna';
 import { clockText } from '../game/forensicText';
 import { GUNS, GUN_IDS, bestScore, evidenceMarks, matchGun, microAligned, microScore, sameClass } from '../game/microscope';
-import { servingTower } from '../game/antenna';
 import { enfError, maxOffset } from '../game/enf';
 import type { CourseId } from '../game/diplomas';
 import type { Exercise } from '../game/academy';
@@ -24,7 +23,7 @@ import { Fly, Lens } from './InsectsTask';
 import { CalibPlot, Chromatogram } from './ToxTask';
 import { Locus } from './DnaTask';
 import { Base, FieldArt, MICRO_VH, MICRO_VW } from './MicroscopeTask';
-import { CellMap } from './AntennaTask';
+import { CityMap } from '../ui/city/CityMap';
 import { GridChart } from './EnfTask';
 
 const noop = () => {};
@@ -769,27 +768,32 @@ function MicroFig({ task, n }: { task: MicroTask; n: number }) {
 // ---------------------------------------------------------------- Antenas
 
 function AntennaFig({ task, n }: { task: AntennaTask; n: number }) {
-  const { s, lang } = useT();
+  const { s, f, lang } = useT();
   const T = s.antenna;
   const A = s.academy;
   const d = task.antenna;
-  const scene = useMemo(() => d.places.find((p) => p.id === d.answer)!, [d]);
-  const serving = useMemo(() => servingTower(d), [d]);
   // Con letras (los sitios del mapa van con números), de la más cercana a la más lejana, como en el registro de la operadora.
   const byDist = useMemo(() => [...d.towers].sort((a, b) => a.dist - b.dist), [d]);
   const names = useMemo(() => Object.fromEntries(byDist.map((t, i) => [t.id, 'ABCDEFGH'[i]])), [byDist]);
-  // Para explicar el sector y el anillo, la antena del medio: su anillo se ve entero sin salirse del mapa.
+  // Para explicar el lado y la distancia, la antena del medio.
   const mid = byDist[Math.min(1, byDist.length - 1)];
   const km = (m: number) => `${(m / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
-  const all = d.towers.map((t) => t.id);
-  const map = (center: string, wedges: string[], rings: string[], zone: boolean, pins: boolean, caption?: string) => (
+  const half = d.step / d.scale / 2;
+  const map = (on: string[], far: boolean, caption: string) => (
     <Frame caption={caption}>
-      <CellMap d={d} scene={scene} serving={center} rings={new Set(rings)} wedges={wedges} zone={zone} pins={pins ? task.options : []} label={T.map} names={names} />
+      <CityMap
+        d={d}
+        arcs={d.towers.map((t) => ({ x: t.x, y: t.y, deg: t.sector * 45, dist: far ? t.dist / d.scale : undefined, half, state: on.includes(t.id) ? 'lit' : 'off' }))}
+        pins={on.length > 1 ? task.options.map((o, i) => ({ id: o.id, n: i + 1, label: o.label, out: o.id !== d.answer })) : []}
+        names={names}
+        compass={[T.sectors[0], T.sectors[2], T.sectors[4], T.sectors[6]]}
+        label={T.map}
+      />
     </Frame>
   );
-  if (n === 0) return map(mid.id, [mid.id], [], false, false, `📡 ${names[mid.id]} · ${A.figs.sector} ${T.sectors[mid.sector]}`);
-  if (n === 1) return map(mid.id, [mid.id], [mid.id], false, false, `📡 ${names[mid.id]} · ${T.ta} ${mid.ta} × ${d.step} m ≈ ${km(mid.dist)}`);
-  if (n === 2) return map(serving.id, all, all, true, true, T.crossIs);
+  if (n === 0) return map([mid.id], false, `📡 ${names[mid.id]} · ${f(T.toward, { d: T.dirs[mid.sector] })}`);
+  if (n === 1) return map([mid.id], true, `📡 ${names[mid.id]} · ${f(T.took, { t: mid.ta })} × ${d.step} m ≈ ${km(mid.dist)}`);
+  if (n === 2) return map(d.towers.map((t) => t.id), true, T.cross);
   if (n === 3)
     return (
       <figure className="lesson-fig lesson-paper">
@@ -799,7 +803,7 @@ function AntennaFig({ task, n }: { task: AntennaTask; n: number }) {
             <tr>
               <th>{A.figs.tower}</th>
               <th>{A.figs.sector}</th>
-              <th>{T.ta}</th>
+              <th>TA</th>
               <th>{A.figs.dist}</th>
             </tr>
           </thead>
@@ -814,7 +818,6 @@ function AntennaFig({ task, n }: { task: AntennaTask; n: number }) {
             ))}
           </tbody>
         </table>
-        <figcaption className="lesson-cap">{`${T.serving}: 📡 ${names[serving.id]} · ${T.sectors[serving.sector]} · ≈ ${km(serving.dist)}`}</figcaption>
       </figure>
     );
   return null;

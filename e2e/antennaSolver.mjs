@@ -1,47 +1,55 @@
-// Resuelve en la interfaz la tarea de antenas de telefonía (fase 26), como lo haría el analista:
-//  1. Alcance: en manual, la distancia a la antena servidora (avance de tiempo × 550 m); primero una equivocada.
-//  2. Cruce: en manual, el anillo (banda) de la segunda antena a partir de su distancia; primero uno equivocado.
-//  3. Lugar: de los sitios marcados, el que cae en el cruce de las tres antenas, y entrega.
+// Resuelve en la interfaz la tarea de antenas de telefonía (fases 26 y 54), como lo haría el analista: enciende las tres
+// antenas, de la más lejana a la más cercana (en manual, marcando el lado y la distancia; la primera vez, mal), y elige el
+// sitio donde coinciden las tres luces.
 // Lo usan e2e/antenna.mjs y la partida completa.
 
 export async function solveAntenna(page, task, ANT, { shot, label, assert }) {
   const sheet = page.locator('.sheet');
   const d = task.antenna;
   const manual = d.calc === 'manual';
-  const next = () => sheet.locator('[data-act="bpa-next"]').click();
-  const serving = ANT.servingTower(d);
-  const others = d.towers.filter((t) => t.id !== serving.id).sort((a, b) => a.dist - b.dist);
-  const second = others[0];
-  const goodBand = ANT.bandOf(second.dist);
-  const wrongBand = [0, 1, 2].find((b) => b !== goodBand);
+  const order = [...d.towers].sort((a, b) => b.dist - a.dist);
+  const lit = () => sheet.locator('.city').getAttribute('data-lit');
+  const on = sheet.locator('[data-act="ant-on"]');
+  const settle = () => (process.env.SHOTS ? page.waitForTimeout(1900) : null);
 
-  // 1. Alcance
-  await sheet.locator('.ant-map').waitFor();
-  if (manual) {
-    await sheet.locator('input[data-input="dist"]').fill(String(serving.dist + 500));
-    await sheet.locator('[data-act="ok-dist"]').click();
-    assert(await sheet.locator('input[data-input="dist"]').count(), 'una distancia equivocada no se acepta');
-    await sheet.locator('input[data-input="dist"]').fill(String(serving.dist));
-    await sheet.locator('[data-act="ok-dist"]').click();
+  await sheet.locator('.city').waitFor();
+  await sheet.locator('.city-t').first().waitFor({ timeout: 20000 });
+  await shot(page, `${label}-0-inicio`);
+  for (const [i, t] of order.entries()) {
+    if (manual) {
+      const far = sheet.locator('[data-input="ant-far"]');
+      if (i === 0) {
+        assert(await on.isDisabled(), 'sin lado ni distancia no se enciende');
+        await sheet.locator(`[data-dir="${(t.sector + 3) % 8}"]`).click();
+        await far.fill(String(t.ta));
+        await on.click();
+        assert((await lit()) === '0', 'un lado equivocado no se acepta');
+      }
+      await sheet.locator(`[data-dir="${t.sector}"]`).click();
+      await far.fill(String(t.ta === 9 ? 8 : t.ta + 1));
+      if (i === 0) {
+        await on.click();
+        assert((await lit()) === '0', 'una distancia equivocada no se acepta');
+      }
+      await far.fill(String(t.ta));
+      if (i === 1) await shot(page, `${label}-1-apuntando`);
+    }
+    await on.click();
+    await page.waitForFunction((n) => document.querySelector('.sheet .city')?.getAttribute('data-lit') === String(n), i + 1);
+    await settle();
+    await shot(page, `${label}-${i + 2}-antena`);
+    if (!manual) {
+      // Los sitios que no encajan con lo encendido, tachados; la escena, nunca.
+      for (const p of d.places) {
+        const fits = order.slice(0, i + 1).every((x) => ANT.fitsTower(d, x, p));
+        assert((await sheet.locator(`[data-pin="${p.id}"]`).getAttribute('data-out')) === (fits ? '0' : '1'), `«${p.id}» ${fits ? 'sigue' : 'se tacha'} con ${i + 1} antenas`);
+      }
+    }
   }
-  await sheet.locator('[data-dist]').first().waitFor();
-  await shot(page, `${label}-1-alcance`);
-  await next();
-
-  // 2. Cruce
-  if (manual) {
-    await sheet.locator(`[data-q="band"] [data-opt="${wrongBand}"]`).click();
-    assert(!(await sheet.locator('[data-band]').count()), 'un anillo equivocado no deja seguir');
-    await sheet.locator(`[data-q="band"] [data-opt="${goodBand}"]`).click();
-  }
-  await sheet.locator('[data-band]').first().waitFor();
-  await shot(page, `${label}-2-cruce`);
-  await next();
-
-  // 3. Lugar
-  await sheet.locator(`[data-q="place"] [data-opt="${task.answer}"]`).click();
-  await shot(page, `${label}-3-lugar`);
+  await sheet.locator(`.city [data-pin="${task.answer}"]`).click();
+  assert((await sheet.locator(`[data-q="place"] [data-opt="${task.answer}"]`).getAttribute('class')).includes('active') || (await sheet.locator(`.city [data-pin="${task.answer}"]`).getAttribute('aria-pressed')) === 'true', 'el sitio se elige en el mapa');
+  await shot(page, `${label}-5-lugar`);
   await sheet.locator('[data-act="check"]').click();
   await sheet.locator('.sheet .revealed, .revealed').first().waitFor({ timeout: 5000 });
-  return { calc: d.calc, serving: serving.id, dist: serving.dist, band: goodBand, places: d.places.length };
+  return { calc: d.calc, serving: order[0].id, dist: order[0].dist, places: d.places.length };
 }

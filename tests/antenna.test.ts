@@ -10,6 +10,7 @@ import {
   antennaSpecFor,
   bandOf,
   distM,
+  fitsTower,
   matchCount,
   sectorOf,
   servingTower,
@@ -50,6 +51,14 @@ describe('antenas de telefonía: el modelo', () => {
     // El avance de tiempo por 550 reconstruye la distancia de cada antena (con el redondeo del propio ta).
     const d = sample();
     for (const t of d.towers) expect(t.dist).toBe(t.ta * STEP);
+  });
+
+  it('con las tres antenas encendidas solo queda la escena, y cada una descarta o confirma', () => {
+    for (let seed = 1; seed < 400; seed++) {
+      const d = antennaSpecFor(rng(seed), { seed, calc: 'auto', decoys: 3 });
+      const left = d.places.filter((p) => d.towers.every((t) => fitsTower(d, t, p)));
+      expect(left.map((p) => p.id), String(seed)).toEqual(['scene']);
+    }
   });
 
   it('una localización válida: tres antenas, la escena en el cruce y señuelos que fallan', () => {
@@ -147,12 +156,14 @@ describe('antenas de telefonía en los generados (versión 8)', () => {
         expect(t.role).toBe('analyst');
         expect(t.requires).toEqual(['g-phone']);
         expect(t.answer).toBe('scene');
-        const sceneLabel = t.options.find((o) => o.id === 'scene')!.label;
+        // En el mapa van sitios de la ciudad, no habitaciones del mismo edificio, y sin repetir.
+        const spots = ANTENNA_TEXT[lang].spots;
+        const labels = t.options.map((o) => o.label);
+        expect(new Set(labels).size).toBe(labels.length);
+        for (const o of t.options) expect(spots.includes(o.label), o.label).toBe(o.id !== 'scene');
         const culprit = c.suspects.find((x) => x.id === c.solution.suspectId)!;
-        // La pista nombra al culpable y sitúa su móvil en la escena (la última palabra del sitio, nunca un artículo, que
-        // la contracción «a el» → «al» no toca).
+        // La pista nombra al culpable.
         expect(c.clues['c-antenna'].text).toContain(culprit.name);
-        expect(c.clues['c-antenna'].text).toContain(sceneLabel.split(/\s+/).pop()!);
       }
     }
   });

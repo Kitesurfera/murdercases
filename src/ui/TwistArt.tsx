@@ -15,7 +15,7 @@ import { splitName } from '../lib/tvLayout';
 import { TWIST_AT } from '../lib/twistTime';
 import type { Case, PrintSpec, RoomState, Task } from '../game/types';
 import { useT } from '../i18n';
-import { CellMap } from '../screens/AntennaTask';
+import { CityMap } from './city/CityMap';
 import { PhotoArt, dark, takenTrue } from '../screens/DigitalTask';
 import { Locus } from '../screens/DnaTask';
 import { Ink, Typed, shift } from '../screens/DocumentTask';
@@ -317,9 +317,8 @@ function ShoeArt({ c, tw }: P) {
 function PlaceArt({ c, tw, still }: P) {
   const { s } = useT();
   const task = taskOfClue(c, tw.clue) as Of<'antenna'>;
-  const d = task.antenna;
-  const scene = d.places.find((p) => p.id === d.answer)!;
-  const all = d.towers.map((x) => x.id);
+  // Solo el sitio que cuenta: el mapa se acerca a él y a las tres antenas.
+  const d = useMemo(() => ({ ...task.antenna, places: task.antenna.places.filter((p) => p.id === task.antenna.answer) }), [task]);
   const [on, setOn] = useState(still ? 3 : 1);
   useEffect(() => {
     if (still) return;
@@ -330,12 +329,17 @@ function PlaceArt({ c, tw, still }: P) {
   return (
     <Card x={60} y={0} w={900} h={560} tone="map">
       <div className="gx-map">
-        <CellMap d={d} scene={scene} serving={all[0]} rings={new Set(all.slice(0, on))} wedges={all.slice(0, on)} zone={on === 3} pins={on === 3 ? task.options.filter((o) => o.id === d.answer) : []} label={s.antenna.map} />
-        <div className="gx-map-side">
-          <b className="gx-pop" style={at(TWIST_AT.link + 700)}>
-            📍 {place}
-          </b>
-        </div>
+        <CityMap
+          d={d}
+          arcs={d.towers.map((t, i) => ({ x: t.x, y: t.y, deg: t.sector * 45, dist: t.dist / d.scale, half: d.step / d.scale / 2, state: i < on ? 'lit' : 'off' }))}
+          pins={on === 3 ? [{ id: d.answer, n: 1, label: place }] : []}
+          big
+          pick={on === 3 ? d.answer : null}
+          names={Object.fromEntries(d.towers.map((t, i) => [t.id, 'ABC'[i]]))}
+          compass={[s.antenna.sectors[0], s.antenna.sectors[2], s.antenna.sectors[4], s.antenna.sectors[6]]}
+          label={s.antenna.map}
+          instant={still}
+        />
       </div>
     </Card>
   );

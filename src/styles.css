@@ -5964,7 +5964,6 @@ body.with-notes-fab::after {
   position: relative;
   z-index: 1;
 }
-.tech-view .ant-map,
 .tech-view .enf-chart {
   border: none;
   margin: 0 auto;
@@ -7162,95 +7161,278 @@ body.with-notes-fab::after {
   font-weight: 600;
 }
 
-/* ---------- Antenas de telefonía (fase 26): mapa, sectores, anillos y cruce ---------- */
-.ant h4 {
-  margin: 6px 0 2px;
-  font-family: var(--font-head);
-  letter-spacing: 0.04em;
-  font-size: 1.05rem;
-}
-.ant-map {
+/* ---------- Antenas de telefonía (fases 26 y 54): la ciudad de noche, la brújula y el registro ---------- */
+.city {
+  position: relative;
   width: 100%;
-  max-width: 340px;
-  display: block;
-  margin: 6px auto;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-}
-.ant-bg {
-  fill: color-mix(in srgb, var(--ink) 4%, var(--paper));
-}
-.ant-grid line {
-  stroke: var(--paper-ink);
-  stroke-opacity: 0.12;
-  stroke-width: 0.4;
-}
-.ant-scale circle {
-  fill: none;
-  stroke: var(--paper-ink);
-  stroke-opacity: 0.1;
-  stroke-width: 0.3;
-  stroke-dasharray: 0.6 1.6;
-}
-.ant-wedge {
-  stroke: var(--tape);
-  stroke-opacity: 0.5;
-  stroke-width: 0.4;
-}
-.ant-ring {
-  fill: none;
-  stroke: var(--cork);
-  stroke-width: 0.8;
-  stroke-dasharray: 2.4 1.8;
-  opacity: 0.9;
-}
-.ant-zone {
-  fill: var(--red);
-  fill-opacity: 0.22;
-  stroke: var(--red);
-  stroke-width: 0.8;
-  animation: ant-pulse 1.8s ease-in-out infinite;
-}
-@keyframes ant-pulse {
-  50% {
-    opacity: 0.6;
-  }
-}
-.ant-tower circle {
-  fill: var(--paper-ink);
-}
-.ant-tower text {
-  font-size: 6px;
-}
-.ant-tower .ant-tname {
+  aspect-ratio: 1.12;
+  margin: 8px 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #05080f;
+  box-shadow: 0 0 0 1px #ffffff1f, 0 14px 34px #000a;
+  color: #f3f6fa;
   font-family: var(--font-mono);
-  font-size: 4.2px;
-  font-weight: 700;
-  fill: var(--paper-ink);
 }
-.ant-pin circle {
-  fill: var(--paper-2);
-  stroke: var(--paper-ink);
-  stroke-width: 0.5;
+/* El registro de las antenas, debajo de la brújula, para que mapa y mandos quepan juntos. */
+.ant.aiming {
+  display: flex;
+  flex-direction: column;
 }
-.ant-pin.in circle {
-  fill: var(--red);
+.ant.aiming .ant-log {
+  order: 1;
 }
-.ant-pin text {
-  fill: var(--paper-ink);
-  font-size: 5px;
-  font-weight: 700;
+/* Al apuntar a mano, el mapa se queda a la vista mientras se mueven la brújula y la distancia. */
+.ant.aiming .city {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  aspect-ratio: 1.45;
 }
-.ant-list {
-  margin: 4px 0;
-  padding-left: 18px;
+.city > canvas,
+.city > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
-.ant-list li {
-  margin: 2px 0;
+.city-c {
+  position: absolute;
+  font: 400 16px/1 var(--font-head);
+  color: #b6c8e0;
+  text-shadow: 0 0 6px #000, 0 0 3px #000;
 }
-.ant-rec b {
-  font-family: var(--font-head);
-  letter-spacing: 0.04em;
+.city-c.c0 {
+  top: 7px;
+  left: 50%;
+}
+.city-c.c1 {
+  right: 8px;
+  top: 50%;
+}
+.city-c.c2 {
+  bottom: 7px;
+  left: 50%;
+}
+.city-c.c3 {
+  left: 8px;
+  top: 50%;
+}
+.city-t {
+  position: absolute;
+  transform: translate(-50%, -62%);
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font: 400 17px/1 var(--font-head);
+  background: #0b111b;
+  border: 2px solid #93a6bf;
+  color: #e6edf6;
+}
+.city-t.ask {
+  border-color: #5db0ff;
+  color: #a9d5ff;
+}
+.city-t.lit {
+  background: var(--tape);
+  border-color: #fff3c4;
+  color: #17130a;
+  box-shadow: 0 0 14px #f2c230b0;
+}
+.city-p {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 700 12px/1 var(--font-mono);
+  min-height: 0;
+  z-index: 1;
+}
+.city-p.on {
+  z-index: 2;
+}
+.city-p i {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 14px/1 var(--font-mono);
+  background: #fdfaf0;
+  color: #17130a;
+  box-shadow: 0 0 0 2px #17130a, 0 2px 8px #000;
+}
+.city-p span {
+  position: absolute;
+  padding: 5px 6px;
+  border-radius: 6px;
+  background: #070b12d9;
+  white-space: nowrap;
+}
+.city-p.r span {
+  left: 29px;
+  top: 2px;
+}
+.city-p.l span {
+  right: 29px;
+  top: 2px;
+}
+.city-p.b span {
+  left: 50%;
+  top: 28px;
+  transform: translateX(-50%);
+}
+.city-p.t span {
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+}
+button.city-p {
+  cursor: pointer;
+}
+button.city-p::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.city-p.out {
+  opacity: 0.62;
+}
+.city-p.out i {
+  background: #39414d;
+  color: #ff8b7c;
+}
+.city-p.out span {
+  text-decoration: line-through;
+  color: #aeb8c5;
+}
+.city-p.on i {
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 0 0 3px #fff, 0 0 18px #ff5a47;
+}
+.ant-log {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.ant-log li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font: 700 13px/1.15 var(--font-mono);
+}
+.ant-log li b {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 400 15px/1 var(--font-head);
+  border: 2px solid color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.ant-log li.cur {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.ant-log li.on b {
+  background: var(--tape);
+  border-color: var(--tape);
+  color: #17130a;
+}
+.ant-arrow {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+  color: var(--tape);
+}
+.ant-say {
+  margin: 0 0 10px;
+}
+.ant-dial {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 10px 0 14px;
+}
+.ant-rose {
+  position: relative;
+  flex: none;
+  width: 172px;
+  height: 172px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #26364a, #0c131d 72%);
+  box-shadow: inset 0 0 0 3px #8c7a48, inset 0 0 0 5px #17120a, 0 6px 18px #0009;
+}
+.ant-rose button {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #dbe5f1;
+  font: 400 19px/1 var(--font-head);
+  transform: rotate(var(--a)) translateY(-61px);
+  cursor: pointer;
+}
+.ant-rose button span {
+  display: block;
+  transform: rotate(calc(-1 * var(--a)));
+}
+.ant-rose button.on {
+  background: #5db0ff;
+  color: #06101c;
+}
+.ant-rose em {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 66px;
+  margin: -33px -7px;
+  pointer-events: none;
+  background: linear-gradient(#ff5a47 50%, #e8edf3 50%);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.ant-far {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.ant-far output {
+  font: 400 38px/1 var(--font-head);
+  letter-spacing: 0.02em;
+}
+.ant-far input {
+  width: 100%;
+  min-height: 44px;
+}
+@media (min-width: 720px) {
+  .city {
+    aspect-ratio: 1.45;
+  }
 }
 
 /* ---------- Zumbido de la red (fase 27): registro de la red, curva de la grabación y momentos marcados ----------
@@ -16922,21 +17104,46 @@ p.exam-verdict.bad {
   height: 390px;
   margin: 0 auto;
 }
-.gx-map {
-  display: grid;
-  grid-template-columns: 520px 1fr;
-  gap: 30px;
-  align-items: center;
-}
-.gx-map .ant-map {
-  max-width: none;
+.gx-map .city {
+  height: 520px;
+  aspect-ratio: auto;
   margin: 0;
 }
-.gx-map-side b {
-  display: block;
-  font: 400 54px/1.1 var(--font-head);
+.gx-map .city-c {
+  font-size: 30px;
+}
+.gx-map .city-t {
+  z-index: 3;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  font-size: 32px;
+}
+.gx-map .city-p i {
+  width: 52px;
+  height: 52px;
+  font-size: 0;
+}
+.gx-map .city-p i::before {
+  content: '📱';
+  font-size: 28px;
+}
+.gx-map .city-p span {
+  padding: 4px 14px;
+  font: 400 44px/1.1 var(--font-head);
   letter-spacing: 0.03em;
-  color: #b3202e;
+}
+.gx-map .city-p.r span {
+  left: 38px;
+}
+.gx-map .city-p.l span {
+  right: 38px;
+}
+.gx-map .city-p.b span {
+  top: 36px;
+}
+.gx-map .city-p.t span {
+  bottom: 36px;
 }
 .gx-hum .enf-chart {
   display: block;

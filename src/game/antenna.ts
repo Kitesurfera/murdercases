@@ -46,6 +46,9 @@ export const matchCount = (towers: AntennaTower[], scene: { x: number; y: number
   return b.filter((x, i) => x === a[i]).length;
 };
 
+/** ¿Pudo estar ahí el móvil, según una antena? Mismo lado y la misma distancia (en pasos de la señal). */
+export const fitsTower = (d: AntennaSpec, t: AntennaTower, p: { x: number; y: number }) => sectorOf(t, p) === t.sector && Math.round(distM(t, p) / d.step) === t.ta;
+
 export const antennaAnswer = (d: AntennaSpec) => d.answer;
 export const antennaOptionIds = (d: AntennaSpec) => d.places.map((p) => p.id);
 /** La antena servidora (la más cercana): la del alcance que se calcula a mano. */
@@ -71,7 +74,7 @@ export function antennaErrors(d: AntennaSpec): string[] {
   if (matchCount(d.towers, scene, scene) !== 3) errs.push('la escena no cae en el cruce de las tres antenas');
   for (const p of d.places) {
     if (p.id === d.answer) continue;
-    if (matchCount(d.towers, scene, p) === 3) errs.push(`otro sitio (${p.id}) también cae en el cruce`);
+    if (matchCount(d.towers, scene, p) === 3 || d.towers.every((t) => fitsTower(d, t, p))) errs.push(`otro sitio (${p.id}) también cae en el cruce`);
   }
   return errs;
 }

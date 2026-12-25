@@ -37,7 +37,7 @@ import { microTask } from '../microscopeText.js';
 import { markTool } from '../toolmark.js';
 import { toolmarkClue, toolmarkTask } from '../toolmarkText.js';
 import { photoMarks, photoTask } from '../photoText.js';
-import { antennaTask } from '../antennaText.js';
+import { antennaTask, cityLabels } from '../antennaText.js';
 import { enfTask } from '../enfText.js';
 import { compositePlan } from '../composite.js';
 import { compositeClue, compositeKeys, compositeTask } from '../compositeText.js';
@@ -781,14 +781,11 @@ function renderRaw(s: Skeleton, T: GenText): Case {
   // el móvil desbloqueado, como el resto del analista).
   if (s.antenna) {
     const A = T.antenna;
-    const antLabels: Record<string, string> = { scene: st.spot };
-    let pi = 0;
-    for (const pl of s.antenna.places) if (pl.id !== 'scene') antLabels[pl.id] = placeOf(pi++ % 4);
     tasks.push(
       antennaTask(A, {
         id: 'g-antenna',
         antenna: s.antenna,
-        labels: antLabels,
+        labels: cityLabels(A, s.antenna, st.name),
         requires: ['g-phone'],
         reveals: [add('c-antenna', A.clue(culprit.name, st.spot, time(s.tod), phrasing(0xa71e, 2)), false, hl(HL.antenna(nm(culprit.name)), { time: s.tod }))],
       }),

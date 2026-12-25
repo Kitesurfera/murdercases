@@ -75,12 +75,12 @@ try {
     const state = (await (await fetch(`${BASE}/api/game?code=${code}`)).json()).state;
     assert(state.solved[task.id], 'la tarea queda resuelta');
     assert(!state.errs?.[task.id], 'sin fallos en la respuesta');
-    const sceneLabel = task.options.find((o) => o.id === 'scene').label;
     const revealed = await page.locator('.sheet .revealed').textContent();
-    assert(revealed.includes(sceneLabel.split(/\s+/).pop()), `la pista sitúa el móvil en «${sceneLabel}»: ${revealed}`);
+    const clue = c.clues[task.reveals[0]].text;
+    assert(revealed.includes(clue), `la pista sitúa el móvil en la escena: ${revealed}`);
     assert(errors.length === 0, `errores: ${errors.join(' | ')}`);
     console.log(
-      `OK: dificultad ${difficulty} (${viewport.width} px, ${lang}, caso ${seed}) · ${r.calc} · servidora ${r.serving} a ${r.dist} m · banda ${r.band} · ${r.places} sitios`,
+      `OK: dificultad ${difficulty} (${viewport.width} px, ${lang}, caso ${seed}) · ${r.calc} · primera antena ${r.serving} a ${r.dist} m · ${r.places} sitios`,
     );
     await ctx.close();
   }
