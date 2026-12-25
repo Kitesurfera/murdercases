@@ -98,7 +98,7 @@ async function sheet(p, t) {
   for (let i = 0; i < 12 && (await p.locator('.sheet, [data-twist-card]').count()); i++) {
     // Un giro de la trama tapa la pantalla entera: se toca para seguir.
     await p.locator('[data-twist-card]').click({ timeout: 800 }).catch(() => {});
-    await p.locator('.sheet .icon-btn').first().click({ timeout: 800 }).catch(() => {});
+    await p.locator('.sheet .icon-btn').first().click({ timeout: 6000 }).catch(() => {});
   }
   await p.locator('.role-chips .chip').nth(ROLES.indexOf(t.role)).click();
   await p.locator('details.done-tasks').evaluateAll((els) => els.forEach((e) => (e.open = true)));

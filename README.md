@@ -1561,3 +1561,9 @@ El script de la música escribe los MP3 con huella en el nombre en `public/music
 | 54 | Eliminar casos desde la lista (generados o escritos), con papelera para recuperarlos y sincronizada con la cuenta | ✅ |
 | 55 | Guía para quien juega por primera vez, en cualquier caso: bienvenida con sus roles, recorrido por la pantalla con un foco, qué le toca ahora hasta estrenar cada uno de sus roles y «Cómo se hace» en las 35 herramientas, en los seis idiomas; se quita y se pone en Ajustes | ✅ |
 | 56 | El final, corto: en la tele, dos o tres pistas clave, la reconstrucción y las puntuaciones (fuera la repetición minuto a minuto); en el móvil, el informe entero queda plegado | ✅ |
+
+## Tablón del móvil (fase 83)
+
+`ClueBoard` (`src/screens/Play.tsx`) enseña el titular de las pistas de más de 90 letras (`clueHeadline`, el mismo de la tele) y su texto debajo; con más de 150 sale plegado a tres líneas. El filtro (`data-board-filter`) aparece con cuatro pistas o más si alguna está relacionada: todas, las de cada sospechoso y las que nadie ha relacionado. Lo que se elige se guarda por partida (`useDraft`).
+
+`npm run e2e:board` lo prueba con dos jugadores.

@@ -308,4 +308,13 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Son del mismo 3D del juego, antes del crimen: no salen ni la víctima ni las pruebas ni el número de la puerta.
 - Los casos generados también la tienen, según su escenario.
 - Captura: `docs/noche/26-portadas.jpg`.
-- Commit: el que se llama «Fotos de portada».
+- Commit: `7d41d55`.
+
+### 28. El tablón del móvil, más fácil de leer
+- **Antes:** una columna de párrafos del mismo tamaño, cada uno con un botón enorme de «Relacionar con un sospechoso».
+- **Ahora** cada pista larga lleva un titular en grande, como en la tele, y el texto debajo. Las muy largas salen plegadas, con «Ver entera».
+- El botón de relacionar es pequeño y va al pie. Al relacionar la pista, enseña la cara del sospechoso.
+- **Filtro con las caras:** arriba se ve cuántas pistas tiene cada sospechoso. Al tocar una cara quedan solo las suyas, y «Sin relacionar» enseña las que nadie ha colocado.
+- El filtro aparece cuando hay cuatro pistas o más y alguna ya está relacionada.
+- Captura: `docs/noche/27-tablon.jpg` (la primera columna es la de antes).
+- Commit: el que se llama «Tablón del móvil».

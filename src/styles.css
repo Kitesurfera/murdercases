@@ -20659,3 +20659,24 @@ button.cf-field:not(.set) { background: repeating-linear-gradient(135deg, #e6c35
 .lobby-case.shot .cov-hero::after, .join-gate .cov-hero::after { background: linear-gradient(#0b0d1059, #0b0d10d0); }
 .tv-staged.is-lobby > .tv-head { overflow: visible; border-bottom-color: transparent; }
 .tv-staged.is-lobby > .tv-head .siren { inset: -40px -60px; height: 220px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 35%, #0000 90%); mask-image: linear-gradient(#000 35%, #0000 90%); z-index: -1; }
+
+/* Fase 83: tablón del móvil. Titular en grande, texto debajo, y un filtro por sospechoso con sus caras. */
+.board-filter { display: flex; gap: 8px; align-items: center; margin: 0 -16px 10px; padding: 4px 16px 6px; overflow-x: auto; scrollbar-width: none; }
+.board-filter::-webkit-scrollbar { display: none; }
+.bf-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 13px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); font: 0.85rem/1 var(--font-mono); }
+.bf-chip.face { padding: 2px 11px 2px 3px; }
+.bf-chip[data-show="loose"] { order: 2; }
+.bf-chip.face > :first-child { border-radius: 50%; overflow: hidden; }
+.bf-chip.active { border-color: var(--tape); background: #f2c2301f; }
+.bf-chip b { color: var(--tape); }
+.board-view .cork { padding: 20px 12px 14px; gap: 16px 14px; }
+.board-view .note { display: flex; flex-direction: column; padding: 16px 12px 8px; }
+.note-head { margin: 0 0 6px; font: normal 1.32rem/1.08 var(--font-head); letter-spacing: 0.02em; text-wrap: balance; }
+.note:has(.note-look) .note-head { padding-right: 40px; }
+.note p.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-bottom: 0; }
+.note-more { align-self: flex-start; min-height: 40px; margin: -6px 0 -6px -8px; padding: 0 8px; border: 0; background: none; color: #6b4a1c; font: 700 0.82rem/1 var(--font-mono); text-decoration: underline; text-underline-offset: 3px; }
+.note-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; border-top: 1px dashed #221c1233; }
+.note-foot .note-by { min-width: 0; opacity: 0.8; }
+.note-foot .note-string { flex: none; max-width: 55%; margin: 0; min-height: 44px; padding: 3px 11px; font-size: 0.8rem; }
+.note-foot .note-string.on { padding-left: 4px; }
+.note-foot .note-string.on > :first-child { flex: none; border-radius: 50%; overflow: hidden; }

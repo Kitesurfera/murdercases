@@ -6,7 +6,8 @@ import { foundTwists, type FoundTwist } from '../game/twists';
 import { TWIST_TEXT, callLine } from '../game/twistText';
 import { TwistCard } from '../ui/TwistCard';
 import { Freed } from '../ui/Freed';
-import { ROLE_IDS, type Case, type RoleId, type RoomState } from '../game/types';
+import { clueHeadline, glueUnits } from '../game/headline';
+import { ROLE_IDS, type Case, type Clue, type RoleId, type RoomState } from '../game/types';
 import { formatDuration, useT } from '../i18n';
 import { THEORY } from '../i18n/theory';
 import { TheoryCard } from './Theory';
@@ -591,6 +592,26 @@ export function SuspectRow({ c, state, act, big, now }: { c: Case; state: RoomSt
   );
 }
 
+/** La pista en el corcho del móvil: su titular en grande, como en la tele, y el texto entero debajo (si es largo, plegado). */
+function NoteText({ clue, more }: { clue: Clue; more: string }) {
+  const [open, setOpen] = useState(false);
+  const text = clue.text;
+  const head = clue.headline && text.length > 90 ? glueUnits(clueHeadline(clue)) : null;
+  if (!head) return <p>{text}</p>;
+  const long = text.length > 150;
+  return (
+    <>
+      <h3 className="note-head">{head}</h3>
+      <p className={long && !open ? 'clamp' : ''}>{text}</p>
+      {long && !open && (
+        <button className="note-more" onClick={() => setOpen(true)}>
+          {more}
+        </button>
+      )}
+    </>
+  );
+}
+
 export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomState; big?: boolean; act?: Act; now?: () => number }) {
   const { s, f, lang } = useT();
   const look = useLook(state, now);
@@ -598,15 +619,40 @@ export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomSta
   const clues = boardClues(c, state).slice().reverse();
   const player = (id: string) => state.players.find((p) => p.id === id);
   const [picking, setPicking] = useState<string | null>(null);
+  const [show, setShow] = useDraft<string>('board-show', 'all');
   const twists = foundTwists(c, state);
   const refuted = refutedClues(c, state);
   const [replay, setReplay] = useState<FoundTwist | null>(null);
   if (!clues.length) return <p className="muted center">{s.play.emptyBoard}</p>;
   const pins = state.pins ?? {};
+  // Con cuatro pistas o más, se puede ver solo lo de un sospechoso o lo que nadie ha relacionado aún.
+  const loose = clues.filter((x) => !pins[x.clue.id]).length;
+  const filters = clues.length >= 4 && loose < clues.length;
+  const only = filters ? show : 'all';
+  const shown = only === 'all' ? clues : clues.filter((x) => (only === 'loose' ? !pins[x.clue.id] : pins[x.clue.id] === only));
   return (
     <>
-      <div className={`cork ${big ? 'big' : ''}`}>
-        {clues.map(({ clue, task, by, call }, i) => {
+      {filters && (
+        <div className="board-filter" role="group" data-board-filter>
+          {(['all', 'loose'] as const).map((k) => (
+            <button key={k} className={`bf-chip ${only === k ? 'active' : ''}`} data-show={k} aria-pressed={only === k} onClick={() => setShow(k)}>
+              {k === 'all' ? s.play.boardAll : s.play.boardLoose} <b>{k === 'all' ? clues.length : loose}</b>
+            </button>
+          ))}
+          {c.suspects.map((x) => {
+            const n = clues.filter((k) => pins[k.clue.id] === x.id).length;
+            return (
+              <button key={x.id} className={`bf-chip face ${only === x.id ? 'active' : ''}`} data-show={x.id} aria-pressed={only === x.id} aria-label={`${x.name}: ${n}`} onClick={() => setShow(only === x.id ? 'all' : x.id)}>
+                <Mugshot person={x} label={x.name} size={38} marked={state.marks[x.id]} />
+                <b>{n}</b>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {!shown.length && <p className="muted center">{only === 'loose' ? s.play.boardNoLoose : f(s.play.boardNone, { name: c.suspects.find((x) => x.id === only)?.name ?? '' })}</p>}
+      <div className={`cork ${big ? 'big' : ''}`} hidden={!shown.length}>
+        {shown.map(({ clue, task, by, call }, i) => {
           const p = player(by);
           const tw = twists.find((x) => x.clue === clue.id);
           const pinned = pins[clue.id] ? c.suspects.find((x) => x.id === pins[clue.id]) : undefined;
@@ -625,8 +671,9 @@ export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomSta
                   ⚡ {TWIST_TEXT[lang].title}
                 </button>
               )}
-              <p>{clue.text}</p>
+              <NoteText clue={clue} more={s.play.noteMore} />
               {refuted.has(clue.id) && <b className="note-refuted">{TWIST_TEXT[lang].stamps.refuted}</b>}
+              <div className="note-foot">
               <span className="note-by">
                 {call ? (
                   callLine(c, call, TWIST_TEXT[lang])
@@ -643,9 +690,10 @@ export function ClueBoard({ c, state, big, act, now }: { c: Case; state: RoomSta
                   aria-label={pinned ? f(s.play.pinnedTo, { name: pinned.name }) : s.play.pinTo}
                   onClick={() => setPicking(clue.id)}
                 >
-                  🧵 {pinned ? pinned.name.split(' ')[0] : s.play.pinTo}
+                  {pinned ? <Mugshot person={pinned} label="" size={26} /> : '🧵'} {pinned ? pinned.name.split(' ')[0] : s.play.pinShort}
                 </button>
               )}
+              </div>
             </div>
           );
         })}
