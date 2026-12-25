@@ -209,4 +209,15 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - En los niveles fáciles la app descarta las que no pueden ser y la buena se engancha sola. En los difíciles es a ojo, y la bala viene aplastada en un trozo.
 - Las respuestas de los casos son las mismas. En los seis idiomas. El giro de la tele y la Academia usan los dibujos nuevos.
 - Captura: `docs/noche/17-microscopio.jpg`.
-- Commit: el que se llama «Microscopio: el tanque de agua y las dos medias balas».
+- Commit: `c613e83`.
+
+### 19. ADN: la piel de las uñas y las láminas de luz
+- **Antes:** una gráfica con picos y números («alelos») y un carrusel de fichas llenas de cifras.
+- **Ahora:**
+  - **Pasas un bastoncillo por debajo de las uñas** de la víctima para recoger la piel.
+  - La muestra aparece como **bandas que brillan** sobre una placa oscura.
+  - Arrastras encima la lámina de cada sospechoso, que lleva marcos: si la piel es suya, **hay luz en todos los marcos**. Un marco a oscuras lo descarta.
+- En los difíciles también sale el ADN de la víctima (las bandas más brillantes) y varios sospechosos fallan por un solo marco.
+- Las respuestas de los casos son las mismas. En los seis idiomas. La Academia y el giro de la tele usan los dibujos nuevos, y las lecciones ya hablan de bandas y marcos.
+- Captura: `docs/noche/18-adn.jpg`.
+- Commit: el que se llama «ADN: la piel de las uñas y las láminas de luz».

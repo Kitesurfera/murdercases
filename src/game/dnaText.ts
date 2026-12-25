@@ -21,11 +21,11 @@ export const DNA_TEXT: Record<Lang, DnaText> = {
     lang: 'es',
     title: 'Perfil de ADN',
     prompt:
-      'Bajo las uñas de la víctima hay piel de quien la atacó: se defendió arañando. El laboratorio ha sacado el perfil genético. Desliza las referencias de los sospechosos sobre el perfil: solo una cabe entera.',
+      'La víctima se defendió arañando y le quedó piel de su atacante bajo las uñas. Recógela y averigua de quién es.',
     question: '¿De quién es la piel de debajo de las uñas?',
     hints: [
-      'Una referencia cabe si todos sus alelos tienen pico, en todos los marcadores. Basta un alelo sin pico para descartarla.',
-      'Ve marcador por marcador. Si salen picos de la víctima (los más altos), no cuentan contra nadie: lo que importa es que cada alelo de la referencia tenga su pico.',
+      'Cada persona tiene su propio dibujo de bandas. Si la piel es suya, al poner su lámina encima hay luz dentro de todos los marcos. Un solo marco a oscuras la descarta.',
+      'Mira fila por fila. Si también sale el ADN de la víctima, son las bandas más brillantes. Lo que importa es que ningún marco se quede sin luz.',
     ],
     clue: (c, k = 0) =>
       [
@@ -38,11 +38,11 @@ export const DNA_TEXT: Record<Lang, DnaText> = {
     lang: 'en',
     title: 'DNA profile',
     prompt:
-      "Under the victim's nails there is skin from the attacker: the victim fought back and scratched. The lab has the genetic profile. Swipe the suspects' reference profiles over it: only one fits completely.",
+      'The victim fought back, and skin from the attacker was left under the nails. Collect it and find out whose it is.',
     question: 'Whose skin is under the nails?',
     hints: [
-      'A reference fits if every one of its alleles has a peak, at every marker. A single allele with no peak rules it out.',
-      "Go marker by marker. If the victim's peaks show up (the tallest ones), they count against nobody: what matters is that each allele of the reference has its peak.",
+      'Everyone has their own pattern of bands. If it’s their skin, laying their film on top puts light in every frame. A single dark frame rules them out.',
+      'Go row by row. If the victim’s DNA shows up too, it’s the brightest bands. What matters is that no frame is left dark.',
     ],
     clue: (c, k = 0) =>
       [
@@ -55,11 +55,11 @@ export const DNA_TEXT: Record<Lang, DnaText> = {
     lang: 'fr',
     title: 'Profil ADN',
     prompt:
-      'Sous les ongles de la victime, il y a de la peau de l’agresseur : elle s’est défendue en griffant. Le labo a obtenu le profil génétique. Faites glisser les références des suspects sur le profil : une seule y entre entièrement.',
+      'La victime s’est défendue en griffant, et de la peau de l’agresseur est restée sous ses ongles. Recueillez-la et trouvez à qui elle est.',
     question: 'À qui appartient la peau sous les ongles ?',
     hints: [
-      'Une référence correspond si chacun de ses allèles a un pic, à chaque marqueur. Un seul allèle sans pic suffit à l’écarter.',
-      'Allez marqueur par marqueur. Si des pics de la victime apparaissent (les plus hauts), ils ne comptent contre personne : l’important est que chaque allèle de la référence ait son pic.',
+      'Chacun a son propre motif de bandes. Si c’est sa peau, son film posé dessus a de la lumière dans tous les cadres. Un seul cadre sombre suffit à l’écarter.',
+      'Regardez ligne par ligne. Si l’ADN de la victime apparaît aussi, ce sont les bandes les plus vives. L’important est qu’aucun cadre ne reste sombre.',
     ],
     clue: (c, k = 0) =>
       [
@@ -72,11 +72,11 @@ export const DNA_TEXT: Record<Lang, DnaText> = {
     lang: 'pt',
     title: 'Perfil de ADN',
     prompt:
-      'Debaixo das unhas da vítima há pele de quem a atacou: defendeu-se a arranhar. O laboratório obteve o perfil genético. Desliza as referências dos suspeitos sobre o perfil: só uma cabe inteira.',
+      'A vítima defendeu-se a arranhar e ficou-lhe pele de quem a atacou debaixo das unhas. Recolhe-a e descobre de quem é.',
     question: 'De quem é a pele debaixo das unhas?',
     hints: [
-      'Uma referência cabe se todos os seus alelos têm pico, em todos os marcadores. Basta um alelo sem pico para a excluir.',
-      'Vai marcador a marcador. Se aparecerem picos da vítima (os mais altos), não contam contra ninguém: o que importa é que cada alelo da referência tenha o seu pico.',
+      'Cada pessoa tem o seu desenho de bandas. Se a pele for sua, ao pôr a lâmina por cima há luz em todas as molduras. Uma só moldura às escuras exclui-a.',
+      'Vê linha a linha. Se também aparecer o ADN da vítima, são as bandas mais brilhantes. O que importa é que nenhuma moldura fique sem luz.',
     ],
     clue: (c, k = 0) =>
       [
@@ -89,11 +89,11 @@ export const DNA_TEXT: Record<Lang, DnaText> = {
     lang: 'it',
     title: 'Profilo del DNA',
     prompt:
-      'Sotto le unghie della vittima c’è pelle di chi l’ha aggredita: si è difesa graffiando. Il laboratorio ha estratto il profilo genetico. Fai scorrere i profili di riferimento dei sospettati sul profilo: solo uno ci sta per intero.',
+      'La vittima si è difesa graffiando e sotto le unghie le è rimasta la pelle di chi l’ha aggredita. Raccoglila e scopri di chi è.',
     question: 'Di chi è la pelle sotto le unghie?',
     hints: [
-      'Un riferimento combacia se ogni suo allele ha un picco, in ogni marcatore. Basta un allele senza picco per escluderlo.',
-      'Vai marcatore per marcatore. Se compaiono picchi della vittima (i più alti), non contano contro nessuno: conta che ogni allele del riferimento abbia il suo picco.',
+      'Ognuno ha il suo disegno di bande. Se la pelle è sua, mettendo sopra la sua pellicola c’è luce in tutti i riquadri. Un solo riquadro al buio lo esclude.',
+      'Guarda riga per riga. Se compare anche il DNA della vittima, sono le bande più luminose. Conta che nessun riquadro resti al buio.',
     ],
     clue: (c, k = 0) =>
       [
@@ -106,11 +106,11 @@ export const DNA_TEXT: Record<Lang, DnaText> = {
     lang: 'de',
     title: 'DNA-Profil',
     prompt:
-      'Unter den Fingernägeln des Opfers ist Haut des Angreifers: Das Opfer hat sich kratzend gewehrt. Das Labor hat das genetische Profil. Schiebe die Vergleichsprofile der Verdächtigen darüber: Nur eines passt vollständig.',
+      'Das Opfer hat sich gewehrt und gekratzt: Unter den Nägeln blieb Haut der angreifenden Person. Nimm sie auf und finde heraus, von wem sie ist.',
     question: 'Von wem stammt die Haut unter den Nägeln?',
     hints: [
-      'Ein Vergleichsprofil passt, wenn jedes seiner Allele an jedem Marker einen Peak hat. Schon ein Allel ohne Peak schließt es aus.',
-      'Geh Marker für Marker vor. Peaks des Opfers (die höchsten) sprechen gegen niemanden: Wichtig ist, dass jedes Allel des Vergleichsprofils seinen Peak hat.',
+      'Jeder Mensch hat sein eigenes Bandenmuster. Ist es seine Haut, leuchtet unter seiner Folie jeder Rahmen. Ein einziger dunkler Rahmen schließt ihn aus.',
+      'Geh Zeile für Zeile durch. Ist auch die DNA des Opfers dabei, sind das die hellsten Banden. Wichtig ist nur, dass kein Rahmen dunkel bleibt.',
     ],
     clue: (c, k = 0) =>
       [

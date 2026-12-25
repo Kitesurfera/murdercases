@@ -12038,256 +12038,7 @@ span.tw[role='button'] {
 /* ================================================================ Fase 33: ADN y pelos y fibras */
 
 /* ---------- ADN: electroferograma y fichas de referencia ---------- */
-.dna-view {
-  padding: 10px 10px 12px;
-}
-.dna-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px 10px;
-  flex-wrap: wrap;
-  margin-bottom: 6px;
-  font-size: .78rem;
-  color: #bfe9cf;
-}
-.dna-legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #9fbfae;
-  font-size: .7rem;
-}
-.dna-lg-peak {
-  display: inline-block;
-  width: 14px;
-  height: 8px;
-  border-radius: 8px 8px 0 0;
-  border: 1px solid #4f8dff;
-  background: #4f8dff66;
-}
-.dna-lg-ref {
-  display: inline-block;
-  width: 0;
-  height: 0;
-  margin-left: 4px;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 7px solid #ffd76a;
-}
-.dna-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.dna-locus {
-  margin: 0;
-  padding: 4px 4px 2px;
-  border: 1px solid #4ad08a22;
-  border-radius: 8px;
-  background: #0a100e;
-  transition: border-color .2s;
-}
-.dna-locus figcaption {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: .68rem;
-  color: #cfe8da;
-}
-.dna-dye {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.dna-mark {
-  margin-left: auto;
-  font-weight: 700;
-}
-.dna-locus.fit .dna-mark {
-  color: var(--green);
-}
-.dna-locus.nofit {
-  border-color: #ff5a5a66;
-}
-.dna-locus.nofit .dna-mark {
-  color: #ff6b6b;
-}
-.dna-locus svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.dna-grid-line {
-  stroke: #4ad08a14;
-  stroke-width: 1;
-}
-.dna-base {
-  stroke: #4ad08a55;
-  stroke-width: 1;
-}
-.dna-call rect {
-  fill: #f6f0d8;
-  stroke: #0006;
-  stroke-width: .6;
-}
-.dna-call text {
-  font: 700 8.5px var(--font-mono);
-  fill: #1b1a15;
-}
-.dna-ref line {
-  stroke: #ffd76a;
-  stroke-width: 1.2;
-  stroke-dasharray: 3 3;
-}
-.dna-ref path {
-  fill: #ffd76a;
-}
-.dna-ref text {
-  font: 700 8.5px var(--font-mono);
-  fill: #ffd76a;
-}
-.dna-ref.hit line {
-  stroke: #4ad08a;
-}
-.dna-ref.hit path,
-.dna-ref.hit text {
-  fill: #4ad08a;
-}
-.dna-ref.miss line {
-  stroke: #ff6b6b;
-}
-.dna-ref.miss path,
-.dna-ref.miss text {
-  fill: #ff6b6b;
-}
-.dna-refs-title {
-  margin: 8px 0 0;
-  font-family: var(--font-head);
-  font-size: 1rem;
-  letter-spacing: .04em;
-  color: var(--ink-dim);
-}
-.dna-rail-wrap {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.dna-arrow {
-  flex: 0 0 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  font-size: 1.4rem;
-}
-.dna-rail {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding: 6px 0;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  --card-w: clamp(170px, 56vw, 236px);
-}
 /* Huecos a los lados para que la primera y la última ficha también puedan quedar en el centro. */
-.dna-rail::before,
-.dna-rail::after {
-  content: "";
-  flex: 0 0 max(0px, calc(50% - var(--card-w) / 2 - 10px));
-}
-.dna-rail::-webkit-scrollbar {
-  display: none;
-}
-.dna-card {
-  flex: 0 0 auto;
-  width: var(--card-w);
-  scroll-snap-align: center;
-  text-align: left;
-  padding: 8px 10px;
-  border: 1px solid #0003;
-  border-radius: 10px;
-  background: var(--paper) var(--paper-tex);
-  color: var(--paper-ink);
-  font-family: var(--font-mono);
-  opacity: .55;
-  transform: scale(.93);
-  transition: transform .2s, opacity .2s, box-shadow .2s;
-  cursor: pointer;
-}
-.dna-card.on {
-  opacity: 1;
-  transform: none;
-  box-shadow: 0 0 0 2px var(--tape), 0 6px 14px -6px #000c;
-}
-.dna-card.victim {
-  background-color: #efd8d1;
-}
-.dna-card-name {
-  display: block;
-  margin-bottom: 4px;
-  font-weight: 700;
-  font-size: .9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dna-card-rows {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px 10px;
-}
-.dna-card-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-  font-size: .72rem;
-  white-space: nowrap;
-}
-.dna-card-locus {
-  color: #5b5340;
-}
-.dna-card-locus::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 4px;
-  border-radius: 50%;
-  background: var(--dye);
-  vertical-align: middle;
-}
-.dna-card-al {
-  font-weight: 700;
-}
-.dna-card-fit {
-  display: block;
-  margin-top: 6px;
-  font-size: .72rem;
-  font-weight: 700;
-  color: #8a2a2a;
-}
-.dna-card-fit.all {
-  color: #1d7a46;
-}
-.dna-dots {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  margin: 6px 0 10px;
-}
-.dna-dots i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--line);
-}
-.dna-dots i.on {
-  background: var(--tape);
-}
 
 
 /* ================================================================ Fase 34: microscopio de comparación y marcas de herramienta */
@@ -15932,34 +15683,13 @@ p.exam-verdict.bad {
 @keyframes gx-pop {
   from { opacity: 0; }
 }
-.gx-dna {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 18px;
-}
-.gx-dna .dna-locus {
-  height: 214px;
-  overflow: hidden;
-  font-size: 30px;
-}
-.gx-dna .dna-locus figcaption {
-  font-size: 28px;
-  line-height: 1;
-}
-.gx-dna .dna-dye {
-  width: 18px;
-  height: 18px;
-}
-.gx-dna .dna-locus svg {
-  height: 184px;
-}
 .gx-gel-label {
   font: 700 32px var(--font-mono);
   fill: #dff3e8;
 }
 .gx-micro {
   display: block;
-  height: 470px;
+  height: 440px;
   margin: 0 auto;
 }
 .gx-micro-heads {
@@ -20547,3 +20277,30 @@ p.exam-verdict.bad {
 .mcx-tank .slug { animation: mcx-slug 1.15s cubic-bezier(0.05, 0.9, 0.3, 1) both; }
 @keyframes mcx-slug { 0% { transform: translate(60px, 113px); } 45% { transform: translate(238px, 115px) rotate(4deg); } 100% { transform: translate(258px, 194px) rotate(12deg); } }
 @media (prefers-reduced-motion: reduce) { .mcx-tank .trail circle, .mcx-tank .slug, .mcx-tank .flash { animation-duration: 0.01s; animation-delay: 0s !important; } }
+
+/* Fase 74: ADN — las uñas y las láminas sobre la placa de luz */
+.dna .fbx-do { min-height: 2.9em; }
+.dnx-nails, .dnx-view { width: min(100%, 600px, 100vh); cursor: grab; }
+.dnx-nails:active, .dnx-view:active { cursor: grabbing; }
+.dnx-view.still { cursor: default; }
+.dnx-dirt { transition: opacity 0.35s; }
+.dnx-spot { fill: none; stroke: #ffd23a; stroke-width: 2; stroke-dasharray: 5 4; animation: dnx-pulse 1.4s ease-in-out infinite; }
+@keyframes dnx-pulse { 50% { stroke-opacity: 0.25; } }
+.dnx-swab { pointer-events: none; }
+.dnx-cap { font: 700 11px var(--font-mono); fill: #eaf4ff; }
+.dnx-row { font: 700 9.5px var(--font-mono); }
+.dnx-name { font: 700 11px var(--font-mono); fill: #20180c; text-anchor: middle; }
+.dnx-run { animation: dnx-run 0.7s ease-out both; }
+@keyframes dnx-run { from { opacity: 0; transform: translateX(-34px); } to { opacity: 1; transform: none; } }
+.dnx-film { transition: none; }
+.dnx-film.float { transition: transform 0.25s; }
+.dnx-frame rect { fill: none; stroke: #fff; stroke-width: 2.4; }
+.dnx-frame path { stroke: #ff5a5a; stroke-width: 3; stroke-linecap: round; }
+.dnx-frame.hit rect { stroke: #4dff9d; stroke-width: 3; }
+.dnx-frame.miss rect { stroke: #ff5a5a; stroke-width: 3; }
+.dna-locus { margin: 0; }
+.dna-locus svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.lesson-pair:has(.dna-locus) { grid-template-columns: 1fr; flex-direction: column; }
+.gx-dna { display: grid; gap: 10px; width: 800px; margin: 0 auto; }
+.gx-dna .dna-locus svg { height: 100px; }
+@media (prefers-reduced-motion: reduce) { .dnx-run, .dnx-spot { animation: none; } }

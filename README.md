@@ -899,13 +899,13 @@ Esta prueba arma el retrato en la interfaz en un caso Detective (automático), u
 
 ### ADN (forense)
 
-Desde la fase 33, cuando hubo **forcejeo** (golpe, arma blanca o estrangulamiento), la víctima pudo arañar a quien la atacó: bajo sus uñas queda piel. El forense tiene el **electroferograma** de esa muestra y las **referencias** (frotis bucal) de los sospechosos (`src/screens/DnaTask.tsx`):
+Desde la fase 33, cuando hubo **forcejeo** (golpe, arma blanca o estrangulamiento), la víctima pudo arañar a quien la atacó: bajo sus uñas queda piel. En la fase 74 se rehízo sin picos ni números (`src/screens/DnaTask.tsx`):
 
-1. **El perfil.** Cada marcador (D3S1358, vWA, FGA, TH01…) es un panel de su color con los picos de la muestra y el número de cada alelo.
-2. **Las referencias.** Un carrusel de fichas, una por sospechoso. La del centro se **superpone** al perfil: un triángulo sobre cada alelo suyo, en verde si tiene pico y en rojo si no.
-3. **La coincidencia.** Una referencia cabe si **todos** sus alelos tienen pico en **todos** los marcadores; basta uno sin pico para descartarla. Solo cabe una.
+1. **Las uñas.** Se pasa el bastoncillo por debajo de cada una para recoger la piel.
+2. **La placa de luz.** Cada fila es un trozo de ADN (D3S1358, vWA, FGA, TH01…) y la muestra se ve como bandas que brillan.
+3. **Las láminas.** Se elige a alguien y se arrastra su lámina, un acetato con marcos, encima de la muestra. Si la piel es suya hay **luz en todos los marcos**; un solo marco a oscuras lo descarta. Solo hay una persona que encaje.
 
-En **Novato** y **Detective** la app ya ha restado a la víctima y marca cada marcador con ✓ o ✗ (4 marcadores). En **Inspector** y **Leyenda** la muestra es una **mezcla**: salen también los picos de la víctima (los más altos), su ficha va la primera para compararla y los inocentes **casi encajan** (fallan en un solo marcador de 5 o 6). El modelo es puro (`src/game/dna.ts`): diez marcadores con sus rangos, alturas de pico por copias y `dnaErrors` exige que quepa una sola referencia. Los textos están en los seis idiomas (`src/game/dnaText.ts`) y la tarea sirve también para los casos escritos.
+En **Novato** y **Detective** la app pinta los marcos en verde o en rojo y descarta a quien no encaja (4 filas). En **Inspector** y **Leyenda** la muestra es una **mezcla**: salen también las bandas de la víctima (las más brillantes), su lámina va la primera para compararla y los inocentes **casi encajan** (fallan en una sola fila de 5 o 6). El modelo es puro (`src/game/dna.ts`): diez marcadores con sus rangos, brillo por copias y `dnaErrors` exige que encaje una sola persona. Los textos están en los seis idiomas (`src/game/dnaText.ts` y `src/i18n/dnax.ts`) y la tarea sirve también para los casos escritos.
 
 ```bash
 npm run e2e:dna
@@ -1147,7 +1147,7 @@ AUDIT_LANG=de npm run audit
 
 `npm run e2e:composite` arma el retrato robot en tres casos generados v8 con testigo: Detective (automático), Leyenda (a mano) e Inspector en inglés (a mano) (véase [Retrato robot](#retrato-robot-interrogador)).
 
-`npm run e2e:dna` prueba la tarea de ADN en cuatro casos generados v10 con arañazo: Novato y Detective (la app resta a la víctima y marca los marcadores), Leyenda (mezcla, a mano) e Inspector en inglés a lo ancho. Desliza el carrusel de referencias de verdad, comprueba que la superpuesta cambia, que la víctima no se puede acusar y que una que casi encaja resta (véase [ADN](#adn-forense)).
+`npm run e2e:dna` prueba la tarea de ADN en cuatro casos generados v10 con arañazo: pasa el bastoncillo por las cuatro uñas, arrastra la lámina de la víctima (en la mezcla), la de alguien que casi encaja y la buena, y comprueba los marcos con y sin luz; en Detective y Leyenda entrega antes la equivocada, que resta (véase [ADN](#adn-forense)).
 
 `npm run e2e:fibres` prueba la tarea de pelos y fibras en cuatro casos generados v10: pasa la cinta con el ratón hasta llevarse todos los restos, arrastra cada uno hasta verle la raíz, lo pone en su bandeja (y prueba una equivocada), descarta la trampa de Leyenda y compara los mechones, con un color equivocado antes de acertar (véase [Pelos y fibras](#pelos-y-fibras-criminalista)).
 
@@ -1303,7 +1303,7 @@ src/game/compositeText.ts Textos de la tarea del retrato robot en seis idiomas y
 src/screens/CompositeTask.tsx  Retrato robot: declaración del testigo, montaje de la cara en vivo y las cuatro ranuras
 src/game/dna.ts           ADN: diez marcadores STR, muestra (con o sin la víctima), alturas de pico, encaje por marcador y errores
 src/game/dnaText.ts       Textos de la tarea de ADN en seis idiomas y la función que la monta
-src/screens/DnaTask.tsx   ADN: electroferograma por marcadores y carrusel de referencias que se superpone
+src/screens/DnaTask.tsx   ADN: el bastoncillo bajo las uñas y las láminas que se arrastran sobre la placa de luz
 src/game/fibres.ts        Pelos y fibras: restos de la cinta (humano, animal, fibra; raíz arrancada o caída), trampa y errores
 src/game/fibresText.ts    Textos de la tarea de pelos y fibras en seis idiomas y la función que la monta
 src/screens/FibresTask.tsx Pelos y fibras: cinta que recoge los restos, microscopio, bandejas y mechones

@@ -1143,15 +1143,15 @@ const es = {
         lesson: [
           {
             h: 'Un perfil genético',
-            p: 'Se leen varios marcadores STR: trozos de ADN que se repiten un número de veces distinto en cada persona. En cada marcador hay dos alelos, uno de cada progenitor (o el mismo dos veces). El electroferograma los dibuja como picos con su número.',
+            p: 'Se leen varios marcadores STR: trozos de ADN que se repiten un número de veces distinto en cada persona. En cada marcador hay dos alelos, uno de cada progenitor (o el mismo dos veces). El laboratorio los dibuja como dos bandas de luz (o una más intensa) en cada fila.',
           },
           {
             h: 'Una mezcla',
-            p: 'Bajo las uñas suele haber piel de la víctima y de quien la atacó. En la mezcla salen los picos de las dos personas, y los de la víctima suelen ser los más altos. Sus alelos se apartan primero: no la incriminan.',
+            p: 'Bajo las uñas suele haber piel de la víctima y de quien la atacó. En la mezcla salen las bandas de las dos personas, y las de la víctima suelen ser las más brillantes. No la incriminan.',
           },
           {
             h: 'Cabe o no cabe',
-            p: 'La referencia de cada sospechoso (un frotis bucal) cabe en la muestra si todos sus alelos tienen pico, en todos los marcadores. Basta un marcador en el que falte un alelo para descartarla.',
+            p: 'La referencia de cada sospechoso (un frotis bucal) es una lámina con marcos. Es su piel si, al ponerla encima, hay luz en todos los marcos de todas las filas. Basta un marco a oscuras para descartarla.',
           },
           {
             h: 'Lo que prueba y lo que no',
@@ -1494,21 +1494,10 @@ const es = {
     next: 'Siguiente',
   },
   dna: {
-    chart: "Electroferograma de la muestra",
-    refsTitle: "Referencias (frotis bucal)",
-    swipe: "Desliza las referencias: la del centro se superpone al perfil.",
-    autoHelp: "La app ha restado el perfil de la víctima y marca qué marcadores encajan.",
-    mixHelp: "Es una mezcla: bajo las uñas también hay piel de la víctima (sus picos son los más altos). Una referencia cabe si todos sus alelos tienen pico.",
+    chart: 'La muestra',
     victim: "Víctima",
     fits: "{n} de {m} marcadores encajan",
     fitsAll: "Encaja entera",
-    isVictim: "Es la víctima: sus picos están en la mezcla, pero no la incriminan.",
-    pick: "Coincide: {name}",
-    prev: "Referencia anterior",
-    next: "Referencia siguiente",
-    legendSample: "Picos de la muestra",
-    legendRef: "Alelos de la referencia",
-    matched: "La piel es de {name}.",
   },
   micro: {
     evidence: "Dubitada · del cuerpo",
@@ -2882,15 +2871,15 @@ const en: Strings = {
         lesson: [
           {
             h: 'A genetic profile',
-            p: 'Several STR markers are read: stretches of DNA repeated a different number of times in each person. Each marker has two alleles, one from each parent (or the same one twice). The electropherogram draws them as numbered peaks.',
+            p: 'Several STR markers are read: stretches of DNA repeated a different number of times in each person. Each marker has two alleles, one from each parent (or the same one twice). The lab draws them as two bands of light (or a single stronger one) in each row.',
           },
           {
             h: 'A mixture',
-            p: "Under the fingernails there is usually skin from the victim and from the attacker. The mixture shows both people's peaks, and the victim's are usually the tallest. Their alleles are set aside first: they do not incriminate anyone.",
+            p: 'Under the fingernails there is usually skin from the victim and from the attacker. The mixture shows both people’s bands, and the victim’s are usually the brightest. They do not incriminate anyone.',
           },
           {
             h: 'Fits or does not fit',
-            p: "Each suspect's reference (a mouth swab) fits the sample if every one of its alleles has a peak, in every marker. A single marker with a missing allele is enough to rule it out.",
+            p: 'Each suspect’s reference (a mouth swab) is a film with frames. It is their skin if, laid on top, there is light in every frame of every row. A single dark frame is enough to rule them out.',
           },
           {
             h: 'What it proves and what it does not',
@@ -3233,21 +3222,10 @@ const en: Strings = {
     next: 'Next',
   },
   dna: {
-    chart: "Electropherogram of the sample",
-    refsTitle: "Reference profiles (mouth swab)",
-    swipe: "Swipe the references: the one in the centre is laid over the profile.",
-    autoHelp: "The app has removed the victim's profile and marks which markers fit.",
-    mixHelp: "It's a mixture: there is also the victim's own skin under the nails (those peaks are the tallest). A reference fits if every allele has a peak.",
+    chart: 'The sample',
     victim: "Victim",
     fits: "{n} of {m} markers fit",
     fitsAll: "Fits completely",
-    isVictim: "It's the victim: those peaks are in the mixture, but they don't incriminate anyone.",
-    pick: "Match: {name}",
-    prev: "Previous reference",
-    next: "Next reference",
-    legendSample: "Sample peaks",
-    legendRef: "Reference alleles",
-    matched: "The skin belongs to {name}.",
   },
   micro: {
     evidence: "Questioned · from the body",
@@ -4619,19 +4597,19 @@ const fr: Strings = {
         lesson: [
           {
             h: 'Un profil génétique',
-            p: "On lit plusieurs marqueurs STR : des morceaux d'ADN répétés un nombre de fois différent chez chacun. Chaque marqueur a deux allèles, un de chaque parent (ou le même deux fois). L'électrophorégramme les dessine comme des pics numérotés.",
+            p: 'On lit plusieurs marqueurs STR : des morceaux d\'ADN répétés un nombre de fois différent chez chacun. Chaque marqueur a deux allèles, un de chaque parent (ou le même deux fois). Le labo les dessine comme deux bandes de lumière (ou une seule plus forte) sur chaque ligne.',
           },
           {
             h: 'Un mélange',
-            p: "Sous les ongles, il y a souvent de la peau de la victime et de son agresseur. Le mélange montre les pics des deux personnes, et ceux de la victime sont souvent les plus hauts. On écarte d'abord ses allèles : ils n'accusent personne.",
+            p: 'Sous les ongles, il y a souvent de la peau de la victime et de son agresseur. Le mélange montre les bandes des deux personnes, et celles de la victime sont souvent les plus vives. Elles n’accusent personne.',
           },
           {
             h: 'Compatible ou non',
-            p: "La référence de chaque suspect (un frottis buccal) est compatible si tous ses allèles ont un pic, dans tous les marqueurs. Un seul marqueur avec un allèle manquant suffit à l'exclure.",
+            p: 'La référence de chaque suspect (un frottis buccal) est un film avec des cadres. C’est sa peau si, une fois posé, il y a de la lumière dans tous les cadres de toutes les lignes. Un seul cadre sombre suffit à l’exclure.',
           },
           {
             h: 'Ce que ça prouve, et ce que non',
-            p: "Une peau qui appartient à quelqu'un prouve un contact, pas quand ni pourquoi : une lutte laisse de la peau sous les ongles, mais un contact antérieur et innocent aussi. C'est pourquoi on recoupe l'ADN avec les autres indices avant d'accuser.",
+            p: 'Une peau qui appartient à quelqu\'un prouve un contact, pas quand ni pourquoi : une lutte laisse de la peau sous les ongles, mais un contact antérieur et innocent aussi. C\'est pourquoi on recoupe l\'ADN avec les autres indices avant d\'accuser.',
           },
         ],
       },
@@ -4970,21 +4948,10 @@ const fr: Strings = {
     next: 'Suivant',
   },
   dna: {
-    chart: "Électrophorégramme de l’échantillon",
-    refsTitle: "Références (frottis buccal)",
-    swipe: "Faites glisser les références : celle du centre se superpose au profil.",
-    autoHelp: "L’app a retiré le profil de la victime et indique quels marqueurs correspondent.",
-    mixHelp: "C’est un mélange : sous les ongles, il y a aussi la peau de la victime (ses pics sont les plus hauts). Une référence correspond si chaque allèle a son pic.",
+    chart: 'L’échantillon',
     victim: "Victime",
     fits: "{n} marqueurs sur {m} correspondent",
     fitsAll: "Correspond entièrement",
-    isVictim: "C’est la victime : ses pics sont dans le mélange, mais ils n’accusent personne.",
-    pick: "Correspond : {name}",
-    prev: "Référence précédente",
-    next: "Référence suivante",
-    legendSample: "Pics de l’échantillon",
-    legendRef: "Allèles de la référence",
-    matched: "La peau appartient à {name}.",
   },
   micro: {
     evidence: "Question · du corps",
@@ -6356,15 +6323,15 @@ const pt: Strings = {
         lesson: [
           {
             h: 'Um perfil genético',
-            p: 'Leem-se vários marcadores STR: troços de ADN que se repetem um número de vezes diferente em cada pessoa. Em cada marcador há dois alelos, um de cada progenitor (ou o mesmo duas vezes). O eletroferograma desenha-os como picos numerados.',
+            p: 'Leem-se vários marcadores STR: troços de ADN que se repetem um número de vezes diferente em cada pessoa. Em cada marcador há dois alelos, um de cada progenitor (ou o mesmo duas vezes). O laboratório desenha-os como duas bandas de luz (ou uma mais intensa) em cada linha.',
           },
           {
             h: 'Uma mistura',
-            p: 'Debaixo das unhas costuma haver pele da vítima e de quem a atacou. Na mistura aparecem os picos das duas pessoas, e os da vítima costumam ser os mais altos. Os alelos dela põem-se de lado primeiro: não incriminam ninguém.',
+            p: 'Debaixo das unhas costuma haver pele da vítima e de quem a atacou. Na mistura aparecem as bandas das duas pessoas, e as da vítima costumam ser as mais brilhantes. Não incriminam ninguém.',
           },
           {
             h: 'Cabe ou não cabe',
-            p: 'A referência de cada suspeito (uma zaragatoa bucal) cabe na amostra se todos os seus alelos tiverem pico, em todos os marcadores. Basta um marcador em que falte um alelo para a excluir.',
+            p: 'A referência de cada suspeito (uma zaragatoa bucal) é uma lâmina com molduras. É a sua pele se, ao pô-la por cima, houver luz em todas as molduras de todas as linhas. Basta uma às escuras para o excluir.',
           },
           {
             h: 'O que prova e o que não prova',
@@ -6707,21 +6674,10 @@ const pt: Strings = {
     next: 'Seguinte',
   },
   dna: {
-    chart: "Eletroferograma da amostra",
-    refsTitle: "Referências (zaragatoa bucal)",
-    swipe: "Desliza as referências: a do centro sobrepõe-se ao perfil.",
-    autoHelp: "A app retirou o perfil da vítima e marca que marcadores encaixam.",
-    mixHelp: "É uma mistura: debaixo das unhas também há pele da vítima (os picos dela são os mais altos). Uma referência cabe se todos os alelos têm pico.",
+    chart: 'A amostra',
     victim: "Vítima",
     fits: "{n} de {m} marcadores encaixam",
     fitsAll: "Encaixa inteira",
-    isVictim: "É a vítima: os picos dela estão na mistura, mas não incriminam ninguém.",
-    pick: "Coincide: {name}",
-    prev: "Referência anterior",
-    next: "Referência seguinte",
-    legendSample: "Picos da amostra",
-    legendRef: "Alelos da referência",
-    matched: "A pele é de {name}.",
   },
   micro: {
     evidence: "Questionada · do corpo",
@@ -8093,19 +8049,19 @@ const it: Strings = {
         lesson: [
           {
             h: 'Un profilo genetico',
-            p: "Si leggono vari marcatori STR: tratti di DNA che si ripetono un numero di volte diverso in ogni persona. In ogni marcatore ci sono due alleli, uno per genitore (o lo stesso due volte). L'elettroferogramma li disegna come picchi numerati.",
+            p: 'Si leggono vari marcatori STR: tratti di DNA che si ripetono un numero di volte diverso in ogni persona. In ogni marcatore ci sono due alleli, uno per genitore (o lo stesso due volte). Il laboratorio li disegna come due bande di luce (o una più forte) su ogni riga.',
           },
           {
             h: 'Una mistura',
-            p: "Sotto le unghie di solito c'è pelle della vittima e di chi l'ha aggredita. Nella mistura compaiono i picchi delle due persone, e quelli della vittima sono di solito i più alti. I suoi alleli si mettono da parte per primi: non accusano nessuno.",
+            p: 'Sotto le unghie di solito c\'è pelle della vittima e di chi l\'ha aggredita. Nella mistura compaiono le bande delle due persone, e quelle della vittima sono di solito le più luminose. Non accusano nessuno.',
           },
           {
             h: 'Compatibile o no',
-            p: "Il riferimento di ogni sospettato (un tampone buccale) è compatibile se tutti i suoi alleli hanno un picco, in tutti i marcatori. Basta un marcatore in cui manca un allele per escluderlo.",
+            p: 'Il riferimento di ogni sospettato (un tampone buccale) è una pellicola con dei riquadri. La pelle è sua se, messa sopra, c’è luce in tutti i riquadri di tutte le righe. Basta un riquadro al buio per escluderlo.',
           },
           {
             h: 'Cosa prova e cosa no',
-            p: "Che la pelle sia di qualcuno prova un contatto, non quando né perché: una colluttazione lascia pelle sotto le unghie, ma anche un contatto precedente e innocente. Per questo il DNA si incrocia con gli altri indizi prima di accusare.",
+            p: 'Che la pelle sia di qualcuno prova un contatto, non quando né perché: una colluttazione lascia pelle sotto le unghie, ma anche un contatto precedente e innocente. Per questo il DNA si incrocia con gli altri indizi prima di accusare.',
           },
         ],
       },
@@ -8444,21 +8400,10 @@ const it: Strings = {
     next: 'Avanti',
   },
   dna: {
-    chart: "Elettroferogramma del campione",
-    refsTitle: "Riferimenti (tampone buccale)",
-    swipe: "Fai scorrere i riferimenti: quello al centro si sovrappone al profilo.",
-    autoHelp: "L’app ha sottratto il profilo della vittima e segna quali marcatori combaciano.",
-    mixHelp: "È una miscela: sotto le unghie c’è anche la pelle della vittima (i suoi picchi sono i più alti). Un riferimento combacia se ogni allele ha il suo picco.",
+    chart: 'Il campione',
     victim: "Vittima",
     fits: "{n} marcatori su {m} combaciano",
     fitsAll: "Combacia per intero",
-    isVictim: "È la vittima: i suoi picchi sono nella miscela, ma non accusano nessuno.",
-    pick: "Coincide: {name}",
-    prev: "Riferimento precedente",
-    next: "Riferimento successivo",
-    legendSample: "Picchi del campione",
-    legendRef: "Alleli del riferimento",
-    matched: "La pelle è di {name}.",
   },
   micro: {
     evidence: "In esame · dal corpo",
@@ -9830,15 +9775,15 @@ const de: Strings = {
         lesson: [
           {
             h: 'Ein genetisches Profil',
-            p: 'Man liest mehrere STR-Merkmale: DNA-Abschnitte, die sich bei jedem Menschen unterschiedlich oft wiederholen. Jedes Merkmal hat zwei Allele, eins von jedem Elternteil (oder zweimal dasselbe). Das Elektropherogramm zeigt sie als nummerierte Peaks.',
+            p: 'Man liest mehrere STR-Merkmale: DNA-Abschnitte, die sich bei jedem Menschen unterschiedlich oft wiederholen. Jedes Merkmal hat zwei Allele, eins von jedem Elternteil (oder zweimal dasselbe). Das Labor zeigt sie als zwei Lichtbanden (oder eine stärkere) in jeder Zeile.',
           },
           {
             h: 'Eine Mischspur',
-            p: 'Unter den Fingernägeln findet sich meist Haut des Opfers und der angreifenden Person. In der Mischung erscheinen die Peaks beider Personen, und die des Opfers sind meist die höchsten. Seine Allele werden zuerst beiseitegelassen: Sie belasten niemanden.',
+            p: 'Unter den Fingernägeln findet sich meist Haut des Opfers und der angreifenden Person. In der Mischung erscheinen die Banden beider Personen, und die des Opfers sind meist die hellsten. Sie belasten niemanden.',
           },
           {
             h: 'Passt oder passt nicht',
-            p: 'Die Referenz jedes Verdächtigen (ein Mundschleimhautabstrich) passt zur Probe, wenn jedes ihrer Allele einen Peak hat, in allen Merkmalen. Ein einziges Merkmal mit fehlendem Allel genügt, um sie auszuschließen.',
+            p: 'Die Referenz jedes Verdächtigen (ein Mundschleimhautabstrich) ist eine Folie mit Rahmen. Es ist seine Haut, wenn darunter jeder Rahmen in jeder Zeile leuchtet. Ein einziger dunkler Rahmen genügt, um ihn auszuschließen.',
           },
           {
             h: 'Was es beweist und was nicht',
@@ -10181,21 +10126,10 @@ const de: Strings = {
     next: 'Weiter',
   },
   dna: {
-    chart: "Elektropherogramm der Probe",
-    refsTitle: "Vergleichsprofile (Mundabstrich)",
-    swipe: "Wische durch die Vergleichsprofile: Das mittlere wird über das Profil gelegt.",
-    autoHelp: "Die App hat das Profil des Opfers abgezogen und markiert, welche Marker passen.",
-    mixHelp: "Es ist eine Mischung: Unter den Nägeln ist auch Haut des Opfers (seine Peaks sind die höchsten). Ein Vergleichsprofil passt, wenn jedes Allel einen Peak hat.",
+    chart: 'Die Spur',
     victim: "Opfer",
     fits: "{n} von {m} Markern passen",
     fitsAll: "Passt vollständig",
-    isVictim: "Das ist das Opfer: Seine Peaks sind in der Mischung, belasten aber niemanden.",
-    pick: "Treffer: {name}",
-    prev: "Vorheriges Profil",
-    next: "Nächstes Profil",
-    legendSample: "Peaks der Probe",
-    legendRef: "Allele des Vergleichsprofils",
-    matched: "Die Haut stammt von {name}.",
   },
   micro: {
     evidence: "Tatgeschoss · aus dem Körper",
