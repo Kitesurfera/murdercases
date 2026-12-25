@@ -1,6 +1,7 @@
 // Guía para jugadores nuevos en cualquier caso (el tutorial lleva la suya, en tutorial.ts): quien no ha terminado
 // nunca un caso va de la mano hasta resolver la primera tarea de cada uno de sus roles, aunque el resto del equipo
 // ya sepa jugar. Sin React, para poder probarlo.
+import { tasksInPlay } from './call.js';
 import type { SyncData } from './account.js';
 import type { Needs } from './remote.js';
 import { guideStep, type GuideStep } from './tutorial.js';
@@ -22,7 +23,7 @@ type State = Pick<RoomState, 'solved' | 'players'>;
 export function rolesToLearn(c: Case, state: State, playerId: string): RoleId[] {
   const roles = state.players.find((p) => p.id === playerId)?.roles ?? [];
   return roles.filter((r) => {
-    const mine = c.tasks.filter((t) => t.role === r);
+    const mine = tasksInPlay(c, state).filter((t) => t.role === r);
     return mine.some((t) => !state.solved[t.id]) && !mine.some((t) => state.solved[t.id]?.by === playerId);
   });
 }

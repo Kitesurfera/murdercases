@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import type { Case, RoomState } from '../game/types';
 import { fmt, type Strings } from '../i18n/base';
 import { formatDuration } from '../i18n';
-import { Portrait } from '../ui/Portrait';
+import { type PhotoKind, Portrait } from '../ui/Portrait';
 import { faceOf, type FacePerson } from '../ui/face';
 import { PLAYER_COLORS } from '../ui/Art';
 
@@ -19,7 +19,7 @@ export const TYPE = '"Special Elite", "Courier New", monospace';
 export const MONO = '"Courier Prime", "Courier New", monospace';
 
 /** El retrato de la ficha policial como SVG suelto (para dibujarlo en el lienzo). */
-export function portraitSvg(p: FacePerson, mood: 'calm' | 'nervous' | 'angry'): string {
+export function portraitSvg(p: FacePerson, mood: 'calm' | 'nervous' | 'angry', kind: PhotoKind = 'booking'): string {
   const div = document.createElement('div');
   const root = createRoot(div);
   flushSync(() =>
@@ -27,7 +27,7 @@ export function portraitSvg(p: FacePerson, mood: 'calm' | 'nervous' | 'angry'): 
       createElement(
         'svg',
         { xmlns: 'http://www.w3.org/2000/svg', viewBox: '0 0 100 110', width: 500, height: 550 },
-        createElement(Portrait, { f: faceOf(p), uid: `poster${p.avatar}`, mood, placard: String((p.avatar % 9000) + 1000) }),
+        createElement(Portrait, { f: faceOf(p), uid: `poster${p.avatar}`, mood, kind, placard: kind === 'booking' ? String((p.avatar % 9000) + 1000) : undefined }),
       ),
     ),
   );

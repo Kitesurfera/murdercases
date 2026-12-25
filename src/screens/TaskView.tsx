@@ -33,6 +33,7 @@ import { InsectsExam } from './InsectsTask';
 import { ToxExam } from './ToxTask';
 import { ShoeExam } from './ShoeTask';
 import { DnaLab } from './DnaTask';
+import { HomeSearch } from './HomeSearch';
 import { FibreLab } from './FibresTask';
 import { MicroLab } from './MicroscopeTask';
 import { ToolLab } from './ToolmarkTask';
@@ -163,6 +164,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         {task.kind === 'uvdoc' && <UvExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'printdots' && <PrintDotsExam c={c} task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'typewriter' && <TypewriterExam c={c} task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'home' && <HomeSearch task={task} c={c} solved={solved} onSubmit={solve} />}
         {task.kind === 'call' && <CallExam task={task} c={c} state={state} act={act} solved={solved} onSubmit={solve} />}
         {task.kind === 'photo' && <PhotoExam task={task} c={c} state={state} act={act} solved={solved} />}
 

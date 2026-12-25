@@ -19,6 +19,8 @@ import { IvCard, IvHud } from '../ui/IvHud';
 
 // La escena en 3D por la cámara de pecho de quien anda por ella (fase 59)
 const WalkTv = lazy(() => import('../ar/WalkTv'));
+// Y el registro en casa de un sospechoso (fase 87)
+const HomeTv = lazy(() => import('../ar/HomeTv'));
 
 export function TvCast({ c, state, cast, voice }: { c: Case; state: RoomState; cast: Cast; voice: boolean }) {
   const { s, f } = useT();
@@ -37,6 +39,14 @@ export function TvCast({ c, state, cast, voice }: { c: Case; state: RoomState; c
       <section className="tv-cast kind-search" data-cast={task.id} aria-label={task.title}>
         <Suspense>
           <WalkTv c={c} state={state} task={task} cast={cast} />
+        </Suspense>
+      </section>
+    );
+  if (task.kind === 'home')
+    return (
+      <section className="tv-cast kind-search" data-cast={task.id} aria-label={task.title}>
+        <Suspense>
+          <HomeTv c={c} state={state} task={task} cast={cast} />
         </Suspense>
       </section>
     );

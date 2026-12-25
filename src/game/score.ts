@@ -5,6 +5,7 @@ export const TASK_POINTS: Record<Task['kind'], number> = {
   read: 20,
   code: 100,
   call: 130,
+  home: 140,
   choice: 100,
   search: 120,
   confront: 120,

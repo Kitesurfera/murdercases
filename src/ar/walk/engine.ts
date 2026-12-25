@@ -3,13 +3,14 @@
 // Lo que aún no se ha encontrado destella un instante cuando le da la linterna; al examinarlo, se coge, se gira en la
 // mano y, al dejarlo, queda su marcador numerado. La tele usa lo mismo para seguir a quien anda (la cámara de pecho).
 import * as THREE from 'three';
-import type { DioramaSpec, SearchItem } from '../../game/types';
-import { type Ground, type Pose, WALKER, between, inHand, look, offset, startPose, step } from '../../game/walk';
+import { type Ground, type Pose, WALKER, between, free, inHand, look, offset, startPose, step } from '../../game/walk';
 import { type LightMode, SceneViewer } from '../sceneViewer';
-import { type WalkSpot, walkSetup } from './spots';
+import type { WalkSet, WalkSpot } from './spots';
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const GRAB_MS = 650;
+/** Lo que tarda en abrirse un cajón o un armario (fase 87). */
+const OPEN_MS = 900;
 
 let glintTex: THREE.Texture | null = null;
 function glint() {
@@ -39,6 +40,8 @@ function glint() {
 export interface Held {
   spot: WalkSpot;
   t0: number;
+  /** Adónde se pone para abrir el mueble. */
+  to?: { x: number; z: number };
   /** Cuándo se empezó a dejar (0: sigue en la mano). */
   back: number;
   from: Pose;
@@ -71,8 +74,7 @@ export class Walk {
   constructor(
     canvas: HTMLCanvasElement,
     room: THREE.Object3D,
-    spec: DioramaSpec,
-    items: readonly SearchItem[],
+    setup: () => WalkSet,
     found: readonly string[],
     /** La tele no destella ni examina por su cuenta: hace lo que hace el móvil. */
     readonly mirror = false,
@@ -81,10 +83,10 @@ export class Walk {
     this.viewer = v;
     v.enterWalk(this.fov(canvas));
     v.setWhole(true);
-    const { g, spots } = walkSetup(room, spec, items);
+    const { g, spots, start } = setup();
     this.g = g;
     this.spots = spots;
-    this.pose = startPose(g);
+    this.pose = start ? { ...start } : startPose(g);
     for (const s of spots) {
       if (s.marker) s.marker.visible = false;
       const m = new THREE.SpriteMaterial({ map: glint(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, color: s.uv ? '#9fd8ff' : '#ffffff' });
@@ -110,6 +112,7 @@ export class Walk {
     if (!s) return;
     this.found.add(id);
     if (s.marker) s.marker.visible = true;
+    s.open?.(1);
     const g = this.glints.get(id);
     if (g) g.visible = false;
     this.viewer.invalidate();
@@ -137,8 +140,39 @@ export class Walk {
   examine(s: WalkSpot, now: number) {
     if (this.held) return;
     const o = s.object;
-    this.held = { spot: s, t0: now, back: 0, from: { ...this.pose }, yaw: 0, tilt: 0, vy: 0, home: o ? { pos: o.position.clone(), q: o.quaternion.clone() } : null };
+    this.held = { spot: s, t0: now, to: s.open ? this.stand(s) : undefined, back: 0, from: { ...this.pose }, yaw: 0, tilt: 0, vy: 0, home: o ? { pos: o.position.clone(), q: o.quaternion.clone() } : null };
     this.stick = { x: 0, y: 0 };
+  }
+
+  /** Desde dónde se abre un mueble: de frente y con sitio para la puerta o el cajón. */
+  private stand(s: WalkSpot): { x: number; z: number } {
+    const p = this.pose;
+    if (!s.front) return p;
+    let best = { x: p.x, z: p.z };
+    let bd = Infinity;
+    for (const d of [1.15, 1, 0.85, 0.7])
+      for (const side of [0, 0.25, -0.25, 0.5, -0.5]) {
+        const x = s.x + s.front.x * d - s.front.z * side;
+        const z = s.z + s.front.z * d + s.front.x * side;
+        if (!free(this.g, x, z)) continue;
+        const cost = Math.abs(side) + (1.15 - d) * 1.4 + Math.hypot(x - p.x, z - p.z) * 0.15;
+        if (cost < bd) [bd, best] = [cost, { x, z }];
+      }
+    return best;
+  }
+
+  /** Si ya se tiene en la mano (o se ha abierto del todo lo que lo guardaba). */
+  inHand(now: number) {
+    const h = this.held;
+    return !!h && now - h.t0 >= (h.spot.open ? OPEN_MS * 0.8 : 0) + GRAB_MS;
+  }
+
+  /** Se la lleva: ya no vuelve al cajón. */
+  take() {
+    const o = this.held?.spot.object;
+    if (!o) return;
+    o.visible = false;
+    o.userData.taken = true;
   }
 
   /** La deja donde estaba, con su marcador. */
@@ -185,7 +219,7 @@ export class Walk {
     this.bob += (Math.min(1, Math.hypot(this.stick.x, this.stick.y)) - this.bob) * Math.min(1, dt * 6);
     const left = this.spots.filter((s) => !this.found.has(s.id));
     const mode = v.lightMode;
-    this.near = h || this.mirror ? null : (inHand(p, left.filter((s) => !s.uv || mode === 'uv')) as WalkSpot | null);
+    this.near = h || this.mirror ? null : (inHand(p, left.filter((s) => (!s.uv || mode === 'uv') && (!s.within || s.within(p)))) as WalkSpot | null);
     if (h) this.hold(h, now, dt);
     this.apply();
     this.sparkle(now, left, mode);
@@ -194,13 +228,23 @@ export class Walk {
 
   private hold(h: Held, now: number, dt: number) {
     const s = h.spot;
-    const t = h.back ? 1 - smooth(Math.min(1, (now - h.back) / GRAB_MS)) : smooth(Math.min(1, (now - h.t0) / GRAB_MS));
+    const wait = s.open ? OPEN_MS * 0.8 : 0;
+    const t = h.back ? 1 - smooth(Math.min(1, (now - h.back) / GRAB_MS)) : smooth(Math.max(0, Math.min(1, (now - h.t0 - wait) / GRAB_MS)));
     const face = look(h.from.x, h.from.z, s);
     const o = s.object;
     const v = this.viewer;
     if (o && h.home) {
       // Se coge: viene a la mano, delante de los ojos
-      this.pose = between(h.from, { ...h.from, yaw: face.yaw, pitch: -0.42 }, t);
+      if (s.open) {
+        // Se pone delante, lo abre y mira dentro
+        const k = h.back ? t : smooth(Math.min(1, (now - h.t0) / OPEN_MS));
+        if (!h.back) s.open(k);
+        const at = h.to ?? h.from;
+        this.crouch = k * (s.crouch ?? 0);
+        const l = look(at.x, at.z, s);
+        const pitch = Math.atan2(s.y - WALKER.eye + (s.crouch ?? 0), Math.hypot(s.x - at.x, s.z - at.z) || 0.01);
+        this.pose = between(h.from, { ...at, yaw: l.yaw, pitch: Math.max(-0.75, Math.min(0.1, pitch)) }, k);
+      } else this.pose = between(h.from, { ...h.from, yaw: face.yaw, pitch: -0.42 }, t);
       this.apply();
       const dir = v.camera.getWorldDirection(new THREE.Vector3());
       const at = v.camera.position.clone().addScaledVector(dir, Math.max(0.36, s.size * 1.75) / v.unit);
@@ -216,8 +260,8 @@ export class Walk {
       o.position.lerpVectors(h.home.pos, goal, t);
       o.position.y += Math.sin(t * Math.PI) * 0.12;
       // Tumbada en el suelo; en la mano, de cara
-      const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.75 + h.tilt, face.yaw, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), h.yaw));
-      o.quaternion.slerpQuaternions(h.home.q, turn, t);
+      const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.75 + h.tilt, s.open ? this.pose.yaw : face.yaw, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), h.yaw));
+      o.quaternion.slerpQuaternions(h.home.q, parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn), t);
       o.updateMatrixWorld(true);
     } else {
       // No se coge (una mancha, un rastro, algo fijo): se agacha a verla de cerca

@@ -27,6 +27,7 @@ import { TvPhotoSpot } from './TvPhotos';
 import { TvCast } from './TvCast';
 import { callNow, tasksInPlay } from '../game/call';
 import { TvCall, useTvRing } from '../ui/Call';
+import { TvWarrant, useTvWarrant } from '../ui/Warrant';
 import { TvVote } from './TvVote';
 import { TvTheory } from './TvTheory';
 import { TvWrong } from './TvWrong';
@@ -86,7 +87,8 @@ export function Tv({ code }: { code: string }) {
   const prefs = useAudioPrefs();
   // Y pone la música policiaca mientras se juega (los móviles se callan si hay tele).
   const ringing = useTvRing(c, state);
-  useMusic(state?.phase === 'playing' && c ? state.caseRef.id : null, state && c ? musicIntensity(state, c.tasks.length) : 0, state && c && callNow(c, state) ? 0.4 : 1);
+  const order = useTvWarrant(state, now);
+  useMusic(state?.phase === 'playing' && c ? state.caseRef.id : null, state && c ? musicIntensity(state, tasksInPlay(c, state).length) : 0, state && c && callNow(c, state) ? 0.4 : 1);
   const voice = profile.sound && prefs.voice && voiceSupported();
   useVoicePack(state && !state.caseRef.gen ? state.caseRef.id : undefined, lang, voice && prefs.realVoice);
   useGenVoices(state?.caseRef, lang, voice && prefs.realVoice);
@@ -366,7 +368,8 @@ export function Tv({ code }: { code: string }) {
       </div>
       {playing && <TvPhotoSpot c={c} state={state} lite={lite} />}
       {playing && <TvCall c={c} state={state} big={ringing} sound={!state.remote} />}
-      {playing && <TvSpotlight hold={ringing} c={c} state={state} lite={lite} stage={stage} voice={voice} />}
+      {playing && order && <TvWarrant c={c} ruling={order} name={state.players.find((p) => p.roles.includes('csi'))?.name ?? ''} sound={!state.remote && profile.sound} />}
+      {playing && <TvSpotlight hold={ringing || !!order} c={c} state={state} lite={lite} stage={stage} voice={voice} />}
       {playing && !c.tutorial && <TvTheory c={c} state={state} lite={lite} />}
       {playing && !c.tutorial && <TvForm c={c} state={state} />}
       {playing && <TvWrong c={c} state={state} voice={voice} />}

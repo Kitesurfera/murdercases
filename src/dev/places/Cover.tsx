@@ -8,6 +8,7 @@ import { sceneInfo } from '../../ar/era';
 import { SceneViewer } from '../../ar/sceneViewer';
 import { loadScene } from '../../ar/places';
 import { Walk } from '../../ar/walk/engine';
+import { walkSetup } from '../../ar/walk/spots';
 import { buildCase } from '../../game/catalog';
 import { GEN_VERSION } from '../../game/gen/data';
 import { placeOf } from '../../game/places';
@@ -47,7 +48,7 @@ export default function Cover({ q }: { q: URLSearchParams }) {
       if (clean && top?.map) top.map = clean;
       SceneViewer.adapt = false;
       SceneViewer.look = 'full';
-      const w = new Walk(ref.current, room, spec, [], [], true);
+      const w = new Walk(ref.current, room, () => walkSetup(room, spec, []), [], true);
       (window as any).__walk = w;
       w.setLight('day');
       const n = (k: string, d: number) => (q.get(k) === null ? d : Number(q.get(k)));

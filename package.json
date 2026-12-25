@@ -66,6 +66,7 @@
     "e2e:fault": "node e2e/fault.mjs",
     "e2e:express": "node e2e/express.mjs",
     "e2e:call": "node e2e/call.mjs",
+    "e2e:home": "node e2e/home.mjs",
     "e2e:form": "node e2e/form.mjs",
     "e2e:scene": "node e2e/scene-sound.mjs",
     "e2e:photo": "node e2e/photo.mjs",

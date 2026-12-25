@@ -1,3 +1,4 @@
+import { WarrantCard, useWarrantNews } from '../ui/Warrant';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { tasksInPlay } from '../game/call';
 import { CALL_UI } from '../i18n/call';
@@ -156,6 +157,9 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
   useEffect(() => {
     if (tab === 'board') setUnseenBoard(0);
   }, [tab]);
+
+  // La orden de registro: ya se puede pedir, o el juez ha contestado.
+  useWarrantNews(c, state, () => tab !== 'board' && setUnseenBoard((n) => n + 1));
 
   // Acusación rechazada.
   const accCount = useRef(state.accusations.length);
@@ -817,6 +821,7 @@ function BoardView({ c, state, act, now }: { c: Case; state: RoomState; act: Act
     <div className="board-view">
       <h2 className="section">{s.play.suspects}</h2>
       <SuspectRow c={c} state={state} act={act} now={now} />
+      <WarrantCard c={c} state={state} act={act} />
       <div className="seg board-seg">
         <button className={view === 'notes' ? 'active' : ''} onClick={() => setView('notes')}>
           🧷 {s.play.notesTab}

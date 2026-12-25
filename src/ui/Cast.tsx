@@ -11,6 +11,7 @@ import { speak, VOICE_STYLE } from '../lib/voice';
 import { useT } from '../i18n';
 import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
+import { HOME_UI } from '../i18n/home';
 import { WALK } from '../i18n/walk';
 import { SHOUTS, type Shout, type WalkCast } from '../game/walk';
 
@@ -117,7 +118,7 @@ export function LiveBanner({ c, state, act, now }: { c: Case; state: RoomState; 
   const [watch, setWatch] = useState(false);
   const cast = liveCast(state, now());
   const task = cast ? findTask(c, cast.taskId) : undefined;
-  const walking = !!cast?.walk && task?.kind === 'search' && cast.by !== profile.playerId && !state.solved[task.id];
+  const walking = !!cast?.walk && (task?.kind === 'search' || task?.kind === 'home') && cast.by !== profile.playerId && !state.solved[task.id];
   const hidden = !cast || !task || task.kind !== 'interview' || cast.by === profile.playerId || state.solved[task.id];
   // Si se acaba el interrogatorio con la hoja abierta, se cierra.
   useEffect(() => {
@@ -133,7 +134,7 @@ export function LiveBanner({ c, state, act, now }: { c: Case; state: RoomState; 
     return (
       <div className="live-banner walk-banner" data-live={task.id} role="status">
         <span>
-          <span className="rec-dot" aria-hidden /> 🔦 {f(W.banner, { name: state.players.find((p) => p.id === cast!.by)?.name ?? '?' })}
+          <span className="rec-dot" aria-hidden /> 🔦 {f(task!.kind === 'home' ? HOME_UI[lang].banner : W.banner, { name: state.players.find((p) => p.id === cast!.by)?.name ?? '?' })}
         </span>
         <div className="walk-shouts" role="group" aria-label={W.shout}>
           {SHOUTS.map((k) => (

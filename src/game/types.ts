@@ -8,6 +8,7 @@ import type { Shout, WalkCast } from './walk.js';
 import type { PieceId, Theory } from './theory.js';
 import type { DuoState } from './duo.js';
 import type { CallPlace } from './call.js';
+import type { HomeSpot, Weak } from './home.js';
 import type { BlankId, FormState } from './form.js';
 
 export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
@@ -80,6 +81,17 @@ export interface CallTask extends TaskBase {
   voice: 0 | 1 | 2;
   booths: { place: CallPlace; number: string; name: string; text: string }[];
   answer: string;
+}
+
+/** El registro de la casa de un sospechoso (home.ts): no existe hasta que el juez firma la orden para esa casa. */
+export interface HomeTask extends TaskBase {
+  kind: 'home';
+  suspect: string;
+  /** Azar de la casa: los colores, los cuadros, los muebles. */
+  seed: number;
+  spots: { id: HomeSpot; emoji: string; label: string; text: string }[];
+  /** Dónde está lo que importa. */
+  answer: HomeSpot;
 }
 
 export interface ChoiceTask extends TaskBase {
@@ -1044,6 +1056,7 @@ export interface TypewriterTask extends TaskBase {
 
 export type Task =
   | CallTask
+  | HomeTask
   | PhotoTask
   | ShoeTask
   | DnaTask
@@ -1155,6 +1168,8 @@ export interface CaseRef {
   lvl?: Difficulty;
   /** Con llamada anónima (se fija al empezar; ver call.ts). */
   call?: true;
+  /** Con orden de registro (se fija al empezar; ver home.ts). */
+  home?: true;
 }
 
 export interface Case {
@@ -1205,6 +1220,8 @@ export interface Case {
   story?: CaseStory;
   /** Llamada anónima (fase 86): a quién libra. Ver `call.ts`. */
   call?: { suspect: string };
+  /** Se puede pedir una orden de registro (fase 87). Ver `home.ts`. */
+  home?: true;
 }
 
 export interface CaseStory {
@@ -1271,7 +1288,7 @@ export interface LiveState {
 
 export interface LogEntry {
   at: number;
-  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal' | 'level' | 'assist' | 'theory' | 'duo' | 'form';
+  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal' | 'level' | 'assist' | 'theory' | 'duo' | 'form' | 'warrant';
   /** 'level': hacia dónde se ajustó el capítulo (−1 más fácil, +1 modo experto). */
   dir?: -1 | 1;
   by?: string;
@@ -1368,6 +1385,10 @@ export interface RoomState {
   duo?: Record<string, DuoState>;
   /** La llamada anónima (fase 86), ya contestada: cuándo y quién. */
   pickup?: { at: number; by: string };
+  /** La orden de registro firmada (fase 87): para qué casa y con qué dos pistas. */
+  warrant?: { at: number; by: string; suspect: string; clues: string[] };
+  /** La última que el juez no firmó: qué pista no le vale y por qué. */
+  refused?: { at: number; by: string; suspect: string; clue: string; why: Weak };
   /** Partida a distancia: cada jugador en su casa (se elige en la sala de espera). Las pistas 🔒 se pasan por la app. */
   remote?: true;
   /** A distancia: pistas 🔒 que se pasan los jugadores y peticiones de un dato. */
@@ -1490,9 +1511,11 @@ export type Action =
   /** Opciones de la sala: tarjetas impresas (solo en la espera) y partida a distancia. */
   | { type: 'options'; cards?: boolean; remote?: boolean }
   /** `call`: con llamada anónima, si el caso la admite. */
-  | { type: 'start'; call?: boolean }
+  | { type: 'start'; call?: boolean; home?: boolean }
   /** Contestar a la llamada: deja de sonar en la tele y en los demás móviles. */
   | { type: 'pickup' }
+  /** Pedir al juez el registro de una casa con dos pistas del tablón. */
+  | { type: 'warrant'; suspectId: string; clues: string[] }
   | { type: 'ping' }
   | { type: 'solve'; taskId: string; answer?: string | string[] | Record<string, string> | ScenePhoto[] }
   | { type: 'hint'; taskId: string }

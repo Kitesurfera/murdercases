@@ -3,7 +3,6 @@
 // ordenador, WASD y el ratón. Se carga aparte (React.lazy), como la maqueta.
 import { useEffect, useRef, useState } from 'react';
 import type { Case, DioramaTask, SearchTask } from '../game/types';
-import { TRAIL_MAX, TRAIL_MS, pack } from '../game/walk';
 import { WALK } from '../i18n/walk';
 import { useT } from '../i18n';
 import { REAL_SIZE } from '../game/roomLayout';
@@ -14,17 +13,14 @@ import { sceneInfo } from './era';
 import { loadScene } from './places';
 import { SceneSound, type Vec3, prefetchScene } from './sceneSound';
 import type { LightMode } from './sceneViewer';
+import { trailSender, useWalkControls } from './walk/controls';
 import { Walk } from './walk/engine';
-
-const SEND_MS = 1400;
-const fine = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: fine)').matches;
+import { walkSetup } from './walk/spots';
 
 export default function WalkView({ c, task, found, reveal, onFind, onClose, onFail }: { c: Case; task: SearchTask; found: string[]; reveal: boolean; onFind: (id: string) => void; onClose: () => void; onFail: () => void }) {
   const { s, f, lang } = useT();
   const W = WALK[lang];
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stickRef = useRef<HTMLDivElement>(null);
-  const knobRef = useRef<HTMLElement>(null);
   const walkRef = useRef<Walk | null>(null);
   const [ready, setReady] = useState(false);
   const [near, setNear] = useState<string | null>(null);
@@ -32,8 +28,8 @@ export default function WalkView({ c, task, found, reveal, onFind, onClose, onFa
   const [light, setLight] = useState<LightMode>('torch');
   const [flash, setFlash] = useState(0);
   const [arrow, setArrow] = useState<'left' | 'right' | 'here' | null>(null);
-  const mouse = useRef(fine());
   const cast = useCast();
+  const ctl = useRef<ReturnType<typeof useWalkControls>>(null!);
   const live = useRef({ cast, onFind, found, onFail });
   live.current = { cast, onFind, found, onFail };
   const items = task.scene.items;
@@ -52,7 +48,7 @@ export default function WalkView({ c, task, found, reveal, onFind, onClose, onFa
       const tex = await loadScene(info.place);
       if (!alive) return;
       const room = buildRoom(d.scene, undefined, undefined, { ...info, tex });
-      const w = new Walk(canvas, room, d.scene, items, live.current.found);
+      const w = new Walk(canvas, room, () => walkSetup(room, d.scene, items), live.current.found);
       walkRef.current = w;
       (window as any).__walk = w; // para las pruebas
       const v = w.viewer;
@@ -74,18 +70,14 @@ export default function WalkView({ c, task, found, reveal, onFind, onClose, onFa
       vis();
       document.addEventListener('visibilitychange', vis);
       // Lo que va a la tele
-      let trail: ReturnType<typeof pack>[] = [];
-      let lastPt = 0;
-      let lastSend = 0;
-      let n = 0;
-      let sent = '';
+      const send = trailSender();
       let raf = 0;
       let was: string | null = null;
       let wasHeld: string | null = null;
       let wasArrow: string | null = null;
       const loop = (now: number) => {
         raf = requestAnimationFrame(loop);
-        keys(w);
+        ctl.current.keys(w);
         if (w.tick(now)) {
           const e = v.ear();
           snd?.listen(e.pos, e.fwd, e.up);
@@ -106,23 +98,7 @@ export default function WalkView({ c, task, found, reveal, onFind, onClose, onFa
         if (ar !== wasArrow) setArrow((wasArrow = ar) as typeof arrow);
         const L = live.current;
         if (!L.cast.tv && !L.cast.live) return;
-        if (now - lastPt >= TRAIL_MS) {
-          lastPt = now;
-          trail.push(pack(w.held ? w.held.from : w.pose));
-          if (trail.length > TRAIL_MAX) trail.shift();
-        }
-        if (now - lastSend >= SEND_MS && trail.length) {
-          lastSend = now;
-          const state = { l: v.lightMode, f: L.found, ...(h ? { h } : {}) };
-          const key = JSON.stringify([trail[trail.length - 1], state]);
-          // Quieto y sin novedades, no se manda nada
-          if (key !== sent || n === 0) {
-            L.cast.push({ walk: { n, p: trail, ...state } }, n === 0);
-            n++;
-            sent = key;
-          }
-          trail = [];
-        }
+        send(now, w, L.found, h, (walk, first) => L.cast.push({ walk }, first));
       };
       raf = requestAnimationFrame(loop);
       setReady(true);
@@ -178,48 +154,8 @@ export default function WalkView({ c, task, found, reveal, onFind, onClose, onFa
     live.current.onFind(id);
   };
 
-  // ——— Teclado (ordenador) ———
-  const down = useRef(new Set<string>());
-  const keys = (w: Walk) => {
-    const k = down.current;
-    if (touch.current.stick !== null) return;
-    const on = (...c: string[]) => (c.some((x) => k.has(x)) ? 1 : 0);
-    w.stick = { x: on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), y: on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') };
-  };
-  useEffect(() => {
-    const kd = (e: KeyboardEvent) => {
-      if (/^(Key[WASDE]|Arrow|Enter|Space)/.test(e.code) && !(e.target as HTMLElement)?.closest?.('button')) e.preventDefault();
-      if (e.code === 'Escape') return onClose();
-      if ((e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') && !e.repeat && !(e.target as HTMLElement)?.closest?.('button')) return walkRef.current?.held ? leave() : examine();
-      down.current.add(e.code);
-    };
-    const ku = (e: KeyboardEvent) => down.current.delete(e.code);
-    const blur = () => down.current.clear();
-    window.addEventListener('keydown', kd);
-    window.addEventListener('keyup', ku);
-    window.addEventListener('blur', blur);
-    return () => {
-      window.removeEventListener('keydown', kd);
-      window.removeEventListener('keyup', ku);
-      window.removeEventListener('blur', blur);
-    };
-  }, []);
-
-  // ——— Dedos: uno en la palanca y otro mirando ———
-  const touch = useRef<{ stick: number | null; look: number | null; x: number; y: number }>({ stick: null, look: null, x: 0, y: 0 });
-  const knob = (dx: number, dy: number) => {
-    const r = 46;
-    const l = Math.hypot(dx, dy);
-    const k = l > r ? r / l : 1;
-    if (knobRef.current) knobRef.current.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
-    if (walkRef.current) walkRef.current.stick = { x: (dx * k) / r, y: (-dy * k) / r };
-  };
-  const stickMove = (e: React.PointerEvent) => {
-    const b = stickRef.current?.getBoundingClientRect();
-    if (!b) return;
-    knob(e.clientX - b.left - b.width / 2, e.clientY - b.top - b.height / 2);
-  };
-  const T = touch.current;
+  const ctrl = useWalkControls(walkRef, W.move, { use: () => (walkRef.current?.held ? leave() : examine()), close: onClose });
+  ctl.current = ctrl;
 
   const item = items.find((i) => i.id === held);
   const uvLeft = items.some((i) => i.uv && !found.includes(i.id));
@@ -229,21 +165,7 @@ export default function WalkView({ c, task, found, reveal, onFind, onClose, onFa
       <canvas
         ref={canvasRef}
         className="walk-canvas"
-        onPointerDown={(e) => {
-          if (T.look !== null) return;
-          T.look = e.pointerId;
-          T.x = e.clientX;
-          T.y = e.clientY;
-          e.currentTarget.setPointerCapture?.(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          if (e.pointerId !== T.look) return;
-          walkRef.current?.drag(e.clientX - T.x, e.clientY - T.y);
-          T.x = e.clientX;
-          T.y = e.clientY;
-        }}
-        onPointerUp={(e) => e.pointerId === T.look && (T.look = null)}
-        onPointerCancel={(e) => e.pointerId === T.look && (T.look = null)}
+        {...ctrl.look}
       />
       {!ready && (
         <div className="walk-loading">
@@ -280,32 +202,9 @@ export default function WalkView({ c, task, found, reveal, onFind, onClose, onFa
               🔍 {W.examine}
             </button>
           ) : (
-            <p className="walk-tip">{arrow ? `${{ left: '⬅️', right: '➡️', here: '⬇️' }[arrow]} ${W.arrow[arrow]}` : mouse.current ? W.keys : W.look}</p>
+            <p className="walk-tip">{arrow ? `${{ left: '⬅️', right: '➡️', here: '⬇️' }[arrow]} ${W.arrow[arrow]}` : ctrl.mouse ? W.keys : W.look}</p>
           )}
-          {!mouse.current && (
-            <div
-              className="walk-stick"
-              role="group"
-              ref={stickRef}
-              aria-label={W.move}
-              onPointerDown={(e) => {
-                T.stick = e.pointerId;
-                e.currentTarget.setPointerCapture?.(e.pointerId);
-                stickMove(e);
-              }}
-              onPointerMove={(e) => e.pointerId === T.stick && stickMove(e)}
-              onPointerUp={() => {
-                T.stick = null;
-                knob(0, 0);
-              }}
-              onPointerCancel={() => {
-                T.stick = null;
-                knob(0, 0);
-              }}
-            >
-              <i ref={knobRef} />
-            </div>
-          )}
+          {ctrl.stick}
         </>
       )}
       {say && !held && (

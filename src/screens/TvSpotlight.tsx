@@ -3,7 +3,7 @@
 // un aviso más pequeño arriba. Al abrir la tele a mitad de partida no se repite lo que ya había.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boardClues, timelineUnlocked } from '../game/engine';
-import { CALL_CLUE } from '../game/call';
+import { unread } from '../game/call';
 import { clueHeadline } from '../game/headline';
 import { TWIST_TEXT, callLine } from '../game/twistText';
 import { foundTwists, type FoundTwist } from '../game/twists';
@@ -121,8 +121,8 @@ export function TvSpotlight({ c, state, lite, stage, voice, hold }: { hold?: boo
     setLeaving(false);
     setBar(clueMs(cur.text));
     const lines = clueSpeech(cur.text, s);
-    // La llamada anónima no está grabada: con voces realistas, no se lee (la voz del aparato desentona).
-    const read = voice && !(cur.id === CALL_CLUE && audioPrefs().realVoice);
+    // La llamada anónima y el registro no están grabados: con voces realistas, no se leen (la voz del aparato desentona).
+    const read = voice && !(unread(cur.id) && audioPrefs().realVoice);
     let t1: ReturnType<typeof setTimeout> | undefined;
     let alive = true;
     // La voz sale con la nota (en un giro, cuando sale su texto) y la nota no se va hasta que acaba.

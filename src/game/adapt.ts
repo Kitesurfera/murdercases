@@ -177,9 +177,10 @@ type PaceRoom = Pick<RoomState, 'caseRef' | 'fixedLevel' | 'live' | 'solved' | '
  */
 export function paceCheck(c: Case, room: PaceRoom, now: number): -1 | 1 | undefined {
   if (room.phase !== 'playing' || !liveOn(room) || room.live?.shift || !room.startedAt) return undefined;
-  const total = c.tasks.length;
+  const tasks = c.tasks.filter((t) => t.kind !== 'call' && t.kind !== 'home');
+  const total = tasks.length;
   if (!total) return undefined;
-  const solved = c.tasks.filter((t) => room.solved[t.id]).length;
+  const solved = tasks.filter((t) => room.solved[t.id]).length;
   if (solved >= total) return undefined;
   const elapsed = now - room.startedAt;
   const target = c.minutes * 60_000;

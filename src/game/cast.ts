@@ -11,7 +11,7 @@ export const CAST_STALE_MS = 90_000;
 /** Sugerencias que se guardan a la vez en un interrogatorio en directo. */
 export const TIPS_MAX = 6;
 
-const CASTABLE: ReadonlySet<Task['kind']> = new Set(['read', 'choice', 'match', 'order', 'body', 'prints', 'cipher', 'frames', 'interview', 'confront', 'search']);
+const CASTABLE: ReadonlySet<Task['kind']> = new Set(['read', 'choice', 'match', 'order', 'body', 'prints', 'cipher', 'frames', 'interview', 'confront', 'search', 'home']);
 
 /** Tareas que tiene sentido ver en grande: documentos, pruebas, cámaras e interrogatorios y la escena del crimen por la cámara de pecho (no candados ni RA). */
 export const castable = (t: Task) => CASTABLE.has(t.kind);

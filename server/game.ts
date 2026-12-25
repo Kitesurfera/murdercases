@@ -44,6 +44,7 @@ import { cleanPhoto, judgePhoto, photoChecklist } from '../src/game/photo.js';
 import { REAL_SIZE } from '../src/game/roomLayout.js';
 import { SHOUTS, type Shout, cleanWalk } from '../src/game/walk.js';
 import { callNow, canCall } from '../src/game/call.js';
+import { HOME_SPOTS, canAsk, canSearch, judge } from '../src/game/home.js';
 import { DUO_FORCE, duoAnswer, duoPending, duoReader, duosOf } from '../src/game/duo.js';
 import { FEW, blankOptions, formFull, formNeeds, formOf, formWrong, readsLeft } from '../src/game/form.js';
 import { pieceOpen, piecesOf, theoryFull, theoryWrong } from '../src/game/theory.js';
@@ -109,6 +110,12 @@ export function freezeLevel(s: RoomState) {
 export function setCall(s: RoomState) {
   const c = buildCase(s.caseRef, 'es');
   if (c && canCall(c)) s.caseRef = { ...s.caseRef, call: true };
+}
+
+/** Fase 87: la orden de registro, igual. */
+export function setHome(s: RoomState) {
+  const c = buildCase(s.caseRef, 'es');
+  if (c && canSearch(c)) s.caseRef = { ...s.caseRef, home: true };
 }
 
 function pushLog(s: RoomState, e: LogEntry) {
@@ -268,6 +275,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       s.players = autoAssign(s.players);
       freezeLevel(s);
       if (action.call === true) setCall(s);
+      if (action.home === true) setHome(s);
       s.phase = 'playing';
       s.startedAt = now;
       if (duosOf(caseData()).size) s.duo = {};
@@ -279,6 +287,26 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       if (!rolesOf(s, playerId).includes(task.role)) fail('not-your-task');
       if (s.pickup) return { state: prev, dirty: false };
       s.pickup = { at: now, by: playerId };
+      break;
+    }
+    case 'warrant': {
+      if (s.phase !== 'playing') fail('wrong-phase');
+      const c = caseData();
+      if (!canAsk(c, s) || !c.suspects.some((x) => x.id === action.suspectId)) fail('bad-request');
+      const ids = action.clues;
+      const seen = new Set(boardClues(c, s).map((b) => b.clue.id));
+      if (!Array.isArray(ids) || ids.length !== 2 || ids[0] === ids[1] || !ids.every((id) => seen.has(id))) fail('bad-request');
+      const says = judge(c, ids, action.suspectId);
+      correct = says.ok;
+      if (says.ok) {
+        s.warrant = { at: now, by: playerId, suspect: action.suspectId, clues: [...ids] };
+        delete s.refused;
+      } else {
+        // Molestar al juez con algo que no se sostiene cuenta como un error.
+        s.mistakes++;
+        s.refused = { at: now, by: playerId, suspect: action.suspectId, clue: says.clue, why: says.why };
+      }
+      pushLog(s, { at: now, kind: 'warrant', by: playerId, suspect: action.suspectId, ok: says.ok });
       break;
     }
     case 'ping':
@@ -413,8 +441,8 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
         cast.play = (cast.play ?? 0) + 1;
       }
       if (action.walk !== undefined) {
-        if (task.kind !== 'search') return fail('bad-request');
-        cast.walk = cleanWalk(action.walk, task.scene.items.map((i) => i.id)) ?? fail('bad-request');
+        if (task.kind !== 'search' && task.kind !== 'home') return fail('bad-request');
+        cast.walk = cleanWalk(action.walk, task.kind === 'home' ? HOME_SPOTS : task.scene.items.map((i) => i.id)) ?? fail('bad-request');
       }
       if (same && JSON.stringify(cast) === JSON.stringify(s.cast)) return { state: prev, dirty: false };
       if (!same) pushLog(s, { at: now, kind: 'cast', by: playerId, task: task.id });
@@ -426,7 +454,7 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       const live = s.cast;
       if (s.phase !== 'playing' || !live) return fail('wrong-phase');
       const task = findTask(caseData(), live.taskId);
-      if (task?.kind === 'search' && live.walk) {
+      if ((task?.kind === 'search' || task?.kind === 'home') && live.walk) {
         // Paseo por la escena: «¡a la izquierda!». Se queda el último.
         const k = action.questionId as Shout;
         if (!SHOUTS.includes(k) || playerId === live.by) fail('bad-request');

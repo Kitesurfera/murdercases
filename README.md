@@ -1606,3 +1606,16 @@ A mitad de la partida llama alguien sin decir quién es, y suena un solo móvil:
 ```
 
 - Pruebas: `tests/call.test.ts` y `npm run e2e:call`.
+
+## Registro en casa (fase 87)
+
+Más o menos a mitad del caso (el 45 % de las tareas), el tablón ofrece pedir una **orden de registro**: se elige a una persona y **dos pistas** del tablón contra ella. Si las dos valen, el juez firma y quien lleva criminalística entra en su casa con la linterna. Solo hay una orden por caso.
+
+- `src/game/home.ts` prepara, al montar el caso, una casa por sospechoso (`x-home-<id>`, con su pista `c-x-home-<id>`), solo si `caseRef.home` es cierto. Lo pone el servidor al empezar (`{ type: 'start', home: true }`), como la llamada. No la llevan el tutorial, los casos de Novato, el exprés, `punta-negra` ni `ventisca`. Ninguna casa existe para nadie (`tasksInPlay`) hasta que `room.warrant` la abre.
+- **El juez** (`judge`, `weakness`): vale una pista clave contra quien lo hizo, un señuelo que apunta a esa persona o una pista que la nombra (y no a más de dos a la vez). No vale la que la deja libre. Si no firma, dice cuál es la pista floja, cuenta como un error y se puede volver a pedir. La acción es `{ type: 'warrant', suspectId, clues }`.
+- **Lo que se encuentra** (`src/game/homeText.ts`, en los seis idiomas): en casa de quien lo hizo, la coartada ensayada, una carta sin enviar o un cuaderno; en la de un inocente, por qué callaba. Lo demás son cosas de casa. No se puede fallar: solo se lleva lo que importa.
+- **La casa** (`src/ar/home/build.ts`, sobre el plano de `src/game/homePlan.ts`): salón y dormitorio con los muebles, el papel pintado y la ventana de la época del caso, y el retrato de quien vive allí en el aparador. Se abren el abrigo, la librería, el cajón, el aparador, la maleta de debajo de la cama y el armario.
+- Se anda con el mismo motor que la escena del crimen (`src/ar/walk/engine.ts`); los mandos comunes están en `src/ar/walk/controls.tsx`. `WalkSpot.open` abre el mueble y `within` impide alcanzarlo a través del tabique. Sin 3D, se elige dónde mirar en una lista.
+- **En la tele**, el papel cae con su sello (`src/ui/Warrant.tsx`) y después se ve la casa por la cámara de pecho (`src/ar/HomeTv.tsx`), con los avisos de los demás.
+- **En el informe** cuenta como pista clave o como exculpación, pero una casa donde no se entró no sale como que se escapó.
+- Pruebas: `tests/home.test.ts` y `npm run e2e:home`.

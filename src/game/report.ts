@@ -5,6 +5,7 @@
 //   · un premio para cada jugador, siempre por algo que hizo bien (nadie queda señalado como el peor).
 // Puro y sin textos: la interfaz lo pinta en cada idioma.
 import { discoveredClues } from './engine.js';
+import { HOME_CLUE } from './home.js';
 import { reportData } from './reportData.js';
 import { TASK_POINTS } from './score.js';
 import type { Case, RoleId, RoomState } from './types.js';
@@ -79,6 +80,15 @@ export interface GameReport {
   awards: PlayerAward[];
 }
 
+/** Los datos del informe con lo que salió en el registro, si lo hubo: una casa en la que no se entró no es una pista perdida. */
+function withHomeFound(c: Case, found: ReadonlySet<string>) {
+  const d = reportData(c);
+  const hit = c.home && c.suspects.find((x) => found.has(HOME_CLUE + x.id));
+  if (!hit) return d;
+  const id = HOME_CLUE + hit.id;
+  return hit.id === c.solution.suspectId ? { ...d, key: [...d.key, id] } : { ...d, clears: { ...d.clears, [hit.id]: [...(d.clears[hit.id] ?? []), id] } };
+}
+
 const uniq = <T,>(xs: T[]) => [...new Set(xs)];
 
 /** El voto ganador (si se reveló o se votaba a la vista). */
@@ -96,7 +106,8 @@ export function buildReport(c: Case, room: ReportInput): GameReport {
   const t0 = room.startedAt ?? 0;
   const end = room.endedAt ?? t0 + (room.result?.timeMs ?? 0);
   const rel = (at: number) => Math.max(0, at - t0);
-  const data = reportData(c);
+  const got = discoveredClues(c, room);
+  const data = withHomeFound(c, new Set(got.map((d) => d.clue.id)));
   const keySet = new Set(data.key);
 
   // ---- La investigación, paso a paso ----
@@ -105,7 +116,6 @@ export function buildReport(c: Case, room: ReportInput): GameReport {
     .map(([task, s]) => ({ task, ...s }))
     .sort((a, b) => a.at - b.at);
   const found = new Map<string, { by: string; t: number }>();
-  const got = discoveredClues(c, room);
   for (const s of solvedList) {
     const reveals = got.filter((d) => d.task.id === s.task).map((d) => d.clue.id);
     for (const id of reveals) if (!found.has(id)) found.set(id, { by: s.by, t: rel(s.at) });
@@ -248,9 +258,10 @@ export function playerAwards(c: Case, room: ReportInput, beats: Beat[], keyFound
 /** Lo que exculpa a quien se acusó sin serlo, según lo que lleva el equipo: a la vista, en el cuaderno de alguien o sin encontrar. */
 export type Alibi = { k: 'board'; clue: string } | { k: 'kept'; by: string } | { k: 'missing'; role?: RoleId };
 export function alibiOf(c: Case, room: Pick<RoomState, 'solved'>, suspect: string): Alibi | null {
-  const ids = reportData(c).clears[suspect] ?? [];
+  const all = discoveredClues(c, room);
+  const ids = withHomeFound(c, new Set(all.map((d) => d.clue.id))).clears[suspect] ?? [];
   if (!ids.length) return null;
-  const got = discoveredClues(c, room).filter((d) => ids.includes(d.clue.id));
+  const got = all.filter((d) => ids.includes(d.clue.id));
   const seen = got.find((d) => !d.clue.private);
   if (seen) return { k: 'board', clue: seen.clue.id };
   if (got.length) return { k: 'kept', by: got[0].by };

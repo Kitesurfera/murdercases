@@ -1,6 +1,7 @@
 // Tablón de la tele (escenario de 1920×1080): sospechosos arriba, todas las pistas a la vez debajo (encogen
 // según cuántas haya y la última va en grande) y los hilos rojos que tiende el equipo desde cada pista hasta
 // su sospechoso. Nada se sale ni hay que desplazarse ni pasar páginas.
+import { tasksInPlay } from '../game/call';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boardClues, refutedClues, taskStatus, timelineClues, timelineUnlocked } from '../game/engine';
 import { formatClock } from '../game/gen';
@@ -425,7 +426,7 @@ export function TvTeam({ c, state, mode, title, now }: { c: Case; state: RoomSta
       {title && <h2>👥 {s.tv.whoDoesWhat}</h2>}
       <ul>
         {players.map((p) => {
-          const mine = c.tasks.filter((t) => p.roles.includes(t.role));
+          const mine = tasksInPlay(c, state).filter((t) => p.roles.includes(t.role));
           const done = mine.filter((t) => state.solved[t.id]).length;
           const open = mine.filter((t) => taskStatus(c, state, t) === 'open').length;
           const locked = mine.length - done - open;

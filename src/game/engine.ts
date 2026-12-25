@@ -33,10 +33,12 @@ import { REAL_SIZE, roomLayout } from './roomLayout.js';
 
 export type TaskStatus = 'locked' | 'open' | 'solved';
 
-export function taskStatus(_c: Case, room: Pick<RoomState, 'solved'>, task: Task): TaskStatus {
+export function taskStatus(_c: Case, room: Pick<RoomState, 'solved' | 'warrant'>, task: Task): TaskStatus {
   if (room.solved[task.id]) return 'solved';
   // La llamada anónima (call.ts) suena cuando el caso va por la mitad.
   if (task.kind === 'call') return Object.keys(room.solved).length >= task.after ? 'open' : 'locked';
+  // El registro (home.ts), cuando el juez ha firmado la orden para esa casa.
+  if (task.kind === 'home') return room.warrant?.suspect === task.suspect ? 'open' : 'locked';
   const reqs = task.requires ?? [];
   return reqs.every((r) => room.solved[r]) ? 'open' : 'locked';
 }
@@ -70,13 +72,13 @@ export function storyMoments(c: Case, tasks: readonly Task[]): { cover?: number;
   const st = c.story;
   // Un capítulo difícil rebajado al nivel de un equipo novato se queda sin giros, también sin este.
   if (!st || (c.difficulty < 3 && !c.express)) return {};
-  // La llamada anónima (call.ts) va aparte: ni cuenta ni trae otra detrás.
-  const n = c.tasks.filter((t) => t.kind !== 'call').length;
+  // La llamada anónima (call.ts) y el registro (home.ts) van aparte: ni cuentan ni traen otra detrás.
+  const n = c.tasks.filter((t) => t.kind !== 'call' && t.kind !== 'home').length;
   const clash = (t: Task) => t.reveals.some((id) => st.avoid.includes(id));
   let cover: number | undefined;
   let done = 0;
   for (let i = 0; i < tasks.length; i++) {
-    if (tasks[i].kind === 'call') continue;
+    if (tasks[i].kind === 'call' || tasks[i].kind === 'home') continue;
     done++;
     if (cover === undefined) {
       if (done > n * COVER_TO) return {};
@@ -130,6 +132,8 @@ export function checkAnswer(c: Case, task: Task, answer: unknown, room: Pick<Roo
   switch (task.kind) {
     case 'read':
       return true;
+    case 'home':
+      return answer === task.answer;
     case 'code':
     case 'call':
     case 'diorama':
@@ -272,6 +276,8 @@ export function solutionText(c: Case, task: Task): string {
     case 'read':
     case 'search':
       return '';
+    case 'home':
+      return task.hints?.[1] ?? '';
     case 'code':
     case 'call':
     case 'diorama':
@@ -549,7 +555,8 @@ export function validateCase(c: Case): string[] {
       progress = true;
     }
   }
-  for (const t of c.tasks) if (!solved[t.id]) errors.push(`unreachable task ${t.id}`);
+  // (los registros en casa esperan a la orden del juez)
+  for (const t of c.tasks) if (!solved[t.id] && t.kind !== 'home') errors.push(`unreachable task ${t.id}`);
   if (c.timelineTask && !ids.has(c.timelineTask)) errors.push('timeline task missing');
   const s = c.solution;
   if (!c.suspects.some((x) => x.id === s.suspectId)) errors.push('solution suspect missing');

@@ -12,6 +12,8 @@ import { ROLE_IDS, type CallTask, type Case, type CaseRef, type Lang, type RoleI
 
 export const CALL_TASK = 'x-call';
 export const CALL_CLUE = 'c-x-call';
+/** Pistas añadidas al empezar (la llamada, el registro): no están en las voces grabadas ni en las de la nube. */
+export const unread = (clueId: string) => clueId.startsWith('c-x-');
 /** Suena con esta parte de las demás tareas resuelta. */
 export const CALL_AT = 0.4;
 
@@ -115,10 +117,10 @@ export function withCall(c: Case, lang: Lang, ref: CaseRef): Case {
   };
 }
 
-/** Las tareas que cuentan para el equipo ahora mismo: la llamada no existe hasta que suena. */
-export const tasksInPlay = (c: Case, room: Pick<RoomState, 'solved'>) =>
-  c.tasks.filter((t) => t.kind !== 'call' || !!room.solved[t.id] || Object.keys(room.solved).length >= t.after);
+/** Las tareas que cuentan para el equipo ahora mismo: la llamada no existe hasta que suena, ni el registro hasta que hay orden. */
+export const tasksInPlay = (c: Case, room: Pick<RoomState, 'solved' | 'warrant'>) =>
+  c.tasks.filter((t) => (t.kind === 'home' ? room.warrant?.suspect === t.suspect : t.kind !== 'call' || !!room.solved[t.id] || Object.keys(room.solved).length >= t.after));
 
 /** La llamada que está sonando o sin resolver, si ya ha llegado. */
-export const callNow = (c: Case, room: Pick<RoomState, 'solved' | 'phase'>): CallTask | undefined =>
+export const callNow = (c: Case, room: Pick<RoomState, 'solved' | 'phase' | 'warrant'>): CallTask | undefined =>
   room.phase === 'playing' ? tasksInPlay(c, room).find((t): t is CallTask => t.kind === 'call' && !room.solved[t.id]) : undefined;

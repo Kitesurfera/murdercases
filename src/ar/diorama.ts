@@ -929,7 +929,7 @@ export function buildRoom(spec: DioramaSpec, blood?: BloodSpec, gun?: Trajectory
 }
 
 /** Puerta cerrada de 82 cm con marco, manilla y bisagras (local: x a lo largo de la pared, +z hacia dentro). */
-function buildDoor(kit: Kit): THREE.Group {
+export function buildDoor(kit: Kit): THREE.Group {
   const P = new Parts();
   const old = kit.era === 'old' || kit.era === 'rustic';
   const leafM = old ? kit.wood() : kit.plain('#ece9e2', 0.45);
@@ -976,7 +976,7 @@ const WIN_Y0 = 0.95;
 const WIN_H = 1.3;
 
 /** Ventana de W × 1,3 m con marco, cruceta, alféizar, cortinas y radiador. `low`: hay un mueble debajo. */
-function buildWindow(kit: Kit, low: boolean, era: Era, W: number, sky: Sky, seed: number): THREE.Group {
+export function buildWindow(kit: Kit, low: boolean, era: Era, W: number, sky: Sky, seed: number): THREE.Group {
   const P = new Parts();
   const H = WIN_H;
   const y0 = WIN_Y0;

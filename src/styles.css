@@ -20819,3 +20819,77 @@ button.cf-field:not(.set) { background: repeating-linear-gradient(135deg, #e6c35
 @media (prefers-reduced-motion: reduce) {
   .call-face i, .call-btn.yes i, .task-card.ringing .task-ico, .tv-handset, .booth-found > i, .recorder.on .rec-led { animation: none; }
 }
+
+/* Fase 87: registro en casa. La orden (tablón, papel del juzgado, tele) y la casa. */
+.warrant-card { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: start; margin: 0 0 14px; padding: 14px; border-radius: 14px; border: 1px solid #c9a75a88; background: linear-gradient(160deg, #c9a75a26, #c9a75a0d); }
+.warrant-card > span { font-size: 1.7rem; line-height: 1.1; }
+.warrant-card b { font-size: 1.1rem; }
+.warrant-card p { margin: 3px 0 0; line-height: 1.4; }
+.warrant-card .btn { grid-column: 1 / -1; margin-top: 4px; }
+p.warrant-card.done { display: block; padding: 11px 14px; line-height: 1.4; }
+p.warrant-card.done > span { font-size: 1.1rem; }
+.warrant-form { display: grid; gap: 10px; }
+.warrant-form h3 { margin: 6px 0 0; }
+.warrant-form p { margin: 0; }
+.warrant-desk { display: grid; gap: 16px; padding: 6px 0 4px; }
+
+/* El papel */
+.writ { position: relative; justify-self: center; width: min(420px, 100%); padding: 20px 22px 26px; color: #221d14; background: linear-gradient(178deg, #f7f1e0, #ece2c8 70%, #e3d7b8); border-radius: 3px; box-shadow: 0 16px 34px #000a, 0 0 0 1px #00000022, inset 0 0 40px #b99f5f33; font-family: 'Courier Prime', monospace; transform: rotate(-0.7deg); animation: writ-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+@keyframes writ-in { from { opacity: 0; transform: translateY(-40px) rotate(3deg) scale(1.08); } }
+.writ header { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 3px double #5b4c2c; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.86rem; }
+.writ header svg { width: 42px; height: 42px; color: #5b4c2c; flex: none; }
+.writ h3 { font-weight: 700; margin: 14px 0 12px; text-align: center; font-family: 'Courier Prime', monospace; font-size: 1.18rem; line-height: 1.2; text-transform: uppercase; color: inherit; letter-spacing: 0.02em; }
+.writ small { display: block; font-size: 0.86rem; color: #6b5c3c; font-weight: 700; }
+.writ-who { display: flex; align-items: center; gap: 14px; }
+.writ-who p { margin: 0; }
+.writ-who b { font-size: 1.24rem; line-height: 1.2; }
+.writ-why { margin-top: 14px; }
+.writ-why ul { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 5px; line-height: 1.32; }
+.writ-why li.weak { text-decoration: line-through 2px #b3202c; color: #8b1b25; }
+.writ-wait { margin: 18px 0 0; text-align: center; font-weight: 700; color: #6b5c3c; animation: writ-wait 1s ease-in-out infinite alternate; }
+@keyframes writ-wait { to { opacity: 0.45; } }
+.writ-sign { display: block; width: 150px; margin: 12px 0 0 auto; }
+.writ-sign path { fill: none; stroke: #1d2f77; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 900; animation: writ-sign 0.9s ease-out both; }
+@keyframes writ-sign { from { stroke-dashoffset: 900; } to { stroke-dashoffset: 0; } }
+.writ-stamp { position: absolute; left: 18px; bottom: 26px; padding: 5px 14px 3px; border: 4px solid currentColor; border-radius: 8px; font: 700 1.55rem/1.1 var(--font-head); letter-spacing: 0.07em; text-transform: uppercase; transform: rotate(-9deg); color: #1c7a45; opacity: 0.86; mix-blend-mode: multiply; animation: writ-stamp 0.22s ease-in both; }
+.writ.no .writ-stamp { position: static; display: table; margin: 16px auto 0; color: #b3202c; }
+@keyframes writ-stamp { from { opacity: 0; transform: rotate(-9deg) scale(2.4); } }
+.writ-says { margin: 14px 0 0; font-weight: 700; line-height: 1.35; text-align: center; }
+
+/* La tarea */
+.home-search { display: grid; gap: 12px; }
+.home-search .walk-hero { margin: 0; }
+.home-places { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.home-places .option { margin: 0; text-align: center; min-height: 56px; }
+.home-places .option.seen { opacity: 0.72; }
+.home-places .option.picked { opacity: 1; }
+.home-found { margin-top: 12px; padding: 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); animation: walk-up 0.25s both; }
+.home-found b { font-size: 1.1rem; }
+.home-found p { margin: 6px 0 12px; line-height: 1.45; }
+.home-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.home-list li { padding: 11px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+.home-list small { display: block; color: var(--ink-dim); font-size: 0.88rem; }
+.home-list p { margin: 6px 0 0; line-height: 1.45; }
+.home-card p { margin: 0; line-height: 1.42; text-align: left; }
+.home-card.key { box-shadow: 0 0 0 2px var(--tape), 0 12px 30px #000b; }
+
+.walk-top button { flex: none; }
+
+/* La tele */
+.tv-warrant { position: absolute; inset: 0; z-index: 58; display: flex; align-items: center; justify-content: center; gap: 70px; background: radial-gradient(70% 70% at 50% 45%, #4a3622fa, #140d07fd 85%); animation: call-up 0.35s ease-out; }
+.tv-warrant .writ { width: 980px; padding: 44px 60px 54px; }
+.tv-warrant .writ header { font-size: 34px; gap: 22px; padding-bottom: 20px; }
+.tv-warrant .writ header svg { width: 92px; height: 92px; }
+.tv-warrant .writ h3 { font-weight: 700; font-size: 50px; margin: 28px 0 26px; }
+.tv-warrant .writ small { font-size: 32px; }
+.tv-warrant .writ-who { gap: 34px; }
+.tv-warrant .writ-who b { font-size: 62px; }
+.tv-warrant .writ-why { margin-top: 26px; }
+.tv-warrant .writ-why ul { font-size: 38px; padding-left: 46px; gap: 10px; }
+.tv-warrant .writ-wait, .tv-warrant .writ-says { font-size: 40px; }
+.tv-warrant .writ-sign { width: 330px; }
+.tv-warrant .writ-stamp { left: 46px; bottom: 50px; font-size: 84px; border-width: 9px; border-radius: 18px; padding: 10px 34px 4px; }
+.tv-warrant-by { margin: 0; max-width: 560px; font: 400 84px/1.05 var(--font-head); color: #f8e7b8; animation: call-up 0.4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .writ, .writ-sign path, .writ-stamp, .writ-wait { animation: none; }
+}

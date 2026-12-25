@@ -10,6 +10,7 @@ import { buildRoom } from './diorama';
 import { sceneInfo } from './era';
 import { loadScene } from './places';
 import { Walk } from './walk/engine';
+import { walkSetup } from './walk/spots';
 
 const SAY_MS = 5000;
 const two = (n: number) => String(n).padStart(2, '0');
@@ -39,7 +40,7 @@ export default function WalkTv({ c, state, task, cast }: { c: Case; state: RoomS
       const tex = await loadScene(info.place);
       if (!alive) return;
       const room = buildRoom(d.scene, undefined, undefined, { ...info, tex });
-      const walk = new Walk(canvas, room, d.scene, task.scene.items, [], true);
+      const walk = new Walk(canvas, room, () => walkSetup(room, d.scene, task.scene.items), [], true);
       walk.viewer.bodyCam();
       (window as any).__walkTv = walk; // para las pruebas
       let raf = 0;

@@ -1,4 +1,5 @@
 // Una línea de la radio del equipo (en el móvil y en la cinta de la tele).
+import { HOME_UI } from '../i18n/home';
 import { findTask } from '../game/engine';
 import type { Case, LogEntry, RoomState } from '../game/types';
 import { langOf } from '../i18n';
@@ -44,6 +45,8 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
       return e.team ? s.radio.revealTeam : s.radio.reveal;
     case 'theory':
       return `🎬 ${fmt(e.ok ? THEORY[langOf(s)].proven : THEORY[langOf(s)].failed, { name })}`;
+    case 'warrant':
+      return `⚖️ ${fmt(e.ok ? HOME_UI[langOf(s)].radioYes : HOME_UI[langOf(s)].radioNo, { x: c.suspects.find((x) => x.id === e.suspect)?.name ?? '' })}`;
     case 'form':
       return `📋 ${fmt(e.ok ? FORM[langOf(s)].radioFew : FORM[langOf(s)].radioMany, { name })}`;
     case 'duo': {

@@ -1,3 +1,4 @@
+import { withHome } from './home.js';
 import { sealDoor } from './seal.js';
 import type { Case, CaseRef, Difficulty, L, Lang } from './types.js';
 import { withHeadlines } from './cases/headlines/index.js';
@@ -124,13 +125,14 @@ export function rawCase(ref: CaseRef, lang: Lang): Case | undefined {
 }
 
 export function buildCase(ref: CaseRef, lang: Lang): Case | undefined {
-  const key = `${ref.id}|${ref.gen ? JSON.stringify(ref.gen) : ''}|${lang}|${ref.lvl ?? ''}|${ref.call ? 'call' : ''}`;
+  const key = `${ref.id}|${ref.gen ? JSON.stringify(ref.gen) : ''}|${lang}|${ref.lvl ?? ''}|${ref.call ? 'call' : ''}|${ref.home ? 'home' : ''}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const raw = rawCase(ref, lang);
   if (!raw) return undefined;
   const told = withStory(sealDoor(raw, lang), lang, ref.gen);
-  const c = ref.call ? withCall(told, lang, ref) : told;
+  const rung = ref.call ? withCall(told, lang, ref) : told;
+  const c = ref.home ? withHome(rung, lang, ref) : rung;
   if (cache.size > 64) cache.clear();
   cache.set(key, c);
   return c;

@@ -275,7 +275,7 @@ function bed(kit: Kit, w: number, d: number): Built {
 }
 
 /** Silla: de madera (con asiento tapizado en las épocas antiguas) o de oficina hoy. */
-function chair(kit: Kit, office = false): Built {
+export function chair(kit: Kit, office = false): Built {
   const P = new Parts();
   if (office) {
     const black = kit.plain('#1e2023', 0.55);

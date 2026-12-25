@@ -357,3 +357,14 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Los demás ven en su móvil las cabinas de la zona, con un dibujo y su número. Hay que hablar para dar con la buena.
 - **Para qué sirve:** quien llamó declara, y eso libra a un inocente al que apuntaban pistas falsas.
 - Jugando solo, las cabinas salen en el mismo móvil. Las ayudas de la tarea dicen qué ruidos son.
+
+### 33. Nuevo: registro en casa
+- **Commit:** el que se llama «Registro en casa»
+- **Capturas:** `docs/noche/32-registro.jpg`
+- **Cuándo pasa:** más o menos a mitad del caso, en los de nivel Detective o más. No sale en el tutorial ni en el exprés, ni en el faro o el refugio, donde nadie puede ir a ninguna casa.
+- En el tablón aparece «Orden de registro». Se elige a una persona y dos pistas contra ella. **El juez** las lee: si valen, firma; si no, dice cuál no le convence y cuenta como un error.
+- **Solo hay una orden por caso**, así que hay que hablar antes de pedirla.
+- Quien lleva criminalística entra en la casa a oscuras, con la linterna. Se abren el abrigo, los libros, los cajones, la maleta de debajo de la cama y el armario. La tele lo enseña por la cámara de pecho y los demás avisan desde su móvil.
+- **Para qué sirve:** en casa de quien lo hizo hay algo que le delata. En casa de un inocente se descubre por qué mentía, y queda libre.
+- La casa cambia con la época del caso, y sobre el aparador está la foto de quien vive allí.
+- Si el móvil no puede con el 3D, se elige dónde mirar en una lista.

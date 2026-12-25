@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { roomLayout } from '../../game/roomLayout';
 import type { DioramaSpec, SearchItem } from '../../game/types';
-import { type Ground, type Rect, type Spot, WALKER, ground, walkable } from '../../game/walk';
+import { type Ground, type Pose, type Rect, type Spot, WALKER, ground, walkable } from '../../game/walk';
 
 export interface WalkSpot extends Spot {
   /** El número de su marcador en la escena. */
@@ -14,9 +14,23 @@ export interface WalkSpot extends Spot {
   marker: THREE.Object3D | null;
   /** Lo que mide el objeto (m), para saber cuánto acercarse. */
   size: number;
+  /** Algo que se abre para verlo (un cajón, un armario; fase 87): de 0, cerrado, a 1. */
+  open?: (t: number) => void;
+  /** Hacia dónde mira el mueble y cuánto hay que agacharse (m) para verlo. */
+  front?: { x: number; z: number };
+  crouch?: number;
+  /** Si se está en su habitación: a través de un tabique no se alcanza. */
+  within?: (p: Pose) => boolean;
 }
 
-export function walkSetup(room: THREE.Object3D, spec: DioramaSpec, items: readonly SearchItem[]): { g: Ground; spots: WalkSpot[] } {
+/** Por dónde se anda, lo que hay que encontrar y, si no se deduce, por dónde se entra. */
+export interface WalkSet {
+  g: Ground;
+  spots: WalkSpot[];
+  start?: Pose;
+}
+
+export function walkSetup(room: THREE.Object3D, spec: DioramaSpec, items: readonly SearchItem[]): WalkSet {
   const rects: Rect[] = [];
   const objects = new Map<number, THREE.Object3D>();
   const markers = new Map<number, THREE.Object3D>();

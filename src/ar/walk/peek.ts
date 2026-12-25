@@ -6,6 +6,7 @@ import type { SceneInfo } from '../era';
 import { buildRoom } from '../diorama';
 import type { TexImages } from '../textures';
 import { Walk } from './engine';
+import { walkSetup } from './spots';
 
 export function peekScene(spec: DioramaSpec, info: SceneInfo, tex: TexImages): THREE.Texture {
   const canvas = document.createElement('canvas');
@@ -14,7 +15,7 @@ export function peekScene(spec: DioramaSpec, info: SceneInfo, tex: TexImages): T
   let w: Walk | null = null;
   try {
     const room = buildRoom(spec, undefined, undefined, { ...info, tex });
-    w = new Walk(canvas, room, spec, [], [], true);
+    w = new Walk(canvas, room, () => walkSetup(room, spec, []), [], true);
     // Los marcadores no se ven todavía: nadie ha encontrado nada
     const hidden: THREE.Object3D[] = [];
     room.traverse((o) => {

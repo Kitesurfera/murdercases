@@ -1,3 +1,4 @@
+import { tasksInPlay } from '../game/call';
 import { callsOn } from '../lib/callsOn';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { buildCase } from '../game/caseBook';
@@ -66,7 +67,7 @@ export function Room({ code }: { code: string }) {
   useAmbience(state && c && me && state.phase !== 'ended' ? (c.ambience ?? 'rain') : null, state?.phase === 'playing' ? 0.6 : 0.4);
   // Música policiaca: en la tele; sin tele, solo en un móvil (el de quien abrió la sala).
   const music = !!state && !!c && !!me && state.phase === 'playing' && musicHere(state, me.id, Date.now());
-  useMusic(music ? state!.caseRef.id : null, state && c ? musicIntensity(state, c.tasks.length) : 0, 0.8);
+  useMusic(music ? state!.caseRef.id : null, state && c ? musicIntensity(state, tasksInPlay(c, state).length) : 0, 0.8);
 
   // Sin tele, el móvil que tenga activado «Narrador en este móvil» lee el parte, las pistas y el desenlace.
   const prefs = useAudioPrefs();
@@ -463,7 +464,7 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
               </p>
             )
           )}
-          <button className="btn btn-primary btn-big btn-block" disabled={state.players.length < MIN_PLAYERS} onClick={() => run(act({ type: 'start', call: callsOn() }))}>
+          <button className="btn btn-primary btn-big btn-block" disabled={state.players.length < MIN_PLAYERS} onClick={() => run(act({ type: 'start', call: callsOn(), home: callsOn() }))}>
             🚨 {s.lobby.start}
           </button>
         </div>
