@@ -44,6 +44,7 @@ import { cleanPhoto, judgePhoto, photoChecklist } from '../src/game/photo.js';
 import { REAL_SIZE } from '../src/game/roomLayout.js';
 import { SHOUTS, type Shout, cleanWalk } from '../src/game/walk.js';
 import { DUO_FORCE, duoAnswer, duoPending, duoReader, duosOf } from '../src/game/duo.js';
+import { FEW, blankOptions, formFull, formNeeds, formOf, formWrong, readsLeft } from '../src/game/form.js';
 import { pieceOpen, piecesOf, theoryFull, theoryWrong } from '../src/game/theory.js';
 
 /** Fotos buenas que se guardan por tarea, como mucho (luego solo las que aportan algo). */
@@ -483,6 +484,31 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
       s.theory = { ...was, tries: was.tries + 1, run: { at: now, by: playerId, wrong }, ...(wrong.length ? {} : { ok: now }) };
       correct = !wrong.length;
       pushLog(s, { at: now, kind: 'theory', by: playerId, ok: correct });
+      break;
+    }
+    case 'form': {
+      // El informe con huecos: lo rellena cualquiera del equipo y, entero, se presenta. Solo se dice si pasa de dos fallos.
+      if (s.phase !== 'playing') return fail('wrong-phase');
+      const c = caseData();
+      const f = formOf(c);
+      if (!f || formNeeds(c, s).length) return fail('locked');
+      const was = s.form ?? { picks: {}, reads: 0 };
+      if (action.op === 'pick') {
+        const b = f.blanks.find((x) => x.id === action.blank) ?? fail('bad-request');
+        if (!blankOptions(c, s, b).includes(action.value)) fail('bad-request');
+        if (was.picks[b.id]?.v === action.value) return { state: prev, dirty: false };
+        s.form = { ...was, picks: { ...was.picks, [b.id]: { v: action.value, by: playerId } } };
+        break;
+      }
+      if (action.op !== 'read') return fail('bad-request');
+      // Con el crimen recreado, el cómo ya está demostrado: no hace falta ponerlo.
+      const picks = s.theory?.ok ? { ...was.picks, how: { v: c.solution.methodId, by: was.picks.how?.by ?? playerId } } : was.picks;
+      s.form = { ...was, picks };
+      if (!formFull(s, f) || !readsLeft(s)) return fail('locked');
+      const few = formWrong(s, f).length <= FEW;
+      s.form = { picks, reads: was.reads + 1, last: { at: now, by: playerId, few } };
+      correct = few;
+      pushLog(s, { at: now, kind: 'form', by: playerId, ok: few });
       break;
     }
     case 'duo': {

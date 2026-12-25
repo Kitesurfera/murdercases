@@ -34,6 +34,8 @@ import { isLocalCode } from '../lib/localRoom';
 import { saveReport } from '../lib/reports';
 import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
+import { FormReview } from '../ui/CaseForm';
+import { FORM } from '../i18n/form';
 import { prefetchScene } from '../ar/sceneSound';
 import { caseSounds } from '../ar/soundPlan';
 import { era } from '../ar/era';
@@ -455,7 +457,7 @@ function Lobby({ state, c, act }: { state: RoomState; c: Case; act: Act }) {
 }
 
 function ScorePanel({ score }: { score: ScoreBreakdown }) {
-  const { s, f } = useT();
+  const { s, f, lang } = useT();
   const pts = (n: number) => f(s.result.points, { n: n.toLocaleString() });
   return (
     <section className="score">
@@ -470,6 +472,11 @@ function ScorePanel({ score }: { score: ScoreBreakdown }) {
         <span>
           {s.result.accusationPts}: {pts(score.accusation)}
         </span>
+        {!!score.form && (
+          <span data-form-points>
+            {FORM[lang].points}: {pts(score.form)}
+          </span>
+        )}
         <span>
           {s.result.timePts}: {pts(score.time)}
         </span>
@@ -611,6 +618,8 @@ export function Result({ state, c, tv }: { state: RoomState; c: Case; tv?: boole
         )}
 
         {r.score && <ScorePanel score={r.score} />}
+
+        <FormReview c={c} state={state} />
 
         <ReportView c={c} input={state} />
 

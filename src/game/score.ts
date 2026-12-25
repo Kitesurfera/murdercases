@@ -70,7 +70,7 @@ export const ASSIST_COST = HINT_COST;
 export function computeScore(
   c: Case,
   room: RoomState,
-  ev: { culpritOk: boolean; methodOk: boolean; motiveOk: boolean; timeMs: number; solved: boolean },
+  ev: { culpritOk: boolean; methodOk: boolean; motiveOk: boolean; timeMs: number; solved: boolean; form?: number },
 ): ScoreBreakdown {
   const names = (ids: string[]) =>
     [...new Set(ids)].map((id) => room.players.find((p) => p.id === id)?.name).filter((n): n is string => !!n);
@@ -106,7 +106,7 @@ export function computeScore(
   const time = ev.solved ? Math.max(0, Math.round((1 - ev.timeMs / estimate) * 400)) : 0;
   const tasksPts = roles.reduce((a, r) => a + r.points, 0);
   const multiplier = MULTIPLIER[c.difficulty];
-  const total = Math.max(0, Math.round((tasksPts + accusation + time) * multiplier));
+  const total = Math.max(0, Math.round((tasksPts + accusation + (ev.form ?? 0) + time) * multiplier));
 
   const awards: { id: AwardId; role?: RoleId }[] = [];
   // Empate a puntos: gana quien cometió menos errores y pidió menos ayudas.
@@ -118,5 +118,5 @@ export function computeScore(
   if (ev.solved && ev.timeMs <= estimate * 0.6) awards.push({ id: 'speed' });
   if (ev.solved && room.accusations.length === 1 && ev.methodOk && ev.motiveOk) awards.push({ id: 'closer', role: 'inspector' });
 
-  return { total, tasks: tasksPts, accusation, time, multiplier, roles, awards };
+  return { total, tasks: tasksPts, accusation, ...(ev.form ? { form: ev.form } : {}), time, multiplier, roles, awards };
 }

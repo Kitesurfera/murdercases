@@ -278,4 +278,16 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Si la otra persona no puede ayudar, se fuerza por 50 puntos.
 - Vale para todos los casos menos el tutorial, también los que se generen, en los seis idiomas. Las partidas ya empezadas siguen igual.
 - Captura: `docs/noche/23-manual.jpg`.
-- Commit: el que se llama «Prueba y manual: abrir pruebas hablando».
+- Commit: `e4a049a`.
+
+### 25. Nuevo: informe con huecos antes de acusar
+- **Qué es:** en Acusar hay una hoja de comisaría para rellenar entre todos: a quién se acusa, cómo murió, el motivo, la prueba que le señala y qué deja fuera a cada sospechoso.
+- Cada hueco se rellena desde cualquier móvil y se ve quién lo puso.
+- **Al presentarlo**, la tele enseña la hoja y cae el sello: «Dos fallos o menos» o «Más de dos fallos». No dice cuántos ni cuáles.
+- Se puede presentar tres veces, y una más por cada acusación fallida.
+- La acusación sale ya rellena con lo del informe. No es obligatorio: si no lo habéis presentado, avisa y deja acusar.
+- Al terminar se ve la hoja corregida, con 25 puntos por cada hueco bien puesto.
+- Vale para todos los casos menos el tutorial, también los que se generen, en los seis idiomas.
+- La idea sale de *Golden Idol* y *Obra Dinn*: hay que razonar el caso entero, y no vale probar suerte.
+- Captura: `docs/noche/24-informe.jpg`.
+- Commit: el que se llama «Informe con huecos antes de acusar».

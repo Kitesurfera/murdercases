@@ -28,6 +28,7 @@ import { TvCast } from './TvCast';
 import { TvVote } from './TvVote';
 import { TvTheory } from './TvTheory';
 import { TvWrong } from './TvWrong';
+import { TvForm } from '../ui/CaseForm';
 import { TvOpening } from './TvOpening';
 import { TvFinale } from './TvFinale';
 import {
@@ -359,6 +360,7 @@ export function Tv({ code }: { code: string }) {
       {playing && <TvPhotoSpot c={c} state={state} lite={lite} />}
       {playing && <TvSpotlight c={c} state={state} lite={lite} stage={stage} voice={voice} />}
       {playing && !c.tutorial && <TvTheory c={c} state={state} lite={lite} />}
+      {playing && !c.tutorial && <TvForm c={c} state={state} />}
       {playing && <TvWrong c={c} state={state} voice={voice} />}
       {playing && opening && <TvOpening c={c} state={state} lite={lite} voice={voice} onDone={() => setOpening(false)} />}
       {help && (

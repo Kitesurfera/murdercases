@@ -7,6 +7,7 @@ import type { Face } from '../ui/face.js';
 import type { Shout, WalkCast } from './walk.js';
 import type { PieceId, Theory } from './theory.js';
 import type { DuoState } from './duo.js';
+import type { BlankId, FormState } from './form.js';
 
 export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -1248,7 +1249,7 @@ export interface LiveState {
 
 export interface LogEntry {
   at: number;
-  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal' | 'level' | 'assist' | 'theory' | 'duo';
+  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal' | 'level' | 'assist' | 'theory' | 'duo' | 'form';
   /** 'level': hacia dónde se ajustó el capítulo (−1 más fácil, +1 modo experto). */
   dir?: -1 | 1;
   by?: string;
@@ -1280,6 +1281,8 @@ export interface ScoreBreakdown {
   total: number;
   tasks: number;
   accusation: number;
+  /** El informe del caso, si se presentó (fase 80). */
+  form?: number;
   time: number;
   multiplier: number;
   roles: RoleScore[];
@@ -1337,6 +1340,8 @@ export interface RoomState {
   vote?: Vote;
   /** La recreación del crimen que monta el equipo (fase 65). */
   theory?: Theory;
+  /** El informe del caso, a medio rellenar o presentado (fase 80). */
+  form?: FormState;
   /** «Prueba y manual» (fase 79): los aparatos que cierran algunas pruebas. Sin este campo (salas viejas), ninguno. */
   duo?: Record<string, DuoState>;
   /** Partida a distancia: cada jugador en su casa (se elige en la sala de espera). Las pistas 🔒 se pasan por la app. */
@@ -1483,6 +1488,9 @@ export type Action =
   /** La recreación: poner una pieza (quien lleva ese rol) o reproducirla entera (cualquiera). */
   | { type: 'theory'; op: 'pick'; piece: PieceId; value: string }
   | { type: 'theory'; op: 'run' }
+  /** Informe con huecos: rellenar uno (cualquiera) o presentarlo. */
+  | { type: 'form'; op: 'pick'; blank: BlankId; value: string }
+  | { type: 'form'; op: 'read' }
   /** Prueba y manual: tenerla delante, probar a abrirla o forzarla sin el manual. */
   | { type: 'duo'; taskId: string; op: 'open' | 'force' }
   | { type: 'duo'; taskId: string; op: 'try'; value: string }

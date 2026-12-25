@@ -25,6 +25,9 @@ import { LiveBanner } from '../ui/Cast';
 import { VoteBanner, VotePanel } from '../ui/Vote';
 import { DuoBanner } from '../ui/Duo';
 import { DUO } from '../i18n/duo';
+import { FormCard, formAnswer } from '../ui/CaseForm';
+import { formNeeds, formOf } from '../game/form';
+import { FORM } from '../i18n/form';
 import { ListenButton } from '../ui/Listen';
 import { Letterhead, SignOff } from '../ui/Official';
 import { NARRATOR, briefingSpeech } from '../lib/narration';
@@ -777,6 +780,8 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
       return e.team ? s.radio.revealTeam : s.radio.reveal;
     case 'theory':
       return `🎬 ${fmt(e.ok ? THEORY[langOf(s)].proven : THEORY[langOf(s)].failed, { name })}`;
+    case 'form':
+      return `📋 ${fmt(e.ok ? FORM[langOf(s)].radioFew : FORM[langOf(s)].radioMany, { name })}`;
     case 'duo': {
       const T = DUO[langOf(s)];
       const other = state.players.find((p) => p.id === e.with)?.name;
@@ -807,19 +812,25 @@ export function RadioView({ c, state, s, limit }: { c: Case; state: RoomState; s
 
 function AccuseView({ c, state, act, isInspector, onTask }: { c: Case; state: RoomState; act: Act; isInspector: boolean; onTask: (id: string) => void }) {
   const { s, f, lang } = useT();
-  const [who, setWho] = useDraft<string | null>('who', null);
-  const [picked, setHow] = useDraft<string | null>('how', null);
+  const [myWho, setWho] = useDraft<string | null>('who', null);
+  const [myHow, setHow] = useDraft<string | null>('how', null);
+  // Lo que no se haya tocado aquí sale de lo que dice el informe.
+  const who = myWho ?? formAnswer(state, 'who');
+  const picked = myHow ?? formAnswer(state, 'how');
   // Si la recreación encaja con las pruebas, el cómo ya está demostrado.
   const proven = !!state.theory?.ok;
   const how = proven ? c.solution.methodId : picked;
-  const [why, setWhy] = useDraft<string | null>('why', null);
+  const [myWhy, setWhy] = useDraft<string | null>('why', null);
+  const why = myWhy ?? formAnswer(state, 'why');
+  const fromForm = !!formAnswer(state, 'who') && !myWho && !myHow && !myWhy;
+  const pending = !!formOf(c) && !formNeeds(c, state).length && !state.form?.reads;
   const [busy, setBusy] = useState(false);
   const left = accusationsLeft(state);
   const failed = state.accusations.filter((a) => !a.correct);
 
   const submit = async () => {
     if (!who || !how || !why) return toast(s.accuse.incomplete, 'bad');
-    if (!(await askConfirm(s.accuse.confirm, { danger: true, ok: s.accuse.submit }))) return;
+    if (!(await askConfirm(`${pending ? `${FORM[lang].noReport} ` : ''}${s.accuse.confirm}`, { danger: true, ok: s.accuse.submit }))) return;
     setBusy(true);
     const r = await act({ type: 'accuse', suspectId: who, methodId: how, motiveId: why });
     setBusy(false);
@@ -833,8 +844,10 @@ function AccuseView({ c, state, act, isInspector, onTask }: { c: Case; state: Ro
       {!isInspector && <p className="notice">{s.accuse.onlyInspector}</p>}
       <TheoryCard c={c} state={state} act={act} onTask={onTask} />
       <VotePanel c={c} state={state} act={act} isInspector={isInspector} onUse={setWho} />
+      <FormCard c={c} state={state} act={act} />
       <p className="muted small">{f(s.accuse.left, { n: left })}</p>
 
+      {fromForm && <p className="notice" data-from-form>📋 {FORM[lang].used}</p>}
       <h3>{s.accuse.who}</h3>
       <div className="pick-suspects">
         {c.suspects.map((x) => (

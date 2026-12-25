@@ -26,6 +26,7 @@ import {
   type RoomState,
   type Task,
 } from './types.js';
+import { formPoints } from './form.js';
 import { computeScore } from './score.js';
 import { type ScenePhoto, cleanPhoto, photoChecklist } from './photo.js';
 import { REAL_SIZE, roomLayout } from './roomLayout.js';
@@ -372,7 +373,7 @@ export function computeResult(c: Case, room: RoomState, endedAt: number): GameRe
   const ev = last ? evaluateAccusation(c, last) : { culpritOk: false, methodOk: false, motiveOk: false };
   const timeMs = endedAt - (room.startedAt ?? endedAt);
   const solved = ev.culpritOk;
-  const score = computeScore(c, room, { ...ev, timeMs, solved });
+  const score = computeScore(c, room, { ...ev, timeMs, solved, form: formPoints(c, room) });
   let stars = 0;
   if (solved) {
     stars = 1;
