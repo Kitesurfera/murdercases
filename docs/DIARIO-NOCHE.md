@@ -83,3 +83,17 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - Vale para todos los casos, también los generados, y en los seis idiomas.
 - **Sin probar en un aparato de verdad:** la brocha, el calco y la rueda conviene probarlos con el dedo en tu móvil.
 - Captura: `docs/noche/07-laboratorio.jpg`.
+- Commit: `dcb323c`.
+
+### 9. Informes, calzado, zumbido, retrato robot, tóxicos y hora de la muerte
+- **Antes:** «elige la respuesta» era una lista de botones; el catálogo de suelas casi no se veía (tinta clara sobre papel claro); y tóxicos y hora de la muerte pedían cuentas, tablas y un nomograma con cinco instrucciones.
+- **Ahora:**
+  - **Informes:** un papel con los hallazgos que ya tenéis y la pregunta. Si es una hora, se mueve un **reloj**; si es una persona, se elige su **retrato**; si es la mano o la causa, un dibujo o el certificado. Se **firma**, y sale el sello. El juego lo reconoce solo, también en los casos que se generen en el futuro.
+  - **Calzado:** la huella hundida en el barro con su regla. La suela que pruebas se pone encima en transparente, y se ve en verde o rojo si casa.
+  - **Zumbido:** un osciloscopio donde cuentas las ondas (y lo escuchas), y una hoja transparente que arrastras sobre el rollo hasta que las dos líneas son la misma.
+  - **Retrato robot:** los rasgos se eligen en tiras dibujadas.
+  - **Tóxicos:** tocas los picos en la pantalla y los comparas con frascos; la cantidad se lee moviendo un cursor, **sin cuentas**, y la sangre se vacía a la mitad en cada semivida.
+  - **Hora de la muerte:** una **cámara térmica** en la que el cuerpo se enfría al mover las horas; paras cuando el termómetro marca lo medido. Los signos (rigidez, manchas, párpado, pupila…) son dibujos animados en vez de frases.
+- El nomograma queda solo como lección en la Academia.
+- La guía para jugadores nuevos explica ya las herramientas nuevas, en los seis idiomas.
+- Captura: `docs/noche/08-tecnicas.jpg`.

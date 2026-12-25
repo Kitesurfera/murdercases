@@ -9,7 +9,7 @@ import { useT } from '../i18n';
 import { useDraft } from '../lib/draft';
 import { HeadBack, Head } from '../ui/Head';
 import { useSubmit } from './BallisticsTask';
-import { Question } from './BloodTask';
+import { feedback } from '../ui/Kit';
 
 type Picks = Partial<Record<CompositeSlot, string>>;
 
@@ -20,6 +20,21 @@ function answerPicks(task: CompositeTask): Picks {
   const p: Picks = {};
   task.slots.forEach((sl) => (p[sl.key] = sl.answer));
   return p;
+}
+
+/** Trozo de la cara que enseña cada tira del juego de montaje. */
+const CROP: Record<CompositeSlot, string> = { hair: '26 13 48 34', eyes: '33 41 34 11', nose: '41 45 18 17', extra: '31 39 38 34' };
+
+/** Una tira del montaje: el rasgo solo, a lápiz. */
+function Strip({ base, slot, value }: { base: CompositeTask['base']; slot: CompositeSlot; value: string }) {
+  const uid = useId().replace(/[^a-zA-Z0-9-]/g, '');
+  const face = useMemo(() => applyComposite(base, { ...NEUTRAL, [slot]: value }), [base, slot, value]);
+  return (
+    <svg viewBox={CROP[slot]} className={`cmp-strip ${slot}`} aria-hidden>
+      <HeadBack f={face} />
+      <Head f={face} uid={`st${uid}`} />
+    </svg>
+  );
 }
 
 export function CompositeKit({ task, solved, onSubmit }: { task: CompositeTask; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
@@ -63,6 +78,7 @@ export function CompositeKit({ task, solved, onSubmit }: { task: CompositeTask; 
       <p className="lock-prompt">{task.prompt}</p>
       <blockquote className="cmp-witness">🗣️ {task.statement}</blockquote>
 
+      <div className="cmp-top">
       <div className="cmp-sketch" data-code={solved ? task.answer : code}>
         <svg viewBox="0 0 100 112" role="img" aria-label={T.sketch}>
           <defs>
@@ -135,11 +151,22 @@ export function CompositeKit({ task, solved, onSubmit }: { task: CompositeTask; 
           </text>
         </svg>
       </div>
+      </div>
 
       <p className="muted small">{T.help}</p>
       {task.slots.map((sl) => (
         <div key={sl.key} className="cmp-slot">
-          <Question q={sl.title} options={sl.options} value={picks[sl.key] ?? null} disabled={solved} name={sl.key} onPick={(v) => set(sl.key, v)} />
+          <fieldset className="bpa-q" data-q={sl.key}>
+            <legend>{sl.title}</legend>
+            <div className={`cmp-strips ${sl.key}`}>
+              {sl.options.map((o) => (
+                <button key={o.id} type="button" className={picks[sl.key] === o.id ? 'on' : ''} aria-pressed={picks[sl.key] === o.id} disabled={solved} data-opt={o.id} onClick={() => (feedback('tap', 6), set(sl.key, o.id))}>
+                  <Strip base={task.base} slot={sl.key} value={o.id} />
+                  <span>{o.label}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
           {auto && !solved && (
             <p className="cmp-saw" data-saw={sl.answer}>
               👁️ {T.saw}: {sl.options.find((o) => o.id === sl.answer)?.label}

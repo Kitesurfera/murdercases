@@ -343,6 +343,7 @@ async function solveTask(page, task, label, c) {
     }
     case 'choice':
       await sheet.locator(`[data-opt="${task.answer}"]`).click();
+      await sheet.locator('[data-act="sign"]').click();
       break;
     case 'search': {
       if (CARDS) {

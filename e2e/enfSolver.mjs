@@ -11,7 +11,7 @@ export async function solveEnf(page, task, _ENF, { shot, label, assert }) {
   const next = () => sheet.locator('[data-act="enf-next"]').click();
 
   // 1. Zumbido
-  await sheet.locator('.enf-chart').waitFor();
+  await sheet.locator('.enf-chart, .enf-scope').first().waitFor();
   if (manual) {
     const wrong = d.base === 50 ? 60 : 50;
     await sheet.locator(`[data-q="hum"] [data-opt="${wrong}"]`).click();

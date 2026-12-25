@@ -422,7 +422,7 @@ export const DEATH_TEXT: Record<Lang, DeathText> = {
     lang: 'es',
     title: 'Hora de la muerte',
     prompt:
-      'Calcula la hora de la muerte por el método compuesto: el nomograma de Henssge con la temperatura del cuerpo y los signos del cadáver. Cruza los intervalos: donde se solapan todos está la hora de la muerte.',
+      'Calcula la hora de la muerte por dos caminos: lo que se ha enfriado el cuerpo y los signos del cadáver. Cruza los intervalos: donde se solapan todos está la hora de la muerte.',
     scenes: {
       'naked-draught': 'Está casi sin ropa, solo con ropa interior, junto a una ventana abierta: corre el aire.',
       'thin-draught': 'Lleva una camisa fina y un pantalón de verano (una o dos capas finas); la ventana estaba abierta y entraba corriente.',
@@ -432,15 +432,15 @@ export const DEATH_TEXT: Record<Lang, DeathText> = {
       layers: 'Va bien abrigado: camiseta, camisa, chaleco y chaqueta (tres o cuatro capas); aire quieto.',
       coat: 'Lleva puesto el abrigo sobre la ropa de calle; aire quieto.',
     },
-    hintFactor: 'El factor corrector sale de la ropa y del aire: busca la fila de la tabla que describe cómo estaba el cuerpo y multiplica el peso por ese factor. Ese es el arco del nomograma.',
-    hintCross: 'Cada signo da un intervalo en horas. La hora de la muerte está donde se solapan todos con el del nomograma; réstalos de la hora de las medidas.',
+    hintFactor: 'La ropa guarda el calor y la corriente se lo lleva: lee cómo estaba el cuerpo, cuenta las capas y elige el dibujo. Después mueve las horas hasta que el termómetro marque lo medido.',
+    hintCross: 'Cada signo da un intervalo en horas. La hora de la muerte está donde se solapan todos con el del enfriamiento; réstalos de la hora de las medidas.',
     clue: (from, to) => `Hora de la muerte (método compuesto): entre las ${from} y las ${to}.`,
   },
   en: {
     lang: 'en',
     title: 'Time of death',
     prompt:
-      'Work out the time of death with the compound method: the Henssge nomogram with the body temperature, and the signs on the body. Cross the intervals: the time of death is where they all overlap.',
+      'Work out the time of death in two ways: how much the body has cooled, and the signs on it. Cross the intervals: the time of death is where they all overlap.',
     scenes: {
       'naked-draught': 'The body is almost unclothed, in underwear only, next to an open window: there is a draught.',
       'thin-draught': 'Wearing a thin shirt and summer trousers (one or two thin layers); the window was open and there was a draught.',
@@ -450,15 +450,15 @@ export const DEATH_TEXT: Record<Lang, DeathText> = {
       layers: 'Warmly dressed: vest, shirt, waistcoat and jacket (three or four layers); still air.',
       coat: 'Wearing an overcoat over everyday clothes; still air.',
     },
-    hintFactor: 'The corrective factor comes from the clothing and the air: find the row of the table that describes the body and multiply the weight by that factor. That is your arc on the nomogram.',
-    hintCross: 'Each sign gives an interval in hours. The time of death is where they all overlap with the nomogram’s; subtract them from the time of the measurements.',
+    hintFactor: 'Clothing keeps heat in and a draught takes it away: read how the body was found, count the layers and pick the drawing. Then move the hours until the thermometer reads what was measured.',
+    hintCross: 'Each sign gives an interval in hours. The time of death is where they all overlap with the cooling’s; subtract them from the time of the measurements.',
     clue: (from, to) => `Time of death (compound method): between ${from} and ${to}.`,
   },
   fr: {
     lang: 'fr',
     title: 'Heure du décès',
     prompt:
-      'Calculez l’heure du décès par la méthode combinée : le nomogramme de Henssge avec la température du corps, et les signes du cadavre. Croisez les intervalles : l’heure du décès est là où ils se recoupent tous.',
+      'Calculez l’heure du décès par deux chemins : le refroidissement du corps et les signes du cadavre. Croisez les intervalles : l’heure du décès est là où ils se recoupent tous.',
     scenes: {
       'naked-draught': 'Le corps est presque dévêtu, en sous-vêtements, près d’une fenêtre ouverte : il y a un courant d’air.',
       'thin-draught': 'Chemise fine et pantalon d’été (une ou deux couches fines) ; la fenêtre était ouverte, il y avait du courant.',
@@ -468,15 +468,15 @@ export const DEATH_TEXT: Record<Lang, DeathText> = {
       layers: 'Chaudement vêtu : maillot, chemise, gilet et veste (trois ou quatre couches) ; air immobile.',
       coat: 'Il porte son manteau par-dessus sa tenue de ville ; air immobile.',
     },
-    hintFactor: 'Le facteur correctif dépend des vêtements et de l’air : trouvez la ligne du tableau qui décrit le corps et multipliez le poids par ce facteur. C’est votre arc sur le nomogramme.',
-    hintCross: 'Chaque signe donne un intervalle en heures. L’heure du décès est là où tous se recoupent avec celui du nomogramme ; soustrayez-les de l’heure des mesures.',
+    hintFactor: 'Les vêtements gardent la chaleur et le courant d’air l’emporte : lisez comment était le corps, comptez les couches et choisissez le dessin. Puis déplacez les heures jusqu’à ce que le thermomètre affiche la mesure.',
+    hintCross: 'Chaque signe donne un intervalle en heures. L’heure du décès est là où tous se recoupent avec celui du refroidissement ; soustrayez-les de l’heure des mesures.',
     clue: (from, to) => `Heure du décès (méthode combinée) : entre ${from} et ${to}.`,
   },
   pt: {
     lang: 'pt',
     title: 'Hora da morte',
     prompt:
-      'Calcula a hora da morte pelo método composto: o nomograma de Henssge com a temperatura do corpo e os sinais do cadáver. Cruza os intervalos: a hora da morte está onde todos se sobrepõem.',
+      'Calcula a hora da morte por dois caminhos: o que o corpo arrefeceu e os sinais do cadáver. Cruza os intervalos: a hora da morte está onde todos se sobrepõem.',
     scenes: {
       'naked-draught': 'O corpo está quase sem roupa, só em roupa interior, junto a uma janela aberta: há corrente de ar.',
       'thin-draught': 'Veste uma camisa fina e calças de verão (uma ou duas camadas finas); a janela estava aberta e entrava corrente.',
@@ -486,15 +486,15 @@ export const DEATH_TEXT: Record<Lang, DeathText> = {
       layers: 'Bem agasalhado: camisola interior, camisa, colete e casaco (três ou quatro camadas); ar parado.',
       coat: 'Tem vestido o sobretudo por cima da roupa de rua; ar parado.',
     },
-    hintFactor: 'O fator corretor depende da roupa e do ar: procura a linha da tabela que descreve o corpo e multiplica o peso por esse fator. Esse é o arco no nomograma.',
-    hintCross: 'Cada sinal dá um intervalo em horas. A hora da morte está onde todos se sobrepõem com o do nomograma; subtrai-os da hora das medições.',
+    hintFactor: 'A roupa guarda o calor e a corrente leva-o: lê como estava o corpo, conta as camadas e escolhe o desenho. Depois move as horas até o termómetro marcar o valor medido.',
+    hintCross: 'Cada sinal dá um intervalo em horas. A hora da morte está onde todos se sobrepõem com o do arrefecimento; subtrai-os da hora das medições.',
     clue: (from, to) => `Hora da morte (método composto): entre as ${from} e as ${to}.`,
   },
   it: {
     lang: 'it',
     title: 'Ora della morte',
     prompt:
-      'Calcola l’ora della morte con il metodo composto: il nomogramma di Henssge con la temperatura del corpo e i segni del cadavere. Incrocia gli intervalli: l’ora della morte è dove si sovrappongono tutti.',
+      'Calcola l’ora della morte per due vie: quanto si è raffreddato il corpo e i segni del cadavere. Incrocia gli intervalli: l’ora della morte è dove si sovrappongono tutti.',
     scenes: {
       'naked-draught': 'Il corpo è quasi svestito, solo in biancheria, vicino a una finestra aperta: c’è corrente.',
       'thin-draught': 'Indossa una camicia leggera e pantaloni estivi (uno o due strati sottili); la finestra era aperta e c’era corrente.',
@@ -504,15 +504,15 @@ export const DEATH_TEXT: Record<Lang, DeathText> = {
       layers: 'Ben coperto: canottiera, camicia, gilet e giacca (tre o quattro strati); aria ferma.',
       coat: 'Indossa il cappotto sopra gli abiti da tutti i giorni; aria ferma.',
     },
-    hintFactor: 'Il fattore correttivo dipende dai vestiti e dall’aria: cerca la riga della tabella che descrive il corpo e moltiplica il peso per quel fattore. Quello è l’arco sul nomogramma.',
-    hintCross: 'Ogni segno dà un intervallo in ore. L’ora della morte è dove tutti si sovrappongono con quello del nomogramma; sottraili dall’ora delle misure.',
+    hintFactor: 'I vestiti trattengono il calore e la corrente lo porta via: leggi com’era il corpo, conta gli strati e scegli il disegno. Poi sposta le ore finché il termometro segna il valore misurato.',
+    hintCross: 'Ogni segno dà un intervallo in ore. L’ora della morte è dove tutti si sovrappongono con quello del raffreddamento; sottraili dall’ora delle misure.',
     clue: (from, to) => `Ora del decesso (metodo composto): tra le ${from} e le ${to}.`,
   },
   de: {
     lang: 'de',
     title: 'Todeszeit',
     prompt:
-      'Bestimme die Todeszeit mit der Kombinationsmethode: das Henssge-Nomogramm mit der Körpertemperatur und die Zeichen an der Leiche. Kreuze die Intervalle: Die Todeszeit liegt dort, wo sich alle überschneiden.',
+      'Bestimme die Todeszeit auf zwei Wegen: wie weit der Körper abgekühlt ist und die Zeichen an der Leiche. Kreuze die Intervalle: Die Todeszeit liegt dort, wo sich alle überschneiden.',
     scenes: {
       'naked-draught': 'Die Leiche ist fast unbekleidet, nur in Unterwäsche, neben einem offenen Fenster: Es zieht.',
       'thin-draught': 'Trägt ein dünnes Hemd und eine Sommerhose (eine oder zwei dünne Lagen); das Fenster war offen, es zog.',
@@ -522,8 +522,8 @@ export const DEATH_TEXT: Record<Lang, DeathText> = {
       layers: 'Warm angezogen: Unterhemd, Hemd, Weste und Jackett (drei oder vier Lagen); ruhende Luft.',
       coat: 'Trägt den Mantel über der Straßenkleidung; ruhende Luft.',
     },
-    hintFactor: 'Der Korrekturfaktor hängt von Kleidung und Luft ab: Suche die Zeile der Tabelle, die die Leiche beschreibt, und multipliziere das Gewicht mit diesem Faktor. Das ist dein Bogen im Nomogramm.',
-    hintCross: 'Jedes Zeichen ergibt ein Intervall in Stunden. Die Todeszeit liegt dort, wo sich alle mit dem des Nomogramms überschneiden; zieh sie von der Uhrzeit der Messung ab.',
+    hintFactor: 'Kleidung hält die Wärme, Zugluft nimmt sie mit: Lies, wie die Leiche lag, zähl die Schichten und wähl das Bild. Dann verschieb die Stunden, bis das Thermometer den Messwert anzeigt.',
+    hintCross: 'Jedes Zeichen ergibt ein Intervall in Stunden. Die Todeszeit liegt dort, wo sich alle mit dem der Abkühlung überschneiden; zieh sie von der Uhrzeit der Messung ab.',
     clue: (from, to) => `Todeszeit (Kombinationsmethode): zwischen ${from} und ${to} Uhr.`,
   },
 };

@@ -10,12 +10,10 @@ export async function solveTox(page, task, TOX, { shot, label, assert }) {
   const sheet = page.locator('.sheet');
   const d = task.tox;
   const manual = d.calc === 'manual';
-  const ratio = TOX.areaRatio(d);
   const conc = TOX.concentration(d);
   const k = TOX.halvings(d);
   const level = TOX.levelOf(d.target, conc);
   const next = () => sheet.locator('[data-act="bpa-next"]').click();
-  const round = (v, n) => Math.round(v * 10 ** n) / 10 ** n;
 
   // 1. Cromatograma
   await sheet.locator('.tox-chart').waitFor();
@@ -37,16 +35,11 @@ export async function solveTox(page, task, TOX, { shot, label, assert }) {
 
   // 2. Recta de calibrado
   if (manual) {
-    await sheet.locator('input[data-input="ratio"]').fill(String(round(ratio + 0.2, 3)));
-    await sheet.locator('[data-act="ok-ratio"]').click();
-    assert(await sheet.locator('input[data-input="ratio"]').count(), 'un cociente equivocado no se acepta');
-    await sheet.locator('input[data-input="ratio"]').fill(String(ratio));
-    await sheet.locator('[data-act="ok-ratio"]').click();
-    await sheet.locator('input[data-input="conc"]').fill(String(round(conc * 1.5, 3)));
-    await sheet.locator('[data-act="ok-conc"]').click();
-    assert(await sheet.locator('input[data-input="conc"]').count(), 'una concentración equivocada no se acepta');
-    await sheet.locator('input[data-input="conc"]').fill(String(conc));
-    await sheet.locator('[data-act="ok-conc"]').click();
+    const bar = sheet.locator('[data-act="conc"]');
+    const slide = (v) => bar.evaluate((el, x) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, x); el.dispatchEvent(new Event('input', { bubbles: true })); }, String(v));
+    await slide(conc * 0.5);
+    assert(!(await sheet.locator('[data-conc]').count()), 'lejos de la raya no se da por leída');
+    await slide(conc);
   }
   await sheet.locator('[data-conc]').waitFor();
   assert(Math.abs(Number(await sheet.locator('[data-conc]').getAttribute('data-conc')) - conc) < 1e-6, 'la concentración medida');
@@ -66,11 +59,10 @@ export async function solveTox(page, task, TOX, { shot, label, assert }) {
 
   // 4. Semivida
   if (manual) {
-    await sheet.locator('input[data-input="halvings"]').fill(String(k + 1));
-    await sheet.locator('[data-act="ok-halvings"]').click();
-    assert(await sheet.locator('input[data-input="halvings"]').count(), 'unas semividas equivocadas no se aceptan');
-    await sheet.locator('input[data-input="halvings"]').fill(String(k));
-    await sheet.locator('[data-act="ok-halvings"]').click();
+    for (let i = 0; i < k; i++) {
+      assert(!(await sheet.locator('[data-q="when"]').count()), 'antes de llegar al nivel medido no se pregunta');
+      await sheet.locator('[data-act="halve"]').click();
+    }
   }
   await sheet.locator(`[data-q="when"] [data-opt="${task.answer}"]`).click();
   await shot(page, `${label}-4-semivida`);

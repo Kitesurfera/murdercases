@@ -11,7 +11,7 @@ import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { confrontFace } from '../ui/faceMotion';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
-import { Choice, Match, Order, ReadDoc } from './DeskTasks';
+import { Match, Order, ReadDoc } from './DeskTasks';
 import { Affects } from '../ui/Affects';
 import { IvRoom } from '../ui/IvRoom';
 import { IvCard, IvHud } from '../ui/IvHud';
@@ -20,6 +20,7 @@ import { era } from '../ar/era';
 import { CipherWheel } from '../ui/lab/Cipher';
 import { CodeLock } from '../ui/lab/Lock';
 import { PrintsLab } from '../ui/lab/Prints';
+import { Verdict } from '../ui/lab/Verdict';
 import { BodyExam, FramesViewer, Interview } from './Minigames';
 import { BloodExam } from './BloodTask';
 import { GunshotExam, TrajectoryExam } from './BallisticsTask';
@@ -121,7 +122,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         {task.kind === 'read' && <ReadDoc task={task} c={c} solved={solved} onSubmit={() => solve()} />}
         {task.kind === 'code' && <CodeLock task={task} old={era(c.id) !== 'modern'} solved={solved} onSubmit={solve} />}
         {task.kind === 'diorama' && <DioramaTaskView task={task} solved={solved} onSubmit={solve} next={inside && (() => onOpen!(inside.id))} />}
-        {task.kind === 'choice' && <Choice task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'choice' && <Verdict task={task} c={c} solved={solved} onSubmit={solve} />}
         {task.kind === 'search' && (
           <SearchScene task={task} solved={solved} reveal={showSolution} cards={cards} tag={cards ? cardTag(state.caseRef) : ''} c={c} onComplete={(ids) => solve(ids)} />
         )}

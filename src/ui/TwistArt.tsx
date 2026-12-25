@@ -296,7 +296,7 @@ function ShoeArt({ c, tw }: P) {
             <g key={i} className="gx-pop" style={at(TWIST_AT.first + 250 + i * 260)}>
               <foreignObject x={x} y={y} width={130} height={280} transform={`rotate(${r} ${x + 54} ${y + 135})`}>
                 <div className="gx-snowprint">
-                  <SolePrint tread="lugs" variant={seed % 2} seed={seed + i} dirty />
+                  <SolePrint tread="lugs" variant={seed % 2} />
                 </div>
               </foreignObject>
             </g>
@@ -305,7 +305,7 @@ function ShoeArt({ c, tw }: P) {
       </Card>
       <Card x={690} y={40} w={340} h={490} title={f(T.recordOf, { name: first })} when={TWIST_AT.second + 500}>
         <div className="gx-boot">
-          <SolePrint tread="lugs" variant={seed % 2} seed={seed} ruler />
+          <SolePrint tread="lugs" variant={seed % 2} />
         </div>
       </Card>
     </>

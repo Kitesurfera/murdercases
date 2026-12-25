@@ -390,14 +390,8 @@ function DeathFig({ task, n }: { task: DeathTimeTask; n: number }) {
           ta={d.ambient}
           ang={target}
           arc={nearestArc(wc)}
-          manual={false}
-          tempsOk
-          target={target}
           labels={{ rectal: T.scaleRectal, ambient: T.scaleAmbient, pivot: T.pivot }}
           nf={nf}
-          onTr={noop}
-          onTa={noop}
-          onAng={noop}
         />
       </Frame>
     );

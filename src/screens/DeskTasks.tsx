@@ -3,7 +3,7 @@
 // no encajan (no cuáles), y a la segunda se clavan las que ya están bien.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { docUnits, keyHunt, misplaced, mislinked, type KeyHunt } from '../game/keyline';
-import type { Case, ChoiceTask, MatchTask, OrderTask, ReadTask } from '../game/types';
+import type { Case, MatchTask, OrderTask, ReadTask } from '../game/types';
 import { useT } from '../i18n';
 import { DESK, type DeskText } from '../i18n/desk';
 import { useDraft } from '../lib/draft';
@@ -116,44 +116,6 @@ function Highlighter({ task, hunt, solved, onSubmit }: { task: ReadTask; hunt: K
         </p>
       )}
       <DocView doc={task.doc} marker={{ state, onMark, label: d.underline, done }} />
-    </div>
-  );
-}
-
-// ——— Deducir ———
-
-export function Choice({ task, solved, onSubmit }: { task: ChoiceTask; solved: boolean; onSubmit: Submit<string> }) {
-  const { lang } = useT();
-  const d = DESK[lang];
-  const [wrong, setWrong] = useDraft<string[]>('choice-no', [], !solved);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="choice">
-      {task.doc && <DocView doc={task.doc} />}
-      <p className="question">{task.question}</p>
-      <div className="options">
-        {task.options.map((o) => {
-          const right = solved && o.id === task.answer;
-          const no = wrong.includes(o.id);
-          return (
-            <button
-              key={o.id}
-              data-opt={o.id}
-              className={`option ${right ? 'right' : ''} ${no ? 'wrong' : ''} ${solved && !right ? 'rest' : ''}`}
-              disabled={solved || busy || no}
-              onClick={async () => {
-                setBusy(true);
-                const ok = await onSubmit(o.id);
-                setBusy(false);
-                if (!ok) setWrong((w) => [...w, o.id]);
-              }}
-            >
-              <span>{o.label}</span>
-              {(right || no) && <i className={`opt-stamp ${right ? 'yes' : 'no'}`}>{right ? d.yes : d.no}</i>}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }
