@@ -23,6 +23,7 @@ import { solvePrintDots, solveSignature, solveTypewriter, solveUv } from './docS
 import { solvePhoto } from './photoSolver.mjs';
 
 // Playwright viene preinstalado en el entorno; si no, instálalo con npm i -D playwright.
+import { readDoc } from './deskSolver.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
@@ -43,6 +44,7 @@ if (LANG !== 'es') {
 }
 // CARDS=1 (con CASES=…): partida con tarjetas impresas; una cámara simulada enseña cada tarjeta.
 const CARDS = process.env.CARDS === '1';
+const { keyHunt } = await vite.ssrLoadModule('/src/game/keyline.ts');
 const { caseCards } = await vite.ssrLoadModule('/src/game/cards.ts');
 const { nextChapter, campaignOf, CAMPAIGNS } = await vite.ssrLoadModule('/src/game/campaign.ts');
 const QRCode = createRequire(import.meta.url)('qrcode');
@@ -231,11 +233,11 @@ async function scanCards(page, task, label) {
 /** La tele de la sala, cuando la hay: los interrogatorios y careos se siguen en ella. */
 let liveTv = null;
 
-async function solveTask(page, task, label) {
+async function solveTask(page, task, label, c) {
   const sheet = page.locator('.sheet');
   switch (task.kind) {
     case 'read':
-      await sheet.locator('[data-act="read"]').click();
+      await readDoc(sheet, keyHunt(c, task));
       break;
     case 'code':
       for (const d of task.answer) await sheet.locator('.keypad button', { hasText: new RegExp(`^${d}$`) }).click();
@@ -387,7 +389,10 @@ async function solveTask(page, task, label) {
       await sheet.locator('[data-act="check"]').click();
       break;
     case 'match':
-      for (const [row, opt] of Object.entries(task.answer)) await sheet.locator(`select[data-row="${row}"]`).selectOption(opt);
+      for (const [row, opt] of Object.entries(task.answer)) {
+        await sheet.locator(`[data-row="${row}"]`).click();
+        await sheet.locator(`[data-option="${opt}"]`).click();
+      }
       await shot(page, `${label}-llamadas`);
       await sheet.locator('[data-act="check"]').click();
       break;
@@ -544,7 +549,7 @@ async function solveAvailable(page, c, label) {
         // cerradas pasan a hacer las cuentas a mano. Se resuelve la tarea tal y como se juega ahora.
         const task = liveTask(c.tasks.find((t) => t.id === id), (await roomState(page))?.live, c.difficulty);
         await open.nth(i).click();
-        const ok = await solveTask(page, task, label);
+        const ok = await solveTask(page, task, label, c);
         await page.locator('.sheet .icon-btn').click();
         if (ok) {
           did = progress = true;

@@ -313,7 +313,7 @@ const es = {
     tipAccuse: '⚖️ Antes de acusar, abrid una votación: cada uno dice quién cree que fue. Después, el inspector elige culpable, método y móvil. Solo hay dos intentos.',
     kinds: {
       diorama: 'La luz sigue tu dedo: llévala hasta el precinto que cruza la puerta, lee su número y tecléalo abajo. La puerta se abre sola.',
-      read: 'Lee el documento con calma. Al pulsar «Anotado», lo importante pasa al tablón para todos.',
+      read: 'Subraya con el rotulador el dato que importa: al encontrarlo, pasa al tablón para todos.',
       order: 'Toca los hechos en orden, del primero al último. Las horas están en las pistas del tablón.',
       body: 'Toca cada zona del cuerpo para examinarla, marca solo lo que tenga que ver con la muerte y firma el informe.',
       choice: 'Elige la respuesta que encaje con las pistas. Si fallas, cuenta como error, pero puedes volver a intentarlo.',
@@ -2346,7 +2346,7 @@ const en: Strings = {
     tipAccuse: '⚖️ Before accusing, open a vote: everyone says who they think did it. Then the inspector picks culprit, method and motive. You only get two tries.',
     kinds: {
       diorama: 'The light follows your finger: bring it to the seal across the door, read its number and key it in below. The door opens by itself.',
-      read: 'Read the document carefully. When you tap “Noted”, the key points go to the board for everyone.',
+      read: 'Highlight the thing that matters: once you find it, it goes to the board for everyone.',
       order: 'Tap the events in order, from first to last. The times are in the clues on the board.',
       body: 'Tap each part of the body to examine it, mark only what has to do with the death and sign the report.',
       choice: 'Pick the answer that fits the clues. A wrong answer counts as a mistake, but you can try again.',
@@ -4377,7 +4377,7 @@ const fr: Strings = {
     tipAccuse: '⚖️ Avant d’accuser, ouvrez un vote : chacun dit qui, selon lui, l’a fait. Ensuite, l’inspecteur choisit coupable, méthode et mobile. Vous n’avez que deux essais.',
     kinds: {
       diorama: 'La lumière suit ton doigt : amène-la sur le scellé qui barre la porte, lis son numéro et tape-le en bas. La porte s’ouvre toute seule.',
-      read: 'Lis le document tranquillement. Quand tu touches « Noté », l’essentiel passe au tableau pour tout le monde.',
+      read: 'Surligne la donnée qui compte : une fois trouvée, elle passe au tableau pour tout le monde.',
       order: 'Touche les faits dans l’ordre, du premier au dernier. Les heures sont dans les indices du tableau.',
       body: 'Touche chaque zone du corps pour l’examiner, marque seulement ce qui a un rapport avec la mort et signe le rapport.',
       choice: 'Choisis la réponse qui colle aux indices. Une erreur compte comme faute, mais tu peux réessayer.',
@@ -6408,7 +6408,7 @@ const pt: Strings = {
     tipAccuse: '⚖️ Antes de acusar, abram uma votação: cada um diz quem acha que foi. Depois, o inspetor escolhe culpado, método e motivo. Só há duas tentativas.',
     kinds: {
       diorama: 'A luz segue o teu dedo: leva-a até ao selo que atravessa a porta, lê o número e digita-o em baixo. A porta abre-se sozinha.',
-      read: 'Lê o documento com calma. Ao tocar em «Anotado», o importante passa para o quadro para todos.',
+      read: 'Sublinha o dado que importa: quando o encontras, passa para o quadro para todos.',
       order: 'Toca nos factos por ordem, do primeiro ao último. As horas estão nas pistas do quadro.',
       body: 'Toca em cada zona do corpo para a examinar, marca só o que tem a ver com a morte e assina o relatório.',
       choice: 'Escolhe a resposta que encaixa nas pistas. Se falhares, conta como erro, mas podes tentar outra vez.',
@@ -8439,7 +8439,7 @@ const it: Strings = {
     tipAccuse: '⚖️ Prima di accusare, aprite una votazione: ognuno dice chi pensa sia stato. Poi l’ispettore sceglie colpevole, metodo e movente. Ci sono solo due tentativi.',
     kinds: {
       diorama: 'La luce segue il tuo dito: portala sul sigillo che attraversa la porta, leggi il numero e digitalo qui sotto. La porta si apre da sola.',
-      read: 'Leggi il documento con calma. Quando tocchi «Annotato», le cose importanti passano alla bacheca per tutti.',
+      read: 'Evidenzia il dato che conta: quando lo trovi, passa alla bacheca per tutti.',
       order: 'Tocca i fatti in ordine, dal primo all’ultimo. Gli orari sono negli indizi della bacheca.',
       body: 'Tocca ogni zona del corpo per esaminarla, segna solo ciò che ha a che fare con la morte e firma il referto.',
       choice: 'Scegli la risposta che torna con gli indizi. Se sbagli conta come errore, ma puoi riprovare.',
@@ -10470,7 +10470,7 @@ const de: Strings = {
     tipAccuse: '⚖️ Startet vor der Anklage eine Abstimmung: Alle sagen, wen sie für den Täter halten. Danach wählt die Leitung Täter, Methode und Motiv. Ihr habt nur zwei Versuche.',
     kinds: {
       diorama: 'Das Licht folgt deinem Finger: Führ es zum Siegel quer über der Tür, lies die Nummer und tippe sie unten ein. Die Tür geht von selbst auf.',
-      read: 'Lies das Dokument in Ruhe. Wenn du „Notiert“ tippst, kommt das Wichtige für alle an die Pinnwand.',
+      read: 'Markiere die Angabe, die zählt: Hast du sie gefunden, kommt sie für alle an die Pinnwand.',
       order: 'Tipp die Ereignisse der Reihe nach an, vom ersten bis zum letzten. Die Uhrzeiten stehen in den Spuren an der Pinnwand.',
       body: 'Tipp jede Körperstelle an, um sie zu untersuchen, markiere nur, was mit dem Tod zu tun hat, und unterschreib den Bericht.',
       choice: 'Wähl die Antwort, die zu den Spuren passt. Ein Fehler zählt als Fehler, aber du kannst es noch einmal versuchen.',

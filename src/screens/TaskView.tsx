@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'rea
 import { boardClues, hintLevel, hintSteps, solutionText, taskStatus } from '../game/engine';
 import { ASSIST_COST, hintPrice } from '../game/score';
 import { canAssist } from '../game/adapt';
-import type { Case, ChoiceTask, CodeTask, ConfrontTask, DioramaTask, MatchTask, OrderTask, RoomState, SearchTask, Task } from '../game/types';
+import type { Case, CodeTask, ConfrontTask, DioramaTask, RoomState, SearchTask, Task } from '../game/types';
 import { DraftScope, useDraft } from '../lib/draft';
 import { SceneCase, sceneInfo } from '../ar/era';
 import { WALK } from '../i18n/walk';
@@ -11,8 +11,9 @@ import type { useRoom } from '../lib/api';
 import { useLocal } from '../lib/storage';
 import { Mugshot } from '../ui/Art';
 import { confrontFace } from '../ui/faceMotion';
-import { DocView } from '../ui/Doc';
 import { Sheet, askConfirm, feedback, toast } from '../ui/Kit';
+import { Choice, Match, Order, ReadDoc } from './DeskTasks';
+import { Affects } from '../ui/Affects';
 import { BodyExam, CipherWheel, FramesViewer, Interview, PrintsCompare } from './Minigames';
 import { BloodExam } from './BloodTask';
 import { GunshotExam, TrajectoryExam } from './BallisticsTask';
@@ -111,7 +112,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         )}
         {coached && !solved && <HowTo c={c} state={state} task={task} />}
         <LockHelp c={c} state={state} act={act} task={task} solved={solved} />
-        {task.kind === 'read' && <DocView doc={task.doc} />}
+        {task.kind === 'read' && <ReadDoc task={task} c={c} solved={solved} onSubmit={() => solve()} />}
         {task.kind === 'code' && <CodeLock task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'diorama' && <DioramaTaskView task={task} solved={solved} onSubmit={solve} next={inside && (() => onOpen!(inside.id))} />}
         {task.kind === 'choice' && <Choice task={task} solved={solved} onSubmit={solve} />}
@@ -120,7 +121,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         )}
         {task.kind === 'confront' && <Confront task={task} c={c} state={state} solved={solved} onSubmit={solve} />}
         {task.kind === 'order' && <Order task={task} solved={solved} onSubmit={solve} />}
-        {task.kind === 'match' && <Match task={task} solved={solved} onSubmit={solve} />}
+        {task.kind === 'match' && <Match task={task} c={c} solved={solved} onSubmit={solve} />}
         {task.kind === 'body' && <BodyExam task={task} victim={c.victim} solved={solved} onSubmit={solve} />}
         {task.kind === 'prints' && <PrintsCompare task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'cipher' && <CipherWheel task={task} solved={solved} onSubmit={solve} />}
@@ -148,12 +149,6 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
         {task.kind === 'printdots' && <PrintDotsExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'typewriter' && <TypewriterExam task={task} solved={solved} onSubmit={solve} />}
         {task.kind === 'photo' && <PhotoExam task={task} c={c} state={state} act={act} solved={solved} />}
-
-        {task.kind === 'read' && !solved && (
-          <button className="btn btn-primary btn-block" data-act="read" onClick={() => solve()}>
-            ✍️ {s.play.read}
-          </button>
-        )}
 
         {steps > 0 && !solved && (c.tutorial || coached) && (
           <TutTip code={state.code} id="hint">
@@ -206,6 +201,7 @@ export function TaskSheet({ task, c, state, act, now = Date.now, onClose, onOpen
                 <div key={id} className={`clue-card ${clue.private ? 'private' : ''}`}>
                   <span className="clue-ico">{clue.private ? '🔒' : '📌'}</span>
                   <span>{clue.text}</span>
+                  {!clue.private && state.phase === 'playing' && !c.tutorial && <Affects c={c} state={state} clueId={id} act={act} />}
                 </div>
               );
             })}
@@ -266,38 +262,6 @@ function CodeLock({ task, solved, onSubmit }: { task: Pick<CodeTask, 'lock' | 'p
           </div>
         )}
         {solved && <div className="lock-open">🔓</div>}
-      </div>
-    </div>
-  );
-}
-
-function Choice({ task, solved, onSubmit }: { task: ChoiceTask; solved: boolean; onSubmit: (a: string) => Promise<boolean> }) {
-  const [wrong, setWrong] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="choice">
-      {task.doc && <DocView doc={task.doc} />}
-      <p className="question">{task.question}</p>
-      <div className="options">
-        {task.options.map((o) => {
-          const isAnswer = solved && o.id === task.answer;
-          return (
-            <button
-              key={o.id}
-              data-opt={o.id}
-              className={`option ${isAnswer ? 'right' : ''} ${wrong.includes(o.id) ? 'wrong' : ''}`}
-              disabled={solved || busy || wrong.includes(o.id)}
-              onClick={async () => {
-                setBusy(true);
-                const ok = await onSubmit(o.id);
-                setBusy(false);
-                if (!ok) setWrong((w) => [...w, o.id]);
-              }}
-            >
-              {o.label}
-            </button>
-          );
-        })}
       </div>
     </div>
   );
@@ -701,102 +665,6 @@ function SearchScene({
       {lit && (
         <button className="btn btn-ghost btn-block" data-act="walk" onClick={() => setInside(true)}>
           🚶 {W.go}
-        </button>
-      )}
-    </div>
-  );
-}
-
-function Order({ task, solved, onSubmit }: { task: OrderTask; solved: boolean; onSubmit: (a: string[]) => Promise<boolean> }) {
-  const { s } = useT();
-  const [seq, setSeq] = useDraft<string[]>('order', solved ? task.answer : [], !solved);
-  const [shake, setShake] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const items = solved ? task.answer.map((id) => task.items.find((i) => i.id === id)!) : task.items;
-  const tap = (id: string) => {
-    if (solved) return;
-    setSeq((xs) => (xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id]));
-    feedback('tap', 15);
-  };
-  const submit = async () => {
-    setBusy(true);
-    const ok = await onSubmit(seq);
-    setBusy(false);
-    if (!ok) {
-      setShake(true);
-      setTimeout(() => setShake(false), 500);
-      setSeq([]);
-    }
-  };
-  return (
-    <div className="order">
-      <p className="lock-prompt">{task.prompt}</p>
-      {!solved && <p className="muted small">{s.play.orderPick}</p>}
-      <ol className={`order-list ${shake ? 'shake' : ''}`}>
-        {items.map((it) => {
-          const n = seq.indexOf(it.id);
-          return (
-            <li key={it.id}>
-              <button className={`order-item ${n >= 0 ? 'picked' : ''}`} data-item={it.id} onClick={() => tap(it.id)} disabled={solved}>
-                <span className="order-n">{n >= 0 ? n + 1 : ''}</span>
-                <span>{it.label}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      {!solved && (
-        <div className="row">
-          <button className="btn btn-ghost" onClick={() => setSeq([])} disabled={!seq.length}>
-            {s.play.orderReset}
-          </button>
-          <button className="btn btn-primary" style={{ flex: 1 }} data-act="check" disabled={busy || seq.length !== task.items.length} onClick={submit}>
-            ✔ {s.play.check}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Match({ task, solved, onSubmit }: { task: MatchTask; solved: boolean; onSubmit: (a: Record<string, string>) => Promise<boolean> }) {
-  const { s } = useT();
-  const [sel, setSel] = useDraft<Record<string, string>>('match', solved ? task.answer : {}, !solved);
-  const [busy, setBusy] = useState(false);
-  const complete = task.rows.every((r) => sel[r.id]);
-  return (
-    <div className="match">
-      <p className="lock-prompt">{task.prompt}</p>
-      {task.doc && <DocView doc={task.doc} />}
-      <div className="match-rows">
-        {task.rows.map((r) => (
-          <label key={r.id} className="match-row">
-            <span>{r.label}</span>
-            <select data-row={r.id} value={sel[r.id] ?? ''} disabled={solved} onChange={(e) => setSel((x) => ({ ...x, [r.id]: e.target.value }))}>
-              <option value="" disabled>
-                {s.play.matchPick}
-              </option>
-              {task.options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
-      {!solved && (
-        <button
-          className="btn btn-primary btn-block"
-          data-act="check"
-          disabled={!complete || busy}
-          onClick={async () => {
-            setBusy(true);
-            await onSubmit(sel);
-            setBusy(false);
-          }}
-        >
-          ✔ {s.play.check}
         </button>
       )}
     </div>

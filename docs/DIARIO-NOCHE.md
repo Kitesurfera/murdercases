@@ -34,3 +34,18 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - He regrabado las frases del narrador que hablaban del maletín.
 - **Sin probar en un aparato de verdad:** la palanca y el giro conviene probarlos en tu móvil.
 - Capturas: `docs/noche/03-puerta.jpg` y `docs/noche/03-paseo.jpg`.
+- Commit: `c01ac22`.
+
+### 4. La mesa de trabajo: subrayar, ordenar, unir y sellar
+- **Antes:** leer un documento era pulsar «Anotado»; ordenar se borraba entero al fallar; emparejar eran menús desplegables.
+- **Ahora:**
+  - Leer es **subrayar con rotulador** el dato que importa. Si no lo encuentras, se va tachando lo que no es. No resta puntos.
+  - Ordenar es **colgar los hechos de un hilo**, y emparejar es **unirlos con hilos de colores** a la cara de cada sospechoso. Al fallar dice cuántos no encajan, como en *Golden Idol*, y no se pierde lo hecho.
+  - Cada deducción se **sella**: confirmado o descartado.
+  - Con cada prueba nueva, **«¿A quién afecta?»**: la unes a un sospechoso ahí mismo y el hilo sale en la tele. El juego no dice si aciertas.
+- Vale para todos los casos, también los generados, en los seis idiomas. En las fichas donde importa todo sigue el botón de antes.
+- Captura: `docs/noche/04-escritorio.jpg`.
+
+### 5. Botones encogidos en pantallas anchas (fallo)
+- **Antes:** desde la autopsia en 3D, los botones no pasaban de 520 píxeles y se centraban solos en el ordenador, la tablet y el móvil en horizontal.
+- **Ahora:** ocupan lo que deben.

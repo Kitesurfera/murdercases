@@ -35,7 +35,8 @@ export async function solveAntenna(page, task, ANT, { shot, label, assert }) {
       if (i === 1) await shot(page, `${label}-1-apuntando`);
     }
     await on.click();
-    await page.waitForFunction((n) => document.querySelector('.sheet .city')?.getAttribute('data-lit') === String(n), i + 1);
+    // En la Academia la tarea no va en una ficha: el localizador vale en los dos sitios.
+    await sheet.locator(`.city[data-lit="${i + 1}"]`).waitFor();
     await settle();
     await shot(page, `${label}-${i + 2}-antena`);
     if (!manual) {

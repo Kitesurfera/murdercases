@@ -2,6 +2,7 @@
 // después abre sin red y se puede jugar un caso entero en ese móvil, que sobrevive a recargar.
 // Uso: `npm run build`, `npx vite preview --host 127.0.0.1 --port 4173` y luego `npm run e2e:offline`.
 import { createRequire } from 'node:module';
+import { readDoc } from './deskSolver.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:4173';
@@ -52,7 +53,7 @@ try {
   const chips = await page.locator('.role-chips .chip').count();
   assert(chips === 6, `el jugador lleva los seis papeles (${chips})`);
   await page.locator('.task-card[data-task="t-i1"]').click();
-  await page.locator('[data-act="read"]').click();
+  await readDoc(page);
   await page.locator('.sheet .icon-btn').click();
   await page.locator('.task-card.solved[data-task="t-i1"], .done-tasks [data-task="t-i1"]').first().waitFor({ state: 'attached' });
 
