@@ -313,7 +313,7 @@ export function Match({ task, c, solved, onSubmit }: { task: MatchTask; c: Case;
               <b>{offText(d, off)}</b> {fails >= 2 ? d.fixed : ''}
             </>
           ) : active ? (
-            `${d.link} ${d.thenWho}`
+            `${d.link} ${d.thenWho}`.replace(/…\s*…\s*/, '… ')
           ) : (
             ''
           )}

@@ -38,7 +38,10 @@ const post = (s: string) =>
   s.replace(/(^|[\s(«“])(di|a|da|in|su|Di|A|Da|In|Su) (?:(il|lo|la|i|gli|le)(?=\s)|(l’))/g, (_m, pre: string, p: string, a1?: string, a2?: string) => {
     const w = PREP[p.toLowerCase()] + ART[(a1 ?? a2)!];
     return pre + (p[0] === p[0].toUpperCase() ? cap(w) : w);
-  });
+  })
+    // All’aperto o sopra qualcosa: «sul tetto», non «nel tetto».
+    .replace(/(?<![\p{L}\p{N}])(N|n)(el|ella) (palcoscenico|ponte solarium|tetto|terrazza|plancia)(?!\p{L})/gu, (_m, n: string, a: string, w: string) => `${n === 'N' ? 'S' : 's'}${a === 'el' ? 'ul' : 'ulla'} ${w}`)
+    .replace(/(?<![\p{L}\p{N}])(N|n)el belvedere/gu, (_m, n: string) => `${n === 'N' ? 'A' : 'a'}l belvedere`);
 
 export const it: GenText = {
   blood: BLOOD_TEXT.it,

@@ -41,3 +41,10 @@ export function CoverHero({ id, c, className = '', children }: { id: string; c: 
     </div>
   );
 }
+
+/** Tira de fondo en la cabecera de una campaña: el lugar del capítulo que toca. */
+export function CoverStrip({ id }: { id: string }) {
+  const [bad, setBad] = useState('');
+  if (!id || bad === id) return null;
+  return <img className="cov-strip" src={`/covers/${id}.webp`} alt="" aria-hidden width={960} height={600} loading="lazy" decoding="async" onError={() => setBad(id)} />;
+}

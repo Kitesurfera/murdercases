@@ -46,6 +46,11 @@ export const en: GenText = {
   enf: ENF_TEXT.en,
   composite: COMPOSITE_TEXT.en,
   digital: DIGITAL_TEXT.en,
+  // Open-air places take “on” (the rooftop, the deck, the stage), and a lookout takes “at”.
+  post: (s) =>
+    s
+      .replace(/\b(In|in|At|at) the (rooftop|sun deck|bridge|stage)\b(?! (?:manager|director|door|hand))/g, (_m, i: string, w: string) => `${/[IA]/.test(i) ? 'On' : 'on'} the ${w}`)
+      .replace(/\b(In|in) the lookout\b/g, (_m, i: string) => `${i === 'In' ? 'At' : 'at'} the lookout`),
   time: hhmm,
   list,
   num: (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1)),

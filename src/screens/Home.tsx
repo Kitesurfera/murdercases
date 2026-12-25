@@ -10,7 +10,7 @@ import { ReconCard } from '../ui/ReconCard';
 import { ReportView } from '../ui/ReportView';
 import { today } from '../lib/today';
 import { prefetchRoom } from '.';
-import { CoverHero, CoverPrint } from '../ui/Cover';
+import { CoverStrip, CoverHero, CoverPrint } from '../ui/Cover';
 import { useCoachText } from '../ui/Coach';
 import { CATALOG, isHidden } from '../game/account';
 import { LANG_NAMES, fmt, type Strings } from '../i18n/base';
@@ -644,7 +644,8 @@ function CampaignCard({ def, chapters, onOpen }: { def: CampaignDef; chapters: L
       data-campaign={def.id}
       data-season={season ? (season.open ? 'open' : 'closed') : undefined}
     >
-      <div className="campaign-top">
+      <div className="campaign-top shot">
+        <CoverStrip id={(next ?? chapters[closed ? 0 : m - 1])?.ref.id ?? ''} />
         <span className="campaign-cover" aria-hidden>
           {def.emoji}
         </span>

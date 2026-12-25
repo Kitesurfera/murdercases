@@ -61,7 +61,10 @@ export const fr: GenText = {
       .replace(/(^|\s)à le(?![\p{L}\p{N}])/gu, '$1au')
       .replace(/(^|\s)à les(?![\p{L}\p{N}])/gu, '$1aux')
       .replace(/(?<![\p{L}\p{N}])de le(?![\p{L}\p{N}’'])/gu, 'du')
-      .replace(/(?<![\p{L}\p{N}])de les(?![\p{L}\p{N}])/gu, 'des'),
+      .replace(/(?<![\p{L}\p{N}])de les(?![\p{L}\p{N}])/gu, 'des')
+      // En plein air ou sur une surface : « sur le toit-terrasse », pas « dans le toit-terrasse ».
+      .replace(/(?<![\p{L}\p{N}])(D|d)ans (la terrasse du toit|le toit-terrasse|le pont soleil|la passerelle|la scène)(?!\p{L})/gu, (_m, d: string, w: string) => `${d === 'D' ? 'Sur' : 'sur'} ${w}`)
+      .replace(/(?<![\p{L}\p{N}])(D|d)ans le belvédère/gu, (_m, d: string) => `${d === 'D' ? 'Au' : 'au'} belvédère`),
   roleBriefs: {
     inspector:
       'Vous dirigez l’enquête. Lisez le rapport, reconstituez la nuit grâce aux indices du tableau (cela débloque la chronologie pour tous), marquez les suspects et accusez quand tout est clair. Deux essais seulement.',

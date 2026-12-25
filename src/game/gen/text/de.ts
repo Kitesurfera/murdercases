@@ -46,7 +46,11 @@ const post = (s: string) =>
     .replace(/(?<![\p{L}\p{N}])([Vv])on dem /gu, '$1om ')
     .replace(/(?<![\p{L}\p{N}])([Zz])u dem /gu, '$1um ')
     .replace(/(?<![\p{L}\p{N}])([Zz])u der /gu, '$1ur ')
-    .replace(/(?<![\p{L}\p{N}])([Bb])ei dem /gu, '$1eim ');
+    .replace(/(?<![\p{L}\p{N}])([Bb])ei dem /gu, '$1eim ')
+    // Unter freiem Himmel oder auf einer Fläche: «auf dem Dach», nicht «im Dach».
+    .replace(/(?<![\p{L}\p{N}])(I|i)m (Dach|Sonnendeck)(?!\p{L})/gu, (_m, i: string, w: string) => `${i === 'I' ? 'Auf' : 'auf'} dem ${w}`)
+    .replace(/(?<![\p{L}\p{N}])(I|i)n der (Dachterrasse|Brücke|Bühne)(?!\p{L})/gu, (_m, i: string, w: string) => `${i === 'I' ? 'Auf' : 'auf'} der ${w}`)
+    .replace(/(?<![\p{L}\p{N}])(I|i)m Aussichtspunkt/gu, (_m, i: string) => `${i === 'I' ? 'Am' : 'am'} Aussichtspunkt`);
 const PRINT_ART: Record<string, string> = { Bogen: 'ein', Tannenbogen: 'ein', Schlaufe: 'eine', Wirbel: 'ein', Doppelschlaufe: 'eine' };
 
 export const de: GenText = {

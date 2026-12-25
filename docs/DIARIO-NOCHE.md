@@ -317,4 +317,15 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - **Filtro con las caras:** arriba se ve cuántas pistas tiene cada sospechoso. Al tocar una cara quedan solo las suyas, y «Sin relacionar» enseña las que nadie ha colocado.
 - El filtro aparece cuando hay cuatro pistas o más y alguna ya está relacionada.
 - Captura: `docs/noche/27-tablon.jpg` (la primera columna es la de antes).
-- Commit: el que se llama «Tablón del móvil».
+- Commit: `39db77b`.
+
+### 29. Repaso a todo el juego: lo que estaba mal
+- Miré una a una las capturas de las tareas en un móvil pequeño en alemán y en un móvil apaisado en español.
+- **Frases mal dichas en los casos generados** en alemán, inglés, francés e italiano: decían «en el interior de la azotea» o «dentro de la cubierta». Ahora llevan la preposición correcta.
+- **Fichas del archivo** en móviles de 320 px: «Rechtshänderin» y «Schuh» salían pegados.
+- **Huellas:** los nombres largos se salían de su tarjeta.
+- **Llamadas:** la frase de ayuda llevaba los puntos suspensivos dos veces, en los seis idiomas.
+- **Campañas:** cada una lleva arriba la foto del capítulo que toca.
+- En español no cambia ninguna pista, así que las voces siguen igual.
+- Captura: `docs/noche/28-repaso.jpg`.
+- Commit: el que se llama «Repaso general».
