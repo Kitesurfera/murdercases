@@ -45,7 +45,9 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
   - Con cada prueba nueva, **«¿A quién afecta?»**: la unes a un sospechoso ahí mismo y el hilo sale en la tele. El juego no dice si aciertas.
 - Vale para todos los casos, también los generados, en los seis idiomas. En las fichas donde importa todo sigue el botón de antes.
 - Captura: `docs/noche/04-escritorio.jpg`.
+- Commit: `abdf9b3`.
 
 ### 5. Botones encogidos en pantallas anchas (fallo)
 - **Antes:** desde la autopsia en 3D, los botones no pasaban de 520 píxeles y se centraban solos en el ordenador, la tablet y el móvil en horizontal.
 - **Ahora:** ocupan lo que deben.
+- Commit: `9223229`.

@@ -59,12 +59,17 @@ function Highlighter({ task, hunt, solved, onSubmit }: { task: ReadTask; hunt: K
   useEffect(() => {
     if (solved || !done || sent.current) return;
     sent.current = true;
-    const t = setTimeout(async () => {
+    let waiting = true;
+    const send = async () => {
+      waiting = false;
       if (!(await onSubmit())) sent.current = false;
-    }, 900);
+    };
+    const t = setTimeout(send, 900);
     return () => {
       clearTimeout(t);
-      sent.current = false;
+      // Si se cierra la hoja en ese instante, la tarea está hecha igual: se manda ya, no se pierde.
+      if (waiting) void send();
+      else sent.current = false;
     };
   }, [done, solved]);
   useEffect(() => {
