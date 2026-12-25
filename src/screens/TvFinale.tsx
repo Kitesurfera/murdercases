@@ -11,6 +11,8 @@ import { formatDuration, useT } from '../i18n';
 import { makePoster } from '../lib/poster';
 import { NARRATOR, resultSpeech } from '../lib/speechLines';
 import { hasRecon, storyAt, storyPlan, type StoryPlan } from '../lib/storyTime';
+import { stillOf } from '../ar/nightPlan';
+import { hasGpu } from '../lib/gpu';
 import { oncePerRoom } from '../lib/tvDevice';
 import { useScenes, type Scene as Spoken } from '../lib/tvScenes';
 import { VOICE_STYLE, speechMs } from '../lib/voice';
@@ -23,15 +25,16 @@ import { Mugshot } from '../ui/Portrait';
 import { AWARD_ICON, useAwardText } from '../ui/ReportView';
 import { TvReport } from './TvReport';
 
-type Scene = Spoken & ({ k: 'title' } | { k: 'keys' } | { k: 'story'; i: number } | { k: 'lineup' });
+type Scene = Spoken & ({ k: 'title' } | { k: 'keys' } | { k: 'story'; i: number } | { k: 'lineup' } | { k: 'arrest' });
 
 /** Cada escena, lo que lee el narrador en ella (el fallo y la historia) y lo que dura. */
-export function finaleScenes(c: Case, plan: StoryPlan = storyPlan(c, null), verdict?: string, keys = 0): Scene[] {
+export function finaleScenes(c: Case, plan: StoryPlan = storyPlan(c, null), verdict?: string, keys = 0, arrest: 'film' | 'still' | null = null): Scene[] {
   return [
     { k: 'title', ms: 4500, say: verdict ? [verdict] : undefined, after: 700, min: 4500 },
     ...(keys ? [{ k: 'keys' as const, ms: keysMs(keys) }] : []),
     ...c.solution.story.map((p, i) => ({ k: 'story' as const, i, ms: plan.ms[i], say: [p] })),
     { k: 'lineup', ms: lineupMs(c) },
+    ...(arrest ? [{ k: 'arrest' as const, ms: arrest === 'film' ? ARREST_MS : STILL_MS }] : []),
   ];
 }
 /** Las pistas clave: salen de una en una, con tiempo para leerlas. */
@@ -41,6 +44,12 @@ const keysMs = (n: number) => Math.round((0.6 + KEY_STEP * n + 2.2) * 1000);
 const LINEUP_STEP = 0.8;
 const lineupMs = (c: Case) => Math.round((1.2 + LINEUP_STEP * c.suspects.length + 1.4 + 4.5) * 1000);
 const stampAt = (c: Case) => 1.2 + LINEUP_STEP * (c.suspects.length - 1) + 1.4;
+
+/** La detención (fase 62), si se resolvió: sale entre dos agentes y la prensa saca la foto (PHOTO_AT en ar/night.ts). */
+const ARREST_MS = 13_000;
+const PHOTO_MS = 7600;
+const STILL_MS = 6000;
+const NightView = lazy(() => import('../ar/NightView'));
 
 const ReconView = lazy(() => import('../ar/ReconView'));
 
@@ -92,14 +101,16 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
   // La 3D puede necesitar algo más que la voz (historias muy cortas): el último párrafo la espera.
   const spare = useRef(0);
   const keys = useMemo(() => buildReport(c, state).top, [c]);
+  // Con el caso resuelto, la detención: en 3D donde se puede; si no, directamente la foto del periódico.
+  const [film, setFilm] = useState<'film' | 'still' | null>(() => (!state.result?.solved ? null : !lite && hasGpu() ? 'film' : 'still'));
   const scenes = useMemo(() => {
     const p = plan ?? storyPlan(c, null);
-    const list = finaleScenes(c, p, resultSpeech(c, !!state.result?.solved, s)[0], keys.length);
-    const last = list[list.length - 2];
+    const list = finaleScenes(c, p, resultSpeech(c, !!state.result?.solved, s)[0], keys.length, film);
+    const last = list.filter((x) => x.k === 'story').pop()!;
     const ms = last.ms;
     last.min = () => ms + spare.current;
     return list;
-  }, [c, plan]);
+  }, [c, plan, film]);
   // El fallo corta lo que se estuviera diciendo.
   const { i, at } = useScenes(scenes, { voice, lang, speak: { ...VOICE_STYLE.verdict, interrupt: true } }, onDone);
   const sc = scenes[i];
@@ -118,6 +129,13 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
     const t = setTimeout(() => feedback('stamp'), stampAt(c) * 1000);
     return () => clearTimeout(t);
   }, [sc.k]);
+  // La foto de la detención: el fogonazo y la imagen parada.
+  const [photo, setPhoto] = useState(false);
+  useEffect(() => {
+    if (sc.k !== 'arrest') return;
+    const t = setTimeout(() => (setPhoto(true), feedback('stamp')), film === 'film' ? PHOTO_MS : 250);
+    return () => clearTimeout(t);
+  }, [sc.k]);
   const r = state.result!;
   const culprit = c.suspects.find((x) => x.id === c.solution.suspectId)!;
   const last = state.accusations[state.accusations.length - 1];
@@ -128,7 +146,18 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
 
   return (
     <div className={`tv-recon ${lite ? 'lite' : ''} ${show3d && sc.k === 'story' ? 'with3d' : ''}`} data-recon={sc.k} role="dialog" aria-modal="true" aria-label={s.finale.reconstruction}>
-      {show3d && plan && sc.k !== 'lineup' && (
+      {film && (sc.k === 'lineup' || sc.k === 'arrest') && (
+        <div className={`tv-arrest-film ${sc.k === 'arrest' ? 'on' : ''} ${photo ? 'photo' : ''}`}>
+          {film === 'still' ? (
+            <img className="night-canvas on" src={`/street/${stillOf(c)}-${culprit.gender === 'f' ? 'f' : 'm'}.jpg`} alt="" onError={() => (sc.k === 'arrest' ? onDone() : setFilm(null))} />
+          ) : (
+            <Suspense fallback={null}>
+              <NightView c={c} shot="arrest" duration={ARREST_MS / 1000} arrest={{ female: culprit.gender === 'f' }} paused={sc.k !== 'arrest'} onFail={() => setFilm('still')} />
+            </Suspense>
+          )}
+        </div>
+      )}
+      {show3d && plan && sc.k !== 'lineup' && sc.k !== 'arrest' && (
         <div className={`tv-recon-3d ${sc.k === 'story' ? 'on' : ''}`} data-recon3d={sc.k === 'story' ? 'on' : 'wait'}>
           <Suspense fallback={null}>
             <ReconView
@@ -203,6 +232,12 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
               {label(c.methods, c.solution.methodId)} · {label(c.motives, c.solution.motiveId)}
               {!r.solved && <b> · {s.finale.escaped}</b>}
             </p>
+          </div>
+        )}
+        {sc.k === 'arrest' && photo && (
+          <div className="tv-arrest">
+            <span className="tv-guilty-stamp">{s.finale.arrest}</span>
+            <h2>{culprit.name}</h2>
           </div>
         )}
       </div>

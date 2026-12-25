@@ -13,6 +13,7 @@ import { CardSheet } from './screens/CardSheet';
 import { NotesFab } from './ui/Notes';
 import { useCaseDicts } from './lib/caseDicts';
 
+const Night = import.meta.env.DEV ? lazy(() => import('./dev/Night')) : null;
 const Gallery = import.meta.env.DEV ? lazy(() => import('./dev/Gallery')) : null;
 
 export function App() {
@@ -38,6 +39,12 @@ function Routes() {
     document.title = STRINGS[profile.lang].brand;
   }, [profile.lang]);
 
+  if (Night && path.split('?')[0] === '/dev/night')
+    return (
+      <Suspense fallback={null}>
+        <Night />
+      </Suspense>
+    );
   if (Gallery && path.split('?')[0] === '/dev/gallery')
     return (
       <Suspense>

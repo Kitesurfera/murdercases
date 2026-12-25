@@ -61,3 +61,13 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - En la tele ocupa toda la pantalla, vista desde detrás del cristal, con quien interroga de espaldas.
 - Vale para todos los casos, también los generados.
 - Captura: `docs/noche/05-sala.jpg`.
+- Commit: `665fc6a`.
+
+### 7. La llegada de la policía y la detención, de cine
+- **Antes:** la partida empezaba en la tele con textos sobre un fondo de lluvia y acababa en la rueda de reconocimiento.
+- **Ahora:**
+  - **Al empezar:** una calle en 3D. Llega el coche patrulla, el título sale sobre la fachada con su rótulo (Museo Nacional de Antigüedades, Teatro Alcázar…) y la cámara va hasta la puerta precintada, la misma que luego abrís.
+  - **Al acertar:** la persona culpable sale entre dos agentes, hay fogonazos y la imagen se queda en blanco y negro, como la foto del periódico, con su nombre y el sello «Detención». Si falláis no sale.
+- Hay diez fachadas y cada caso elige la suya, con su hora, su lluvia, nieve o sol, y su época (en Barcelona 1929, coches antiguos). También en los casos que se generen en el futuro.
+- En las teles que llevan el modo ligero puesto de serie (la mayoría) no se mueve: sale una **foto fija** de esa misma calle y de esa misma detención. La película completa se ve quitando el modo ligero en los ajustes de la tele, o en un ordenador.
+- Captura: `docs/noche/06-llegada.jpg`.

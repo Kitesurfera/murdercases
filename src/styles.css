@@ -19232,3 +19232,131 @@ p.exam-verdict.bad {
     transition: none !important;
   }
 }
+
+/* ---------- Fase 62: la llegada y la detención, de cine ---------- */
+.night-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+.night-canvas.on {
+  opacity: 1;
+}
+.tv-op-film,
+.tv-arrest-film {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  transition: filter 1.4s ease;
+}
+.tv-opening.film .tv-op-rain {
+  display: none;
+}
+/* La víctima, los sospechosos y el equipo, sobre la puerta desenfocada */
+.tv-op-film.hold {
+  filter: blur(9px) brightness(0.4);
+}
+.tv-opening.film .tv-op-scene {
+  text-shadow: 0 3px 14px #000, 0 0 40px #000;
+}
+.tv-opening.film[data-opening='title'] .tv-op-scene,
+.tv-opening.film[data-opening='intro'] .tv-op-scene {
+  position: absolute;
+  inset: auto 0 96px;
+  max-width: none;
+  padding: 150px 60px 26px;
+  background: linear-gradient(180deg, transparent, #04060acc 45%, #04060af2);
+}
+.tv-opening.film .tv-op-emoji {
+  display: none;
+}
+.tv-opening.film[data-opening='title'] .tv-op-tagline {
+  margin-block: 6px;
+}
+.tv-opening.film .tv-op-sub {
+  max-width: 1640px;
+}
+.tv-arrest-film {
+  opacity: 0;
+}
+.tv-arrest-film.on {
+  opacity: 1;
+}
+/* La foto del periódico */
+.tv-arrest-film.photo .night-canvas {
+  filter: grayscale(1) contrast(1.22) brightness(1.12);
+  transition: none;
+}
+.tv-arrest-film.photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  animation: arrest-flash 0.7s ease-out forwards;
+}
+@keyframes arrest-flash {
+  to {
+    opacity: 0;
+  }
+}
+.tv-recon[data-recon='arrest'] .tv-op-scene {
+  position: absolute;
+  inset: auto 0 96px;
+  max-width: none;
+  padding: 160px 60px 30px;
+  animation: none;
+}
+.tv-arrest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+}
+.tv-arrest h2 {
+  margin: 0;
+  font: 400 120px/1 var(--font-head);
+  color: #fff;
+  text-shadow: 0 4px 18px #000, 0 0 50px #000;
+}
+.tv-arrest .tv-guilty-stamp {
+  position: static;
+  font-size: 84px;
+  background: #14060899;
+  transform: rotate(-6deg);
+  animation: arrest-slam 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both 0.35s;
+}
+@keyframes arrest-slam {
+  from {
+    transform: rotate(-6deg) scale(3);
+    opacity: 0;
+  }
+}
+/* El nivel del caso, legible desde el sofá */
+.tv-op-place .pips {
+  font-size: 40px;
+}
+.tv-op-place .pips * {
+  font-size: inherit;
+}
+/* En foto fija: sin desenfoques ni fundidos, que en una tele lenta pesan */
+.tv-op-film.still,
+.tv-op-film.still .night-canvas {
+  transition: none;
+  object-fit: cover;
+}
+.tv-op-film.still.hold {
+  filter: none;
+}
+.tv-op-film.still.hold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #04060acc;
+}
+.tv-arrest-film .night-canvas {
+  object-fit: cover;
+}
