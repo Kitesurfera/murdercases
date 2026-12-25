@@ -21,7 +21,7 @@ export function slimRoom(s: RoomState): ReportInput {
     players: s.players.map(({ id, name, color, roles, joinedAt, seenAt }) => ({ id, name, color, roles, joinedAt, seenAt })),
     solved: s.solved,
     accusations: s.accusations,
-    log: s.log.filter((e) => e.kind === 'mistake' || e.kind === 'hint' || e.kind === 'assist' || e.kind === 'pin' || e.kind === 'reveal'),
+    log: s.log.filter((e) => e.kind === 'mistake' || e.kind === 'hint' || e.kind === 'assist' || e.kind === 'pin' || e.kind === 'reveal' || e.kind === 'theory'),
     ...(s.startedAt !== undefined ? { startedAt: s.startedAt } : {}),
     ...(s.endedAt !== undefined ? { endedAt: s.endedAt } : {}),
     ...(s.result ? { result: s.result } : {}),

@@ -13,7 +13,7 @@ import type { Case, CaseReportData, RoleId, RoomState } from './types.js';
 export type ReportInput = Pick<RoomState, 'code' | 'caseRef' | 'players' | 'solved' | 'accusations' | 'log' | 'startedAt' | 'endedAt' | 'result'> &
   Partial<Pick<RoomState, 'pins' | 'vote'>>;
 
-export type BeatKind = 'solve' | 'mistake' | 'hint' | 'pin' | 'vote' | 'accuse';
+export type BeatKind = 'solve' | 'mistake' | 'hint' | 'pin' | 'vote' | 'theory' | 'accuse';
 
 /** Un momento de la investigación, en ms desde el comienzo. */
 export interface Beat {
@@ -127,9 +127,10 @@ export function buildReport(c: Case, room: ReportInput): GameReport {
     else if (e.kind === 'hint' || e.kind === 'assist') beats.push({ t: rel(e.at), kind: 'hint', by: e.by, task: e.task });
     else if (e.kind === 'pin' && e.clue) beats.push({ t: rel(e.at), kind: 'pin', by: e.by, clues: [e.clue], ...(e.suspect ? { suspect: e.suspect } : {}) });
     else if (e.kind === 'reveal') beats.push({ t: rel(e.at), kind: 'vote', by: e.by });
+    else if (e.kind === 'theory' && e.ok) beats.push({ t: rel(e.at), kind: 'theory', by: e.by, ok: true });
   }
   for (const a of room.accusations) beats.push({ t: rel(a.at), kind: 'accuse', by: a.by, suspect: a.suspectId, ok: a.correct });
-  const order: Record<BeatKind, number> = { solve: 0, pin: 1, hint: 2, mistake: 3, vote: 4, accuse: 5 };
+  const order: Record<BeatKind, number> = { solve: 0, pin: 1, hint: 2, mistake: 3, vote: 4, theory: 5, accuse: 6 };
   beats.sort((a, b) => a.t - b.t || order[a.kind] - order[b.kind]);
 
   // ---- Pistas decisivas ----

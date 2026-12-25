@@ -1,9 +1,12 @@
 // Fase 44: el cielo de la hora del crimen. Por la ventana de la habitación 3D se ve la hora y el tiempo que
 // hacía cuando murió la víctima (la pista de la hora de la muerte), y por ella entra la luz del sol o de la luna.
 // Nada de este archivo toca three ni el DOM: lo usan la habitación, el visor y las pruebas.
+import { crimeMinutes } from '../game/attack';
 import { CAMPAIGNS } from '../game/campaign';
 import type { Ambience, Case } from '../game/types';
 import type { Era } from './era';
+
+export { crimeMinutes };
 
 /** Lo que se ve por la ventana. */
 export type SkyView = 'city' | 'country' | 'sea' | 'snow';
@@ -20,14 +23,6 @@ export interface SkyIn {
 const MONTH: Record<string, number> = { ventisca: 1 };
 /** Paisajes que no salen del ambiente ni de la época. */
 const VIEW: Record<string, SkyView> = { ventisca: 'snow', 'europa-1': 'snow', 'europa-4': 'snow', 'relojero-3': 'country' };
-
-/** La hora del crimen: la de la pista de la hora de la muerte (el centro del intervalo si lo hay). */
-export function crimeMinutes(c: Pick<Case, 'clues'>): number | undefined {
-  const tod = Object.values(c.clues).find((x) => x.tod && x.time != null);
-  if (!tod || tod.time == null) return undefined;
-  const t = tod.until != null ? (tod.time + tod.until) / 2 : tod.time;
-  return ((Math.round(t) % 1440) + 1440) % 1440;
-}
 
 export function caseSky(c: Pick<Case, 'id' | 'clues' | 'ambience'>, era: Era): SkyIn | undefined {
   const min = crimeMinutes(c);

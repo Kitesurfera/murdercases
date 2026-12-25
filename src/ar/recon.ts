@@ -9,57 +9,11 @@ import { bloodLayout } from '../game/blood';
 import { trajectoryLayout } from '../game/ballistics';
 import { PROP_SIZE, REAL_SIZE, REAL_WALL_H, WALL_T, roomLayout } from '../game/roomLayout';
 import type { BloodSpec, BodyMark, Case, DioramaProp, DioramaSpec, Posture, SearchTask, Task, TrajectorySpec } from '../game/types';
-import { crimeMinutes } from './sky';
+import { type Attack, type AttackKind, attackOf, crimeMinutes, sceneSearch, standoffOf } from '../game/attack';
+
+export { type Attack, type AttackKind, attackOf, sceneSearch };
 
 // ---------------------------------------------------------------- Qué pasó
-
-/** Cómo fue el ataque, tal y como se verá: el golpe, la puñalada, el disparo… o sin el culpable delante. */
-export type AttackKind = 'blow' | 'stab' | 'shot' | 'strangle' | 'smother' | 'push' | 'poison' | 'absent';
-export interface Attack {
-  kind: AttackKind;
-  /** Por la espalda (la víctima no lo ve venir). */
-  back: boolean;
-}
-
-/**
- * Casos escritos cuya autopsia no basta para saber cómo se vería: el gas y el humo (el culpable no está cuando
- * muere), la alergia en el café (es un veneno) y la almohada mientras dormía.
- */
-const ATTACK: Record<string, Attack> = {
-  'codigo-medianoche': { kind: 'absent', back: false },
-  'relojero-2': { kind: 'absent', back: false },
-  'viento-levante': { kind: 'absent', back: false },
-  'europa-2': { kind: 'poison', back: false },
-  'europa-5': { kind: 'smother', back: false },
-};
-
-/** El ataque, de las heridas de la autopsia (las mismas que dibuja el cadáver) o, sin autopsia, del arma. */
-export function attackOf(c: Pick<Case, 'id' | 'tasks' | 'solution'>): Attack {
-  if (ATTACK[c.id]) return ATTACK[c.id];
-  const body = c.tasks.find((t) => t.kind === 'body');
-  const marks: BodyMark[] = body?.kind === 'body' ? (body.marks ?? []) : [];
-  const m = (k: BodyMark['kind']) => marks.find((x) => x.kind === k);
-  const gun = m('gunshot');
-  if (gun) return { kind: 'shot', back: !!gun.back };
-  const stab = m('stab');
-  if (stab) return { kind: 'stab', back: !!stab.back };
-  // Con lazo, casi siempre por detrás; a mano, de frente (salvo que la autopsia diga otra cosa).
-  if (m('ligature')) return { kind: 'strangle', back: true };
-  const thr = m('throttle');
-  if (thr) return { kind: 'strangle', back: !!thr.back };
-  if (m('chemical')) return { kind: 'poison', back: false };
-  if (m('fracture')) return { kind: 'push', back: false };
-  const blow = marks.find((x) => x.kind === 'contusion' && x.zone === 'head');
-  if (blow) return { kind: 'blow', back: !!blow.back };
-  if (m('hypoxia')) return { kind: 'absent', back: false };
-  const id = c.solution.methodId;
-  if (/shot|gun|bullet/.test(id)) return { kind: 'shot', back: false };
-  if (/stab|knife|sword|awl|arrow/.test(id)) return { kind: 'stab', back: false };
-  if (/strang|cord|cable|scarf/.test(id)) return { kind: 'strangle', back: true };
-  if (/poison|cyan|aconite|almond/.test(id)) return { kind: 'poison', back: false };
-  if (/push|fall/.test(id)) return { kind: 'push', back: false };
-  return { kind: 'blow', back: false };
-}
 
 /** Estrangulamiento con lazo: lo dice el surco de la autopsia o, sin ella, el arma. */
 function corded(c: Pick<Case, 'tasks' | 'solution'>): boolean {
@@ -67,15 +21,6 @@ function corded(c: Pick<Case, 'tasks' | 'solution'>): boolean {
   const marks: BodyMark[] = body?.kind === 'body' ? (body.marks ?? []) : [];
   if (marks.some((m) => m.kind === 'ligature')) return true;
   return !marks.some((m) => m.kind === 'throttle') && /cord|cable|scarf/.test(c.solution.methodId);
-}
-
-/** Casos con más de una búsqueda: cuál es la de la habitación de la maqueta (por defecto, la primera). */
-const SCENE_SEARCH: Record<string, number> = { ventisca: 1 };
-
-/** La búsqueda de la científica en la habitación de la maqueta: sus pruebas van junto a los marcadores. */
-export function sceneSearch(c: Pick<Case, 'id' | 'tasks'>): SearchTask | undefined {
-  const searches = c.tasks.filter((t): t is SearchTask => t.kind === 'search');
-  return searches[SCENE_SEARCH[c.id] ?? 0] ?? searches[0];
 }
 
 const sameRoom = (a: DioramaSpec, b: DioramaSpec) => a.kind === b.kind && a.seed === b.seed;
@@ -93,11 +38,7 @@ export function reconScene(c: Pick<Case, 'tasks'>): { room: DioramaSpec; blood?:
 /** A qué distancia (m, de pie a pie) estaba el tirador: la del tatuaje de pólvora de la autopsia, más el brazo. */
 export function shotStandoff(c: Pick<Case, 'tasks'>): number {
   const g = c.tasks.find((t) => t.kind === 'gunshot');
-  const a = g?.kind === 'gunshot' ? g.answer : undefined;
-  if (a === 'contact') return 0.55;
-  const cm = a ? /^d(\d+)$/.exec(a) : null;
-  if (cm) return Math.min(2, Number(cm[1]) / 100 + 0.55);
-  return 2.1;
+  return standoffOf(g?.kind === 'gunshot' ? g.answer : undefined);
 }
 
 // ---------------------------------------------------------------- La habitación
@@ -476,6 +417,32 @@ export interface ReconOpts {
   duration?: number;
   /** Cuándo debería caer el golpe (s): cuando lo cuenta el narrador. Nunca antes de lo que se tarda en llegar a él. */
   strike?: number;
+  /** Lo que cree el equipo (fase 65), en vez de lo que pasó: solo se ve lo que ha puesto. */
+  look?: Look;
+}
+
+/** Una teoría del crimen, para verla: lo que aún no se ha decidido se queda sin poner (y no se chiva). */
+export interface Look {
+  attack: Attack | null;
+  /** La postura de la víctima (de las manchas de sangre). */
+  posture?: Posture;
+  /** Desde dónde se disparó, si ya se han seguido las trayectorias. */
+  gun?: boolean;
+  /** La estatura de la silueta (m), si ya se ha medido en la cámara. */
+  height?: number;
+  /** A qué distancia (m, de pie a pie). */
+  standoff?: number;
+  /** La hora (minutos). */
+  minutes?: number;
+}
+
+/** El instante que cuenta una teoría de un vistazo: el golpe en el aire, la copa que se da, la mano en el gas. */
+export function stillAt(s: ReconScript, look?: Look): number {
+  const at = (k: Beat) => s.beats.find((b) => b.k === k)?.t ?? 0;
+  if (!look?.attack) return at('confront') + 0.6;
+  if (s.attack.kind === 'poison') return (s.culprit.find((k) => k.pose === 'give')?.t ?? at('confront')) + 0.75;
+  if (s.attack.kind === 'absent') return (s.culprit.find((k) => k.pose === 'crouch')?.t ?? at('approach')) + 1;
+  return s.fade.out - 0.02;
 }
 
 /**
@@ -483,12 +450,14 @@ export interface ReconOpts {
  * sus marcadores.
  */
 export function reconScript(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGeo, opts: ReconOpts = {}): ReconScript {
-  const attack = attackOf(c);
+  const { look } = opts;
+  if (look) geo = { ...geo, origin: look.posture && geo.origin ? { ...geo.origin, posture: look.posture } : undefined, shooter: look.gun ? geo.shooter : undefined };
+  const attack = look ? (look.attack ?? { kind: 'blow', back: false }) : attackOf(c);
   const items = sceneSearch(c)?.scene.items ?? [];
   // Lo tranquilo se puede estirar: el principio, la discusión, el ritmo de las pruebas y el final.
-  const base = plan(c, geo, attack, items, { establish: 3, confront: 2.2, drop: 1.1, end: 2.2 });
+  const base = plan(c, geo, attack, items, { establish: 3, confront: 2.2, drop: 1.1, end: 2.2 }, look);
   const want = opts.duration ?? 0;
-  if (opts.strike !== undefined) return timed(base, (pace) => plan(c, geo, attack, items, pace), opts.strike, want);
+  if (opts.strike !== undefined) return timed(base, (pace) => plan(c, geo, attack, items, pace, look), opts.strike, want);
   if (want <= base.duration + 0.05) return base;
   let extra = want - base.duration;
   const nDrops = Math.max(1, base.drops.length);
@@ -500,9 +469,9 @@ export function reconScript(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>
   extra -= drop * nDrops;
   const pace = { establish: 3 + est, confront: 2.2 + conf, drop: 1.1 + drop, end: 2.2 + Math.max(0, extra) };
   // No todo lo estirado pesa igual (por la espalda, la espera es más corta): lo que sobre o falte, al final.
-  const first = plan(c, geo, attack, items, pace);
+  const first = plan(c, geo, attack, items, pace, look);
   pace.end = Math.max(1.2, pace.end + want - first.duration);
-  return plan(c, geo, attack, items, pace);
+  return plan(c, geo, attack, items, pace, look);
 }
 
 /** El guion con el golpe a su hora: antes se estira la espera (y algo la discusión); después, las pruebas y el final. */
@@ -540,8 +509,10 @@ function timed(base: ReconScript, make: (pace: Pace) => ReconScript, strike: num
 
 type Pace = { establish: number; confront: number; drop: number; end: number };
 
-function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGeo, attack: Attack, items: SearchTask['scene']['items'], pace: Pace): ReconScript {
+function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGeo, attack: Attack, items: SearchTask['scene']['items'], pace: Pace, look?: Look): ReconScript {
   const { kind, back } = attack;
+  // La víctima ya en el suelo cuando la golpean (solo en la recreación del equipo).
+  const downed = look?.posture === 'floor' && (kind === 'blow' || kind === 'stab');
   const floor0 = new Floor(geo);
   // Dirección en la que cayó: de los pies a la cabeza.
   const fall = unit(geo.feet, geo.head);
@@ -607,7 +578,7 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
   };
   // Donde está la víctima cuando se abre la puerta: el culpable da el primer paso dentro sin echársele encima.
   const away = kind === 'poison' || kind === 'absent' ? busySpot(V, floor0) : null;
-  const vEntry = kind === 'smother' ? { x: geo.body.x, z: geo.body.z } : (away?.p ?? V);
+  const vEntry = kind === 'smother' || downed ? { x: geo.body.x, z: geo.body.z } : (away?.p ?? V);
   const D = entryOf(geo, floor0, vEntry);
   const inward: Pt = { x: D.nx, z: D.nz };
   const outside = add(D, inward, -outOf(D));
@@ -638,13 +609,13 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
   const reach = (p: Pt) => !!fV.find(inDoor, p) && (kind === 'poison' || kind === 'absent' || !!exitFrom(p));
   let A: Pt;
   if (kind === 'shot' && geo.shooter) A = fV.tight(0.16).near(geo.shooter);
-  else if (kind === 'shot') A = lineOfFire(floor0, fV, V, { x: -fall.x, z: -fall.z }, shotStandoff(c), reach);
+  else if (kind === 'shot') A = lineOfFire(floor0, fV, V, { x: -fall.x, z: -fall.z }, look ? (look.standoff ?? 1.6) : shotStandoff(c), reach);
   // Un golpe o una puñalada piden sitio para el brazo; las manos, estar más cerca.
   else A = lineOfFire(floor0, fV, V, { x: -fall.x, z: -fall.z }, kind === 'blow' ? 0.74 : kind === 'stab' ? 0.68 : 0.58, reach, 0.5);
   // La víctima mira al culpable (de frente) o hacia donde cayó (por la espalda).
   const faceV = back ? Math.atan2(fall.x, fall.z) : yawTo(V, A);
 
-  const minutes = crimeMinutes(c);
+  const minutes = look ? look.minutes : crimeMinutes(c);
   const clock: ReconScript['clock'] = [];
   const beats: ReconScript['beats'] = [];
   const door: ReconScript['door'] = [{ t: 0, open: 0 }];
@@ -664,8 +635,8 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
   const culprit = new Track(outside, yawTo(outside, inDoor), 'stand', 0);
   let tStrike = 0;
 
-  if (kind === 'smother') {
-    // Dormía: la víctima ya está tumbada donde se encontró.
+  if (kind === 'smother' || downed) {
+    // Dormía (o ya la habían tirado al suelo): la víctima ya está tumbada donde se encontró.
     victim = new Track(geo.body, geo.body.rot, 'lie');
     beat(0, 'establish');
     shots.push({ t: 0, pos: wide, at: [geo.body.x, 0.3, geo.body.z] });
@@ -677,7 +648,8 @@ function plan(c: Pick<Case, 'id' | 'tasks' | 'solution' | 'clues'>, geo: ReconGe
     culprit.walk([outside, ...floor0.with(geo.body, 0.5).path(inDoor, side)], SNEAK, 'sneak');
     beat(culprit.t, 'approach');
     shots.push({ t: culprit.t - 1, pos: wide, at: { follow: 'culprit', y: 1.1 } });
-    culprit.turn(geo.head, 'crouch', 0.6).hold(1.2);
+    if (downed) culprit.turn(geo.head, 'stand', 0.4).hold(0.4).set(kind === 'blow' ? 'raise' : 'lunge').hold(0.9);
+    else culprit.turn(geo.head, 'crouch', 0.6).hold(1.2);
     tStrike = culprit.t;
     A = culprit.p;
   } else if (kind === 'poison' || kind === 'absent') {

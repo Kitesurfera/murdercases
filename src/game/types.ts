@@ -5,6 +5,7 @@ import type { MicData, TypeDefect } from './documents.js';
 import type { CourseId } from './diplomas.js';
 import type { Face } from '../ui/face.js';
 import type { Shout, WalkCast } from './walk.js';
+import type { PieceId, Theory } from './theory.js';
 
 export const LANGS = ['es', 'en', 'fr', 'pt', 'it', 'de'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -1246,7 +1247,7 @@ export interface LiveState {
 
 export interface LogEntry {
   at: number;
-  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal' | 'level' | 'assist';
+  kind: 'join' | 'leave' | 'start' | 'solve' | 'hint' | 'mistake' | 'accuse' | 'end' | 'role' | 'pin' | 'cast' | 'vote' | 'reveal' | 'level' | 'assist' | 'theory';
   /** 'level': hacia dónde se ajustó el capítulo (−1 más fácil, +1 modo experto). */
   dir?: -1 | 1;
   by?: string;
@@ -1331,6 +1332,8 @@ export interface RoomState {
   cast?: Cast;
   /** Votación secreta antes de acusar (Tele 3). */
   vote?: Vote;
+  /** La recreación del crimen que monta el equipo (fase 65). */
+  theory?: Theory;
   /** Partida a distancia: cada jugador en su casa (se elige en la sala de espera). Las pistas 🔒 se pasan por la app. */
   remote?: true;
   /** A distancia: pistas 🔒 que se pasan los jugadores y peticiones de un dato. */
@@ -1472,6 +1475,9 @@ export type Action =
   | { type: 'vote'; op: 'open'; mode?: 'team' }
   | { type: 'vote'; op: 'reveal' | 'close' }
   | { type: 'vote'; op: 'cast'; suspectId: string }
+  /** La recreación: poner una pieza (quien lleva ese rol) o reproducirla entera (cualquiera). */
+  | { type: 'theory'; op: 'pick'; piece: PieceId; value: string }
+  | { type: 'theory'; op: 'run' }
   /** A distancia: pasar una pista 🔒 a un jugador o a todo el equipo ('*'). */
   | { type: 'pass'; clueId: string; to: string }
   /** A distancia: pedir el dato que le falta a una tarea mía, a un jugador o a todo el equipo ('*'). */

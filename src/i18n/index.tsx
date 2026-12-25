@@ -7,6 +7,9 @@ export function useLang(): Lang {
   return useLocal().profile.lang;
 }
 
+/** El idioma de unos textos (para lo que tiene los suyos aparte). */
+export const langOf = (s: Strings): Lang => (Object.keys(STRINGS) as Lang[]).find((k) => STRINGS[k] === s) ?? 'es';
+
 export function useT(): { s: Strings; f: typeof fmt; lang: Lang } {
   const lang = useLang();
   return useMemo(() => ({ s: STRINGS[lang] ?? STRINGS.es, f: fmt, lang }), [lang]);

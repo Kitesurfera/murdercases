@@ -6,7 +6,7 @@ import type { Case } from '../game/types';
 import { buildRoom } from './diorama';
 import { sceneInfo } from './era';
 import { loadMocap } from './mocap';
-import { TV_LIFT, reconScene, reconScript } from './recon';
+import { type Look, TV_LIFT, reconScene, reconScript, stillAt } from './recon';
 import { type ReconFrame, ReconPlayer, castOf, geoOfRoom } from './reconPlayer';
 import { SceneViewer } from './sceneViewer';
 import { loadScene } from './places';
@@ -36,16 +36,20 @@ interface Props {
   subtitles?: boolean;
   label: string;
   className?: string;
+  /** La recreación del equipo (fase 65): lo que creen que pasó, en vez de lo que pasó. */
+  look?: Look;
+  /** Con `look`: parada en el instante que lo cuenta todo, o de principio a golpe (cada número nuevo, otra vez). */
+  play?: number;
 }
 
-export default function ReconView({ c, duration, strike, time, follow, paused, onReady, onEnd, labels = true, subtitles, label, className }: Props) {
+export default function ReconView({ c, duration, strike, time, follow, paused, onReady, onEnd, labels = true, subtitles, label, className, look, play = 0 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const veilRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [drop, setDrop] = useState<ReconFrame['drop']>();
-  const live = useRef({ c, time, follow, paused, onReady, onEnd });
-  live.current = { c, time, follow, paused, onReady, onEnd };
+  const live = useRef({ c, time, follow, paused, onReady, onEnd, look, play });
+  live.current = { c, time, follow, paused, onReady, onEnd, look, play };
   // El mismo caso aunque llegue como otro objeto (la tele lo vuelve a montar con cada consulta de la sala).
   const caseKey = `${c.id}|${c.title}|${c.solution.suspectId}|${c.solution.story.length}`;
 
@@ -65,7 +69,8 @@ export default function ReconView({ c, duration, strike, time, follow, paused, o
       if (!alive) return;
       const room = buildRoom(sc.room, sc.blood, sc.gun, { ...info, tex });
       const geo = geoOfRoom(room, sc);
-      const script = reconScript(c, geo, { duration, strike });
+      let mine = live.current.look;
+      let script = reconScript(c, geo, { duration, strike, look: mine });
       let v: SceneViewer;
       try {
         v = new SceneViewer(canvas, room, { theta: 35, phi: 62, r: 6.5, minR: 0.6, maxR: 9, fov: 42 });
@@ -73,7 +78,10 @@ export default function ReconView({ c, duration, strike, time, follow, paused, o
         return setFailed(true);
       }
       v.enterRecon(42, subtitles ? TV_LIFT : 0.5);
-      const player = new ReconPlayer(room, script, castOf(c), mocap, geo);
+      // En la recreación, el atacante es una sombra cualquiera: su cuerpo no cuenta nada, y la estatura es la que ponga el equipo.
+      const cast = () => (mine ? { ...castOf(c), culprit: { female: false, height: mine.height ?? 1.74 } } : castOf(c));
+      let player = new ReconPlayer(room, script, cast(), mocap, geo);
+      let turn = 0;
       let clock = 0;
       v.clockTime = () => clock;
       let forced: number | null = null;
@@ -91,13 +99,28 @@ export default function ReconView({ c, duration, strike, time, follow, paused, o
         const real = last < 0 ? 0 : (now - last) / 1000;
         const dt = Math.min(0.1, real);
         last = now;
+        // Otra pieza puesta: la misma habitación con otro guion.
+        if (L.look && L.look !== mine) {
+          mine = L.look;
+          player.dispose();
+          script = reconScript(c, geo, { duration, strike, look: mine });
+          player = new ReconPlayer(room, script, cast(), mocap, geo);
+          (window as any).__recon = { player, script, viewer: v, seek: (x: number | null) => (forced = x), at: () => elapsed };
+          shownAt = -1;
+        }
+        if (mine && L.play !== turn) {
+          turn = L.play;
+          elapsed = Math.max(0, script.beats.find((b) => b.k === 'enter')!.t - 1.2);
+          ended = false;
+        }
+        const until = mine ? script.fade.black + 0.2 : script.duration;
         const goal = L.follow?.();
         if (goal !== undefined) {
           const lag = goal - elapsed;
           if (Math.abs(lag) > LOST) elapsed = goal;
           else if (lag > 0) elapsed += Math.min(lag, Math.max(dt, real) * HURRY);
         } else if (!L.paused) elapsed += dt;
-        const t = Math.max(0, Math.min(script.duration, forced ?? L.time ?? elapsed));
+        const t = Math.max(0, Math.min(until, forced ?? L.time ?? (mine && (!L.play || ended) ? stillAt(script, mine) : elapsed)));
         // En pausa (en la tele, detrás del título), nada se pinta después del primer fotograma, ni siquiera la
         // lluvia o el reloj: con WebGL por software, esos fotogramas se acumulan y la tele se atasca al seguir.
         if (L.paused && t === shownAt) return;
@@ -115,7 +138,7 @@ export default function ReconView({ c, duration, strike, time, follow, paused, o
           }
         }
         v.frame(now);
-        if (t >= script.duration && !ended) {
+        if (t >= until && !ended && (!mine || L.play)) {
           ended = true;
           L.onEnd?.();
         }

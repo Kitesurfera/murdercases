@@ -97,3 +97,18 @@ Lo que se cambia mientras duermes. Cada punto va en su propio commit: para desha
 - El nomograma queda solo como lección en la Academia.
 - La guía para jugadores nuevos explica ya las herramientas nuevas, en los seis idiomas.
 - Captura: `docs/noche/08-tecnicas.jpg`.
+- Commit: `6202ab7`.
+
+### 10. Recrear el crimen: el equipo monta la escena en 3D
+- **Antes:** la reconstrucción 3D solo se veía al final, ya resuelta. Las pruebas de cada rol acababan en una nota del corcho y no se juntaban en nada.
+- **Ahora:** en la pestaña **Acusar** hay una mesa para **montar el crimen en 3D**:
+  - Cada rol pone las piezas de lo que ha averiguado: qué le hicieron, por dónde le atacaron, cómo estaba la víctima, desde qué distancia dispararon, con qué, cuánto mide quien lo hizo y a qué hora. Hasta que no se resuelve la tarea que lo averigua, la pieza está cerrada y dice quién tiene que resolverla.
+  - Al poner una pieza, **la escena cambia al momento**: los maniquíes hacen otra cosa, la silueta crece o encoge, cambia la luz de la ventana.
+  - Con todas puestas, cualquiera la **reproduce**. Se ve en el móvil y a pantalla completa en la tele, y acaba con un sello: **«Encaja»** o **«No encaja»**. Si no encaja, dice qué prueba lo contradice, sin dar la respuesta.
+  - Si encaja, el «cómo» queda **demostrado** en la acusación.
+- **Vale para cualquier caso**, también los que se generen en el futuro: las piezas salen solas de los datos del caso. Está en todos los casos escritos (menos el tutorial) y en los generados de todos los niveles, en seis idiomas.
+- No resta puntos ni es obligatoria: se puede acusar sin hacerla.
+- De paso, en la película del final el culpable mide lo que midió la cámara (antes podía no coincidir).
+- En teles lentas no sale la película, solo las piezas y el sello.
+- Captura: `docs/noche/09-recrear.jpg`.
+- Arreglado de paso: en la película del final, la voz del primer párrafo salía a veces 2 o 3 segundos tarde. Ahora sale medio segundo después de su texto.

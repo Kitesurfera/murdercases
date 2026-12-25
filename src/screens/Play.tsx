@@ -6,7 +6,9 @@ import { foundTwists, type FoundTwist } from '../game/twists';
 import { TWIST_TEXT, callLine } from '../game/twistText';
 import { TwistCard } from '../ui/TwistCard';
 import { ROLE_IDS, type Case, type LogEntry, type RoleId, type RoomState } from '../game/types';
-import { formatDuration, useT } from '../i18n';
+import { formatDuration, langOf, useT } from '../i18n';
+import { THEORY } from '../i18n/theory';
+import { TheoryCard } from './Theory';
 import { useDraft } from '../lib/draft';
 import type { Strings } from '../i18n/strings';
 import type { useRoom } from '../lib/api';
@@ -313,7 +315,7 @@ export function Play({ state, c, act, now }: { state: RoomState; c: Case; act: A
             {s.tut.tipAccuse}
           </TutTip>
         )}
-        {tab === 'accuse' && <AccuseView c={c} state={state} act={act} isInspector={isInspector} />}
+        {tab === 'accuse' && <AccuseView c={c} state={state} act={act} isInspector={isInspector} onTask={(id) => (setTab('tasks'), setRole(findTask(c, id)!.role), setOpenTask(id))} />}
       </main>
 
       <nav className="tabbar">
@@ -769,6 +771,8 @@ export function radioLine(e: LogEntry, c: Case, state: RoomState, s: Strings): s
       return fmt(e.team ? s.radio.voteTeam : s.radio.vote, { name });
     case 'reveal':
       return e.team ? s.radio.revealTeam : s.radio.reveal;
+    case 'theory':
+      return `🎬 ${fmt(e.ok ? THEORY[langOf(s)].proven : THEORY[langOf(s)].failed, { name })}`;
     case 'level':
       return `⇅ ${e.dir === 1 ? s.level.tightRadio : s.level.easeRadio}`;
     case 'assist':
@@ -792,10 +796,13 @@ export function RadioView({ c, state, s, limit }: { c: Case; state: RoomState; s
   );
 }
 
-function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState; act: Act; isInspector: boolean }) {
-  const { s, f } = useT();
+function AccuseView({ c, state, act, isInspector, onTask }: { c: Case; state: RoomState; act: Act; isInspector: boolean; onTask: (id: string) => void }) {
+  const { s, f, lang } = useT();
   const [who, setWho] = useDraft<string | null>('who', null);
-  const [how, setHow] = useDraft<string | null>('how', null);
+  const [picked, setHow] = useDraft<string | null>('how', null);
+  // Si la recreación encaja con las pruebas, el cómo ya está demostrado.
+  const proven = !!state.theory?.ok;
+  const how = proven ? c.solution.methodId : picked;
   const [why, setWhy] = useDraft<string | null>('why', null);
   const [busy, setBusy] = useState(false);
   const left = accusationsLeft(state);
@@ -815,6 +822,7 @@ function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState;
       <h2 className="section">⚖️ {s.accuse.title}</h2>
       {failed.length > 0 && <p className="notice bad">{s.accuse.rejected}</p>}
       {!isInspector && <p className="notice">{s.accuse.onlyInspector}</p>}
+      <TheoryCard c={c} state={state} act={act} onTask={onTask} />
       <VotePanel c={c} state={state} act={act} isInspector={isInspector} onUse={setWho} />
       <p className="muted small">{f(s.accuse.left, { n: left })}</p>
 
@@ -828,9 +836,10 @@ function AccuseView({ c, state, act, isInspector }: { c: Case; state: RoomState;
         ))}
       </div>
       <h3>{s.accuse.how}</h3>
+      {proven && <p className="notice good" data-proven>🎬 {THEORY[lang].howProven}</p>}
       <div className="options">
         {c.methods.map((m) => (
-          <button key={m.id} className={`option ${how === m.id ? 'picked' : ''}`} disabled={!isInspector} onClick={() => setHow(m.id)}>
+          <button key={m.id} className={`option ${how === m.id ? 'picked' : ''}`} disabled={!isInspector || proven} onClick={() => setHow(m.id)}>
             {m.label}
           </button>
         ))}

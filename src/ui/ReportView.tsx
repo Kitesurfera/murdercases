@@ -8,6 +8,7 @@ import { STAMP_OF, foundTwists, type FoundTwist } from '../game/twists';
 import { TwistCard } from './TwistCard';
 import type { Case } from '../game/types';
 import { useT } from '../i18n';
+import { THEORY } from '../i18n/theory';
 import { Mugshot, PLAYER_COLORS, RoleIcon, Stamp } from './Art';
 
 export const AWARD_ICON: Record<PlayerAward['id'], string> = {
@@ -36,11 +37,11 @@ export function useAwardText(c: Case) {
   };
 }
 
-const BEAT_ICON: Record<Beat['kind'], string> = { solve: '✔', mistake: '✘', hint: '💡', pin: '🧵', vote: '🗳️', accuse: '⚖️' };
+const BEAT_ICON: Record<Beat['kind'], string> = { solve: '✔', mistake: '✘', hint: '💡', pin: '🧵', vote: '🗳️', theory: '🎬', accuse: '⚖️' };
 
 /** Cada momento de la partida contado en una frase («Ana resuelve “La caja negra”»). */
 function useBeatText(c: Case, input: Pick<ReportInput, 'players'>) {
-  const { s, f } = useT();
+  const { s, f, lang } = useT();
   const pname = (id?: string) => input.players.find((p) => p.id === id)?.name ?? '?';
   const sname = (id?: string) => c.suspects.find((x) => x.id === id)?.name ?? '?';
   return (b: Beat) => {
@@ -57,6 +58,8 @@ function useBeatText(c: Case, input: Pick<ReportInput, 'players'>) {
         return b.suspect ? f(s.report.pin, { name, suspect: sname(b.suspect) }) : f(s.report.unpin, { name });
       case 'vote':
         return s.report.vote;
+      case 'theory':
+        return f(THEORY[lang].proven, { name });
       case 'accuse':
         return f(b.ok ? s.report.accuseOk : s.report.accuseKo, { name, suspect: sname(b.suspect) });
     }

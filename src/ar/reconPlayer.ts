@@ -3,6 +3,7 @@
 // puerta, esconde lo que el crimen aún no ha dejado (el cuerpo, la sangre, los agujeros de bala), deja caer cada
 // marcador y su prueba a su tiempo y dice dónde va la cámara. No dibuja: eso lo hace el visor (SceneViewer).
 import * as THREE from 'three';
+import { culpritCam, rangeMid } from '../game/theory';
 import type { BloodSpec, Case, DioramaSpec, Person, TrajectorySpec } from '../game/types';
 import { DOOR_W, floorBefore } from './diorama';
 import { FEET_X, statureOf } from './figure';
@@ -526,8 +527,14 @@ export function geoOfRoom(room: THREE.Object3D, sc: { room: DioramaSpec; blood?:
 }
 
 /** La víctima y el culpable con su estatura (la del muñeco del suelo, para que el maniquí sea igual de alto). */
-export function castOf(c: Pick<Case, 'victim' | 'suspects' | 'solution'>): ReconCast {
+export function castOf(c: Pick<Case, 'id' | 'tasks' | 'victim' | 'suspects' | 'solution'>): ReconCast {
   const culprit = c.suspects.find((p) => p.id === c.solution.suspectId) ?? c.suspects[0];
   const one = (p: Person) => ({ female: p.gender === 'f', height: statureOf(p) });
-  return { victim: one(c.victim), culprit: one(culprit) };
+  // El culpable mide lo que midió la cámara, si la hay: la película y la prueba dicen lo mismo.
+  const cam = culpritCam(c);
+  // (Unos centímetros no se notan, y los gestos ya están medidos para la del dibujo.)
+  const cm = cam && rangeMid(cam.options.find((o) => o.id === cam.answer)?.label ?? '');
+  const him = one(culprit);
+  if (cm && Math.abs(cm / 100 - him.height) > 0.055) him.height = cm / 100;
+  return { victim: one(c.victim), culprit: him };
 }

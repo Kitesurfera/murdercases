@@ -43,6 +43,7 @@ import { answers, cleanCallUrl, clueNeeds, holds } from '../src/game/remote.js';
 import { cleanPhoto, judgePhoto, photoChecklist } from '../src/game/photo.js';
 import { REAL_SIZE } from '../src/game/roomLayout.js';
 import { SHOUTS, type Shout, cleanWalk } from '../src/game/walk.js';
+import { pieceOpen, piecesOf, theoryFull, theoryWrong } from '../src/game/theory.js';
 
 /** Fotos buenas que se guardan por tarea, como mucho (luego solo las que aportan algo). */
 const PHOTOS_MAX = 24;
@@ -455,6 +456,31 @@ export function applyAction(prev: RoomState, playerId: string, action: Action, n
         default:
           return fail('bad-request');
       }
+      break;
+    }
+    case 'theory': {
+      // La recreación: cada pieza la pone quien lleva el rol que la averiguó; reproducirla, cualquiera.
+      if (s.phase !== 'playing') return fail('wrong-phase');
+      const ps = piecesOf(caseData());
+      const was = s.theory ?? { picks: {}, tries: 0 };
+      if (!ps.length || was.ok) return fail('wrong-phase');
+      if (action.op === 'pick') {
+        const piece = ps.find((p) => p.id === action.piece) ?? fail('bad-request');
+        if (!rolesOf(s, playerId).includes(piece.role)) fail('not-your-task');
+        if (!pieceOpen(s, piece)) fail('locked');
+        if (!piece.options.some((o) => o.id === action.value)) fail('bad-request');
+        if (was.picks[piece.id]?.v === action.value) return { state: prev, dirty: false };
+        // La que no encajaba deja de estar en rojo al cambiarla.
+        const run = was.run && { ...was.run, wrong: was.run.wrong.filter((x) => x !== piece.id) };
+        s.theory = { ...was, ...(run ? { run } : {}), picks: { ...was.picks, [piece.id]: { v: action.value, by: playerId } } };
+        break;
+      }
+      if (action.op !== 'run') return fail('bad-request');
+      if (!theoryFull(s, ps)) return fail('locked');
+      const wrong = theoryWrong(s, ps);
+      s.theory = { ...was, tries: was.tries + 1, run: { at: now, by: playerId, wrong }, ...(wrong.length ? {} : { ok: now }) };
+      correct = !wrong.length;
+      pushLog(s, { at: now, kind: 'theory', by: playerId, ok: correct });
       break;
     }
     case 'pass': {

@@ -61,6 +61,8 @@ const SPARE_MS = 12_000;
 /** Se decide una vez por sala (aunque React monte dos veces en desarrollo). */
 const recon = new Map<string, boolean>();
 const FRESH_MS = 3 * 60_000;
+/** Lo que espera la reconstrucción 3D a que la voz haya empezado (ms). */
+const ROLL_MS = 1100;
 
 export function TvFinale({ c, state, lite, voice }: { c: Case; state: RoomState; lite: boolean; voice: boolean }) {
   const { s } = useT();
@@ -116,7 +118,15 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
   const sc = scenes[i];
   // La reconstrucción 3D: se carga durante el título y sigue al párrafo que se está contando.
   const show3d = !lite && hasRecon(c);
-  const follow = () => (sc.k === 'story' && plan ? storyAt(plan, sc.i, performance.now() - at.current) / 1000 : 0);
+  // El primer párrafo: la imagen espera quieta a que arranque la voz. En una tele lenta, los primeros fotogramas en
+  // movimiento cuestan un segundo largo y, si van antes, la voz sale tarde; luego el muñeco recupera lo perdido.
+  const [roll, setRoll] = useState(false);
+  useEffect(() => {
+    if (sc.k !== 'story' || roll) return;
+    const t = setTimeout(() => setRoll(true), voice ? ROLL_MS : 0);
+    return () => clearTimeout(t);
+  }, [sc.k, roll]);
+  const follow = () => (sc.k === 'story' && plan && roll ? storyAt(plan, sc.i, performance.now() - at.current) / 1000 : 0);
   // Cada pista clave suena al clavarse.
   useEffect(() => {
     if (sc.k !== 'keys') return;
@@ -165,7 +175,7 @@ function Reconstruction({ c, state, lite, voice, onDone }: { c: Case; state: Roo
               duration={plan!.total / 1000}
               strike={plan!.strike / 1000}
               follow={follow}
-              paused={sc.k !== 'story'}
+              paused={sc.k !== 'story' || !roll}
               onReady={(d) => (spare.current = Math.max(0, Math.min(SPARE_MS, d * 1000 - plan!.total)))}
               subtitles
               label={s.finale.recon3d}
